@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>塞曼效应 · 测微目镜法（教材版）· 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='none' stroke='%238dffa8' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%238dffa8' stroke-width='1.2' opacity='.85'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%238dffa8' stroke-width='1' opacity='.55'/%3E%3Cpath d='M4 26h24' stroke='%238dffa8' stroke-width='1.6' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="16" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="16" cy="16" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".85"/>
+        <circle cx="16" cy="16" r="10.2" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>
+        <path d="M4 27h24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".65"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>塞曼效应 · 测微目镜法</h1>
+      <p>Zeeman Effect · Fabry–Pérot &amp; Micrometer Eyepiece · 教材版虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="adjust">
+      <span class="num">01</span>调节与观察
+    </button>
+    <button class="exp-btn" data-exp="split">
+      <span class="num">02</span>观察分裂
+    </button>
+    <button class="exp-btn" data-exp="measure">
+      <span class="num">03</span>测圆环直径
+    </button>
+    <button class="exp-btn" data-exp="process">
+      <span class="num">04</span>数据处理
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>调节操作台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══════════ 01 调节与观察 ══════════ -->
+      <div class="exp-pane is-active" data-exp-pane="adjust">
+        <section class="ctrl-group">
+          <div class="group-title">调节步骤</div>
+          <div class="step-list" data-step-list>
+            <div class="step" data-step="1">
+              <span class="idx">1</span>
+              <span class="txt"><b>环心居中</b>：转标准具的俯仰 / 左右旋钮，把圆环中心移到目镜中央。</span>
+            </div>
+            <div class="step" data-step="2">
+              <span class="idx">2</span>
+              <span class="txt"><b>亮度居中</b>：调聚光镜的上下左右，让最亮处落在视场中央。</span>
+            </div>
+            <div class="step" data-step="3">
+              <span class="idx">3</span>
+              <span class="txt"><b>调清晰</b>：改物镜与标准具的距离，圆环边缘最锐利。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">标准具姿态</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">左右旋钮（水平倾角 α<sub>x</sub>）</span>
+              <span class="ctrl-val"><b data-val="ax">—</b> °</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.01°）">◀</button>
+              <input type="range" data-slider="ax" min="-2" max="2" step="0.01" value="0.55" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.01°）">▶</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">俯仰旋钮（竖直倾角 α<sub>y</sub>）</span>
+              <span class="ctrl-val"><b data-val="ay">—</b> °</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.01°）">◀</button>
+              <input type="range" data-slider="ay" min="-2" max="2" step="0.01" value="-0.38" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.01°）">▶</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">聚光镜偏心（上下左右）</span>
+              <span class="ctrl-val"><b data-val="litX">—</b> mm</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.02 mm）">◀</button>
+              <input type="range" data-slider="litX" min="-3.5" max="3.5" step="0.02" value="1.7" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.02 mm）">▶</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">物镜与标准具的距离（离焦）</span>
+              <span class="ctrl-val"><b data-val="focus">—</b> mm</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.02 mm）">◀</button>
+              <input type="range" data-slider="focus" min="-2.5" max="2.5" step="0.02" value="1.6" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.02 mm）">▶</button>
+            </div>
+          </div>
+          <div class="judge" data-judge="align">环心偏移 <b data-t="adj-off">—</b></div>
+          <p class="note">
+            教材第 1 步：<b>汞灯先不要进入磁场</b>（永磁铁停在导轨另一端），此时目镜里是一组未分裂的圆环。
+            虚线小圈是容差圈：<b>环心（琥珀十字）落进圈里</b>才算居中。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 02 观察分裂 ══════════ -->
+      <div class="exp-pane" data-exp-pane="split">
+        <section class="ctrl-group">
+          <div class="group-title">永磁铁</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle" data-toggle="magnetIn">推入磁场（汞灯进两极之间）</button>
+          </div>
+          <!-- ★ 这一行别挂 data-t：setJudge() 会整块重写 innerHTML -->
+          <div class="judge" data-judge="field" style="margin-top:8px">磁铁未推入</div>
+          <p class="note">
+            教材第 3 步：<b>沿导轨方向推拉永磁铁</b>，使汞灯置于两极中央 —— 这时圆环才分裂。
+            磁铁是永磁的，场的大小不能调，只能<b>用特斯拉计测</b>。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">偏振片</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle" data-toggle="polOn">偏振片推入光路</button>
+          </div>
+          <div class="ctrl" style="margin-top:9px">
+            <label>
+              <span class="ctrl-name">刻线（0° ∥ B，90° ⊥ B）</span>
+              <span class="ctrl-val"><b data-val="theta">—</b> °</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1°">◀</button>
+              <input type="range" data-slider="theta" min="0" max="180" step="1" value="0" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1°">▶</button>
+            </div>
+          </div>
+          <div class="switch-row" style="margin-top:7px">
+            <button class="btn btn-ghost" data-action="pol-0">刻线 0°（看 π）</button>
+            <button class="btn btn-ghost" data-action="pol-90">刻线 90°（看 σ）</button>
+          </div>
+          <p class="note">
+            教材第 4 步：偏振片圆框与标准具外壳上<b>都刻有划线</b>，两条划线对齐 0° 时看 π 光，转 90° 看 σ 光。
+            3D 里那对<b>琥珀双箭头</b>就是透振方向，圆盘边缘的青色短杆固定指着 B。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">观察步骤</div>
+          <div class="step-list">
+            <div class="step" data-step2="1">
+              <span class="idx">1</span>
+              <span class="txt">推入磁铁：每级圆环分裂成 <b>9 条</b>（中间 3 条 π + 两侧 6 条 σ）。</span>
+            </div>
+            <div class="step" data-step2="2">
+              <span class="idx">2</span>
+              <span class="txt">刻线 <b>0°</b>：只剩中间三条 <b>π</b> 线。</span>
+            </div>
+            <div class="step" data-step2="3">
+              <span class="idx">3</span>
+              <span class="txt">刻线 <b>90°</b>：只剩两侧六条 <b>σ</b> 线。</span>
+            </div>
+          </div>
+          <p class="note">
+            这一步证明<b>光波是横波</b>：π 的振动 ∥ B、σ 的振动 ⊥ B，一片偏振片就能把它们分开。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 03 测圆环直径 ══════════ -->
+      <div class="exp-pane" data-exp-pane="measure">
+        <section class="ctrl-group">
+          <div class="group-title">仪器状态</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle" data-toggle="magnetIn">永磁铁</button>
+            <button class="btn btn-toggle" data-toggle="polOn">偏振片</button>
+          </div>
+          <div class="switch-row" style="margin-top:6px">
+            <button class="btn btn-ghost" data-action="pol-0">刻线 0°（π）</button>
+            <button class="btn btn-ghost" data-action="pol-90">刻线 90°（σ）</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">螺旋测微器</div>
+          <div class="hand-read">
+            <span>读数</span><b data-t="hand">0.00</b><i>mm</i>
+            <em data-t="slack">回程差已吃掉</em>
+          </div>
+          <div class="fine-row">
+            <button class="step-btn" data-step-dir="-1" tabindex="-1" title="退 1 格（0.01 mm）">◀</button>
+            <input type="range" data-slider="hand" min="-5.6" max="5.6" step="0.01" value="0" />
+            <button class="step-btn" data-step-dir="1" tabindex="-1" title="进 1 格（0.01 mm）">▶</button>
+          </div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" data-action="record">记录读数</button>
+            <button class="btn btn-ghost" data-action="undo">撤销</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px">
+            <button class="btn btn-ghost" data-action="clear">清空</button>
+            <button class="btn btn-ghost" data-action="auto">自动测本组</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px">
+            <button class="btn btn-ghost" data-action="auto-mode" data-mode="pre">分裂前</button>
+            <button class="btn btn-ghost" data-action="auto-mode" data-mode="pi">π 光</button>
+            <button class="btn btn-ghost" data-action="auto-mode" data-mode="sig">σ 光</button>
+          </div>
+          <div class="judge" data-judge="measure" style="margin-top:8px">尚未开始</div>
+          <p class="note">
+            教材第 6 步：转手轮让<b>十字刻度线的竖直叉丝</b>压住圆环的<b>左侧垂直切线</b>记一个值，
+            再压右侧切线记一个值，两值之差就是直径。压线要<b>始终朝同一方向逼近</b>——
+            否则会带进回程差（本机 0.03 mm）。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">当前测量项</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>测什么</td><td class="mono"><b data-t="m-target">—</b></td></tr>
+              <tr><td>该压的切线 x</td><td class="mono"><b data-t="m-x">—</b> <i>mm</i></td></tr>
+              <tr><td>该圈半径 r</td><td class="mono"><b data-t="m-r">—</b> <i>mm</i></td></tr>
+              <tr><td>已记读数</td><td class="mono"><b data-t="m-progress">—</b></td></tr>
+              <tr><td>已测圈数</td><td class="mono"><b data-t="m-rings">—</b></td></tr>
+              <tr><td>记录时的 B</td><td class="mono"><b data-t="m-B">—</b> <i>T</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- ══════════ 04 数据处理（自动演算：直径 → dv → M₂g₂−M₁g₁） ══════════ -->
+      <div class="exp-pane" data-exp-pane="process">
+        <section class="ctrl-group">
+          <div class="group-title">第一步 · 波数差 <span class="sym">dv</span></div>
+          <div class="calc">
+            <div class="calc-row">
+              <span>π 光（4 个值平均）<em data-sub="dv.pi">等 42 个读数</em></span>
+              <div class="calc-out"><b data-calc="dv.pi">—</b><i>m⁻¹</i></div>
+            </div>
+            <div class="calc-row">
+              <span>σ · A/F（2 个值）<em data-sub="dv.AF">等 42 个读数</em></span>
+              <div class="calc-out"><b data-calc="dv.AF">—</b><i>m⁻¹</i></div>
+            </div>
+            <div class="calc-row">
+              <span>σ · B/E（2 个值）<em data-sub="dv.BE">等 42 个读数</em></span>
+              <div class="calc-out"><b data-calc="dv.BE">—</b><i>m⁻¹</i></div>
+            </div>
+            <div class="calc-row">
+              <span>σ · C/D（2 个值）<em data-sub="dv.CD">等 42 个读数</em></span>
+              <div class="calc-out"><b data-calc="dv.CD">—</b><i>m⁻¹</i></div>
+            </div>
+          </div>
+          <p class="note">
+            dv = (1/2d)·(D̄²−D²)/Δ，σ 光把 2d 换成 4d；分母 Δ 是<b>相邻两级分裂前</b>中圈 D² 之差。
+            直径取自「测量」页的表 1、表 2。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">第二步 · <span class="sym">M₂g₂ − M₁g₁</span></div>
+          <div class="calc">
+            <div class="calc-row">
+              <span>π 光<em data-sub="gm.pi">dv ÷ (46.686B)</em></span>
+              <div class="calc-out"><b data-calc="gm.pi">—</b><i aria-hidden="true"></i></div>
+            </div>
+            <div class="calc-row">
+              <span>σ · A/F<em data-sub="gm.AF">dv ÷ (46.686B)</em></span>
+              <div class="calc-out"><b data-calc="gm.AF">—</b><i aria-hidden="true"></i></div>
+            </div>
+            <div class="calc-row">
+              <span>σ · B/E<em data-sub="gm.BE">dv ÷ (46.686B)</em></span>
+              <div class="calc-out"><b data-calc="gm.BE">—</b><i aria-hidden="true"></i></div>
+            </div>
+            <div class="calc-row">
+              <span>σ · C/D<em data-sub="gm.CD">dv ÷ (46.686B)</em></span>
+              <div class="calc-out"><b data-calc="gm.CD">—</b><i aria-hidden="true"></i></div>
+            </div>
+          </div>
+          <p class="note">
+            除以 <b>46.686 × B</b>（B = <b data-t="pr-B">—</b> T，特斯拉计实测）。
+            理论值：π <b>0.5</b>，σ <b>2.0 / 1.5 / 1.0</b>。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">附加 · 电子荷质比</div>
+          <div class="calc">
+            <div class="calc-row">
+              <span>e/m<em data-sub="em">由 π 光的 dv 反算</em></span>
+              <div class="calc-out"><b data-calc="em">—</b><i>×10¹¹</i></div>
+            </div>
+          </div>
+          <p class="note">
+            e/m = 8πc·dv/B（C/kg）。教材没有这一项，列在这里只为检验光路与读数是否自洽（公认 1.759 ×10¹¹）。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="judge" data-judge="process">等 42 个读数</div>
+          <div class="judge" data-judge="gm" style="margin-top:6px">第二步 · 等第一步</div>
+          <p class="note">
+            读数一改，四格 dv 与四格 M₂g₂−M₁g₁ 就跟着重算 —— 右侧「演算记录」同步逐条更新。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 共用：显示 / 视角 ══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title">显示</div>
+        <div class="switch-row">
+          <button class="btn btn-toggle is-on" data-toggle="showBeam">光路</button>
+          <button class="btn btn-toggle is-on" data-toggle="lampOn">汞灯</button>
+          <button class="btn btn-toggle is-on" data-toggle="showField">磁场</button>
+          <button class="btn btn-toggle is-on" data-toggle="showGrid">台面网格</button>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="group-title">视角</div>
+        <div class="chip-row" data-view-btns>
+          <button class="chip is-active" data-view="iso">全景</button>
+          <button class="chip" data-view="top">俯视</button>
+          <button class="chip" data-view="magnet">永磁铁</button>
+          <button class="chip" data-view="polar">偏振片</button>
+          <button class="chip" data-view="cam">测微目镜</button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 共用读数：测微目镜（★ 只属于 03） -->
+    <div class="panel-foot" data-foot-measure>
+      <section class="ctrl-group">
+        <div class="group-title">测微目镜 · 叉丝位置</div>
+        <div class="readout-row">
+          <div class="ro-main">
+            <span class="ro-label">叉丝位置 x</span>
+            <b data-t="x">—</b><i>mm</i>
+          </div>
+          <div class="ro-side">
+            <div><span>目标圈</span><b data-t="ro-ring">—</b></div>
+            <div><span>级次 / 边</span><b><span data-t="ro-level">—</span> · <span data-t="ro-side">—</span></b></div>
+          </div>
+        </div>
+        <div class="foot-row">
+          <div class="judge" data-judge="foot">等待测量</div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 调节与观察</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 测微目镜视场（塞曼圆环） -->
+    <div class="fringe-inset">
+      <div class="scope-inset-head">
+        <span>测微目镜视场 · 干涉圆环</span>
+        <div class="inset-tools">
+          <b data-fringe-badge>—</b>
+          <button class="inset-zoom" data-zoom="fringe" title="放大视场（再点还原）">放大</button>
+          <button class="inset-fold" data-fold="fringe" title="折叠 / 展开">▾</button>
+        </div>
+      </div>
+      <canvas data-fringe-view></canvas>
+    </div>
+
+    <!-- 分裂谱线 / 能级图 -->
+    <div class="profile-inset">
+      <div class="scope-inset-head">
+        <span data-plot-title>分裂谱线</span>
+        <b data-profile-badge>—</b>
+        <button class="inset-fold" data-fold="profile" title="折叠 / 展开">▾</button>
+      </div>
+      <canvas data-profile-view></canvas>
+      <canvas data-level-view></canvas>
+    </div>
+
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card">
+            <h3>调节判据 <span class="badge">三步都要过</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>① 环心居中（≤ 0.20 mm）</td><td><b data-t="adj-1">—</b></td></tr>
+                <tr><td>② 最亮处在中央（≤ 0.60 mm）</td><td><b data-t="adj-2">—</b></td></tr>
+                <tr><td>③ 圆环清晰（|Δ| ≤ 0.30 mm）</td><td><b data-t="adj-3">—</b></td></tr>
+                <tr><td>细度 N（= π√F/2）</td><td class="mono"><b data-t="adj-fine">—</b></td></tr>
+                <tr><td>环心偏移</td><td class="mono"><b data-t="adj-off2">—</b> <i>mm</i></td></tr>
+                <tr><td>最亮处偏移</td><td class="mono"><b data-t="adj-lit">—</b> <i>mm</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>视场里的几何量</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>可见级次</td><td class="mono"><b data-t="adj-n">—</b> <i>级</i></td></tr>
+                <tr><td>第 1 级环直径</td><td class="mono"><b data-t="adj-d1">—</b> <i>mm</i></td></tr>
+                <tr><td>相邻级次 Δ(D²)</td><td class="mono"><b data-t="adj-df">—</b> <i>mm²</i></td></tr>
+                <tr><td>自由光谱范围</td><td class="mono"><b data-t="adj-fsr">—</b> <i>m⁻¹</i></td></tr>
+                <tr><td>标准具间隔 d</td><td class="mono"><b data-t="adj-d">—</b> <i>mm</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">等倾环直径</span>
+                <span class="f-eq">D² = 8f²(2dν̃ − k)/k</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">Airy 强度</span>
+                <span class="f-eq">I = 1/(1 + F·sin²πN)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">细度</span>
+                <span class="f-eq">N = π√F/2, F = 4R/(1−R)²</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">自由光谱范围</span>
+                <span class="f-eq">Δν̃_FSR = 1/(2d)</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="split">
+          <section class="card">
+            <h3>分裂参数</h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>磁感应强度 B（特斯拉计）</td><td class="mono"><b data-t="sp-B2">—</b> <i>T</i></td></tr>
+                <tr><td>洛伦兹单位 L = eB/4πmc</td><td class="mono"><b data-t="sp-L">—</b> <i>m⁻¹</i></td></tr>
+                <tr><td>相邻两线间距（= L/2）</td><td class="mono"><b data-t="sp-dnu">—</b> <i>m⁻¹</i></td></tr>
+                <tr><td>9 条线总跨度</td><td class="mono"><b data-t="sp-span">—</b> <i>m⁻¹</i></td></tr>
+                <tr><td>占自由光谱范围</td><td class="mono"><b data-t="sp-frac">—</b> <i>%</i></td></tr>
+                <tr><td>当前可见成分</td><td class="mono"><b data-t="sp-vis">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>偏振判据</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>① 永磁铁推到位</td><td><b data-t="sp-1">—</b></td></tr>
+                <tr><td>② 刻线 0°：见 3 条 π</td><td><b data-t="sp-2">—</b></td></tr>
+                <tr><td>③ 刻线 90°：见 6 条 σ</td><td><b data-t="sp-3">—</b></td></tr>
+                <tr><td>π 成分透射 cos²θ</td><td class="mono"><b data-t="sp-pi">—</b></td></tr>
+                <tr><td>σ 成分透射 sin²θ</td><td class="mono"><b data-t="sp-sig">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>9 条线怎么来的</h3>
+            <p class="note">
+              汞 546.1 nm 是 <b>7³S₁ → 6³P₂</b> 跃迁，g<sub>u</sub> = 2、g<sub>l</sub> = 1.5。
+              上能级 3 个 M、下能级 5 个 M，按 ΔM = 0, ±1 组合，恰好得到 9 条<b>等间距</b>
+              （步长 L/2）的谱线：中间三条是 π，两侧六条是 σ。
+            </p>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">能级分裂</span>
+                <span class="f-eq">ΔE = M·g·μ<sub>B</sub>·B</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">波数偏移</span>
+                <span class="f-eq">Δν̃ = (M₂g₂ − M₁g₁)·L</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="measure">
+          <section class="card">
+            <h3>结果 · <span class="sym">M₂g₂ − M₁g₁</span></h3>
+            <div class="result-box">
+              <span class="rb-label">π 光（里圈 / 外圈两组）</span>
+              <span class="rb-value" data-result="PI">—</span>
+              <span class="rb-sub" data-result="PI-sub">测完分裂前 + π 光</span>
+            </div>
+            <div class="gm-grid">
+              <div class="gm-cell">
+                <span>A/F 组</span><b data-result="SIG-AF">—</b><i data-result="SIG-AF-sub">—</i>
+              </div>
+              <div class="gm-cell">
+                <span>B/E 组</span><b data-result="SIG-BE">—</b><i data-result="SIG-BE-sub">—</i>
+              </div>
+              <div class="gm-cell">
+                <span>C/D 组</span><b data-result="SIG-CD">—</b><i data-result="SIG-CD-sub">—</i>
+              </div>
+            </div>
+            <p class="note" style="margin-top:8px">
+              σ 光三组的理论值分别是 <b>2.0 / 1.5 / 1.0</b>，π 光为 <b>0.5</b>；
+              与理论值比对即验证了 ΔM 选择定则与朗德因子。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3><span class="sym">dv</span> 明细 <span class="badge">m⁻¹</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>π（里/外 四个值）</td><td class="mono"><b data-t="dv-pi">—</b></td></tr>
+                <tr><td>π 的理论值</td><td class="mono"><b data-t="dv-pi-theory">—</b></td></tr>
+                <tr><td>σ · A/F（两个值）</td><td class="mono"><b data-t="dv-AF">—</b></td></tr>
+                <tr><td>σ · B/E（两个值）</td><td class="mono"><b data-t="dv-BE">—</b></td></tr>
+                <tr><td>σ · C/D（两个值）</td><td class="mono"><b data-t="dv-CD">—</b></td></tr>
+                <tr><td>B ；L = 46.686·B</td><td class="mono"><b data-t="dv-B">—</b> <i>T</i>；<b data-t="dv-L">—</b> <i>m⁻¹</i></td></tr>
+              </tbody>
+            </table>
+            <div class="judge" data-judge="compute" style="margin-top:8px">等待数据</div>
+          </section>
+
+          <section class="card">
+            <h3>算法</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">π 光</span>
+                <span class="f-eq">dv = (1/2d)·(D̄²−D²)/(D̄<sub>k</sub>²−D̄<sub>k+1</sub>²)</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">σ 光</span>
+                <span class="f-eq">dv = (1/4d)·(D<sub>x</sub>²−D<sub>y</sub>²)/(D̄<sub>k</sub>²−D̄<sub>k+1</sub>²)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">最后一步</span>
+                <span class="f-eq">M₂g₂ − M₁g₁ = dv/(46.686·B)</span>
+              </div>
+            </div>
+            <p class="note" style="margin-top:9px">
+              分母是<b>相邻两级</b>的级间距（用分裂前圆环的 D² 之差），分子是<b>同一级</b>里两条线的
+              D² 之差；1/(2d)、1/(4d) 把"占 FSR 的份额"换算成波数 —— 于是 dv 就是波数差 Δν̃。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>附带：电子荷质比</h3>
+            <p class="note">
+              π 光的 dv 就是 Δν̃ = 0.5L，由 <b>e/m = 8πc·Δν̃/B</b> 可反算
+              <b data-result="EM">—</b> ×10¹¹ C/kg（公认 1.759 ×10¹¹）——
+              教材没要求这一项，但可以顺手检验光路与读数是否靠谱。
+            </p>
+          </section>
+        </div>
+
+        <!-- 04 -->
+        <div class="exp-pane" data-exp-pane="process">
+          <section class="card">
+            <h3>演算依据 <span class="badge" data-t="pr-read">0 / 42</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>标准具间隔 d</td><td class="mono"><b>2.000</b> <i>mm</i></td></tr>
+                <tr><td>折射率 n</td><td class="mono"><b>1</b></td></tr>
+                <tr><td>记录时的 B</td><td class="mono"><b data-t="pr-B">—</b> <i>T</i></td></tr>
+                <tr><td>L = 46.686·B</td><td class="mono"><b data-t="pr-L">—</b> <i>m⁻¹</i></td></tr>
+              </tbody>
+            </table>
+            <div class="formula-list" style="margin-top:9px">
+              <div class="formula hl">
+                <span class="f-name">π 光</span>
+                <span class="f-eq">dv = (1/2d)·(D̄²−D²)/(D̄<sub>k</sub>²−D̄<sub>k+1</sub>²)</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">σ 光</span>
+                <span class="f-eq">dv = (1/4d)·(D<sub>x</sub>²−D<sub>y</sub>²)/(D̄<sub>k</sub>²−D̄<sub>k+1</sub>²)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">最后</span>
+                <span class="f-eq">M₂g₂ − M₁g₁ = dv/(46.686·B)</span>
+              </div>
+            </div>
+            <p class="mnote">
+              分子是<b>同一级内</b>两条线的 D² 之差，分母是<b>相邻两级</b>分裂前中圈的 D² 之差；
+              π 取 2、3 级的里/外共 4 条，σ 每组取 2、3 级共 2 条，先取绝对值再平均。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>演算记录</h3>
+            <div class="work" data-work>
+              <p class="mnote">42 个读数测完后，这里逐条列出代入过程。</p>
+            </div>
+          </section>
+
+          <section class="card" data-concl hidden>
+            <h3>结论 · 与理论值比对 <span class="badge mint">自动生成</span></h3>
+            <table class="dtable compact" data-concl-table>
+              <thead><tr><th>分裂成分</th><th>实测</th><th>理论</th><th>偏差</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="mnote" data-concl-note>
+              四个 M₂g₂ − M₁g₁ 与理论值一致 → 「ΔM = 0, ±1」的选择定则成立。
+              附带 e/m = <b data-t="pr-em">—</b>（偏差 <b data-t="pr-em-dev">—</b>），与读数自洽。
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量（教材 表1 / 表2） ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+        <section class="card">
+          <h3>表1 · π 光分裂前后圆环直径 <span class="badge" data-rows-badge>—</span></h3>
+          <table class="mtable" data-table-pi></table>
+          <p class="mnote">每格三行：左值 / 右值 / <b>直径</b>（mm）。1 级分裂后写「不测」，原因见表下的说明。</p>
+        </section>
+
+        <section class="card">
+          <h3>表2 · σ 光分裂后圆环直径</h3>
+          <table class="mtable" data-table-sig></table>
+          <p class="mnote">
+            A–F 由里向外排列；测量时偏振片刻线转到 <b>90°</b>。只测 <b>2、3 级</b>：
+            1 级分裂后 A 圈半径只有 0.85 mm、D/E/F 三圈彼此只差 0.16 mm，叉丝压不准。
+          </p>
+        </section>
+
+        <section class="card">
+          <h3>分裂前（σ 的分母）</h3>
+          <div class="pre-list" data-pre-list></div>
+          <p class="mnote">
+            教材："上述公式分母中的直径是分裂前的圆环直径，也就是 π 光的中圈直径"。
+            分裂前要在<b>磁铁拉开</b>时测。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>为什么分裂后只测 2、3 级</h3>
+          <p>
+            dv 的分母是<b>相邻两级</b>的级间距：测 2 级要用 2、3 级的中圈直径，测 3 级也是借用 2、3 级那一对，
+            所以分裂后测到 2、3 级就够 —— π 光得到 <b>4 个 dv</b>、每组 σ 得到 <b>2 个 dv</b>，
+            取平均能把压线读数 ±0.005 mm 的随机误差摊薄一半以上。
+          </p>
+          <p>
+            1 级的分裂后圆环压不准：σ 光 1 级的 <b>A 圈半径只有 0.85 mm</b>（贴着环心），
+            <b>D/E/F 三圈彼此只差 0.16 mm</b>，而瞄准容差就是 0.12 mm —— 压上去也说不清压的是哪一圈。
+            所以 1 级<b>只测分裂前</b>，它在这一列里是"分裂前只有一套同心圆"的对照。
+          </p>
+          <p class="tip">
+            💡 视场里只装得下 3 级（第 4 级 D ≈ 11.2 mm 已出视场）。
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理（教材原文口径） ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+        <section class="card prose">
+          <h3>实验目的</h3>
+          <ol>
+            <li>掌握塞曼效应理论，确定能级的量子数与朗德因子，绘出跃迁的能级图。</li>
+            <li>掌握法布里–珀罗标准具的原理及使用。</li>
+            <li>熟练掌握光路的调节。</li>
+          </ol>
+        </section>
+
+        <section class="card prose">
+          <h3>1　磁矩与朗德因子</h3>
+          <p>
+            电子一方面绕核作轨道运动（角动量 P<sub>L</sub>），一方面本身作自旋运动（P<sub>S</sub>），
+            分别产生轨道磁矩 μ<sub>L</sub> 与自旋磁矩 μ<sub>S</sub>：
+          </p>
+          <div class="formula-list">
+            <div class="formula">
+              <span class="f-name">（5-1）</span>
+              <span class="f-eq">μ<sub>L</sub> = −(e/2m)P<sub>L</sub>，　μ<sub>S</sub> = −(e/m)P<sub>S</sub></span>
+            </div>
+            <div class="formula">
+              <span class="f-name">（5-2）</span>
+              <span class="f-eq">μ<sub>J</sub> = −g·(e/2m)·P<sub>J</sub></span>
+            </div>
+            <div class="formula hl">
+              <span class="f-name">（5-3）</span>
+              <span class="f-eq">g = 1 + [J(J+1) − L(L+1) + S(S+1)] / [2J(J+1)]</span>
+            </div>
+          </div>
+          <p>
+            P<sub>L</sub> 与 P<sub>S</sub> 合成 P<sub>J</sub> 并分别绕 P<sub>J</sub> 旋进，μ<sub>L</sub>、
+            μ<sub>S</sub> 合成总磁矩 μ，只有 μ 在 P<sub>J</sub> 延长线上的分量 μ<sub>J</sub> 才是定向恒量。
+            g 称朗德因子；L、S、J 只能取整数与半整数，故 g 是简分数。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>2　磁场中的能级分裂</h3>
+          <p>磁矩与外磁场的耦合能量、以及跃迁谱线的波数偏移为：</p>
+          <div class="formula-list">
+            <div class="formula hl">
+              <span class="f-name">（5-4）</span>
+              <span class="f-eq">ΔE = −μ·B·cosα = M·g·μ<sub>B</sub>·B</span>
+            </div>
+            <div class="formula hl">
+              <span class="f-name">（5-5）</span>
+              <span class="f-eq">Δν̃ = (M₂g₂ − M₁g₁)·L，　L = eB/(4πmc)</span>
+            </div>
+          </div>
+          <p>
+            M 为磁量子数，取 −J … +J 共 2J+1 个值，所以每个精细结构能级分裂成 2J+1 个等间距子能级，
+            间距由 g 表征。<b>L 称洛伦兹单位</b>，L = 46.686 B m⁻¹（B 以特斯拉计）。
+            M 的选择定则是 ΔM = M₂ − M₁ = 0, ±1：ΔM = 0 的为 <b>π 光线</b>，
+            ΔM = ±1 的为 <b>σ 光线</b>。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>3　光的偏振与角动量守恒</h3>
+          <p>
+            ΔM = 0：原子在磁场方向角动量不变，π 光是沿磁场方向振动的线偏振光。
+            ΔM = +1：原子在磁场方向角动量减少一个，光子获得一个角动量，沿磁场方向观察为
+            <b>反时针左旋圆偏振光</b>；ΔM = −1 则为顺时针右旋圆偏振光。
+          </p>
+          <p>
+            <b>横向观察</b>（垂直于 B）：偏振片 ∥ B 时见到 ΔM = 0 的 π 分支，⊥ B 时见到
+            ΔM = ±1 的 σ 分支；<b>纵向观察</b>（沿 B）只见到 σ 的左右旋圆偏振。
+            这正是"光波是横波"的直接证据。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>4　正常与反常塞曼效应</h3>
+          <div class="formula-list">
+            <div class="formula">
+              <span class="f-name">（5-6）正常</span>
+              <span class="f-eq">S₁ = S₂ = 0, g₁ = g₂ = 1 ⇒ Δν̃ = L = eB/(4πmc)</span>
+            </div>
+            <div class="formula">
+              <span class="f-name">（5-7）反常</span>
+              <span class="f-eq">Δν̃ = (M₂g₂ − M₁g₁)·eB/(4πmc)</span>
+            </div>
+          </div>
+          <p>
+            汞 546.1 nm 线属于反常塞曼效应（自旋不可忽略），一级分裂成 9 条：
+            中间 3 条 π、两侧 6 条 σ。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>5　磁场范围与意义</h3>
+          <p>
+            塞曼效应是<b>中等磁场</b>（B ≈ 1 T）对原子作用的效应：场强不足以破坏 LS 耦合；
+            更强（几个特斯拉）出现帕邢–巴克效应，更弱（B &lt; 0.01 T）则要考虑核自旋参与耦合。
+            由实验结果确定 M、J、g，可判断跃迁的上、下能级并算出 L、S ——
+            这些结论与所用原子无关，是考察原子结构最有效的方法之一。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <ul>
+            <li>灯对人眼有害，实验中请勿直视汞灯。</li>
+            <li>请勿将手表等易受磁场影响的物品靠近永磁铁。</li>
+            <li>避免频繁开关笔形汞灯（电源）以提高使用寿命。</li>
+            <li>F–P 标准具和滤色片均是精密多层镀膜器件，不要用手触摸表面。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- 开场说明：模态弹窗（点「开始实验」/ 背板 / Esc 关闭） -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-eyebrow">大学物理实验 · 光学 / 近代物理 · 教材版（实验五）</div>
+    <h3 id="help-title">塞曼效应 · 测微目镜法</h3>
+    <p class="help-lead">
+      笔形汞灯的 546.1 nm 绿线经法布里–珀罗标准具后，在测微目镜里成一圈圈细圆环。
+      沿导轨把<b>永磁铁</b>推到汞灯上（发光体就在磁场里），每级圆环分裂成
+      <b>9 条</b>。用螺旋测微器量出各圈直径，就能定出各条谱线的
+      <b>M₂g₂ − M₁g₁</b>。
+    </p>
+    <ol class="help-steps">
+      <li><b>01 调节</b><span>磁铁先拉开。调环心居中 → 调聚光镜让最亮处在中央 → 调清晰。</span></li>
+      <li><b>02 观察</b><span>推入磁铁，看圆环裂成 9 条；偏振片刻线 0° 见 3 条 π、90° 见 6 条 σ。</span></li>
+      <li><b>03 测量</b><span>分裂前测 3 圈 → π 光测 6 圈 → σ 光测 12 圈，每圈压左、右切线各读一次（共 42 个读数）。分裂后只测 2、3 级。</span></li>
+      <li><b>04 数据处理</b><span>读数齐了自动演算：分母 Δ → 四组 dv → 四个 M₂g₂−M₁g₁，逐条列出代入过程并给出结论。</span></li>
+    </ol>
+    <p class="note">
+      拖拽旋转视角、滚轮缩放。测量时视场里那条<b>琥珀竖线</b>是"该压的切线"，
+      转手轮把<b>绿色叉丝</b>压上去再记读数。仪器状态（磁铁 / 偏振片）不对时会拒绝记录。
+    </p>
+    <div class="help-foot">
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

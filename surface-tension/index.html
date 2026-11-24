@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>液体表面张力系数的测量 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M6 20h20' stroke='%2335d6ff' stroke-width='1.8'/%3E%3Cellipse cx='16' cy='12' rx='6' ry='2.2' fill='none' stroke='%23ffd166' stroke-width='1.8'/%3E%3Cpath d='M16 14.2v5.8' stroke='%2353ffc4' stroke-width='1.8'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M4 21h24" stroke="currentColor" stroke-width="1.7" fill="none"/>
+        <ellipse cx="16" cy="11" rx="6.4" ry="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M16 13.3v7.7" stroke="currentColor" stroke-width="1.7" opacity="0.7"/>
+        <circle cx="16" cy="5.4" r="1.9" fill="none" stroke="currentColor" stroke-width="1.7" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>液体表面张力系数的测量</h1>
+      <p>Measurement of the Surface Tension Coefficient by the Pull-off Method · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="calib"><span class="num">01</span>传感器定标</button>
+    <button class="exp-btn" data-exp="pull"><span class="num">02</span>拉脱法测 α</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：参数控制台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span>参数控制台</h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ─────────── 实验 01：砝码组 ─────────── -->
+      <section class="ctrl-group exp-pane is-active" data-exp-pane="calib">
+        <div class="group-title">砝码组（砝码盘已调零）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">砝码质量 <em>m</em></span>
+            <span class="ctrl-val"><b data-val="mass">0.00</b> g</span>
+          </label>
+          <input type="range" class="slider-amber" data-slider="mass" min="0" max="5" step="0.5" value="0" />
+        </div>
+        <div class="chip-row" data-nudge-mass-row>
+          <button class="chip sm" data-nudge-mass="-1">−1 片（−0.50 g）</button>
+          <button class="chip sm" data-nudge-mass="1">+1 片（+0.50 g）</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip" data-fill-mass="5">→ 满量程 5.00 g（10 片）</button>
+          <button class="chip" data-fill-mass="0">空盘 0.00 g</button>
+        </div>
+        <p class="note" style="margin:2px 0 0">
+          每片 <b>0.50 g</b>，共 10 片，<b>加、减都以整片为单位</b>（0.50 g 的整数倍）。
+          逐片加载，读数 <b>U = k·m</b> 应落在一条过原点的直线上，
+          斜率就是这只传感器的灵敏度 <b>k（mV/g）</b>。
+        </p>
+      </section>
+
+      <!-- ─────────── 实验 02：升降台 ─────────── -->
+      <section class="ctrl-group exp-pane" data-exp-pane="pull">
+        <div class="group-title">螺旋升降台（液面相对环底面的高度）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">高度 <em>h</em>（环底面高出液面）</span>
+            <span class="ctrl-val"><b data-val="h">-5.0</b> mm</span>
+          </label>
+          <input type="range" class="slider-amber" data-slider="h" min="-5" max="8" step="0.5" value="-5" />
+        </div>
+        <div class="chip-row" data-nudge-h-row>
+          <button class="chip sm" data-nudge-h="-1">−1</button>
+          <button class="chip sm" data-nudge-h="-0.5">−0.5</button>
+          <button class="chip sm" data-nudge-h="0.5">+0.5</button>
+          <button class="chip sm" data-nudge-h="1">+1</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip amber" data-snap-h="immersed">▼ 环浸入液面下（−5.0 mm）</button>
+          <button class="chip amber" data-snap-h="air">⬆ 液膜断裂、环悬空（+6.0 mm）</button>
+        </div>
+        <p class="note" style="margin:2px 0 0" data-h-hint>—</p>
+      </section>
+
+      <!-- ─────────── 室温 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">室温（水温 = 室温，18.0 ~ 30.0 ℃）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">室温 <em>t</em></span>
+            <span class="ctrl-val"><b data-val="T">20.0</b> ℃</span>
+          </label>
+          <input type="range" data-slider="T" min="18" max="30" step="0.5" value="20" />
+        </div>
+        <div class="chip-row" data-nudge-T-row>
+          <button class="chip sm" data-nudge-T="-1">−1.0</button>
+          <button class="chip sm" data-nudge-T="-0.5">−0.5</button>
+          <button class="chip sm" data-nudge-T="0.5">+0.5</button>
+          <button class="chip sm" data-nudge-T="1">+1.0</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip" data-fill-T="18">18.0 ℃</button>
+          <button class="chip" data-fill-T="20">20.0 ℃</button>
+          <button class="chip" data-fill-T="25">25.0 ℃</button>
+          <button class="chip" data-fill-T="30">30.0 ℃</button>
+        </div>
+        <p class="note" style="margin:2px 0 0">
+          本实验<b>不做恒温加热</b>：一杯静置的水，水温就等于室温 —— 室温由下面这条滑杆设定（水温显示在实时状态里）。
+          水的表面张力系数随温度升高而下降，换几个室温各测一遍，就能画出 <b>α(t)</b> 这条曲线。
+        </p>
+      </section>
+
+      <!-- ─────────── 数据记录 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">数据记录</div>
+        <button class="btn btn-block" data-action="ring" data-exp-pane="pull"
+          style="margin-bottom:2px">ⓘ 记录环重读数 U₁（环悬空）</button>
+        <div class="switch-row">
+          <button class="btn btn-primary" style="flex:1" data-action="record">📌 记录当前读数</button>
+          <button class="btn" data-action="undo" title="撤销上一次记录">↶ 撤销</button>
+        </div>
+        <button class="btn btn-block" data-action="auto">▶ 自动测量</button>
+        <button class="btn btn-ghost btn-block" data-action="clear">清空记录</button>
+        <p class="note" style="margin:2px 0 0" data-record-hint>—</p>
+      </section>
+
+      <!-- ─────────── 视角 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">视角</div>
+        <div class="chip-row" data-view-btns>
+          <button class="chip is-active" data-view="iso">立体</button>
+          <button class="chip" data-view="front">正视</button>
+          <button class="chip" data-view="top">俯视</button>
+          <button class="chip" data-view="ring">圆环</button>
+          <button class="chip" data-view="film">液膜特写</button>
+          <button class="chip" data-view="sensor">传感器</button>
+          <button class="chip" data-view="meter">显示仪</button>
+        </div>
+        <div class="chip-row">
+          <button class="btn btn-toggle is-on" data-toggle="showGrid" style="flex:1">台面网格</button>
+        </div>
+      </section>
+
+      <button class="btn btn-ghost btn-block" data-action="reset">↺ 恢复默认参数</button>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 力敏传感器的定标</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 原理示意（画中画） -->
+    <div class="sch-inset">
+      <div class="sch-inset-head">
+        <span>原理示意</span>
+        <span class="sch-inset-tools">
+          <b data-diag-badge>U = k·m · 斜率即灵敏度 k</b>
+          <button class="sch-fold" data-diag-fold title="折叠 / 展开">⌄</button>
+        </span>
+      </div>
+      <canvas data-schematic></canvas>
+    </div>
+
+    <!-- HUD 读数条 -->
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <section class="card">
+          <h3>实时状态 <span class="badge" data-badge-mode>传感器定标</span></h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>模式</td><td><b data-t="s-mode">砝码定标</b></td></tr>
+              <tr data-row="s-mass"><td>砝码质量 <i>m</i></td><td><b data-t="s-mass">0.00</b> <i>g</i></td></tr>
+              <tr data-row="s-h"><td>高度 <i>h</i>（环底面高出液面）</td><td><b data-t="s-h">-5.0</b> <i>mm</i></td></tr>
+              <tr data-row="s-film"><td>液膜状态</td><td><b data-t="s-film">未形成</b></td></tr>
+              <tr><td>室温 <i>t</i>（= 水温）</td><td><b data-t="s-T">20.0</b> <i>℃</i></td></tr>
+              <tr><td>该室温下 α（理论）</td><td><b data-t="s-aTh">72.74</b> <i>mN/m</i></td></tr>
+              <tr class="emph"><td>传感器读数 <i>U</i></td><td><b data-t="s-U">0.00</b> <i>mV</i></td></tr>
+              <tr><td>环重读数 <i>U₁</i></td><td><b data-t="s-Uring">—</b> <i>mV</i></td></tr>
+              <tr><td>当前换算灵敏度 <i>k</i></td><td><b data-t="s-k">1.9000</b> <i>mV/g</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 实验 01 专属 -->
+        <div class="exp-pane is-active" data-exp-pane="calib">
+          <section class="card">
+            <h3>定标曲线 U – m <span class="badge mint" data-badge-calib>—</span></h3>
+            <div class="chart-wrap tall">
+              <canvas class="chart" data-chart="calibCurve"></canvas>
+            </div>
+            <p class="note" style="margin-bottom:0">
+              传感器输出与所受力成正比：<span class="inline-eq">U = k·m·g/g = k·m</span>
+              （m 以克计，k 的单位就是 mV/g）。定标的目的不是"验证公式"，
+              而是把这只传感器<b>自己的</b>灵敏度测出来 —— 铭牌值只保证 ±2 %。
+            </p>
+          </section>
+        </div>
+
+        <!-- 实验 02 专属 -->
+        <div class="exp-pane" data-exp-pane="pull">
+          <section class="card">
+            <h3>拉脱曲线 U – h <span class="badge mint" data-badge-pull>—</span></h3>
+            <div class="chart-wrap tall">
+              <canvas class="chart" data-chart="pullCurve"></canvas>
+            </div>
+            <p class="note" style="margin-bottom:0">
+              虚线是理论曲线：环从液面下升起，接触线沿环壁爬升（<b>力从 0 涨到 αL</b>），
+              中间是一段<b>平台</b>（膜竖直、力恒等于 αL），再过一段就开始缩颈、
+              力按 <span class="inline-eq">αL·cosφ</span> 下降，到 4.0 mm 处<b>断裂</b>，
+              读数直接落回环重。
+            </p>
+          </section>
+        </div>
+
+        <section class="card">
+          <h3>记录数据 <span class="badge" data-badge-count>0 / 10</span></h3>
+          <div data-rectable></div>
+          <div class="fit-readout" data-fit="note">尚未记录任何数据</div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+
+        <div class="stale-warn" data-stale style="display:none"></div>
+
+        <section class="card">
+          <div class="result-box" data-result-box="main">
+            <span class="rb-label" data-result-label>测得灵敏度 k</span>
+            <span class="rb-value" data-result="main">—</span>
+            <span class="rb-sub" data-result="main-sub">尚无足够数据</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>结果对照 <span class="badge" data-badge-method>—</span></h3>
+          <table class="dtable">
+            <tbody data-result-rows></tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>数据图像 <span class="badge mint" data-badge-r2>—</span></h3>
+          <div class="chart-wrap">
+            <canvas class="chart" data-chart="fitLine"></canvas>
+          </div>
+          <div class="fit-readout" data-fit="fit">等待数据…</div>
+        </section>
+
+        <section class="card">
+          <h3>不确定度</h3>
+          <div class="fit-readout" data-fit="unc">等待数据…</div>
+        </section>
+
+        <section class="card prose">
+          <h3>这一步在做什么</h3>
+          <div data-exp-pane="calib" class="exp-pane is-active">
+            <p>
+              把测得的 (m, U) 作<b>最小二乘拟合</b> <span class="inline-eq">U = k·m + b</span>。
+              理论上 b = 0（空盘已调零），<b>斜率 k 就是这套传感器的实测灵敏度</b>，
+              单位 mV/g。
+            </p>
+            <p class="tip">
+              💡 铭牌上写的是 k₀ = 1.900 mV/g，容许 ±2 % 的偏差 ——
+              也就是说光看铭牌，你连这 2 % 都消不掉。而<b>定标能把这一项压到千分之几</b>：
+              斜率的相对标准偏差 s<sub>k</sub>/k 由 10 个点的分散程度决定，
+              本实验能做到 0.04 % 量级。实验 02 里 α 的偏差会直接反映这件事。
+            </p>
+          </div>
+          <div data-exp-pane="pull" class="exp-pane">
+            <p>
+              环受到的竖直方向作用力：<b>向下</b>的环重 mg、<b>向下</b>的液膜拉力 f = αL，
+              <b>向上</b>的传感器拉力 F（还有很小的一点浮力）。
+              达到最大读数的那一刻液膜刚好要断，此时
+              <span class="inline-eq">U_max − U₁ = k·m_α</span>，于是
+            </p>
+            <p>
+              <span class="inline-eq">F_α = (U_max − U₁)/k · g</span>　，
+              <span class="inline-eq">α = F_α / [π(D₁ + D₂)]</span>
+            </p>
+            <p class="tip">
+              💡 <b>必须扣掉环重</b>：U₁ 是环自己悬在空气中时的读数。忘记扣会得到
+              167 mN/m —— 比真值大 130 %，因为 U₁ 对应的"等效质量"足有 1.54 g。
+              另外分母是 <b>内圈 + 外圈两条接触线</b>：液膜内外两面都贴着环壁，
+              只在环丝是理想细线时才退化成 4πR̄。
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <section class="card prose">
+          <h3>器材与接线</h3>
+          <ul>
+            <li><b>力敏传感器</b>是一块<b>水平悬臂的弹性薄片</b>，右端夹在竖直吊杆上、左端（前端）悬空，
+              前端垂下一个<b>挂钩</b>；<b>砝码盘</b>和<b>金属圆环</b>都挂在这同一个挂钩上；</li>
+            <li>薄片的固定端引出<b>信号线</b> → <b>力敏传感器显示仪</b>（分辨力 0.01 mV，量程 0 ~ 20.00 mV）；</li>
+            <li><b>玻璃皿</b>装待测液体（纯水），放在 <b>螺旋升降台</b>上，转手轮即可让液面升降；</li>
+            <li>本实验<b>不做恒温加热</b>：一杯静置的水水温就等于室温，温度由控制台的<b>室温</b>设定，
+              所以台面上不另设温度计，也不需要恒温装置、没有夹套、也不用接水管。</li>
+          </ul>
+          <p>
+            环挂在传感器下面<b>不动</b>，动的是液面：<span class="inline-eq">h</span> 定义为
+            <b>环底面（筒的下沿）高出自由液面的量</b>。把升降台降下去，液面离开环，液膜被拉长，
+            读数从环重一路涨到峰值，再断裂落回。
+          </p>
+          <p class="note" style="margin:9px 0 0">
+            实验 01（定标）用不到水：切到实验 01，<b>玻璃皿、水、升降台整组撤走</b>，
+            台面上只剩传感器和砝码盘。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>拉脱法的物理</h3>
+          <p>
+            液体表面像一层绷紧的膜。环从液面拉起一层膜时，膜的两个侧面都挂在环壁上，
+            所以有<b>两条圆接触线</b>：内圈 πD₂、外圈 πD₁，总长
+            <span class="inline-eq">L = π(D₁ + D₂)</span>。
+            表面张力沿膜的切向拉环，竖直分量为
+            <span class="inline-eq">f = α·L·cosφ</span>（φ 是膜偏离竖直方向的角）。
+          </p>
+          <p>
+            <b>为什么读数会先涨、再平、后掉？</b>
+          </p>
+          <ul>
+            <li>
+              <b>建立段</b>（h = −0.5 → 0.7 mm）：环刚从液面下升出来，接触线沿环壁向上爬，
+              膜面从"贴着液面"逐渐转到竖直，φ 从 90° 减到 0°，力从 0 涨到 αL。
+            </li>
+            <li>
+              <b>平台段</b>（h ≈ 1 → 3 mm）：膜被拉成一段近似圆柱，φ ≈ 0，
+              力恒等于 <b>αL</b> —— 这就是教科书说"读数几乎不变"的那一段。
+            </li>
+            <li>
+              <b>缩颈段</b>（h &gt; 3 mm）：膜变薄、开始向内收缩，φ 重新变大，
+              力按 cosφ 下降；φ → 90° 时膜断，读数一步落回环重。
+            </li>
+          </ul>
+          <p>
+            所以正确的读数取<b>平台上的最大值 U_max</b>，
+            再减去"环自己在空气中"的读数 U₁，得到纯粹属于液膜的那一份力。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>表面张力系数与温度</h3>
+          <p>
+            纯水的 α 随温度单调下降。本实验用工业标准关联式 <b>IAPWS R1-76</b>：
+          </p>
+          <p>
+            <span class="inline-eq">σ = B·τ^μ·(1 + b·τ)</span>，
+            <span class="inline-eq">τ = 1 − T/T_c</span>
+          </p>
+          <p>
+            B = 235.8 mN/m、b = −0.625、μ = 1.256、T_c = 647.096 K。
+            20 ℃ 给 <b>72.74 mN/m</b>，与常用数据表的 72.75 差不到 0.02 mN/m；
+            到 30 ℃ 降到 <b>71.16 mN/m</b>，大约每升 1 ℃ 降 0.15 mN/m。
+          </p>
+          <p class="tip">
+            💡 温度是本实验最容易被忽略的<b>系统误差源</b>：一杯水静置在台面上，
+            水温就等于<b>室温</b>，而室温随时可能漂 2 ~ 3 ℃，对应的 α 变化有 0.4 mN/m ——
+            比仪器的分辨力（0.244 mN/m）还大。所以本实验虽然不做恒温，
+            也一定要<b>把室温记下来</b>，让 α 和 t 一起出现在数据表里；
+            记录期间若室温变了，页面会直接报警。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>两个子实验对照</h3>
+          <table class="dtable compact">
+            <thead><tr><th>对比项</th><th>实验 01 定标</th><th>实验 02 拉脱</th></tr></thead>
+            <tbody>
+              <tr><td>挂在传感器下的是</td><td>砝码盘 + 砝码</td><td>金属圆环</td></tr>
+              <tr><td>台面上的水与容器</td><td><b>不需要</b>（整组撤走）</td><td>玻璃皿 + 水</td></tr>
+              <tr><td>自变量</td><td>质量 m（0.5 ~ 5.0 g）</td><td>高度 h（−1.0 ~ +5.0 mm）</td></tr>
+              <tr><td>记录点数</td><td>10 点</td><td>13 点</td></tr>
+              <tr><td>得到的量</td><td>灵敏度 k / (mV/g)</td><td>表面张力系数 α / (mN/m)</td></tr>
+              <tr><td>在实验 02 里的作用</td><td>把 mV 换成力</td><td>—</td></tr>
+            </tbody>
+          </table>
+          <p class="note" style="margin:9px 0 0">
+            两个子实验是<b>串起来的</b>：实验 02 里 α 的准确度，
+            一半靠实验 01 那把 k 卡得准不准。所以顺序不能颠倒。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>误差从哪里来</h3>
+          <ul>
+            <li>
+              <b>显示仪分辨力</b> 0.01 mV。α 由 (U_max − U₁) 除以 k 得到，
+              两个读数各自的量化误差都会传进去，合成后
+              u<sub>α</sub> ≈ 0.244 mN/m（约 0.34 %）—— 这是本实验的<b>分辨力极限</b>。
+            </li>
+            <li>
+              <b>灵敏度 k</b>。用铭牌标称值会带进一个百分级的系统误差：
+              本机铭牌 1.900、实测 1.9339，差 <b>+1.79 %</b>；
+              直接拿 1.900 算 α 会得到 <b>73.88 mN/m</b>（偏大 1.57 %）。
+              做过定标之后，这一项降到 0.04 % 量级。
+            </li>
+            <li>
+              <b>环的直径</b>。L = π(D₁ + D₂) 里两个直径都要用游标卡尺量。
+              直径各有 0.02 mm 的读数误差时，L 的相对误差约 0.06 %，
+              对 α 的贡献与之相同 —— 比灵敏度那项小一个数量级。
+            </li>
+            <li>
+              <b>环不完全水平 / 环壁不洁</b>。环倾斜会让一周的 φ 不一致，
+              峰值偏低；环壁沾油污则会让液膜提前滑落，峰值明显偏低且重复性变差。
+              测量前要用铬酸洗液或酒精清洗并灼烧退火。
+            </li>
+            <li>
+              <b>温度</b>。见上文：本实验不做恒温，α 与室温必须成组记录。
+              室温按 0.5 ℃ 一档设定、读数误差按 ±0.2 ℃ 计，对 α 的贡献约 0.05 %；
+              但记录期间室温真的漂了 2 ℃，就是 0.4 % —— 量级反而最大。
+            </li>
+            <li>
+              <b>力敏传感器的安装</b>。薄片是水平悬臂梁，载荷必须挂在<b>前端挂钩</b>上、
+              且尽量竖直向下；砝码盘或圆环一旦碰到皿壁、或吊丝蹭到别的东西，
+              读数会被侧向力污染，峰值偏低且重复性变差。
+            </li>
+          </ul>
+        </section>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>液体表面张力系数的测量 · 实验说明</h2>
+    <p class="sub">基于 three.js 的力学虚拟仿真实验 · 拉脱法（du Noüy ring）</p>
+    <ol>
+      <li>
+        <b>实验 01 · 力敏传感器的定标</b>——砝码盘已调零，<b>逐片</b>加上 0.50 g 砝码
+        （<b>整片加、整片减</b>，0.50 ~ 5.00 g 共 10 片），读出对应的输出电压 U，
+        用最小二乘拟合 <b>U = k·m</b>，斜率就是这只传感器的实测灵敏度 <b>k（mV/g）</b>。
+        这一步<b>不需要水和容器</b>，台面上只有传感器与砝码盘。
+      </li>
+      <li>
+        <b>实验 02 · 拉脱法测 α</b>——把金属圆环挂到传感器前端的挂钩上，先让环浸在液面以下，
+        再缓慢下降液面把液膜拉起，记录 <b>U–h</b> 曲线，取平台上的峰值 U_max；
+        另测一次"环悬空"的读数 U₁。于是
+        <b>α = (U_max − U₁)·g / (k·L)</b>，其中 <b>L = π(D₁ + D₂)</b> 是内外两条接触线的总长。
+      </li>
+    </ol>
+    <p style="font-size:11.5px;line-height:1.75;color:var(--txt-1);margin-bottom:10px">
+      本机参数：吊环是一只<b>薄壁圆筒</b> —— 外径 <b>D₁ = 35.00 mm</b>、内径 <b>D₂ = 33.00 mm</b>
+      （筒壁厚 <b>1.0 mm</b>、筒高 <b>5.0 mm</b>），上沿三根金属丝并成一股挂在传感器挂钩上；
+      环 + 吊丝质量 <b>2.000 g</b>；显示仪量程 <b>0 ~ 20.00 mV</b>、分辨力 <b>0.01 mV</b>，
+      铭牌灵敏度 <b>k₀ = 1.900 mV/g（±2 %）</b>；
+      <b>不做恒温加热</b>——水温 = 室温，室温 <b>18.0 ~ 30.0 ℃</b>（0.5 ℃ 一档），由左栏设定。
+    </p>
+    <div class="wire-note">
+      <b>怎么接线</b>
+      <ol>
+        <li><b>力敏传感器</b>（水平薄片）固定端的信号线 → <b>力敏传感器显示仪</b>的输入柱；</li>
+        <li>薄片是悬臂梁：右端夹在竖直吊杆上，<b>砝码盘或圆环挂在它前端（自由端）的挂钩上</b>；</li>
+        <li>玻璃皿放在<b>螺旋升降台</b>上，正对环的下方（<b>只有实验 02 需要水与容器</b>）。</li>
+      </ol>
+      <span class="dim">
+        切换子实验时装置会跟着换：实验 01 挂砝码盘、<b>玻璃皿/水/升降台整组撤走</b>；
+        实验 02 挂圆环、皿回到环正下方。两套数据互不相干，
+        所以切回来时记录会保留但<b>分析条件各自冻结</b>。
+      </span>
+    </div>
+    <p class="modal-foot">
+      器材：铁架台 · 力敏传感器（水平悬臂弹性薄片 + 前端挂钩）· 力敏传感器显示仪（0.01 mV）·
+      薄壁圆筒吊环（D₁ = 35.00 mm / D₂ = 33.00 mm / 壁厚 1.0 mm / 筒高 5.0 mm / 2.000 g）·
+      砝码组（10 × 0.50 g，整片加载）·
+      玻璃皿 · 螺旋升降台（手轮，分辨力 0.5 mm）<br />
+      模型：F = α·L（L 为内外两条接触线的总长 = π(D₁+D₂) = 213.63 mm）· U = k·m（k 为灵敏度，mV/g）·
+      α(t) 用 IAPWS R1-76 关联式 · 浮力按<b>薄壁圆筒</b>的筒壁排开体积计算（全浸没 5.22 mN）·
+      液膜的"建立 / 平台 / 缩颈"三段用现象学因子 filmRamp / filmNeck 描述，断裂高度 4.0 mm
+    </p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>核磁共振 · 连续波与自旋回波 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2335d6ff' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ff8a66'/%3E%3Cpath d='M16 4v4M16 24v4M4 16h4M24 16h4' stroke='%2335d6ff' stroke-width='1.2'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="16" cy="16" r="3.2" fill="currentColor"/>
+        <path d="M16 3v4M16 25v4M3 16h4M25 16h4" stroke="currentColor" stroke-width="1.1" opacity=".7"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>核磁共振 · 连续波与自旋回波</h1>
+      <p>永磁体 0.49 T · ¹H / ¹⁹F · 虚拟仿真</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="tune">
+      <span class="num">01</span>找信号
+    </button>
+    <button class="exp-btn" data-exp="gamma">
+      <span class="num">02</span>测 γ 与 g
+    </button>
+    <button class="exp-btn" data-exp="echo">
+      <span class="num">03</span>自旋回波
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>操作台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══════════ 样品（三个实验共用） ══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title">样品</div>
+        <div class="chip-row" data-samples>
+          <button class="chip is-active" data-sample="water">纯水 ¹H</button>
+          <button class="chip" data-sample="fc">氟碳油 ¹⁹F</button>
+        </div>
+        <p class="note" data-sample-note>
+          纯水 ¹H：T₂ = 2.40 s。换氟碳油后峰会矮 17 %、共振频率低 6 %，但线宽几乎不变——原因见 03。
+        </p>
+      </section>
+
+      <!-- ══════════ 01 找信号 ══════════ -->
+      <div class="exp-pane is-active" data-exp-pane="tune">
+        <section class="ctrl-group">
+          <div class="group-title">调节步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="t1">
+              <span class="idx">1</span>
+              <span class="txt"><b>起振</b>：反馈从 0 往上调，调到刚过 0.30——示波器从平线变成一条带毛刺的基线。</span>
+            </div>
+            <div class="step" data-step="t2">
+              <span class="idx">2</span>
+              <span class="txt"><b>找峰</b>：按住「扫频」，频率扫过共振点时示波器上会冒出一个峰，松开后再微调对准。</span>
+            </div>
+            <div class="step" data-step="t3">
+              <span class="idx">3</span>
+              <span class="txt"><b>相位</b>：峰不左右对称时调相位，90° 是纯吸收峰。</span>
+            </div>
+            <div class="step" data-step="t4">
+              <span class="idx">4</span>
+              <span class="txt"><b>换样品</b>：换成氟碳油，重复 1~3；比较两条线的位置与宽度。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">边限振荡器</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">反馈 <em>起振阈值 0.30</em></span>
+              <span class="ctrl-val"><b data-val="fb">0.18</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="fb" min="0" max="1" step="0.01" />
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">相位 <em>90° = 纯吸收</em></span>
+              <span class="ctrl-val"><b data-val="phase">45°</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="phase" min="0" max="180" step="1" />
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">射频频率 <em>理论值 ±0.35 MHz</em></span>
+              <span class="ctrl-val"><b data-val="rf">20.6000</b> <i>MHz</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rf" min="19.5" max="22" step="0.0001" />
+            </div>
+            <div class="step-row">
+              <button class="btn" data-hold="scan" title="按住不放：离峰远时快扫，接近峰会自动减速到 0.5 kHz/s，峰会在屏幕上停住">按住扫频</button>
+              <button class="btn" data-nudge="rf" data-dir="-1">−0.1 kHz</button>
+              <button class="btn" data-nudge="rf" data-dir="1">+0.1 kHz</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">扫场调制</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">扫场幅度 <em>0–0.30 mT</em></span>
+              <span class="ctrl-val"><b data-val="sweep">0.020</b> <i>mT</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="sweep" min="0" max="0.3" step="0.005" />
+            </div>
+            <p class="note" style="margin:6px 0 0">
+              扫场越宽，窗口越大、越不容易"找不到峰"；但峰在屏幕上会变细。
+              0.05 mT 时峰占窗口约 5 %，是最好读的比例。
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ══════════ 02 测 γ 与 g ══════════ -->
+      <div class="exp-pane" data-exp-pane="gamma">
+        <section class="ctrl-group">
+          <div class="group-title">测量步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="g1">
+              <span class="idx">1</span>
+              <span class="txt"><b>水样</b>：偏置电流取 6 个值，每个值下扫频率把峰调回窗口正中，记录。</span>
+            </div>
+            <div class="step" data-step="g2">
+              <span class="idx">2</span>
+              <span class="txt"><b>氟碳油</b>：同样 6 点。它的共振频率比水低 6 %，扫频率时会先遇到它。</span>
+            </div>
+            <div class="step" data-step="g3">
+              <span class="idx">3</span>
+              <span class="txt"><b>拟合</b>：ν–B 直线的斜率就是 γ/2π；用水样的已知 γ 标定偏置常数，再算 ¹⁹F 的 g。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">偏置线圈（设定工作点）</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">偏置电流 <em>0–0.85 A（35 mT/A）</em></span>
+              <span class="ctrl-val"><b data-val="bias">0.000</b> <i>A</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="bias" min="0" max="0.85" step="0.001" />
+            </div>
+            <div class="chip-row" style="margin-top:2px">
+              <button class="chip" data-preset="bias" data-v="0.03">0.03</button>
+              <button class="chip" data-preset="bias" data-v="0.16">0.16</button>
+              <button class="chip" data-preset="bias" data-v="0.30">0.30</button>
+              <button class="chip" data-preset="bias" data-v="0.43">0.43</button>
+              <button class="chip" data-preset="bias" data-v="0.57">0.57</button>
+              <button class="chip" data-preset="bias" data-v="0.70">0.70</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">射频频率</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">频率 <em>步进 0.1 kHz</em></span>
+              <span class="ctrl-val"><b data-val="rf">20.6000</b> <i>MHz</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rf" min="19.5" max="22" step="0.0001" />
+            </div>
+            <div class="step-row">
+              <button class="btn" data-hold="scan" title="按住不放：离峰远时快扫，接近峰会自动减速到 0.5 kHz/s，峰会在屏幕上停住">按住扫频</button>
+              <button class="btn" data-nudge="rf" data-dir="-1" title="频率 −0.1 kHz">−0.1 kHz</button>
+              <button class="btn" data-nudge="rf" data-dir="1" title="频率 +0.1 kHz">+0.1 kHz</button>
+            </div>
+            <div class="step-row" style="margin-top:4px">
+              <button class="btn btn-ghost" data-act="lock">对准共振（跳到峰顶）</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">记录</div>
+          <div class="step-row">
+            <button class="btn btn-primary" data-act="record">记录这一点</button>
+            <button class="btn btn-ghost" data-act="clear">清空数据</button>
+          </div>
+          <p class="note" style="margin:8px 0 0">
+            记录前会检查峰是不是在窗口正中（差不到 1 个线宽）。偏了会拒绝并告诉你差多少 kHz。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 03 自旋回波 ══════════ -->
+      <div class="exp-pane" data-exp-pane="echo">
+        <section class="ctrl-group">
+          <div class="group-title">测量步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="e1">
+              <span class="idx">1</span>
+              <span class="txt"><b>小 τ 起手</b>：τ 取 0.05 s，回波几乎和起始幅度一样高，先记下第一个点。</span>
+            </div>
+            <div class="step" data-step="e2">
+              <span class="idx">2</span>
+              <span class="txt"><b>拉大 τ</b>：每次大约翻倍，看回波一路变矮；同一样品至少记 4 个 τ。</span>
+            </div>
+            <div class="step" data-step="e3">
+              <span class="idx">3</span>
+              <span class="txt"><b>换氟碳油</b>：同样记 4 点。它的 T₂ 只有水的七分之一，直线掉得快得多。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">脉冲序列 90° — τ — 180° — τ</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">脉冲间隔 τ <em>20 ms – 3 s</em></span>
+              <span class="ctrl-val"><b data-val="tau">0.200</b> <i>s</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="tau" min="0.02" max="3" step="0.01" />
+            </div>
+            <div class="chip-row" style="margin-top:2px">
+              <button class="chip" data-preset="tau" data-v="0.05">0.05</button>
+              <button class="chip" data-preset="tau" data-v="0.1">0.1</button>
+              <button class="chip" data-preset="tau" data-v="0.3">0.3</button>
+              <button class="chip" data-preset="tau" data-v="0.6">0.6</button>
+              <button class="chip" data-preset="tau" data-v="1.0">1.0</button>
+              <button class="chip" data-preset="tau" data-v="2.0">2.0</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">发射机</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">90° 脉宽 / 180° 脉宽</span>
+              <span class="ctrl-val"><b data-val="pulse">2.5 / 5.0</b> <i>μs</i></span>
+            </label>
+            <p class="note" style="margin:6px 0 0">
+              B₁ ≈ 2.35 mT 时 90° 脉宽 2.5 μs（180° 正好翻倍）。这两个数由射频场强决定，
+              实验前已经标定好，不需要动。
+            </p>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">记录</div>
+          <div class="step-row">
+            <button class="btn btn-primary" data-act="record">记录这一点</button>
+            <button class="btn btn-ghost" data-act="clear">清空数据</button>
+          </div>
+          <p class="note" style="margin:8px 0 0">
+            每改一次 τ 记一次回波峰高。ln A 对 2τ 画出来是一条直线，斜率 −1/T₂。
+          </p>
+        </section>
+      </div>
+
+    </div>
+
+    <div class="panel-foot">
+      <div class="foot-row">
+        <div class="judge" data-judge>—</div>
+        <button class="reset-mini" data-reset title="恢复默认参数">重置</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：三维视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 找信号</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 示波器 -->
+    <div class="fringe-inset" data-inset="scope">
+      <div class="scope-inset-head">
+        <span data-scope-title>示波器 · X-Y 扫场 / 吸收信号</span>
+        <div class="inset-tools">
+          <b data-scope-badge>未起振</b>
+          <button class="inset-fold" data-fold="scope" title="折叠 / 展开">▾</button>
+        </div>
+      </div>
+      <canvas data-scope></canvas>
+    </div>
+
+    <!-- 曲线图 -->
+    <div class="profile-inset" data-inset="plot">
+      <div class="scope-inset-head">
+        <span data-plot-title>共振线型（归一化）</span>
+        <b data-plot-badge>—</b>
+        <button class="inset-fold" data-fold="plot" title="折叠 / 展开">▾</button>
+      </div>
+      <canvas data-plot style="height:150px"></canvas>
+    </div>
+
+    <div class="hud-strip">
+      <button class="hud-item is-active" data-view="iso">全景</button>
+      <button class="hud-item" data-view="magnet">磁体</button>
+      <button class="hud-item" data-view="probe">探头</button>
+      <button class="hud-item" data-view="rack">机柜</button>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="tune">
+          <section class="card">
+            <h3>调谐状态 <span class="badge" data-t="t-badge">未起振</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>振荡幅度</td><td class="mono"><b data-t="t-amp">—</b> <i>/ 1.00</i></td></tr>
+                <tr><td>凹陷深度</td><td class="mono"><b data-t="t-depth">—</b> <i>/ <span data-t="t-depth-max">0.70</span></i></td></tr>
+                <tr><td>扫场窗口</td><td class="mono"><b data-t="t-win">—</b> <i>kHz</i></td></tr>
+                <tr><td>峰相对窗口中心</td><td class="mono"><b data-t="t-off">—</b> <i>kHz</i></td></tr>
+                <tr class="emph"><td>相位偏差</td><td class="mono"><b data-t="t-phase">—</b> <i>°</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>共振读数 <span class="badge mint" data-t="t-nuc">¹H</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>共振频率 ν₀</td><td class="mono"><b data-t="t-f0">—</b> <i>MHz</i></td></tr>
+                <tr><td>工作点场 B</td><td class="mono"><b data-t="t-B">—</b> <i>T</i></td></tr>
+                <tr><td>观测线宽 Δν</td><td class="mono"><b data-t="t-fwhm">—</b> <i>Hz</i></td></tr>
+                <tr><td>天然线宽 1/πT₂</td><td class="mono"><b data-t="t-nat">—</b> <i>Hz</i></td></tr>
+                <tr><td>场不均匀</td><td class="mono"><b data-t="t-inh">—</b> <i>μT</i></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:8px">
+              最后两行是在提醒你：<b>观测线宽几乎全来自场不均匀</b>——纯水 213 Hz、氟碳油 201 Hz，
+              只差 6 %（跟着 γ 走），而两者的天然线宽差了 7 倍（0.13 Hz 对 0.91 Hz）。
+              换样品时峰高会矮一截（γ³ 不同）、共振频率差 6 %，<b>线宽却几乎不变</b>：
+              连续波谱测不出 T₂，那是 03 的活。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="gamma">
+          <section class="card">
+            <h3>¹H（纯水）<span class="badge" data-tb-badge="water">0 / 6 点</span></h3>
+            <table class="dtable">
+              <thead>
+                <tr><td>I / A</td><td>ν / MHz</td><td>B / T</td></tr>
+              </thead>
+              <tbody data-tb="water"></tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>¹⁹F（氟碳油）<span class="badge amber" data-tb-badge="fc">0 / 6 点</span></h3>
+            <table class="dtable">
+              <thead>
+                <tr><td>I / A</td><td>ν / MHz</td><td>B / T</td></tr>
+              </thead>
+              <tbody data-tb="fc"></tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>拟合结果</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>γ<sub>H</sub>/2π（斜率）</td><td class="mono"><b data-t="g-gh">—</b> <i>MHz/T</i></td></tr>
+                <tr><td>g<sub>H</sub>（表观）</td><td class="mono"><b data-t="g-gH">—</b></td></tr>
+                <tr><td>γ<sub>F</sub>/2π（斜率）</td><td class="mono"><b data-t="g-gf">—</b> <i>MHz/T</i></td></tr>
+                <tr><td>g<sub>F</sub>（表观）</td><td class="mono"><b data-t="g-gF">—</b></td></tr>
+                <tr class="emph"><td>标定后 g<sub>F</sub></td><td class="mono"><b data-t="g-gF2">—</b></td></tr>
+                <tr><td>偏置常数（标定）</td><td class="mono"><b data-t="g-k">—</b> <i>mT/A</i></td></tr>
+                <tr><td>相对误差</td><td class="mono"><b data-t="g-err">—</b> <i>%</i></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:8px" data-g-note>
+              表观值会整体偏小约 1.3 % —— 因为 B 是按铭牌常数 35.0 mT/A 算的，
+              而线圈的实际常数比它小。用水样的已知 γ 标定一次，偏差就没了。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="echo">
+          <section class="card">
+            <h3>回波峰高 <span class="badge violet" data-t="e-samp">纯水</span></h3>
+            <table class="dtable">
+              <thead>
+                <tr><td>τ / s</td><td>2τ / s</td><td>A / A₀</td></tr>
+              </thead>
+              <tbody data-tb="echo"></tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>拟合结果</h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>T₂</td><td class="mono"><b data-t="e-t2">—</b> <i>s</i></td></tr>
+                <tr><td>斜率（−1/T₂）</td><td class="mono"><b data-t="e-slope">—</b> <i>s⁻¹</i></td></tr>
+                <tr><td>A₀</td><td class="mono"><b data-t="e-a0">—</b></td></tr>
+                <tr><td>r²</td><td class="mono"><b data-t="e-r2">—</b></td></tr>
+                <tr><td>点数</td><td class="mono"><b data-t="e-n">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:8px">
+              同一个 τ 下，纯水的回波比氟碳油高得多——两个样品的 T₂ 差 7 倍。
+              这才是真实的弛豫，连续波谱上根本看不出来。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <section class="card prose">
+          <h3>共振条件</h3>
+          <p>
+            原子核有自旋就有磁矩，在静磁场 B₀ 里绕 B₀ 进动，角频率 ω₀ = γB₀。
+            再给一个垂直于 B₀ 的射频场，当它的频率正好等于进动频率时，核吸收射频能量：
+          </p>
+          <div class="formula">
+            <span class="f-name">(1)</span>
+            <span class="f-eq">hν = g·μ<sub>N</sub>·B₀<br>→ ν[MHz] = 7.6226·g·B₀[T]</span>
+          </div>
+          <div class="formula">
+            <span class="f-name">(2)</span>
+            <span class="f-eq">γ/2π = g·μ<sub>N</sub>/h = 42.577 MHz/T（¹H）</span>
+          </div>
+          <p>
+            质子 g = 5.58569、氟核 g = 5.25770，只差 6 %。同一磁场下 ¹H 在 20.86 MHz、
+            ¹⁹F 在 19.64 MHz —— 这两个数就是本实验最硬的一组对照。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>为什么用边限振荡器</h3>
+          <p>
+            核磁信号弱得离谱：核磁子只有玻尔磁子的 1/1836，质子的 γ 又只有电子的 1/658，
+            同样自旋数下核磁信号比电子自旋共振弱好几个数量级。
+            教学仪器的办法是把<b>样品线圈本身做成振荡回路</b>，让振荡器工作在<b>临界自激</b>状态——
+            刚够维持振荡，任何一点额外损耗都会让幅度掉下来。
+          </p>
+          <p>
+            共振时样品吸收射频能量，等于给回路加了负载，振荡幅度就下陷。反馈调小了不起振（平线），
+            调大了振荡太强、样品那点吸收占比太小，峰反而变浅。<b>只有中间一段能看见峰</b>，
+            这就是"边限"两个字的意思。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>线宽里藏着什么</h3>
+          <p>
+            理想情况下吸收线是洛伦兹型，半高全宽 Δν = 1/(πT₂)。纯水 T₂ = 2.4 s，
+            天然线宽只有 0.13 Hz。可是永磁体极隙里的场并不均匀（10 ppm 量级），
+            样品各处感受到的场不一样，共振频率就摊开了：
+          </p>
+          <div class="formula">
+            <span class="f-name">(3)</span>
+            <span class="f-eq">Δν<sub>观测</sub> = Δν<sub>场不均</sub> + 1/(πT₂)<br>= 213 Hz + 0.13 Hz ≈ 213 Hz</span>
+          </div>
+          <p>
+            所以连续波谱上换样品几乎看不出线宽变化——<b>不是 T₂ 一样，是场不均匀把它盖住了</b>。
+            想测真实的 T₂，只能请出自旋回波。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>自旋回波为什么能救回来</h3>
+          <p>
+            90° 脉冲把磁化矢量扳倒，各个核因为所处场的微小差异开始以不同速度进动（散相），
+            信号按 T₂* 迅速消失——这里的 T₂* = 1/(π·Δν<sub>场不均</sub>) ≈ 1.5 ms。
+            这不是真的弛豫，只是"跑散了"。
+          </p>
+          <p>
+            在 τ 时刻给一个 180° 脉冲，把跑得快和跑得慢的核前后调个个儿，它们再跑同样长的时间，
+            就会在同一时刻重新聚到一起，形成回波。回波出现在 2τ，峰高只剩真正的弛豫衰减：
+          </p>
+          <div class="formula">
+            <span class="f-name">(4)</span>
+            <span class="f-eq">A(2τ) = A₀·e<sup>−2τ/T₂</sup><br>→ ln A = ln A₀ − (2/T₂)·τ</span>
+          </div>
+          <p>
+            场不均匀在这一过程中被"重聚焦"抵消掉了，所以斜率给出的 T₂ 是干净的。
+          </p>
+          <p>
+            注意一个容易搞混的地方：回波的<b>峰高</b>恢复了，<b>宽度</b>却没变（还是 T₂* 决定的
+            2~3 ms，和自由感应衰减一样宽）。180° 只能把散开的相位"倒带"，收窄不了线宽 ——
+            示波器上看到的回波因此是一根很窄的竖线。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>02 的两步：先标定，再测量</h3>
+          <p>
+            永磁体的场是固定的，只能靠偏置线圈在一个小范围里挪（0–0.85 A，约 0–29 mT）。
+            真正可精密调节的是<b>射频频率</b>，所以 02 的做法是：固定偏置电流 = 固定场，
+            扫频率找峰。
+          </p>
+          <p>
+            但偏置线圈的常数是铭牌值（35.0 mT/A），实际值总有点出入。直接用铭牌常数算 B，
+            斜率就会整体偏掉同一个百分比。解决办法是用<b>已知 γ 的水样</b>先把常数标定出来：
+          </p>
+          <div class="formula">
+            <span class="f-name">(5)</span>
+            <span class="f-eq">k = (ν<sub>H</sub>/42.577 − B₀) / I</span>
+          </div>
+          <p>
+            再用标定后的 k 算 ¹⁹F 的场，得到的 g 就回到 5.258 附近。
+            这套"用已知样品标定仪器"的做法，比直接相信铭牌常数专业得多。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>
+            ① 样品管里的液面要够高（超过线圈），否则信号小。<br />
+            ② 磁体附近不要放铁磁物（螺丝刀、手机），场一歪线就宽。<br />
+            ③ 扫场线不要和射频线捆在一起，50 Hz 会串进信号。<br />
+            ④ τ 的取法决定拟合质量：τ 太小，几个点都挤在 ln A ≈ 0 附近，斜率容易被噪声带偏；
+            τ 太大，回波衰减到 1 % 以下就读不出数。同一样品从一个较小的 τ 起手、逐次翻倍，
+            让 2τ 跨一个数量级以上最稳。
+          </p>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+<div class="toast" data-toast></div>
+
+<!-- ══════════════════════════ 开屏说明 ══════════════════════════ -->
+<div class="modal">
+  <div class="modal-card">
+    <h2>核磁共振 · 连续波与自旋回波</h2>
+    <div class="sub">永磁体 0.49 T · ¹H（纯水）/ ¹⁹F（氟碳油）· 边限振荡器 + 脉冲谱仪</div>
+    <ol>
+      <li><b>01 找信号</b>：反馈调到临界自激，扫频找到共振峰，相位调到 90° 得对称吸收线。
+        换氟碳油再做一次，比较两条线的频率与宽度。</li>
+      <li><b>02 测 γ 与 g</b>：偏置电流取 6 点、每点扫频率找峰，画 ν–B 直线得 γ/2π；
+        用水的已知 γ 标定偏置常数，再算 ¹⁹F 的 g 因子。</li>
+      <li><b>03 自旋回波</b>：90°–τ–180°，改 τ 读回波峰高，ln A 对 2τ 线性拟合得 T₂。
+        纯水 2.4 s、氟碳油 0.35 s。</li>
+    </ol>
+    <div class="modal-foot">拖拽旋转视角 · 滚轮缩放 · 左下示波器、右下曲线图</div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-primary" data-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

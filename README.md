@@ -1,0 +1,115 @@
+# 大学物理虚拟仿真实验
+
+**16 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
+双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
+
+> 在线版：<https://aphysics.cn> （各实验对应本仓库的同名目录）
+
+<table>
+<tr>
+<td width="50%"><img src="docs/shot-zeeman.png" alt="塞曼效应"></td>
+<td width="50%"><img src="docs/shot-lcd.png" alt="液晶电光效应"></td>
+</tr>
+<tr>
+<td><img src="docs/shot-newton.png" alt="牛顿环"></td>
+<td><img src="docs/shot-helmholtz.png" alt="亥姆霍兹线圈"></td>
+</tr>
+</table>
+
+---
+
+## 一、这些实验有什么不一样
+
+- **真的能"读数"**。不是播动画：仪器有分度值、回程差、瞄准误差，读数会抖；
+  数据处理按教材公式走，结果与理论值的偏差是可解释的（比如塞曼效应实测 `M₂g₂−M₁g₁`
+  = 0.4975 / 2.0034 / 1.4920 / 1.0016，理论 0.5 / 2.0 / 1.5 / 1.0）。
+- **零构建**。没有 Vite、没有 esbuild、没有 `npm install`。源码是原生 ES Module，
+  three.js 以 `vendor/` 本地文件 + `importmap` 引入，`serve.mjs` 是一个 40 行的零依赖静态服务器。
+- **离线可用**。每个实验都附一个 `offline.html`：把 JS/CSS 全部内联成单文件，
+  拷到 U 盘、发给学生、断网机房双击就能打开。
+- **深浅双主题**。深色是实验室仪器风，浅色用于投影和打印；3D 场景、图表、面板各有配色令牌。
+- **一目录一实验**。每个目录都能单独拷走部署，互不依赖。
+
+## 二、实验一览
+
+| 目录 | 实验 | 主要内容 | 依据 |
+|---|---|---|---|
+| [`helmholtz/`](helmholtz/) | 亥姆霍兹线圈磁场的测量 | 霍尔探头逐点测绘轴线与径向磁场，验证叠加原理与匀强区 | — |
+| [`lcd/`](lcd/) | 液晶电光效应综合实验 | T–V 曲线、阈值/关断电压、视角特性、10×10 点阵显示 | 教材 实验 5.8 |
+| [`meter/`](meter/) | 电表的改装与校准 | 替代法测表头内阻；改装成电流表/电压表/欧姆表并逐点校准 | — |
+| [`michelson/`](michelson/) | 迈克尔逊干涉仪 | 调出等倾圆环，数环测波长差，观察白光彩色条纹 | — |
+| [`newton-rings/`](newton-rings/) | 牛顿环 · 等厚干涉 | 读数显微镜压左右切线测环径，`D² = 4λRk + b` 求曲率半径 | — |
+| [`nmr/`](nmr/) | 核磁共振 · 连续波与自旋回波 | 扫频找共振；场不均匀主导线宽，必须靠回波测 T₂* | — |
+| [`nmr-textbook/`](nmr-textbook/) | 核磁共振 · 扫场法 | 50 Hz 正弦扫场，Y-T 双峰判据，测扫场幅度与线宽 | 教材 实验七 |
+| [`omr/`](omr/) | 光磁共振 · 光抽运 | 地磁补偿、磁共振信号、扫电流拟合 g 因子 | — |
+| [`omr-reverse/`](omr-reverse/) | 光磁共振 · 正反场法 | 三角波扫场，87/85 双峰，两张表分别求 g_F 与水平场 | — |
+| [`polarization/`](polarization/) | 偏振光的研究 | 马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振 | — |
+| [`sound-speed/`](sound-speed/) | 声速的测量 | 驻波法（共振干涉）与相位法，双踪示波器配合 | — |
+| [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` | 教材 实验 3.4.1 |
+| [`string-vibration/`](string-vibration/) | 弦音振动的研究 | 弦长、张力、线密度如何决定驻波与音高（可听） | — |
+| [`surface-tension/`](surface-tension/) | 液体表面张力系数的测量 | 拉脱法，吊环薄壁圆筒，`F = αL` | — |
+| [`zeeman/`](zeeman/) | 塞曼效应 · 法布里–珀罗 | 9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比 | — |
+| [`zeeman-textbook/`](zeeman-textbook/) | 塞曼效应 · 测微目镜法 | 永磁铁 1.042 T；压左右切线，21 圈 42 个读数；自动演算 | 教材 实验五 |
+
+## 三、快速开始
+
+三种方式，按场景选：
+
+| 方式 | 适用场景 | 怎么做 |
+|---|---|---|
+| **双击 `offline.html`** | 发给学生、断网机房、U 盘分发 | 打开任意实验目录，双击 `offline.html` |
+| **本地服务器** | 开发调试（改完源码立刻可见） | `cd zeeman-textbook && node serve.mjs 5219`，浏览器开 `http://127.0.0.1:5219` |
+| **任意静态服务器** | 部署到自己的站点 | 整个目录上传，访问 `http://你的站点/zeeman-textbook/` |
+
+> `index.html` 用原生 ES Module，**必须走 http(s)**；`file://` 会被 CORS 拦。
+> 这就是每个目录都配一个 `offline.html` 的原因。
+
+修改源码后重建单文件版：
+
+```bash
+cd lcd
+node build-offline.mjs      # 生成 offline.html（内联全部 JS/CSS）
+```
+
+## 四、仓库结构
+
+```
+college-physics-experiment/
+├── helmholtz/                    一个实验 = 一个自包含目录
+│   ├── index.html                入口（ES Module + importmap）
+│   ├── offline.html              单文件版（构建产物，已入库便于分发）
+│   ├── src/
+│   │   ├── core/*.js             物理引擎：纯函数、不碰 DOM，可 node 单测
+│   │   ├── scene/bench.js        三维装置（three.js）
+│   │   ├── ui/                   视场 / 图表 / 主题令牌 / 样式
+│   │   └── main.js               状态机与界面绑定
+│   ├── vendor/three/             three.js r16x + OrbitControls（含 LICENSE）
+│   ├── serve.mjs                 零依赖静态服务器
+│   ├── build-offline.mjs         生成 offline.html
+│   └── README.md                 该实验的物理模型、参数、实现要点
+├── lcd/  michelson/  ...         其余 15 个实验，结构相同
+├── docs/                         仓库预览图
+├── LICENSE                       MIT
+└── README.md
+```
+
+## 五、实现约定（想改代码的话）
+
+1. **物理与渲染分离**：`src/core/` 只做数学，输入纯参数、输出纯数据；
+   3D 与 DOM 只负责"把数变成图和字"。
+2. **单一数据源**：面板、图表、3D 上的同一个量必须由同一个常数算出来。
+   凡是"手填的数字"最终都会和物理模型打架。
+3. **教科书口径优先**：能按教材算的就按教材算，误差来源（分度值、回程差、瞄准容差）
+   显式建模，而不是给一个"看起来差不多"的随机数。
+4. **零依赖**：不给项目加运行时依赖；图表（`MiniChart`）、视场、仪器面板都是自己画的。
+5. **主题两层**：DOM 走 CSS 变量（`[data-theme="light"]`），Canvas/3D 走 `theme.js` 的令牌，
+   `applyTheme()` 就地改写；实物的颜色不跟主题，台面/地面/背景跟。
+
+## 六、许可
+
+- 本仓库代码：**MIT**，见 [LICENSE](LICENSE)。可自由使用、修改、商用，保留版权声明即可。
+- [three.js](https://threejs.org)：MIT，各目录 `vendor/three/LICENSE` 已随附。
+- 部分实验题名与实验步骤参考公开出版教材（已在各自 README 注明实验编号），
+  **教材正文与图表不包含在本仓库内**。
+
+欢迎提 issue 指正物理模型或数值；如果拿去上课，告诉我一声就好。

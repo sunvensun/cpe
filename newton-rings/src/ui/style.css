@@ -1,0 +1,1127 @@
+/* ══════════════════════════════════════════════════════════════
+   迈克尔逊干涉仪 · 等倾干涉 · 实验室仪器风格
+   （与「弦音振动的研究」「分光计」同一设计语言，保持站点一致性）
+   ══════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg-0: #070c11;
+  --bg-1: #0c141b;
+  --bg-2: #111c25;
+  --bg-3: #16232e;
+  --line: #1f3441;
+  --line-soft: #172835;
+
+  --txt-0: #e6f2f8;
+  --txt-1: #a8c2d1;
+  --txt-2: #6b8899;
+
+  --cyan: #35d6ff;
+  --cyan-dim: #1d94b8;
+  --cyan-glow: rgba(53, 214, 255, 0.16);
+  --amber: #ffd166;
+  --mint: #53ffc4;
+  --violet: #a78bfa;
+  --rose: #ff6b8a;
+
+  --radius: 6px;
+  --panel-w-l: 296px;
+  --panel-w-r: 356px;
+
+  --font-ui: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-0);
+  color: var(--txt-0);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(53,214,255,0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(53,214,255,0.028) 1px, transparent 1px);
+  background-size: 34px 34px;
+  z-index: 0;
+}
+
+/* ═══════════════════════════ 顶栏 ═══════════════════════════ */
+.topbar {
+  position: relative;
+  z-index: 6;
+  height: 64px;
+  flex: 0 0 64px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 18px;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  border-bottom: 1px solid var(--line);
+}
+
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+.logo {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: radial-gradient(circle at 50% 50%, var(--cyan-glow), transparent 70%);
+  color: var(--cyan);
+  flex: 0 0 auto;
+}
+
+.brand-text h1 {
+  font-size: 14.5px; font-weight: 650;
+  letter-spacing: 0.4px; white-space: nowrap;
+}
+.brand-text p {
+  font-size: 10px; color: var(--txt-2);
+  letter-spacing: 0.3px; white-space: nowrap; margin-top: 1px;
+}
+
+/* 实验切换（分段控件） */
+.exp-switch {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-0);
+  margin-left: 6px;
+}
+
+.exp-btn {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--txt-2);
+  cursor: pointer;
+  transition: all 0.16s;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.exp-btn:hover { color: var(--txt-1); background: var(--bg-2); }
+.exp-btn.is-active {
+  color: var(--cyan);
+  background: linear-gradient(180deg, rgba(53,214,255,0.18), rgba(53,214,255,0.07));
+  box-shadow: inset 0 0 0 1px var(--cyan-dim), 0 0 14px var(--cyan-glow);
+  font-weight: 600;
+}
+.exp-btn .num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+.status-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 13px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: var(--bg-1);
+  font-size: 11px; color: var(--txt-1);
+  font-family: var(--font-mono);
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+.status-chip .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 8px var(--mint);
+  animation: pulse 2.2s ease-in-out infinite;
+}
+.status-chip.is-busy .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.status-chip.is-off .dot { background: var(--txt-2); box-shadow: none; animation: none; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+/* ═══════════════════════════ 布局 ═══════════════════════════ */
+.layout {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--panel-w-l) 1fr var(--panel-w-r);
+  min-height: 0;
+}
+
+.panel {
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  display: flex; flex-direction: column;
+  min-height: 0; min-width: 0;
+}
+.panel-left { border-right: 1px solid var(--line); }
+.panel-right { border-left: 1px solid var(--line); }
+
+.panel-head {
+  flex: 0 0 auto;
+  padding: 12px 15px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.panel-head h2 {
+  font-size: 10.5px; font-weight: 600;
+  letter-spacing: 1.3px; text-transform: uppercase;
+  color: var(--txt-1);
+  display: flex; align-items: center; gap: 9px;
+}
+.panel-head .bar {
+  width: 3px; height: 13px;
+  background: var(--cyan); border-radius: 2px;
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+.panel-body {
+  flex: 1; overflow-y: auto; padding: 13px;
+  display: flex; flex-direction: column; gap: 13px;
+}
+.panel-body::-webkit-scrollbar { width: 8px; }
+.panel-body::-webkit-scrollbar-track { background: transparent; }
+.panel-body::-webkit-scrollbar-thumb {
+  background: var(--line); border-radius: 4px; border: 2px solid var(--bg-0);
+}
+.panel-body::-webkit-scrollbar-thumb:hover { background: var(--cyan-dim); }
+
+/* 左栏常驻读数盘（M1 粗调 + 微调手轮）
+   ★ 这两件是三个实验都要用的核心量，留在可滚动的 panel-body 里会被 01 的
+     步骤清单顶出视口（1440×900 下滚到 y≈950，手轮只剩半个）。放到 body 之外
+     常驻底部，滚步骤时读数盘不动 —— 也更像真实仪器：读数盘永远在操作者手边。 */
+.panel-foot {
+  flex: 0 0 auto;
+  padding: 11px 13px 12px;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  box-shadow: 0 -12px 24px rgba(0, 0, 0, 0.34);
+  max-height: 52vh;                       /* 小屏兜底：盘内自己滚，别把上面挤没 */
+  overflow-y: auto;
+}
+.panel-foot::-webkit-scrollbar { width: 8px; }
+.panel-foot::-webkit-scrollbar-thumb {
+  background: var(--line); border-radius: 4px; border: 2px solid var(--bg-0);
+}
+/* 正文滚到底缘时文字会被生硬切断（01 的"观察"标题正好卡在读数盘上沿）。
+   底部 20 px 渐隐，视觉上明确"还有内容、可以滚"，而不是像排版坏了。 */
+.panel-left .panel-body {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20px), transparent 100%);
+}
+.panel-foot .ctrl-group { border-bottom: 0; padding-bottom: 0; }
+.foot-row { display: flex; align-items: center; gap: 8px; }
+.foot-row .judge { flex: 1 1 auto; min-width: 0; }
+.reset-mini {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  font-family: inherit; font-size: 10.5px; line-height: 1;
+  color: var(--txt-2);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+.reset-mini:hover { color: var(--amber); border-color: rgba(255, 209, 102, 0.45); }
+[data-theme="light"] .reset-mini:hover { color: #a5691a; border-color: #d8b26a; }
+[data-theme="light"] .panel-foot {
+  box-shadow: 0 -12px 24px rgba(20, 45, 65, 0.07);
+}
+
+/* ═══════════════════════════ 控制组 ═══════════════════════════ */
+.ctrl-group {
+  display: flex; flex-direction: column; gap: 12px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.ctrl-group:last-child { border-bottom: none; padding-bottom: 0; }
+
+.group-title {
+  font-size: 9.5px; font-weight: 600;
+  letter-spacing: 1.1px; text-transform: uppercase;
+  color: var(--txt-2);
+  display: flex; align-items: center; gap: 7px;
+}
+.group-title::after {
+  content: ""; flex: 1; height: 1px; background: var(--line-soft);
+}
+
+.ctrl { display: flex; flex-direction: column; gap: 6px; }
+.ctrl label {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+}
+.ctrl-name { font-size: 12px; color: var(--txt-1); }
+.ctrl-name em {
+  font-style: italic; font-family: var(--font-mono);
+  color: var(--cyan); font-size: 11.5px; margin-left: 1px;
+}
+.ctrl-val {
+  font-size: 10.5px; color: var(--txt-2);
+  font-family: var(--font-mono); white-space: nowrap;
+}
+.ctrl-val b { color: var(--txt-0); font-size: 13px; font-weight: 600; }
+
+/* 滑杆 */
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 22px; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--cyan-dim), var(--line));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px; margin-top: -5.5px;
+  border-radius: 50%;
+  background: var(--bg-2);
+  border: 2px solid var(--cyan);
+  box-shadow: 0 0 0 3px var(--cyan-glow), 0 0 10px rgba(53,214,255,0.5);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"].is-dragging::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 5px var(--cyan-glow), 0 0 14px rgba(53,214,255,0.75);
+}
+input[type="range"].slider-amber::-webkit-slider-thumb {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255,209,102,0.16), 0 0 10px rgba(255,209,102,0.5);
+}
+input[type="range"].slider-violet::-webkit-slider-thumb {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px rgba(167,139,250,0.18), 0 0 10px rgba(167,139,250,0.5);
+}
+
+/* ═══════════════ 虚拟微调手轮（增量式） ═══════════════
+   ★ 它不是滑杆：走"位移 → 增量"，拖 1 px 只走 1 格。
+     光标用 ns-resize 明示"上下拖"，touch-action:none 防触屏被页面滚走。 */
+.dial-row { display: flex; gap: 12px; align-items: center; }
+.dial {
+  position: relative;
+  flex: 0 0 92px; width: 92px; height: 92px;
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  transition: box-shadow 0.18s;
+}
+.dial:hover { box-shadow: 0 0 0 3px var(--cyan-glow); }
+.dial.is-dragging { box-shadow: 0 0 0 3px var(--cyan-glow), 0 0 20px var(--cyan-glow); }
+.dial.is-clamped { box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.20); }
+.dial-canvas { display: block; border-radius: 50%; }
+
+.dial-side {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.gear-note { font-size: 9px; letter-spacing: 0.4px; color: var(--txt-2); }
+.dial-hint { font-size: 9.5px; line-height: 1.55; color: var(--txt-2); }
+.dial-hint b { color: var(--cyan); font-weight: 600; }
+/* 键盘聚焦时才出环（:focus-visible），鼠标点完不留一圈光晕 */
+.dial:focus { outline: none; }
+.dial:focus-visible { box-shadow: 0 0 0 3px var(--cyan-glow), 0 0 18px rgba(53,214,255,0.28); }
+
+/* ═══════════════ 精修入口（方案二）：滑杆两侧 ◀ ▶ ═══════════════
+   ★ 原生 range 的 1 px 跨 (max−min)/轨道宽：α 滑杆 1 px = 0.029′（容差只有 0.034′），
+     粗调 1 px = 48 μm ≈ 151 条环 —— 一次拖过头是常态。
+     按钮单击 1 格、按住 320 ms 后自动重复（6 格后提速 5×），只管"一格一格"。
+   按钮缩窄轨道 56 px，但轨道上按住已改成相对拖动（不跳变），手感不受影响。 */
+.fine-row { display: flex; align-items: center; gap: 6px; }
+.fine-row input[type="range"] { flex: 1 1 0; width: auto; min-width: 0; }
+.step-row { display: flex; gap: 4px; align-items: center; }
+.step-row .gear-note { flex: 0 0 auto; margin-right: 2px; }
+.step-btn {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  padding: 0;
+  font-family: var(--font-mono); font-size: 9px; line-height: 1;
+  color: var(--txt-2);
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+  touch-action: none;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+}
+.step-btn:hover { color: var(--txt-0); border-color: var(--cyan-dim); }
+.step-btn:active, .step-btn.is-holding {
+  color: #051016; background: var(--cyan); border-color: var(--cyan);
+}
+.step-row .step-btn { width: auto; min-width: 0; flex: 1 1 0; height: 20px; }
+
+/* 按钮 */
+.btn {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--txt-1);
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:hover { border-color: var(--cyan-dim); color: var(--txt-0); background: var(--bg-3); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line); background: var(--bg-2); }
+
+.btn-primary {
+  border-color: var(--cyan-dim);
+  background: linear-gradient(180deg, rgba(53,214,255,0.16), rgba(53,214,255,0.06));
+  color: var(--cyan); font-weight: 600;
+}
+.btn-primary:hover {
+  background: linear-gradient(180deg, rgba(53,214,255,0.26), rgba(53,214,255,0.12));
+  box-shadow: 0 0 14px var(--cyan-glow);
+}
+.btn-ghost { background: transparent; }
+.btn-ghost:hover { background: var(--bg-2); }
+.btn-toggle {
+  flex: 1; padding: 7px 8px; font-size: 11px;
+  color: var(--txt-2); background: transparent;
+}
+.btn-toggle.is-on {
+  color: var(--cyan); border-color: var(--cyan-dim); background: var(--cyan-glow);
+}
+.btn-toggle:disabled {
+  opacity: 0.4; cursor: not-allowed;
+}
+.switch-row { display: flex; gap: 8px; }
+.btn-block { width: 100%; }
+
+/* 芯片 */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  padding: 6px 12px;
+  border-radius: 100px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--txt-2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.chip:hover { border-color: var(--cyan-dim); color: var(--txt-1); }
+.chip.is-active {
+  border-color: var(--cyan); color: var(--cyan);
+  background: var(--cyan-glow); box-shadow: 0 0 10px var(--cyan-glow);
+}
+.chip[data-preset].is-active {
+  border-color: var(--violet); color: var(--violet);
+  background: rgba(167,139,250,0.14); box-shadow: 0 0 10px rgba(167,139,250,0.22);
+}
+
+/* ═══════════════════════════ 视口 ═══════════════════════════ */
+.viewport-wrap {
+  position: relative; min-width: 0; min-height: 0;
+  background: radial-gradient(ellipse 72% 58% at 50% 42%, #12222e 0%, #080e14 62%, #05090d 100%);
+  overflow: hidden;
+}
+#stage { display: block; width: 100%; height: 100%; }
+
+.viewport-overlay { position: absolute; inset: 0; pointer-events: none; padding: 13px; }
+
+.vp-tag {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--txt-1);
+  background: rgba(8,15,21,0.74);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 5px 10px;
+  letter-spacing: 0.4px;
+  backdrop-filter: blur(6px);
+}
+.vp-tag b { color: var(--cyan); font-weight: 600; }
+.vp-tag.tl { top: 13px; left: 13px; }
+.vp-tag.tr { top: 13px; right: 13px; }
+.vp-tag.hint { bottom: 78px; right: 13px; color: var(--txt-2); font-size: 10.5px; }
+
+/* 望远镜目镜视场（画中画，左） */
+.scope-inset {
+  position: absolute;
+  left: 13px; bottom: 78px;
+  width: 236px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(9,17,23,0.9);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  pointer-events: auto;
+}
+.scope-inset-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  /* ★ 这里不能 uppercase：标题里带 "R = 1500 mm"、"D² − k 拟合"，
+     uppercase 会把 mm 变 MM、把斜率符号 k 变 K —— 物理量符号的大小写是硬约定 */
+  font-size: 9.5px; letter-spacing: 0.9px; text-transform: none;
+  color: var(--txt-2);
+}
+.scope-inset-head b { color: var(--cyan); font-weight: 600; letter-spacing: 0; }
+.scope-inset canvas { display: block; width: 100%; height: 178px; }
+
+/* 观察屏视场（画中画，左）—— 等倾圆环是本实验的主判据，给最大的一块 */
+.fringe-inset {
+  position: absolute;
+  left: 13px; bottom: 78px;
+  width: 268px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(9,17,23,0.9);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  pointer-events: auto;
+}
+.fringe-inset .scope-inset-head { border-bottom: 1px solid var(--line-soft); }
+.fringe-inset canvas { display: block; width: 100%; height: 246px; }
+
+/* 条纹强度剖面（画中画，右） */
+.profile-inset {
+  position: absolute;
+  right: 13px; bottom: 78px;
+  width: 268px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(9,17,23,0.9);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  pointer-events: auto;
+}
+.profile-inset .scope-inset-head { border-bottom: 1px solid var(--line-soft); }
+.profile-inset canvas { display: block; width: 100%; height: 108px; }
+
+/* 折叠按钮：3D 台面的左下角被圆环视场压住（激光器就在那儿），
+   给一个收起入口，全景看光路时把画中画缩成一条标题栏 */
+.inset-fold {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  padding: 2px 0 2px 8px; margin: -2px -2px -2px 0;
+  color: var(--txt-3); font-size: 11px; line-height: 1;
+}
+.inset-fold:hover { color: var(--cyan); }
+.fringe-inset.is-folded, .profile-inset.is-folded { width: 214px; }
+.fringe-inset.is-folded canvas, .profile-inset.is-folded canvas { display: none; }
+.fringe-inset.is-folded .scope-inset-head,
+.profile-inset.is-folded .scope-inset-head { border-bottom: 0; }
+
+/* HUD 读数条 */
+.hud-strip {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex;
+  border-top: 1px solid var(--line);
+  background: rgba(7,13,18,0.92);
+  backdrop-filter: blur(10px);
+}
+.hud-item {
+  flex: 1 1 0; min-width: 0;
+  padding: 8px 12px 9px;
+  border-right: 1px solid var(--line-soft);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.hud-item:last-child { border-right: none; }
+.hud-item span {
+  font-size: 9px; color: var(--txt-2);
+  /* ★ 不能 uppercase：标签里有 "鼓轮读数 x" "目标环次 k" "r_k"，
+     转大写会变成 X / K / R_K，物理量符号就错了 */
+  letter-spacing: 0.4px; text-transform: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hud-item b {
+  font-family: var(--font-mono);
+  font-size: 14.5px; font-weight: 600;
+  color: var(--txt-0); line-height: 1.15;
+  white-space: nowrap;
+}
+.hud-item i { font-style: normal; font-size: 9px; color: var(--txt-2); margin-left: 2px; }
+.hud-item.accent b { color: var(--cyan); text-shadow: 0 0 12px var(--cyan-glow); }
+.hud-item.mint b { color: var(--mint); }
+.hud-item.amber b { color: var(--amber); }
+.hud-item.violet b { color: var(--violet); }
+
+/* ═══════════════════════════ 右栏 Tabs ═══════════════════════════ */
+.panel-tabs {
+  flex: 0 0 auto;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  font-family: var(--font-ui);
+  font-size: 11.5px; padding: 12px 4px;
+  background: transparent; border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--txt-2); cursor: pointer;
+  letter-spacing: 0.6px; transition: all 0.15s;
+}
+.tab:hover { color: var(--txt-1); background: rgba(53,214,255,0.04); }
+.tab.is-active {
+  color: var(--cyan); border-bottom-color: var(--cyan); background: var(--cyan-glow);
+}
+
+.tab-pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.tab-pane.is-active { display: flex; }
+
+.exp-pane { display: none; flex-direction: column; gap: 13px; }
+.exp-pane.is-active { display: flex; }
+
+/* ═══════════════════════════ 卡片 ═══════════════════════════ */
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  padding: 12px;
+}
+.card h3 {
+  font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.9px; text-transform: uppercase;
+  color: var(--txt-1); margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.badge {
+  font-family: var(--font-mono); font-size: 9.5px;
+  color: var(--cyan); border: 1px solid var(--cyan-dim);
+  border-radius: 100px; padding: 2px 8px;
+  letter-spacing: 0; text-transform: none; font-weight: 500;
+  white-space: nowrap;
+}
+.badge.amber { color: var(--amber); border-color: rgba(255,209,102,0.45); }
+.badge.violet { color: var(--violet); border-color: rgba(167,139,250,0.45); }
+.badge.mint { color: var(--mint); border-color: rgba(83,255,196,0.45); }
+
+/* 公式 */
+.formula-list { display: flex; flex-direction: column; gap: 6px; }
+.formula {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 10px; border-radius: 4px;
+  background: var(--bg-0); border: 1px solid var(--line-soft);
+}
+.formula.hl {
+  border-color: var(--cyan-dim);
+  background: linear-gradient(90deg, rgba(53,214,255,0.1), rgba(53,214,255,0.02));
+}
+.formula .f-name { font-size: 10.5px; color: var(--txt-2); flex: 0 0 auto; }
+.formula .f-eq {
+  font-family: var(--font-mono); font-size: 12px;
+  color: var(--txt-0); letter-spacing: 0.2px;
+}
+.formula.hl .f-eq { color: var(--cyan); font-weight: 600; }
+
+/* 数据表 */
+.dtable { width: 100%; border-collapse: collapse; }
+.dtable tr { border-bottom: 1px solid var(--line-soft); }
+.dtable tr:last-child { border-bottom: none; }
+.dtable td { padding: 6px 2px; font-size: 11.5px; color: var(--txt-1); }
+.dtable td:last-child { text-align: right; }
+.dtable td b {
+  font-family: var(--font-mono); font-size: 12.5px;
+  color: var(--txt-0); font-weight: 600;
+}
+.dtable td i { font-style: normal; font-size: 9.5px; color: var(--txt-2); margin-left: 3px; }
+.dtable td.calc b { color: var(--mint); }
+.dtable tr.emph { background: rgba(53,214,255,0.05); }
+.dtable tr.emph td b { color: var(--cyan); font-size: 13.5px; }
+.dtable.compact td { padding: 4px 2px; font-size: 11px; }
+.dtable.compact td b { font-size: 11.5px; }
+.dtable thead th {
+  text-align: left; font-size: 9px; font-weight: 500;
+  letter-spacing: 0.5px; text-transform: uppercase;
+  color: var(--txt-2); padding: 0 2px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.dtable thead th:last-child { text-align: right; }
+.dtable tbody tr.is-current { background: rgba(53,214,255,0.09); }
+.dtable tbody tr.is-current td b { color: var(--cyan); }
+
+/* 图表 */
+.chart-wrap {
+  height: 138px; margin-bottom: 10px;
+  border: 1px solid var(--line-soft); border-radius: 4px;
+  background: var(--bg-0); padding: 8px 10px 6px;
+}
+.chart-wrap.tall { height: 172px; }
+canvas.chart { display: block; width: 100%; height: 100%; }
+
+.fit-readout {
+  margin-top: 9px; padding: 8px 10px;
+  border-radius: 4px; border: 1px dashed var(--line);
+  background: var(--bg-0);
+  font-family: var(--font-mono); font-size: 10.5px;
+  color: var(--txt-2); line-height: 1.75;
+}
+.fit-readout b { color: var(--cyan); }
+.fit-readout .ok { color: var(--mint); }
+.fit-readout .bad { color: var(--rose); }
+
+.note {
+  font-size: 11px; color: var(--txt-2);
+  line-height: 1.65; margin-bottom: 9px;
+}
+.note b { color: var(--txt-1); }
+
+/* 结果高亮块 */
+.result-box {
+  border: 1px solid var(--cyan-dim);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(53,214,255,0.11), rgba(53,214,255,0.03));
+  padding: 11px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.result-box .rb-label { font-size: 10px; color: var(--txt-2); letter-spacing: 0.5px; }
+.result-box .rb-value {
+  font-family: var(--font-mono); font-size: 22px;
+  font-weight: 700; color: var(--cyan);
+  text-shadow: 0 0 16px var(--cyan-glow);
+  line-height: 1.1;
+}
+.result-box .rb-value small { font-size: 11px; color: var(--txt-2); font-weight: 400; margin-left: 3px; }
+.result-box .rb-sub { font-size: 10.5px; color: var(--txt-2); font-family: var(--font-mono); }
+.result-box.violet {
+  border-color: rgba(167,139,250,0.5);
+  background: linear-gradient(135deg, rgba(167,139,250,0.13), rgba(167,139,250,0.03));
+}
+.result-box.violet .rb-value { color: var(--violet); text-shadow: 0 0 16px rgba(167,139,250,0.3); }
+
+/* 散文 */
+.prose { display: flex; flex-direction: column; gap: 8px; }
+.prose h3 { margin-bottom: 1px; }
+.prose p { font-size: 11.5px; line-height: 1.75; color: var(--txt-1); }
+.prose p strong { color: var(--txt-0); font-weight: 600; }
+.prose p em { color: var(--cyan); font-style: normal; }
+.prose ul { padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
+.prose li { font-size: 11.5px; line-height: 1.7; color: var(--txt-1); }
+.prose li b { color: var(--txt-0); }
+
+.inline-eq {
+  display: inline-block;
+  font-family: var(--font-mono); font-size: 11px;
+  color: var(--cyan); background: var(--bg-0);
+  border: 1px solid var(--line-soft);
+  border-radius: 3px; padding: 1px 7px; margin: 0 3px;
+}
+
+.tip {
+  border: 1px solid var(--cyan-dim) !important;
+  background: var(--cyan-glow) !important;
+  border-radius: 4px; padding: 9px 11px;
+  color: var(--txt-1) !important; font-size: 11.5px; line-height: 1.7;
+}
+.warn {
+  border: 1px solid rgba(255,209,102,0.4) !important;
+  background: rgba(255,209,102,0.08) !important;
+  border-radius: 4px; padding: 9px 11px;
+  color: var(--txt-1) !important; font-size: 11px; line-height: 1.7;
+}
+
+/* ═══════════════════════════ 弹窗 ═══════════════════════════ */
+.modal {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center;
+  background: rgba(4,8,12,0.82);
+  backdrop-filter: blur(6px);
+}
+.modal[hidden] { display: none; }
+.modal-card {
+  width: min(520px, 92vw);
+  max-height: 86vh; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  padding: 24px 26px;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.65), 0 0 0 1px rgba(53,214,255,0.08);
+}
+.modal-card h2 {
+  font-size: 16px; font-weight: 650; color: var(--txt-0);
+  margin-bottom: 6px; letter-spacing: 0.4px;
+}
+.modal-card .sub { font-size: 11px; color: var(--txt-2); margin-bottom: 16px; }
+.modal-card ol, .modal-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+.modal-card li { font-size: 12px; line-height: 1.72; color: var(--txt-1); }
+.modal-card li b { color: var(--cyan); font-weight: 600; }
+.modal-foot {
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--txt-2);
+  padding-top: 13px; border-top: 1px solid var(--line-soft); margin-bottom: 16px;
+  line-height: 1.7;
+}
+.modal-card .btn { width: 100%; padding: 11px; font-size: 12.5px; }
+
+/* ═══════════════════════════ 响应式 ═══════════════════════════ */
+@media (max-width: 1500px) {
+  :root { --panel-w-l: 268px; --panel-w-r: 330px; }
+  .exp-btn { padding: 7px 10px; font-size: 11px; }
+}
+@media (max-width: 1280px) {
+  .brand-text p { display: none; }
+  :root { --panel-w-l: 250px; --panel-w-r: 310px; }
+}
+@media (max-width: 1080px) {
+  body { overflow: auto; }
+  .layout { grid-template-columns: 1fr; grid-template-rows: 64vh auto auto; }
+  .panel-left, .panel-right { border: none; border-top: 1px solid var(--line); }
+  .panel-body { overflow: visible; }
+  .viewport-wrap { min-height: 64vh; }
+  .fringe-inset { width: 200px; }
+  .fringe-inset canvas { height: 190px; }
+  .profile-inset { width: 200px; }
+  .hud-strip { flex-wrap: wrap; }
+  .hud-item { flex: 1 1 33%; border-top: 1px solid var(--line-soft); }
+  .topbar { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+  .exp-switch { order: 3; margin-left: 0; width: 100%; overflow-x: auto; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   浅色主题（默认深色；顶栏「深色主题 / 浅色主题」切换）
+   ──────────────────────────────────────────────────────────────
+   只覆盖**变量**与少数几处写死的深色底（视口渐变、浮层、HUD、弹窗遮罩），
+   其余规则全都基于变量，改一遍变量即可整体换肤。
+
+   ⚠ 强调色不能沿用深色版：`#35d6ff` 这种亮青在白底上几乎看不见，
+     浅色主题一律换成同色系更深的一档（保持色相，压亮度）。
+   ⚠ 仪器面板（canvas）与仪器外壳**不跟主题** —— 那是实物，不会因开灯变白。
+   ══════════════════════════════════════════════════════════════ */
+[data-theme="light"] {
+  --bg-0: #e9eef3;
+  --bg-1: #f4f8fb;
+  --bg-2: #ffffff;
+  --bg-3: #e4ecf3;
+  --line: #c2d2de;
+  --line-soft: #dbe6ee;
+
+  --txt-0: #14212b;
+  --txt-1: #3f5666;
+  --txt-2: #71899a;
+
+  --cyan: #0a7fa3;
+  --cyan-dim: #0a6b8c;
+  --cyan-glow: rgba(10, 127, 163, 0.16);
+  --amber: #a5691a;
+  --mint: #0c8a62;
+  --violet: #6a4fc4;
+  --rose: #c02a4e;
+}
+
+/* 背景网格：深色版是"青色描线"，浅色版换成石墨蓝，否则白底上看不见 */
+[data-theme="light"] body::before {
+  background-image:
+    linear-gradient(rgba(10,127,163,0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(10,127,163,0.055) 1px, transparent 1px);
+}
+
+/* 视口底色：从"暗室"换成"白工作台" */
+[data-theme="light"] .viewport-wrap {
+  background: radial-gradient(ellipse 72% 58% at 50% 42%, #ffffff 0%, #eef3f7 58%, #e2e9ef 100%);
+}
+
+[data-theme="light"] .topbar { background: linear-gradient(180deg, #ffffff, #f2f7fa); }
+[data-theme="light"] .vp-tag { background: rgba(255,255,255,0.86); color: var(--txt-1); }
+[data-theme="light"] .hud-strip { background: rgba(255,255,255,0.92); }
+[data-theme="light"] .modal { background: rgba(228,236,242,0.72); }
+[data-theme="light"] .modal-card { box-shadow: 0 24px 60px rgba(20,40,60,0.18), 0 0 0 1px rgba(10,127,163,0.10); }
+
+/* 小字（器材 / 模型 / 说明）在深色版是 --txt-2，白底上偏淡，浅色版统一压深一档 */
+[data-theme="light"] .modal-foot,
+[data-theme="light"] .note { color: #55697a; }
+
+[data-theme="light"] .step-btn:active,
+[data-theme="light"] .step-btn.is-holding { color: #fff; }
+[data-theme="light"] .dial.is-clamped { box-shadow: 0 0 0 3px rgba(165, 105, 26, 0.18); }
+
+/* 主按钮：深色版是"发光青"，浅色版改成实心深青（白字） */
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(180deg, #0d8cb2, #0a6f90);
+  color: #ffffff; border-color: #0a6f90;
+}
+[data-theme="light"] .btn-primary:hover {
+  background: linear-gradient(180deg, #0f9cc6, #0a7fa3);
+  box-shadow: 0 0 0 3px var(--cyan-glow);
+}
+/*
+ * 观察屏与剖面浮窗**故意保持暗底**：那是暗室里投在屏上的干涉光斑，
+ * 房间开灯不会让条纹变白。浅色主题下只把**外框与标题**变浅，让它们贴得上白工作台。
+ */
+[data-theme="light"] .fringe-inset,
+[data-theme="light"] .profile-inset {
+  background: rgba(255,255,255,0.94);
+  box-shadow: 0 8px 24px rgba(20,40,60,0.12);
+}
+[data-theme="light"] .scope-inset-head { border-bottom-color: #d6e2ea; color: #5d7385; }
+[data-theme="light"] .scope-inset-head b { color: #0a7fa3; }
+
+/* ══════════════════════════════════════════════════════════════
+   分光计专用：步骤引导、读数列、图例
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── 调节步骤清单（实验 01 的四步） ── */
+.step-list { display: flex; flex-direction: column; gap: 7px; }
+.step {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--bg-2);
+  transition: border-color 0.18s, background 0.18s;
+}
+.step .idx {
+  flex: 0 0 auto;
+  width: 17px; height: 17px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 9.5px;
+  border: 1px solid var(--line); color: var(--txt-2);
+}
+.step .txt { font-size: 11px; line-height: 1.55; color: var(--txt-1); }
+.step .txt b { color: var(--txt-0); }
+.step.is-active { border-color: var(--cyan-dim); background: rgba(53,214,255,0.05); }
+.step.is-active .idx { border-color: var(--cyan); color: var(--cyan); }
+.step.is-done { border-color: rgba(83,255,196,0.35); }
+.step.is-done .idx {
+  border-color: var(--mint); color: var(--mint);
+  background: rgba(83,255,196,0.10);
+}
+.step.is-done .txt { color: var(--txt-2); }
+
+/* ── 读数表：度分用等宽，一眼看出进位 ── */
+.dtable td.mono, .dtable td b.mono { font-family: var(--font-mono); letter-spacing: 0.3px; }
+.dtable td small { font-size: 9.5px; color: var(--txt-2); }
+.dtable tr.sep td { border-top: 1px solid var(--line); padding-top: 8px; }
+
+/* ── 动作行 ── */
+.action-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.action-row .btn { flex: 1 1 auto; }
+
+/* ── 图例（图表上方） ── */
+.legend-row {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  font-size: 10px; color: var(--txt-2); margin-bottom: 6px;
+}
+.legend-row i { font-style: normal; margin-right: 4px; }
+.legend-row b { color: var(--txt-1); font-weight: 500; }
+
+/* ── 判定条：绿色 / 红色 ── */
+.judge {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; padding: 7px 10px; border-radius: 6px;
+  border: 1px solid var(--line-soft); background: var(--bg-2);
+  color: var(--txt-2);
+}
+.judge::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--txt-2); flex: 0 0 auto;
+}
+.judge.ok { border-color: rgba(83,255,196,0.4); color: var(--mint); }
+.judge.ok::before { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+.judge.bad { border-color: rgba(255,107,138,0.4); color: var(--rose); }
+.judge.bad::before { background: var(--rose); }
+
+/* ── 观察记录表（谱线位置） ── */
+.dtable tbody tr.pick { background: rgba(255,209,102,0.08); }
+.dtable tbody tr.pick td b { color: var(--amber); }
+
+/* 浅色主题：步骤卡与判定条的白底调一下，别和页面底色糊在一起 */
+[data-theme="light"] .step { background: #fbfdff; }
+[data-theme="light"] .judge { background: #fbfdff; }
+[data-theme="light"] .step.is-done { border-color: #b7e2cd; }
+[data-theme="light"] .step.is-done .idx { color: #0c8a62; }
+
+/* ══════════════ 牛顿环项目专属（在通用骨架上补的几块） ══════════════ */
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn { flex: 1 1 0; }
+
+/* 目标环次：测完一组就点亮 */
+.chip.is-done {
+  color: var(--mint);
+  border-color: rgba(83,255,196,0.40);
+  background: rgba(83,255,196,0.08);
+}
+.chip.is-done::after { content: ' ✓'; font-size: 10px; }
+[data-theme="light"] .chip.is-done { border-color: rgba(12,138,98,0.45); background: rgba(12,138,98,0.10); }
+
+/* 表格空态 */
+.dtable td.empty {
+  text-align: center;
+  color: var(--txt-2);
+  font-size: 10.5px;
+  padding: 16px 6px;
+  line-height: 1.6;
+}
+
+/* 右下的浮窗里放两张画布：剖面 / 拟合，按 .is-fit 切换 */
+.profile-inset.is-fit [data-profile-view] { display: none; }
+.profile-inset:not(.is-fit) [data-fit-view] { display: none; }
+.profile-inset canvas { height: 118px; }
+
+/* ══════════════ 开场说明：模态弹窗 ══════════════
+   ★ 这段样式原本漏写了：html 里有 .help-overlay / .help-card，CSS 里一个字节都没有，
+   于是「说明」被当成普通块排在 <main> 后面，hidden 一撤就把版面顶开 —— 看着像
+   页面开头的一段说明文字，而不是弹窗。补全：fixed 铺满 + 背板模糊 + 居中卡片。 */
+.help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(3, 8, 12, 0.74);
+  -webkit-backdrop-filter: blur(7px) saturate(0.85);
+  backdrop-filter: blur(7px) saturate(0.85);
+  animation: helpFade 0.22s ease both;
+}
+/* ★ 必须显式写这条：.help-overlay 的 display:flex 优先级高于 UA 的 [hidden]{display:none}，
+   不写的话 hidden 完全失效，弹窗关不掉 */
+.help-overlay[hidden] { display: none; }
+
+@keyframes helpFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes helpIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+.help-card {
+  position: relative;
+  width: min(536px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 26px 28px 22px;
+  border-radius: 12px;
+  border: 1px solid rgba(53, 214, 255, 0.20);
+  background: linear-gradient(168deg, #12212c 0%, #0b141b 62%, #0a1218 100%);
+  box-shadow:
+    0 26px 72px rgba(0, 0, 0, 0.66),
+    0 0 0 1px rgba(0, 0, 0, 0.35) inset,
+    0 1px 0 rgba(255, 255, 255, 0.055) inset;
+  animation: helpIn 0.30s cubic-bezier(0.22, 0.9, 0.32, 1) both;
+}
+/* 顶部一道钠黄 → 青的细光条，和仪器面板同一套语言 */
+.help-card::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 2px;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(90deg, transparent, #ffd166 26%, #35d6ff 74%, transparent);
+  opacity: 0.75;
+}
+
+.help-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 1.4px;
+  color: var(--txt-2);
+  margin-bottom: 7px;
+}
+.help-card h3 {
+  font-size: 16.5px;
+  font-weight: 650;
+  letter-spacing: 0.3px;
+  color: var(--txt-0);
+  margin-bottom: 12px;
+}
+.help-card .help-lead {
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: var(--txt-1);
+  margin-bottom: 16px;
+}
+/* 三步：编号做小徽标，正文左对齐成一列，比 <br> 串起来好读 */
+.help-steps { list-style: none; display: grid; gap: 9px; }
+.help-steps li {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--txt-1);
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line-soft);
+  background: rgba(53, 214, 255, 0.032);
+}
+.help-steps b {
+  color: var(--cyan);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.help-card .note {
+  margin-top: 14px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--txt-2);
+}
+.help-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.help-foot .btn { padding: 9px 26px; font-size: 12px; }
+
+/* 浅色主题：卡片跟着变白，背板变淡（深背板压在浅底上会像一块黑斑） */
+[data-theme="light"] .help-overlay {
+  background: rgba(23, 42, 56, 0.34);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+[data-theme="light"] .help-card {
+  border-color: var(--line);
+  background: linear-gradient(168deg, #ffffff 0%, #f5f9fc 100%);
+  box-shadow: 0 22px 60px rgba(28, 54, 74, 0.24), 0 1px 0 #fff inset;
+}
+[data-theme="light"] .help-steps li { background: rgba(10, 127, 163, 0.045); }
+
+/* ══════════════ 目镜视场放大 ══════════════
+   268 px 宽时视场圆只有 240 px，49 条环的外圈一环只有 2~3 px，确实看不清。
+   放大到 560 px（视场圆 550 px，面积 ≈ 4×），并让刻线/字号按 F 一起放大。
+   尺寸同时受宽（让开左右栏）与高（让开顶栏与底部 HUD）约束，保证是正方形视场。 */
+.inset-tools { display: flex; align-items: center; gap: 7px; }
+.inset-zoom {
+  appearance: none; border: 0; background: transparent; cursor: pointer;
+  padding: 2px 1px; margin: -2px 0;
+  color: var(--txt-2); font-size: 9.5px; line-height: 1; letter-spacing: 0.4px;
+}
+.inset-zoom:hover { color: var(--cyan); }
+
+.fringe-inset canvas { cursor: zoom-in; }
+.fringe-inset.is-wide {
+  left: 50%;
+  transform: translateX(-50%);      /* 放大后居中，别偏在左下角压住光路 */
+  width: min(calc(100vw - 678px), calc(100vh - 210px), 560px);
+  z-index: 6;                        /* 盖住右下的剖面/拟合浮窗，放大时它才是主角 */
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.66);
+}
+.fringe-inset.is-wide canvas {
+  height: auto;                      /* 覆盖基准的 246 px */
+  aspect-ratio: 1 / 1;               /* 正方形：视场圆才能吃满 */
+  cursor: zoom-out;
+}
+/* 放大目镜时收起右下的剖面/拟合浮窗（见 main.js 的 is-loupe） */
+.viewport-wrap.is-loupe .profile-inset { display: none; }

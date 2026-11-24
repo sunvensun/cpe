@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>声速的测量 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M5 16c2-6 4-6 6 0s4 6 6 0 4-6 6 0 4 6 4 0' stroke='%2335d6ff' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M4 16c2.2-6.5 4.2-6.5 6.4 0s4.2 6.5 6.4 0 4.2-6.5 6.4 0 4.2 6.5 4.4 0"
+              stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>声速的测量</h1>
+      <p>Measurement of the Speed of Sound · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="standing"><span class="num">01</span>驻波法</button>
+    <button class="exp-btn" data-exp="phase"><span class="num">02</span>相位法</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：参数控制台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span>参数控制台</h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ─────────── 信号发生器 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">信号发生器（输出正弦波）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">输出频率 <em>f</em></span>
+            <span class="ctrl-val"><b data-val="f">40.00</b> kHz</span>
+          </label>
+          <input type="range" data-slider="f" min="36000" max="44000" step="10" value="40000" />
+        </div>
+        <div class="chip-row">
+          <button class="chip amber" data-fill="f0">🔍 扫频找谐振点</button>
+          <button class="chip" data-fill="f40">↺ 回到 40.00 kHz</button>
+        </div>
+        <p class="note" style="margin:2px 0 0">
+          换能器是谐振器件，<b>只有在谐振频率附近接收信号才够强</b>。
+          先扫频找峰，再用那个频率做后续测量 —— 这是真机上必做的第一步。
+        </p>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">换能器谐振响应（随频率）</span>
+            <span class="ctrl-val"><b data-val="resp">100</b> %</span>
+          </label>
+          <div class="meterbar"><i data-bar="resp"></i></div>
+        </div>
+      </section>
+
+      <!-- ─────────── 温度 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">温度计（决定理论声速）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">室温 <em>t</em></span>
+            <span class="ctrl-val"><b data-val="tC">20.0</b> ℃</span>
+          </label>
+          <input type="range" class="slider-amber" data-slider="tC" min="0" max="40" step="0.1" value="20" />
+        </div>
+        <p class="note" style="margin:2px 0 0">
+          空气中 <span class="inline-eq">v = 331.45 √(1 + t/273.15)</span> m/s。
+          温度每升高 1 ℃，声速增加约 <b>0.6 m/s</b>，波长也按同样比例变长。
+        </p>
+      </section>
+
+      <!-- ─────────── S₂ 位置 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">S₂ 位置（主尺 + 鼓轮，0.01 mm）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">两换能器间距 <em>d</em></span>
+            <span class="ctrl-val"><b data-val="d">30.00</b> mm</span>
+          </label>
+          <input type="range" data-slider="d" min="0" max="120" step="0.01" value="30" />
+        </div>
+        <div class="chip-row" data-nudge-row>
+          <button class="chip sm" data-nudge="-1">−1</button>
+          <button class="chip sm" data-nudge="-0.1">−0.1</button>
+          <button class="chip sm" data-nudge="-0.01">−0.01</button>
+          <button class="chip sm" data-nudge="0.01">+0.01</button>
+          <button class="chip sm" data-nudge="0.1">+0.1</button>
+          <button class="chip sm" data-nudge="1">+1</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip amber" data-snap="peak">⊙ 对准最近极大</button>
+          <button class="chip amber" data-snap="line">⊙ 对准最近直线</button>
+        </div>
+        <p class="note" style="margin:2px 0 0" data-snap-hint>—</p>
+      </section>
+
+      <!-- ─────────── 数据记录 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">数据记录</div>
+        <div class="switch-row">
+          <button class="btn btn-primary" style="flex:1" data-action="record">📌 记录当前位置</button>
+          <button class="btn" data-action="undo" title="撤销上一次记录">↶ 撤销</button>
+        </div>
+        <button class="btn btn-block" data-action="auto">▶ 自动测量（连续 12 点）</button>
+        <button class="btn btn-ghost btn-block" data-action="clear">清空记录</button>
+        <p class="note" style="margin:2px 0 0">
+          动手做：一边拧鼓轮一边盯着示波器，出现<b>极大</b>（或<b>直线</b>）时按记录。
+          记录够 12 个点后，右栏「测量」页会给出去除方法与结果。
+        </p>
+      </section>
+
+      <!-- ─────────── 视角 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">视角</div>
+        <div class="chip-row" data-view-btns>
+          <button class="chip is-active" data-view="iso">立体</button>
+          <button class="chip" data-view="front">正视</button>
+          <button class="chip" data-view="wave">波形特写</button>
+          <button class="chip" data-view="rail">导轨刻度</button>
+          <button class="chip" data-view="scope">示波器</button>
+          <button class="chip" data-view="top">俯视</button>
+        </div>
+        <div class="chip-row">
+          <button class="btn btn-toggle is-on" data-toggle="showGrid" style="flex:1">台面网格</button>
+        </div>
+      </section>
+
+      <button class="btn btn-ghost btn-block" data-action="reset">↺ 恢复默认参数</button>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 驻波法（共振干涉法）</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 原理示意（画中画） -->
+    <div class="sch-inset">
+      <div class="sch-inset-head">
+        <span>原理示意</span>
+        <span class="sch-inset-tools">
+          <b data-diag-badge>驻波法 · 相邻两腹相距 λ/2</b>
+          <button class="sch-fold" data-diag-fold title="折叠 / 展开">⌄</button>
+        </span>
+      </div>
+      <canvas data-schematic></canvas>
+    </div>
+
+    <!-- HUD 读数条 -->
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <section class="card">
+          <h3>实时状态 <span class="badge" data-badge-mode>驻波法</span></h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>室温 <i>t</i></td><td><b data-t="s-t">20.0</b> <i>℃</i></td></tr>
+              <tr><td>信号频率 <i>f</i></td><td><b data-t="s-f">40.00</b> <i>kHz</i></td></tr>
+              <tr><td>理论声速 <i>v</i></td><td><b data-t="s-vth">343.37</b> <i>m/s</i></td></tr>
+              <tr><td>理论波长 <i>λ</i></td><td><b data-t="s-lam">8.584</b> <i>mm</i></td></tr>
+              <tr><td>两换能器间距 <i>d</i></td><td><b data-t="s-d">30.00</b> <i>mm</i></td></tr>
+              <tr><td>d 中含半波数</td><td><b data-t="s-nhalf">6.99</b></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 驻波法专属 -->
+        <div class="exp-pane is-active" data-exp-pane="standing">
+          <section class="card">
+            <h3>接收信号幅度 <span class="badge mint" data-badge-amp>—</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr class="emph"><td>相对幅度 <i>A/A₀</i></td><td><b data-t="s-amp">—</b></td></tr>
+                <tr><td>腔谐振度（随 d）</td><td><b data-t="s-res">—</b></td></tr>
+                <tr><td>距最近极大 <i>Δ</i></td><td><b data-t="s-dpeak">—</b> <i>mm</i></td></tr>
+                <tr><td>距上一个极大</td><td><b data-t="s-lastpeak">—</b> <i>mm</i></td></tr>
+              </tbody>
+            </table>
+            <div class="chart-wrap tall" style="margin-top:10px">
+              <canvas class="chart" data-chart="ampCurve"></canvas>
+            </div>
+            <p class="note" style="margin-bottom:0">
+              曲线是<b>接收幅度随 S₂ 位置</b>的分布。每逢腔长 <i>d</i> 等于半波长的整数倍，
+              腔内驻波最强、S₂ 处声压最大 —— 极大值之间的间距就是 <b>λ/2</b>。
+            </p>
+          </section>
+        </div>
+
+        <!-- 相位法专属 -->
+        <div class="exp-pane" data-exp-pane="phase">
+          <section class="card">
+            <h3>相位差 <span class="badge violet" data-badge-shape>—</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr class="emph"><td>相位差 <i>Δφ</i></td><td><b data-t="s-dphi">—</b> <i>°</i></td></tr>
+                <tr><td>图形形状</td><td><b data-t="s-shape">—</b></td></tr>
+                <tr><td>距最近直线 <i>Δ</i></td><td><b data-t="s-dline">—</b> <i>mm</i></td></tr>
+                <tr><td>上一条直线位置</td><td><b data-t="s-lastline">—</b> <i>mm</i></td></tr>
+              </tbody>
+            </table>
+            <div class="chart-wrap tall" style="margin-top:10px">
+              <canvas class="chart" data-chart="phaseCurve"></canvas>
+            </div>
+            <p class="note" style="margin-bottom:0">
+              相位差随距离<b>线性增长</b>，斜率为 2π/λ。Δφ = 0° 与 Δφ = 180° 时图形都退化成直线，
+              只是<b>方向相反</b>：所以每移过 <b>λ/2</b> 就出现一条直线，
+              方向在<b>右倾</b>与<b>左倾</b>之间交替 —— 相邻两条直线的间距就是 λ/2。
+            </p>
+          </section>
+        </div>
+
+        <section class="card">
+          <h3>记录数据 <span class="badge" data-badge-count>0 / 10</span></h3>
+          <table class="dtable" data-rectable>
+            <thead>
+              <tr>
+                <th>序号</th><th>位置 / mm</th><th>与上一点间距</th>
+                <th class="tilt-col">直线方向</th>
+              </tr>
+            </thead>
+            <tbody data-reclist>
+              <tr><td colspan="4" style="color:var(--txt-2);font-size:11px">尚未记录任何数据</td></tr>
+            </tbody>
+          </table>
+          <div class="fit-readout" data-fit="diff">逐差法：暂无数据</div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+
+        <div class="stale-warn" data-stale style="display:none"></div>
+
+        <section class="card">
+          <div class="result-box" data-result-box="main">
+            <span class="rb-label">测得波长 λ</span>
+            <span class="rb-value" data-result="lambda">—</span>
+            <span class="rb-sub" data-result="lambda-sub">尚无足够数据（至少 4 个记录点）</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>声速合成 <span class="badge" data-badge-method>—</span></h3>
+          <table class="dtable">
+            <tbody>
+              <tr class="emph"><td>测得声速 <i>v = f·λ</i></td><td><b data-t="r-v">—</b> <i>m/s</i></td></tr>
+              <tr><td>理论声速 <i>v</i>（按 t）</td><td><b data-t="r-vth">—</b> <i>m/s</i></td></tr>
+              <tr><td>相对误差</td><td><b data-t="r-err">—</b> <i>%</i></td></tr>
+              <tr><td>逐差法所得 <i>v</i></td><td><b data-t="r-vdiff">—</b> <i>m/s</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>x – N 线性拟合 <span class="badge mint" data-badge-r2>—</span></h3>
+          <div class="chart-wrap">
+            <canvas class="chart" data-chart="fitLine"></canvas>
+          </div>
+          <div class="fit-readout" data-fit="fit">等待数据…</div>
+        </section>
+
+        <section class="card">
+          <h3>不确定度</h3>
+          <div class="fit-readout" data-fit="unc">等待数据…</div>
+        </section>
+
+        <section class="card prose">
+          <h3>这一步在做什么</h3>
+          <div data-exp-pane="standing" class="exp-pane is-active">
+            <p>
+              把记录到的 12 个<b>接收极大值位置</b> x₁…x₁₂ 对序号 N 作线性拟合
+              <span class="inline-eq">x<sub>N</sub> = x₀ + N·(λ/2)</span>。
+              拟合直线的<b>斜率就是 λ/2</b>，所以 <span class="inline-eq">λ = 2 × 斜率</span>。
+              再用 <span class="inline-eq">v = f·λ</span> 合成声速。
+            </p>
+          </div>
+          <div data-exp-pane="phase" class="exp-pane">
+            <p>
+              把记录到的 12 个<b>李萨如直线位置</b> x₁…x₁₂ 对序号 N 作线性拟合
+              <span class="inline-eq">x<sub>N</sub> = x₀ + N·(λ/2)</span>。
+              相邻两条直线方向相反（右倾 ↔ 左倾），正好相差半个波长，
+              所以拟合直线的<b>斜率还是 λ/2</b>，<span class="inline-eq">λ = 2 × 斜率</span>。
+              再用 <span class="inline-eq">v = f·λ</span> 合成声速 ——
+              与驻波法<b>完全同一套数据处理</b>。
+            </p>
+          </div>
+          <p class="tip">
+            💡 为什么用<b>最小二乘</b>而不是相邻相减？相邻相减只用到两个数，
+            而这 12 个点里每一个都带着 ±0.01 mm 的鼓轮读数误差；
+            最小二乘让<b>全部 12 个点共同决定斜率</b>，随机误差按 √N 压低。
+            下面「x–N 线性拟合」卡片里给了两种算法的对照。
+          </p>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <section class="card prose">
+          <h3>仪器与接线</h3>
+          <p>
+            本实验的连线只有三根，两种方法完全相同：
+          </p>
+          <ul>
+            <li>信号发生器「<b>输出</b>」→ <b>S₁ 发射换能器</b>，驱动它振动发声；</li>
+            <li>同一路「<b>输出</b>」→ 示波器 <b>CH1</b>，作为参考信号（发出去的是什么样）；</li>
+            <li><b>S₂ 接收换能器</b> → 示波器 <b>CH2</b>（收到的是什么样）。</li>
+          </ul>
+          <p>
+            也就是"<b>一路输出分两路</b>"：CH1 永远是发射参考，CH2 永远是接收信号。
+            驻波法把示波器置 <b>Y–T</b>，只看 CH2 的幅度随 <i>d</i> 起伏；
+            相位法置 <b>X–Y</b>，用 CH1 作 X 轴、CH2 作 Y 轴合成李萨如图形。
+            <b>区别只在示波器的显示方式，不在接线。</b>
+            取点位置也一样：两种方法都是每移过 <b>λ/2</b> 记录一次，
+            只是一个看"幅度是不是极大"、一个看"图形是不是直线"。
+          </p>
+        </section>
+
+        <!-- 驻波法 -->
+        <div class="exp-pane is-active" data-exp-pane="standing">
+          <section class="card prose">
+            <h3>驻波法（共振干涉法）</h3>
+            <p>
+              S₁ 与 S₂ 是两个压电换能器：S₁ 把电信号变成声波向外发射，
+              S₂ 既是接收器、又是反射面。两者之间的一段空气就成了一个<b>腔</b>。
+            </p>
+            <p>
+              S₁ 的端面在振动 → 是位移的<b>腹点</b>（声压的节点）；
+              S₂ 是硬反射面 → 是位移的<b>节点</b>（声压的腹点）。
+              要在两端同时满足这两个边界，腔长必须是
+              <span class="inline-eq">d = N·λ/2　(N = 0, 1, 2, …)</span>
+              —— 只有这时候腔内才能建立起稳定的驻波。
+            </p>
+            <p>
+              不满足共振条件时，入射波与反射波的往返相位对不上，
+              腔内的场建立不起来，S₂ 处的声压就很弱。
+              所以一边移动 S₂ 一边看示波器，就会看到幅度**周期性起伏**，
+              <b>相邻两个极大值之间恰好相距 λ/2</b>。
+            </p>
+            <p class="tip">
+              💡 定量一点：把 S₁ 看作定速源，腔内声压幅度
+              <span class="inline-eq">|p| ∝ 1 / |1 − Γ·e<sup>−i·2kd</sup>|</span>，
+              Γ 是端面的声压反射系数。它在 2kd = 2Nπ 处取极大，
+              峰谷比 (1+Γ)/(1−Γ)。本模型取 Γ = 0.80，
+              峰谷比约 <b>9 : 1</b> —— 与真机上"极小值并不为零"的观感一致。
+            </p>
+          </section>
+          <section class="card prose">
+            <h3>操作要点</h3>
+            <ul>
+              <li>先扫频找<b>谐振频率</b>，把信号发生器调到接收幅度最大的那一点。</li>
+              <li>从 <b>d ≈ 15 mm</b> 开始，单向缓慢增大 d，遇到极大就记录。</li>
+              <li>连续记录 <b>12 个</b>极大值位置，记录跨度约 11 × λ/2 ≈ 47 mm。</li>
+              <li>鼓轮全程<b>单向逼近</b>，避免丝杠的空程（回程差）混进读数。</li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- 相位法 -->
+        <div class="exp-pane" data-exp-pane="phase">
+          <section class="card prose">
+            <h3>相位法（相位比较法）</h3>
+            <p>
+              换一个角度看同一件事。声波从 S₁ 传到 S₂ 需要时间
+              <span class="inline-eq">τ = d/v</span>，所以 S₂ 收到的电信号比 S₁ 的驱动信号
+              滞后一个相位 <span class="inline-eq">Δφ = 2πd/λ</span>。
+            </p>
+            <p>
+              把两路信号分别接到示波器的 <b>X</b> 与 <b>Y</b> 输入端，屏幕上显示的就是
+              <b>李萨如图形</b>：
+            </p>
+            <ul>
+              <li>Δφ = 0 或 2π 的整数倍 → 一条<b>正斜率直线（右倾 ╱）</b></li>
+              <li>Δφ = π 的奇数倍 → 一条<b>负斜率直线（左倾 ╲）</b></li>
+              <li>Δφ = π/2 或 3π/2 → 正椭圆（两路等幅时是圆）</li>
+            </ul>
+            <p>
+              关键在于<b>"直线"有两种</b>。Δφ 每增加 π（也就是 d 每增加 λ/2），
+              图形就变成一次直线，只是方向反转一次。所以慢慢移动 S₂ 时看到的现象是：
+              <b>右倾直线 → 椭圆 → 左倾直线 → 椭圆 → 右倾直线 …</b> 交替出现，
+              相邻两条直线的间距就是 <b>λ/2</b>。
+            </p>
+            <p>
+              于是相位法<b>每半个波长就能记一次数</b>，取点位置与驻波法完全重合
+              （都是 d = N·λ/2），数据处理也就完全一样：
+              斜率 = λ/2、<span class="inline-eq">λ = 2 × 斜率</span>。
+              两法的差别只剩<b>"看什么物理量"</b>——一个看幅度极大，一个看相位直线。
+            </p>
+          </section>
+          <section class="card prose">
+            <h3>两种方法对照</h3>
+            <table class="dtable compact">
+              <thead><tr><th>对比项</th><th>驻波法</th><th>相位法</th></tr></thead>
+              <tbody>
+                <tr><td>看什么</td><td>幅度</td><td>相位</td></tr>
+                <tr><td>接线</td><td colspan="2">相同 —— 发生器输出既驱动 S₁ 又进 CH1，S₂ 进 CH2</td></tr>
+                <tr><td>示波器显示</td><td>Y–T（只读 CH2）</td><td>X–Y 李萨如（CH1–CH2）</td></tr>
+                <tr><td>判据</td><td>接收幅度极大</td><td>图形退化成直线</td></tr>
+                <tr><td>相邻特征点</td><td>λ/2</td><td>λ/2（方向右倾 / 左倾交替）</td></tr>
+                <tr><td>记录跨度</td><td colspan="2">相同 —— 12 个点约 47 mm</td></tr>
+                <tr><td>判读难易</td><td>极大很平缓，要细找</td><td>直线很陡，一眼能看出</td></tr>
+              </tbody>
+            </table>
+            <p class="tip">
+              💡 两法取的是<b>同一批</b>"半波长位置"，所以记录表、拟合方式、
+              不确定度计算完全共用。相位法多出来的那一列<b>方向</b>不是装饰 ——
+              它正是"每移过 λ/2、Δφ 增加 π"的直接证据：方向必须<b>交替</b>，
+              如果连续两次同向，说明中间漏记了一个点。
+            </p>
+          </section>
+        </div>
+
+        <!-- 公用 -->
+        <section class="card prose">
+          <h3>为什么声速与温度有关</h3>
+          <p>
+            声波在空气中传播靠的是分子碰撞传递扰动，其速度由气体的
+            <b>比热比 γ、摩尔质量 M 和温度 T</b> 决定：
+            <span class="inline-eq">v = √(γRT/M)</span>。
+            对空气（γ ≈ 1.40、M ≈ 28.96 g/mol）代入即得
+            <span class="inline-eq">v ≈ 331.45√(T/273.15)</span> m/s。
+          </p>
+          <p>
+            由于 v ∝ √T，在室温范围内它几乎与摄氏温度成线性：
+            <span class="inline-eq">v ≈ 331.45 + 0.61 t</span>。
+            20 ℃ 时两条式子只差 0.28 m/s（0.08%），工程上常直接线性取值。
+            本实验按<b>精确式</b>算理论值，同时把线性值一并列出作对照。
+          </p>
+          <p class="tip">
+            💡 注意温度影响的是<b>波长</b>而不是频率：换能器由电信号驱动，
+            频率是"定死"的 40 kHz；温度升高使 v 变大，于是
+            <span class="inline-eq">λ = v/f</span> 也随之变长。
+            所以同一个实验在夏天和冬天做，测出的 λ 会差 1% 左右。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>误差从哪里来</h3>
+          <ul>
+            <li>
+              <b>鼓轮读数</b>：最小分度 0.01 mm。判读一个极大值位置大约能准到
+              ±0.02 mm，这是本实验最主要的不确定度来源。
+            </li>
+            <li>
+              <b>频率读数</b>：数字合成信号发生器显示到 0.01 kHz，
+              相对不确定度约 2.5×10⁻⁷ —— 比长度那一项小三个数量级，可以忽略。
+            </li>
+            <li>
+              <b>温度</b>：只在算<b>理论值</b>时用到。室温读数差 0.5 ℃
+              会让理论声速差 0.3 m/s（0.09%），与测量误差量级相当。
+            </li>
+            <li>
+              <b>系统误差</b>：换能器端面并非理想的位移节点，
+              使得"第一个极大值"的位置略有偏离；所以教材上都要求
+              <b>舍去开头几组数据</b>。用最小二乘拟合时这一点会自动被压平。
+            </li>
+          </ul>
+        </section>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>声速的测量 · 实验说明</h2>
+    <p class="sub">基于 three.js 的声学虚拟仿真实验 · 驻波法与相位法</p>
+    <ol>
+      <li>
+        <b>驻波法（共振干涉法）</b>——S₁ 发射、S₂ 接收并反射，
+        两换能器之间的空气柱形成驻波。移动 S₂，示波器上 CH2 接收信号的
+        <b>幅度周期性起伏</b>，相邻两个极大值相距 <b>λ/2</b>。
+      </li>
+      <li>
+        <b>相位法（相位比较法）</b>——示波器改置 <b>X–Y</b>，CH1（发射）作 X 轴、
+        CH2（接收）作 Y 轴，合成<b>李萨如图形</b>。图形每移过 <b>λ/2</b> 就退化成一条直线，
+        方向在<b>右倾</b>与<b>左倾</b>之间交替，由相邻两条直线的间距得到 λ/2。
+      </li>
+    </ol>
+    <p style="font-size:11.5px;line-height:1.75;color:var(--txt-1);margin-bottom:10px">
+      两种方法都每移过 <b>λ/2</b> 记录一次，共 12 个点，用
+      <span class="inline-eq">v = f·λ</span> 合成声速，
+      再与该温度下的理论值 <span class="inline-eq">331.45√(1+t/273.15)</span> 比较。
+      数据处理用<b>最小二乘</b>拟合 x–N 直线（斜率 = λ/2），并用<b>逐差法</b>校核。
+    </p>
+    <div class="wire-note">
+      <b>接线（两种方法相同）</b>
+      <ol>
+        <li>信号发生器「输出」→ <b>S₁ 发射换能器</b>（驱动它振动）；</li>
+        <li>同一路「输出」→ 示波器 <b>CH1</b>，作为参考信号（发射波形）；</li>
+        <li><b>S₂ 接收换能器</b> → 示波器 <b>CH2</b>（接收波形）。</li>
+      </ol>
+      <span class="dim">
+        即"一路输出分两路"：CH1 看的是发出去什么，CH2 看的是收到什么。
+        驻波法把示波器置 Y–T 看 CH2 的幅度起伏；相位法置 <b>X–Y</b>，
+        用 CH1（X 轴）与 CH2（Y 轴）合成李萨如图形。
+      </span>
+    </div>
+    <p class="modal-foot">
+      器材：SV-DH 型声速测量仪（导轨量程 0~120 mm，鼓轮分度 0.01 mm）·
+      压电换能器谐振频率 40.00 kHz · 双踪示波器 · 函数信号发生器 · 温度计<br />
+      模型：理想平面波驻波腔（Γ = 0.80）· 远场球面扩散 + 空气吸收
+      · 换能器频响 Q = 34 · 空气声速按干空气精确式
+    </p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

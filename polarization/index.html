@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>偏振光的研究 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2335d6ff' stroke-width='1.8'/%3E%3Cpath d='M16 4v24' stroke='%23ffd166' stroke-width='2'/%3E%3Cpath d='M4 16h24' stroke='%23a78bfa' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="16" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M16 3.5v25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M4 16h24" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.7"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>偏振光的研究</h1>
+      <p>Study on Polarization of Light · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="malus">
+      <span class="num">01</span>马吕斯定律
+    </button>
+    <button class="exp-btn" data-exp="brewster">
+      <span class="num">02</span>布儒斯特角
+    </button>
+    <button class="exp-btn" data-exp="waveplate">
+      <span class="num">03</span>椭圆 / 圆偏振
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：参数控制台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>参数控制台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ---------- 实验 01：马吕斯定律 ---------- -->
+      <div class="exp-pane is-active" data-exp-pane="malus">
+        <section class="ctrl-group">
+          <div class="group-title">光路参数</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">检偏器角度 <em>θ</em></span>
+              <span class="ctrl-val"><b data-val="malusTheta">0</b> °</span>
+            </label>
+            <input type="range" class="slider-amber" data-slider="malusTheta"
+                   min="0" max="360" step="0.5" value="0" />
+          </div>
+          <div class="chip-row">
+            <button class="chip" data-malus-preset="0">0°</button>
+            <button class="chip" data-malus-preset="30">30°</button>
+            <button class="chip" data-malus-preset="45">45°</button>
+            <button class="chip" data-malus-preset="60">60°</button>
+            <button class="chip" data-malus-preset="90">90°</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">显示</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle is-on" data-toggle="showEField">电场矢量</button>
+            <button class="btn btn-toggle is-on" data-toggle="showGrid">台面网格</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip" data-view="front">迎着光看</button>
+            <button class="chip is-active" data-view="iso">立体</button>
+            <button class="chip" data-view="side">侧视</button>
+            <button class="chip" data-view="top">俯视</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------- 实验 02：布儒斯特角 ---------- -->
+      <div class="exp-pane" data-exp-pane="brewster">
+        <section class="ctrl-group">
+          <div class="group-title">导轨光路</div>
+          <p class="note" style="margin:-2px 0 10px">
+            激光器、起偏器、待测玻璃片依次装在导轨上；玻璃片反射的光打到<b>白屏</b>上，
+            白屏装在随反射光转动的摇臂上，光斑始终落在屏中央。
+          </p>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">起偏器方位角 <em>α</em></span>
+              <span class="ctrl-val"><b data-val="brewAlpha">50.0</b> °</span>
+            </label>
+            <input type="range" data-slider="brewAlpha"
+                   min="0" max="180" step="0.5" value="50" />
+            <p class="note" style="margin:4px 0 0">
+              α = 0° 时电矢量在<b>入射面内</b>（p 分量）；α = 90° 时垂直于入射面（s 分量）
+            </p>
+          </div>
+          <div class="chip-row">
+            <button class="chip" data-alpha-preset="0">α=0°　p 偏振</button>
+            <button class="chip" data-alpha-preset="45">45°</button>
+            <button class="chip" data-alpha-preset="90">α=90°　s 偏振</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">玻璃片转台</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">转台转角 <em>θᵢ</em></span>
+              <span class="ctrl-val"><b data-val="brewTheta">35.0</b> °</span>
+            </label>
+            <input type="range" data-slider="brewTheta" min="15" max="88" step="0.1" value="35" />
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">玻璃折射率 <em>n</em><small style="color:var(--txt-2)">（未知待测）</small></span>
+              <span class="ctrl-val"><b data-val="brewN">1.500</b></span>
+            </label>
+            <input type="range" data-slider="brewN" min="1.10" max="2.00" step="0.005" value="1.5" />
+          </div>
+          <div class="chip-row">
+            <button class="chip" data-glass="1.46">石英 1.46</button>
+            <button class="chip is-active" data-glass="1.50">普通玻璃 1.50</button>
+            <button class="chip" data-glass="1.62">重火石 1.62</button>
+            <button class="chip" data-glass="1.76">蓝宝石 1.76</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">白屏</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">白屏距离 <em>d</em></span>
+              <span class="ctrl-val"><b data-val="brewScreen">2.00</b> m</span>
+            </label>
+            <input type="range" data-slider="brewScreen" min="1.30" max="2.80" step="0.05" value="2.0" />
+          </div>
+          <button class="btn btn-primary btn-block" data-action="auto-brewster">
+            ⟳ 转动起偏器与玻璃台找消光
+          </button>
+          <p class="note" style="margin:8px 0 0">
+            依次调整 <b>α</b> 与 <b>θᵢ</b>：当 θᵢ = θ<sub>B</sub> 且 α = 0° 时，
+            反射光在白屏上完全消失。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip is-active" data-view="brewster">立体</button>
+            <button class="chip" data-view="brewTop">俯视</button>
+            <button class="chip" data-view="brewAlong">迎着光</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------- 实验 03：椭圆 / 圆偏振 ---------- -->
+      <div class="exp-pane" data-exp-pane="waveplate">
+        <section class="ctrl-group">
+          <div class="group-title">1/4 波片</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">快轴方位角 <em>α</em></span>
+              <span class="ctrl-val"><b data-val="wpAlpha">0</b> °</span>
+            </label>
+            <input type="range" class="slider-violet" data-slider="wpAlpha"
+                   min="0" max="90" step="0.5" value="0" />
+          </div>
+          <div class="chip-row">
+            <button class="chip" data-wp-preset="0">0°<br><small>线偏振</small></button>
+            <button class="chip" data-wp-preset="22.5">22.5°<br><small>椭圆</small></button>
+            <button class="chip" data-wp-preset="45">45°<br><small>圆偏振</small></button>
+            <button class="chip" data-wp-preset="67.5">67.5°<br><small>椭圆</small></button>
+            <button class="chip" data-wp-preset="90">90°<br><small>线偏振</small></button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">检偏器</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">检偏器角度 <em>β</em></span>
+              <span class="ctrl-val"><b data-val="wpBeta">0</b> °</span>
+            </label>
+            <input type="range" class="slider-amber" data-slider="wpBeta"
+                   min="0" max="360" step="0.5" value="0" />
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">波片延迟量 <em>Γ</em> <small style="color:var(--txt-2)">(1/4 波片 = 90°)</small></span>
+              <span class="ctrl-val"><b data-val="wpGamma">90</b> °</span>
+            </label>
+            <input type="range" data-slider="wpGamma" min="0" max="180" step="1" value="90" />
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">显示</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle is-on" data-toggle="showEField">电场矢量</button>
+            <button class="btn btn-toggle is-on" data-toggle="showGrid">台面网格</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip" data-view="front">迎着光看</button>
+            <button class="chip is-active" data-view="iso">立体</button>
+            <button class="chip" data-view="side">侧视</button>
+          </div>
+        </section>
+      </div>
+
+      <button class="btn btn-ghost btn-block" data-action="reset">↺ 恢复默认参数</button>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 马吕斯定律</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 偏振态视图（迎着光看） -->
+    <div class="polar-inset">
+      <div class="polar-inset-head">
+        <span>偏振态 · 迎着光看</span>
+        <b data-polar-badge>线偏振</b>
+      </div>
+      <canvas data-polar-view></canvas>
+    </div>
+
+    <!-- HUD 读数条（由 JS 按实验生成） -->
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 马吕斯 -->
+        <div class="exp-pane is-active" data-exp-pane="malus">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula">
+                <span class="f-name">自然光经起偏器</span>
+                <span class="f-eq">I₀ = I<sub>自</sub> / 2</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">马吕斯定律</span>
+                <span class="f-eq">I = I₀·cos²θ</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">线偏振光投影</span>
+                <span class="f-eq">A = A₀·cosθ</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>实时数据</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>检偏器角度 θ</td><td><b data-t="m-theta">—</b> <i>°</i></td></tr>
+                <tr><td>cosθ</td><td class="calc"><b data-t="m-cos">—</b></td></tr>
+                <tr><td>cos²θ</td><td class="calc"><b data-t="m-cos2">—</b></td></tr>
+                <tr class="emph"><td>透射强度 I / I₀</td><td class="calc"><b data-t="m-I">—</b></td></tr>
+                <tr><td>相对偏差</td><td><b data-t="m-dev">—</b> <i>%</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>关键角度 <span class="badge">验证要点</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>θ = 0°</td><td><b>I / I₀ = 1</b> 全透过</td></tr>
+                <tr><td>θ = 45°</td><td><b>I / I₀ = 0.5</b> 半透过</td></tr>
+                <tr><td>θ = 90°</td><td><b>I / I₀ = 0</b> 完全消光</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 02 布儒斯特 -->
+        <div class="exp-pane" data-exp-pane="brewster">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">布儒斯特定律</span>
+                <span class="f-eq">tan θ<sub>B</sub> = n₂ / n₁</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">斯涅尔定律</span>
+                <span class="f-eq">n₁sinθᵢ = n₂sinθₜ</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">白屏光强（含起偏器）</span>
+                <span class="f-eq">I = R<sub>p</sub>cos²α + R<sub>s</sub>sin²α</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">界面处关系</span>
+                <span class="f-eq">θ<sub>B</sub> + θₜ = 90°</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>实时数据</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>转台转角 θᵢ</td><td><b data-t="b-ti">—</b> <i>°</i></td></tr>
+                <tr><td>起偏器方位角 α</td><td><b data-t="b-alpha">—</b> <i>°</i></td></tr>
+                <tr><td>折射角 θₜ</td><td><b data-t="b-tt">—</b> <i>°</i></td></tr>
+                <tr><td>θᵢ + θₜ</td><td><b data-t="b-sum">—</b> <i>°</i></td></tr>
+                <tr><td>s 分量反射率 R<sub>s</sub></td><td class="calc"><b data-t="b-rs">—</b></td></tr>
+                <tr><td>p 分量反射率 R<sub>p</sub></td><td class="calc"><b data-t="b-rp">—</b></td></tr>
+                <tr><td>反射光偏振度 P</td><td class="calc"><b data-t="b-deg">—</b> <i>%</i></td></tr>
+                <tr class="emph"><td>白屏相对光强 I / I₀</td><td class="calc"><b data-t="b-vis">—</b></td></tr>
+                <tr><td>消光判定</td><td><b data-t="b-ext">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>布儒斯特角参考</h3>
+            <table class="dtable compact">
+              <thead><tr><th>n₂</th><th>θ<sub>B</sub> / °</th></tr></thead>
+              <tbody data-brewster-table></tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 03 波片 -->
+        <div class="exp-pane" data-exp-pane="waveplate">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula">
+                <span class="f-name">波片琼斯矩阵</span>
+                <span class="f-eq">M = R(α)·diag(1, e<sup>iΓ</sup>)·R(−α)</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">1/4 波片（Γ = π/2）</span>
+                <span class="f-eq">α = 45° → 圆偏振</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">椭圆率</span>
+                <span class="f-eq">e = b / a</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">斯托克斯参量</span>
+                <span class="f-eq">S₃ = 2·Im(E<sub>x</sub>*E<sub>y</sub>)</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>偏振态解析 <span class="badge violet" data-badge-kind>线偏振</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>快轴方位角 α</td><td><b data-t="w-alpha">—</b> <i>°</i></td></tr>
+                <tr><td>波片延迟量 Γ</td><td><b data-t="w-gamma">—</b> <i>°</i></td></tr>
+                <tr><td>半长轴 a</td><td class="calc"><b data-t="w-a">—</b></td></tr>
+                <tr><td>半短轴 b</td><td class="calc"><b data-t="w-b">—</b></td></tr>
+                <tr><td>方位角 ψ</td><td><b data-t="w-psi">—</b> <i>°</i></td></tr>
+                <tr class="emph"><td>椭圆率 e = b/a</td><td class="calc"><b data-t="w-ecc">—</b></td></tr>
+                <tr><td>旋向</td><td><b data-t="w-hand">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>斯托克斯参量 <span class="badge mint">归一化</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>S₁ / S₀</td><td><b data-t="w-s1">—</b></td></tr>
+                <tr><td>S₂ / S₀</td><td><b data-t="w-s2">—</b></td></tr>
+                <tr><td>S₃ / S₀</td><td><b data-t="w-s3">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>检偏器极值</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>I<sub>max</sub>（对应角）</td><td><b data-t="w-imax">—</b></td></tr>
+                <tr><td>I<sub>min</sub>（对应角）</td><td><b data-t="w-imin">—</b></td></tr>
+                <tr><td>消光比 I<sub>max</sub>/I<sub>min</sub></td><td><b data-t="w-ratio">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="malus">
+          <section class="card">
+            <h3>验证 I = I₀cos²θ</h3>
+            <p class="note">扫描检偏器 0°→360°，记录透射强度，与 cos²θ 理论曲线比对。</p>
+            <div class="chart-wrap tall"><canvas class="chart" data-chart="malusCurve"></canvas></div>
+            <div class="switch-row">
+              <button class="btn btn-primary" data-action="measure-malus">▶ 开始测量</button>
+              <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+            </div>
+            <div class="fit-readout" data-fit="malus">
+              <span>当前状态：未开始测量</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>线性化验证 <span class="badge">I ~ cos²θ</span></h3>
+            <p class="note">以 cos²θ 为横轴，若理论成立，数据点应落在过原点的直线上（斜率 1）。</p>
+            <div class="chart-wrap"><canvas class="chart" data-chart="malusLinear"></canvas></div>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="brewster">
+          <section class="card">
+            <h3>白屏光强随玻璃台转角变化</h3>
+            <p class="note">
+              <span style="color:#ff5a52">■</span> 白屏光强 I（起偏器已置于 α = 0°，此时 I 恒等于 R<sub>p</sub>）　
+              <span style="color:#a78bfa">┄</span> R<sub>s</sub> 作对照：s 分量的反射并没有消失
+            </p>
+            <div class="chart-wrap tall"><canvas class="chart" data-chart="brewsterCurve"></canvas></div>
+            <div class="switch-row">
+              <button class="btn btn-primary" data-action="measure-brewster">▶ 开始测量</button>
+              <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+            </div>
+            <div class="fit-readout" data-fit="brewster">
+              <span>当前状态：未开始测量</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>折射率测定结果 <span class="badge amber">n = tan θ<sub>B</sub></span></h3>
+            <div class="result-box">
+              <span class="rb-label">待测玻璃折射率</span>
+              <span class="rb-value" data-result="n">—</span>
+              <span class="rb-sub" data-result="n-sub">尚未测定</span>
+            </div>
+            <table class="dtable compact" style="margin-top:10px">
+              <tbody>
+                <tr><td>测定布儒斯特角 θ<sub>B</sub></td><td><b data-t="b-thetaB">—</b> <i>°</i></td></tr>
+                <tr><td>计算值 n = tan θ<sub>B</sub></td><td><b data-t="b-ncalc">—</b></td></tr>
+                <tr><td>真值（模拟设定）</td><td><b data-t="b-ntrue">—</b></td></tr>
+                <tr><td>相对误差</td><td><b data-t="b-nerr">—</b> <i>%</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="waveplate">
+          <section class="card">
+            <h3>旋转检偏器测量 I(β)</h3>
+            <p class="note">
+              圆偏振 → I 不随 β 变化（直线）；椭圆偏振 → 呈周期起伏；线偏振 → 出现完全消光。
+            </p>
+            <div class="chart-wrap tall"><canvas class="chart" data-chart="wpCurve"></canvas></div>
+            <div class="switch-row">
+              <button class="btn btn-primary" data-action="measure-wp">▶ 开始测量</button>
+              <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+            </div>
+            <div class="fit-readout" data-fit="waveplate">
+              <span>当前状态：未开始测量</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>不同快轴角对比 <span class="badge violet">消光比</span></h3>
+            <table class="dtable compact">
+              <thead><tr><th>α / °</th><th>椭圆率 b/a</th><th>I<sub>max</sub>/I<sub>min</sub></th></tr></thead>
+              <tbody data-wp-table></tbody>
+            </table>
+            <p class="note" style="margin-top:9px;margin-bottom:0">
+              α = 45° 时消光比为 1（无论检偏器如何旋转都测不到消光），是圆偏振的判据。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="malus">
+          <section class="card prose">
+            <h3>光是横波</h3>
+            <p>
+              偏振现象是<strong>光是横波</strong>的直接证据。纵波不存在偏振，所以偏振实验本身
+              就排除了光为纵波的可能。
+            </p>
+            <p>
+              自然光中电矢量在垂直于传播方向的平面内<strong>各方向机会均等</strong>；透过理想起偏器后，
+              只剩沿透振方向的分量，强度减为一半：<span class="inline-eq">I₀ = I<sub>自</sub>/2</span>
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>马吕斯定律</h3>
+            <p>
+              强度为 I₀ 的线偏振光入射到检偏器上，只有沿检偏器透振方向的分量能通过。
+              振幅的投影是 <span class="inline-eq">A = A₀cosθ</span>，
+              而强度正比于振幅平方，于是
+              <span class="inline-eq">I = I₀cos²θ</span>
+            </p>
+            <p>
+              这就是 1809 年马吕斯（É. L. Malus）发现的规律。它的三个标志性结论是：
+              <b>θ=0° 全透过</b>、<b>θ=45° 强度减半</b>、<b>θ=90° 完全消光</b>。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>如何"验证"而不是"记住"</h3>
+            <p>
+              真正的验证要做两件事：一是测出 I 随 θ 的完整曲线并与 cos²θ 对比；
+              二是把它<b>线性化</b>——以 cos²θ 为横轴，数据应落在一条斜率为 1 的过原点直线上。
+              后者对系统误差更敏感，是本实验的判据。
+            </p>
+            <p class="tip">
+              💡 把检偏器转到 90° 附近，注意看 3D 场景中光斑与光束如何几乎完全消失——这就是消光位置。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="brewster">
+          <section class="card prose">
+            <h3>反射为什么会起偏</h3>
+            <p>
+              光在两种介质界面反射时，<strong>s 分量</strong>（电矢量垂直于入射面）与
+              <strong>p 分量</strong>（电矢量在入射面内）的反射率并不相同。
+            </p>
+            <p>
+              存在一个特殊入射角 θ<sub>B</sub>，此时 p 分量的反射率<strong>恰好为零</strong>——
+              反射光中只剩下 s 分量，成为<strong>完全线偏振光</strong>。这个角就是布儒斯特角。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么 tan θ<sub>B</sub> = n</h3>
+            <p>
+              在布儒斯特角处，反射光线与折射光线<strong>恰好垂直</strong>：
+              <span class="inline-eq">θ<sub>B</sub> + θₜ = 90°</span>
+            </p>
+            <p>
+              此时介质中的 p 分量电矢量正好沿反射方向振动，而横波不能沿自身传播方向辐射，
+              所以 p 分量无法被反射。结合斯涅尔定律即可导出
+              <span class="inline-eq">tan θ<sub>B</sub> = n₂ / n₁</span>
+            </p>
+            <p>
+              空气中 n₁ = 1，于是<strong>只要测出 θ<sub>B</sub>，就能求出玻璃的折射率</strong>——
+              这正是本实验测定折射率的原理。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么要在激光前加起偏器</h3>
+            <p>
+              反射光"s 分量留下、p 分量消失"是<strong>玻璃</strong>的性质，与入射光本身无关。
+              但要在白屏上看到<strong>反射光完全消失</strong>，还得让入射光里"干脆没有 p 分量"——
+              这正是起偏器的作用。
+            </p>
+            <p>
+              设起偏器透振方向与入射面成 α 角，入射振幅按 cosα、sinα 分解到 p、s 两个方向，
+              白屏上接收到的相对光强就是
+              <span class="inline-eq">I = R<sub>p</sub>cos²α + R<sub>s</sub>sin²α</span>
+            </p>
+            <p>
+              当 <b>α = 0°</b> 时 cos²α = 1、sin²α = 0，s 分量被起偏器完全挡掉，白屏光强只剩 R<sub>p</sub>。
+              再转动玻璃台使入射角等于 θ<sub>B</sub>，R<sub>p</sub> = 0，白屏上的光斑便<strong>彻底消失</strong>。
+              两个旋钮缺一不可。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>实验操作要点</h3>
+            <ul>
+              <li><b>调起偏器：</b>转动起偏器，使白屏上的光斑最暗（此时 α = 0°，电矢量落在入射面内）。</li>
+              <li><b>转玻璃台：</b>缓慢转动玻璃片底座改变入射角，注意白屏上的光斑随之变暗。</li>
+              <li><b>找消光：</b>光斑消失的位置即布儒斯特角 θ<sub>B</sub>。此时反射光只剩下 s 分量，
+                再用起偏器去看它，会发现已经是<strong>完全线偏振光</strong>。</li>
+              <li><b>算折射率：</b>由 <b>n = tan θ<sub>B</sub></b> 求出玻璃折射率。</li>
+            </ul>
+            <p class="note">
+              实验中白屏要跟着反射光一起转，让光斑始终落在屏中央 —— 否则玻璃台一转，
+              光斑就跑到屏外去了。本仿真里白屏装在摇臂上自动跟踪，也可以拖动「白屏距离」滑杆。
+            </p>
+            <p class="warn">
+              ⚠️ 真实实验中反射光较弱，需在暗室观察；玻璃表面的多次反射与划痕会使消光不彻底，
+              测得的 θ<sub>B</sub> 通常有零点几度的误差。本仿真为理想模型，消光位置可以完全变黑。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="waveplate">
+          <section class="card prose">
+            <h3>波片做了什么</h3>
+            <p>
+              波片的快轴与慢轴折射率不同，光通过后两个分量产生<strong>相位差 Γ</strong>。
+              线偏振光进入波片后分解为沿快轴与慢轴的两个分量，它们振幅不同、相位差 Γ，
+              合成后一般是<strong>椭圆偏振光</strong>。
+            </p>
+            <p>
+              <strong>1/4 波片</strong>的相位差恰好是 Γ = 90°：
+            </p>
+            <ul>
+              <li><b>α = 0° 或 90°</b>——只有一个分量，仍为线偏振（偏振方向不变）</li>
+              <li><b>α = 45°</b>——两分量振幅相等、相位差 90°，合成为<b>圆偏振光</b></li>
+              <li><b>其他角度</b>——合成为<b>椭圆偏振光</b></li>
+            </ul>
+          </section>
+
+          <section class="card prose">
+            <h3>如何区分圆偏振与自然光</h3>
+            <p>
+              圆偏振光与自然光在"迎着光看"时都表现为各方向对称，但有一个决定性差别：
+            </p>
+            <p>
+              <strong>在光路中插入检偏器并旋转</strong>：自然光强度不变；圆偏振光强度也<b>不变</b>——
+              看起来一样！所以还需要第二步：
+            </p>
+            <p>
+              <strong>在检偏器前再插入一片 1/4 波片</strong>。若原来是圆偏振光，经过波片后变为线偏振光，
+              旋转检偏器就能找到<b>消光位置</b>；若原来是自然光，无论怎么转都不会消光。
+            </p>
+            <p class="tip">
+              💡 这也正是本实验的顺序：起偏器 → 1/4 波片 → 检偏器。把 α 调到 45°，
+              观察检偏器旋转时强度曲线变成一条水平直线。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>旋向说明</h3>
+            <p>
+              本实验采用中文教材常用约定：<strong>迎着光看，电矢量逆时针旋转为左旋，顺时针为右旋</strong>。
+              椭圆偏振视图中的白色动点即按此方向运动。
+            </p>
+            <p class="warn">
+              ⚠️ 不同教材对"左旋/右旋"的约定并不统一（有的以"s 时间旋向"、
+              有的以"空间螺旋旋向"命名），两者恰好相反。判断时请以<b>图示的旋转方向</b>为准，
+              并且注意：<b>强度测量结果</b>（I(β) 曲线、椭圆率）与旋向约定无关。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>偏振光的研究 · 实验说明</h2>
+    <p class="sub">基于 three.js 的光学虚拟仿真实验 · 三个可交互实验</p>
+    <ol>
+      <li>
+        <b>马吕斯定律</b>——转动检偏器，观察透射强度按 I = I₀cos²θ 变化；
+        在 90° 处光斑完全消光。测量页可扫描完整曲线并做线性化验证。
+      </li>
+      <li>
+        <b>布儒斯特角测折射率</b>——激光器、起偏器、待测玻璃片依次装在导轨上，
+        反射光打到随光摆动的白屏上。先转起偏器使光斑最暗，再转玻璃底座找消光位置，
+        由 n = tan θ<sub>B</sub> 求出玻璃折射率。
+      </li>
+      <li>
+        <b>椭圆 / 圆偏振</b>——在起偏器与检偏器之间插入 1/4 波片。把快轴调到 45°，
+        得到圆偏振光，此时无论怎样旋转检偏器，强度都不变。
+      </li>
+    </ol>
+    <p class="modal-foot">
+      模型：理想线偏振光 · 理想检偏器 · 理想 1/4 波片（Γ = 90°）<br />
+      马吕斯：I = I₀cos²θ　|　布儒斯特：tanθ<sub>B</sub> = n　|　波片：M = R(α)·diag(1, e<sup>iΓ</sup>)·R(−α)
+    </p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

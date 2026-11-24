@@ -1,0 +1,716 @@
+/* ══════════════════════════════════════════════════════════════
+   声速的测量 · 实验室仪器风格
+   （与「弦音振动的研究」「偏振光的研究」「电表的改装与校准」同一设计语言）
+   ══════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg-0: #070c11;
+  --bg-1: #0c141b;
+  --bg-2: #111c25;
+  --bg-3: #16232e;
+  --line: #1f3441;
+  --line-soft: #172835;
+
+  --txt-0: #e6f2f8;
+  --txt-1: #a8c2d1;
+  --txt-2: #6b8899;
+
+  --cyan: #35d6ff;
+  --cyan-dim: #1d94b8;
+  --cyan-glow: rgba(53, 214, 255, 0.16);
+  --amber: #ffd166;
+  --mint: #53ffc4;
+  --violet: #a78bfa;
+  --rose: #ff6b8a;
+
+  --radius: 6px;
+  --panel-w-l: 300px;
+  --panel-w-r: 360px;
+
+  --font-ui: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-0);
+  color: var(--txt-0);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(53,214,255,0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(53,214,255,0.028) 1px, transparent 1px);
+  background-size: 34px 34px;
+  z-index: 0;
+}
+
+/* ═══════════════════════════ 顶栏 ═══════════════════════════ */
+.topbar {
+  position: relative;
+  z-index: 6;
+  height: 62px;
+  flex: 0 0 62px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  border-bottom: 1px solid var(--line);
+}
+
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+.logo {
+  width: 40px; height: 40px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: radial-gradient(circle at 50% 50%, var(--cyan-glow), transparent 70%);
+  color: var(--cyan);
+  flex: 0 0 auto;
+}
+
+.brand-text h1 { font-size: 14.5px; font-weight: 650; letter-spacing: 0.4px; white-space: nowrap; }
+.brand-text p { font-size: 10px; color: var(--txt-2); letter-spacing: 0.3px; white-space: nowrap; margin-top: 1px; }
+
+.exp-switch {
+  display: flex; gap: 3px; padding: 3px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg-0); margin-left: 4px;
+}
+.exp-btn {
+  font-family: var(--font-ui); font-size: 12px;
+  padding: 7px 11px; border: none; border-radius: 6px;
+  background: transparent; color: var(--txt-2);
+  cursor: pointer; transition: all 0.16s; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px;
+}
+.exp-btn:hover { color: var(--txt-1); background: var(--bg-2); }
+.exp-btn.is-active {
+  color: var(--cyan);
+  background: linear-gradient(180deg, rgba(53,214,255,0.18), rgba(53,214,255,0.07));
+  box-shadow: inset 0 0 0 1px var(--cyan-dim), 0 0 14px var(--cyan-glow);
+  font-weight: 600;
+}
+.exp-btn .num { font-family: var(--font-mono); font-size: 10px; opacity: 0.75; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+.status-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 13px; border: 1px solid var(--line); border-radius: 100px;
+  background: var(--bg-1); font-size: 11px; color: var(--txt-1);
+  font-family: var(--font-mono); letter-spacing: 0.4px; white-space: nowrap;
+}
+.status-chip .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--mint); box-shadow: 0 0 8px var(--mint);
+  animation: pulse 2.2s ease-in-out infinite;
+}
+.status-chip.is-busy .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.status-chip.is-off .dot { background: var(--txt-2); box-shadow: none; animation: none; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+/* ═══════════════════════════ 布局 ═══════════════════════════ */
+.layout {
+  position: relative; z-index: 1; flex: 1;
+  display: grid;
+  grid-template-columns: var(--panel-w-l) 1fr var(--panel-w-r);
+  min-height: 0;
+}
+
+.panel {
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  display: flex; flex-direction: column; min-height: 0; min-width: 0;
+}
+.panel-left { border-right: 1px solid var(--line); }
+.panel-right { border-left: 1px solid var(--line); }
+
+.panel-head {
+  flex: 0 0 auto; padding: 12px 15px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.panel-head h2 {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 1.3px;
+  text-transform: uppercase; color: var(--txt-1);
+  display: flex; align-items: center; gap: 9px;
+}
+.panel-head .bar { width: 3px; height: 13px; background: var(--cyan); border-radius: 2px; box-shadow: 0 0 8px var(--cyan); }
+
+.panel-body {
+  flex: 1; overflow-y: auto; padding: 13px;
+  display: flex; flex-direction: column; gap: 13px;
+}
+.panel-body::-webkit-scrollbar { width: 8px; }
+.panel-body::-webkit-scrollbar-track { background: transparent; }
+.panel-body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; border: 2px solid var(--bg-0); }
+.panel-body::-webkit-scrollbar-thumb:hover { background: var(--cyan-dim); }
+
+/* ═══════════════════════════ 控制组 ═══════════════════════════ */
+.ctrl-group {
+  display: flex; flex-direction: column; gap: 11px;
+  padding-bottom: 13px; border-bottom: 1px solid var(--line-soft);
+}
+.ctrl-group:last-child { border-bottom: none; padding-bottom: 0; }
+
+.group-title {
+  font-size: 9.5px; font-weight: 600; letter-spacing: 1.1px;
+  text-transform: uppercase; color: var(--txt-2);
+  display: flex; align-items: center; gap: 7px;
+}
+.group-title::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
+
+.ctrl { display: flex; flex-direction: column; gap: 6px; }
+.ctrl label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ctrl-name { font-size: 12px; color: var(--txt-1); }
+.ctrl-name em { font-style: italic; font-family: var(--font-mono); color: var(--cyan); font-size: 11.5px; margin-left: 1px; }
+.ctrl-val { font-size: 10.5px; color: var(--txt-2); font-family: var(--font-mono); white-space: nowrap; }
+.ctrl-val b { color: var(--txt-0); font-size: 13px; font-weight: 600; }
+
+/* 滑杆 */
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 22px; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--cyan-dim), var(--line));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px;
+  border-radius: 50%; background: var(--bg-2);
+  border: 2px solid var(--cyan);
+  box-shadow: 0 0 0 3px var(--cyan-glow), 0 0 10px rgba(53,214,255,0.5);
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 5px var(--cyan-glow), 0 0 14px rgba(53,214,255,0.75);
+}
+input[type="range"].slider-amber::-webkit-slider-thumb {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255,209,102,0.16), 0 0 10px rgba(255,209,102,0.5);
+}
+
+/* 按钮 */
+.btn {
+  font-family: var(--font-ui); font-size: 11.5px; padding: 8px 14px;
+  border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--bg-2); color: var(--txt-1); cursor: pointer;
+  transition: all 0.15s; letter-spacing: 0.3px; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:hover { border-color: var(--cyan-dim); color: var(--txt-0); background: var(--bg-3); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line); background: var(--bg-2); }
+.btn-primary {
+  border-color: var(--cyan-dim);
+  background: linear-gradient(180deg, rgba(53,214,255,0.16), rgba(53,214,255,0.06));
+  color: var(--cyan); font-weight: 600;
+}
+.btn-primary:hover { background: linear-gradient(180deg, rgba(53,214,255,0.26), rgba(53,214,255,0.12)); box-shadow: 0 0 14px var(--cyan-glow); }
+.btn-ghost { background: transparent; }
+.btn-ghost:hover { background: var(--bg-2); }
+.btn-block { width: 100%; }
+.switch-row { display: flex; gap: 8px; }
+
+/* 芯片 */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-family: var(--font-ui); font-size: 11px; padding: 6px 11px;
+  border-radius: 100px; border: 1px solid var(--line);
+  background: var(--bg-2); color: var(--txt-2);
+  cursor: pointer; transition: all 0.15s;
+}
+.chip:hover { border-color: var(--cyan-dim); color: var(--txt-1); }
+.chip.is-active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); box-shadow: 0 0 10px var(--cyan-glow); }
+.chip.amber { border-color: rgba(255,209,102,0.4); color: var(--amber); }
+.chip.amber:hover { background: rgba(255,209,102,0.1); }
+.chip.sm { font-size: 10.5px; padding: 5px 9px; }
+
+/* ═══════════════════════════ 电阻箱控件 ═══════════════════════════ */
+.rbox {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  padding: 9px 10px 8px;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.rbox-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rbox-head .rt { font-size: 11px; color: var(--txt-1); }
+.rbox-head .rv { display: flex; align-items: baseline; gap: 3px; }
+.rbox-head input {
+  width: 82px; text-align: right;
+  font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+  color: var(--amber); background: var(--bg-0);
+  border: 1px solid var(--line-soft); border-radius: 4px;
+  padding: 3px 6px; outline: none;
+}
+.rbox-head input:focus { border-color: var(--cyan-dim); }
+.rbox-head input::-webkit-outer-spin-button,
+.rbox-head input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rbox-head .ru { font-size: 10px; color: var(--txt-2); font-family: var(--font-mono); }
+
+.dials { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.dial { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dial .btns { display: flex; gap: 2px; }
+.dial button {
+  width: 15px; height: 13px; padding: 0; line-height: 1;
+  font-size: 7.5px; border-radius: 3px;
+  border: 1px solid var(--line); background: var(--bg-0);
+  color: var(--txt-2); cursor: pointer;
+}
+.dial button:hover { border-color: var(--cyan-dim); color: var(--cyan); }
+.dial button:active { background: var(--bg-3); }
+.dial b {
+  font-family: var(--font-mono); font-size: 14px; font-weight: 700;
+  color: var(--txt-0); line-height: 1.1;
+}
+.dial span {
+  font-family: var(--font-mono); font-size: 8px;
+  color: var(--txt-2); white-space: nowrap;
+}
+
+/* ═══════════════════════════ 视口 ═══════════════════════════ */
+.viewport-wrap {
+  position: relative; min-width: 0; min-height: 0;
+  background: radial-gradient(ellipse 72% 58% at 50% 42%, #12222e 0%, #080e14 62%, #05090d 100%);
+  overflow: hidden;
+}
+#stage { display: block; width: 100%; height: 100%; }
+
+.viewport-overlay { position: absolute; inset: 0; pointer-events: none; padding: 13px; }
+
+.vp-tag {
+  position: absolute; font-family: var(--font-mono); font-size: 11px;
+  color: var(--txt-1); background: rgba(8,15,21,0.74);
+  border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px;
+  letter-spacing: 0.4px; backdrop-filter: blur(6px);
+}
+.vp-tag b { color: var(--cyan); font-weight: 600; }
+.vp-tag.tl { top: 13px; left: 13px; }
+.vp-tag.tr { top: 13px; right: 13px; }
+.vp-tag.hint { bottom: 78px; right: 13px; color: var(--txt-2); font-size: 10.5px; }
+
+/* 电路原理图（画中画） */
+.sch-inset {
+  position: absolute; left: 13px; bottom: 78px; width: 320px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(9,17,23,0.92); backdrop-filter: blur(10px);
+  overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  pointer-events: auto;
+}
+.sch-inset-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px; border-bottom: 1px solid var(--line-soft);
+  font-size: 9.5px; letter-spacing: 0.9px; text-transform: uppercase; color: var(--txt-2);
+}
+.sch-inset-head b { color: var(--cyan); font-weight: 600; letter-spacing: 0; }
+.sch-inset-tools { display: flex; align-items: center; gap: 8px; }
+.sch-fold {
+  width: 18px; height: 16px; padding: 0; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-soft); border-radius: 4px;
+  background: rgba(255,255,255,0.05); color: var(--txt-2); font-size: 11px;
+  transition: color .15s, border-color .15s;
+}
+.sch-fold:hover { color: var(--cyan); border-color: var(--cyan); }
+/* 折叠：特写视角下电路图会压住仪器面板读数窗，可收起 */
+.sch-inset.is-folded { width: 214px; }
+.sch-inset.is-folded canvas { display: none; }
+.sch-inset canvas { display: block; width: 100%; height: 214px; }
+
+/* HUD 读数条 */
+.hud-strip {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; border-top: 1px solid var(--line);
+  background: rgba(7,13,18,0.92); backdrop-filter: blur(10px);
+}
+.hud-item {
+  flex: 1 1 0; min-width: 0; padding: 8px 12px 9px;
+  border-right: 1px solid var(--line-soft);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.hud-item:last-child { border-right: none; }
+.hud-item span {
+  font-size: 9px; color: var(--txt-2); letter-spacing: 0.4px;
+  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hud-item b {
+  font-family: var(--font-mono); font-size: 14.5px; font-weight: 600;
+  color: var(--txt-0); line-height: 1.15; white-space: nowrap;
+}
+.hud-item i { font-style: normal; font-size: 9px; color: var(--txt-2); margin-left: 2px; }
+.hud-item.accent b { color: var(--cyan); text-shadow: 0 0 12px var(--cyan-glow); }
+.hud-item.mint b { color: var(--mint); }
+.hud-item.amber b { color: var(--amber); }
+.hud-item.violet b { color: var(--violet); }
+.hud-item.rose b { color: var(--rose); }
+
+/* ═══════════════════════════ 右栏 Tabs ═══════════════════════════ */
+.panel-tabs {
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  font-family: var(--font-ui); font-size: 11.5px; padding: 12px 4px;
+  background: transparent; border: none; border-bottom: 2px solid transparent;
+  color: var(--txt-2); cursor: pointer; letter-spacing: 0.6px; transition: all 0.15s;
+}
+.tab:hover { color: var(--txt-1); background: rgba(53,214,255,0.04); }
+.tab.is-active { color: var(--cyan); border-bottom-color: var(--cyan); background: var(--cyan-glow); }
+
+.tab-pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.tab-pane.is-active { display: flex; }
+.exp-pane { display: none; flex-direction: column; gap: 13px; }
+.exp-pane.is-active { display: flex; }
+
+/* ═══════════════════════════ 卡片 ═══════════════════════════ */
+.card {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  padding: 12px;
+}
+.card h3 {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.9px;
+  text-transform: uppercase; color: var(--txt-1); margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.badge {
+  font-family: var(--font-mono); font-size: 9.5px; color: var(--cyan);
+  border: 1px solid var(--cyan-dim); border-radius: 100px; padding: 2px 8px;
+  letter-spacing: 0; text-transform: none; font-weight: 500; white-space: nowrap;
+}
+.badge.amber { color: var(--amber); border-color: rgba(255,209,102,0.45); }
+.badge.violet { color: var(--violet); border-color: rgba(167,139,250,0.45); }
+.badge.mint { color: var(--mint); border-color: rgba(83,255,196,0.45); }
+.badge.rose { color: var(--rose); border-color: rgba(255,107,138,0.45); }
+
+/* 公式 */
+.formula-list { display: flex; flex-direction: column; gap: 6px; }
+.formula {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 10px; border-radius: 4px;
+  background: var(--bg-0); border: 1px solid var(--line-soft);
+}
+.formula.hl { border-color: var(--cyan-dim); background: linear-gradient(90deg, rgba(53,214,255,0.1), rgba(53,214,255,0.02)); }
+.formula .f-name { font-size: 10.5px; color: var(--txt-2); flex: 0 0 auto; }
+.formula .f-eq { font-family: var(--font-mono); font-size: 12px; color: var(--txt-0); letter-spacing: 0.2px; }
+.formula.hl .f-eq { color: var(--cyan); font-weight: 600; }
+
+/* 数据表 */
+.dtable { width: 100%; border-collapse: collapse; }
+.dtable tr { border-bottom: 1px solid var(--line-soft); }
+.dtable tr:last-child { border-bottom: none; }
+.dtable td { padding: 6px 2px; font-size: 11.5px; color: var(--txt-1); }
+.dtable td:last-child { text-align: right; }
+.dtable td b { font-family: var(--font-mono); font-size: 12.5px; color: var(--txt-0); font-weight: 600; }
+.dtable td i { font-style: normal; font-size: 9.5px; color: var(--txt-2); margin-left: 3px; }
+.dtable td.calc b { color: var(--mint); }
+.dtable tr.emph { background: rgba(53,214,255,0.05); }
+.dtable tr.emph td b { color: var(--cyan); font-size: 13.5px; }
+.dtable tr.warnrow { background: rgba(255,107,138,0.08); }
+.dtable tr.warnrow td b { color: var(--rose); }
+.dtable.compact td { padding: 4px 2px; font-size: 11px; }
+.dtable.compact td b { font-size: 11.5px; }
+.dtable thead th {
+  text-align: left; font-size: 9px; font-weight: 500; letter-spacing: 0.5px;
+  text-transform: uppercase; color: var(--txt-2); padding: 0 2px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.dtable thead th:last-child { text-align: right; }
+.dtable tbody tr.is-current { background: rgba(53,214,255,0.09); }
+.dtable tbody tr.is-current td b { color: var(--cyan); }
+
+/* 图表 */
+.chart-wrap {
+  height: 138px; margin-bottom: 10px;
+  border: 1px solid var(--line-soft); border-radius: 4px;
+  background: var(--bg-0); padding: 8px 10px 6px;
+}
+.chart-wrap.tall { height: 168px; }
+canvas.chart { display: block; width: 100%; height: 100%; }
+
+.fit-readout {
+  margin-top: 9px; padding: 8px 10px; border-radius: 4px;
+  border: 1px dashed var(--line); background: var(--bg-0);
+  font-family: var(--font-mono); font-size: 10.5px;
+  color: var(--txt-2); line-height: 1.75;
+}
+.fit-readout b { color: var(--cyan); }
+.fit-readout .ok { color: var(--mint); }
+.fit-readout .bad { color: var(--rose); }
+
+.note { font-size: 11px; color: var(--txt-2); line-height: 1.65; margin-bottom: 9px; }
+.note b { color: var(--txt-1); }
+
+/* 结果高亮块 */
+.result-box {
+  border: 1px solid var(--cyan-dim); border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(53,214,255,0.11), rgba(53,214,255,0.03));
+  padding: 11px; display: flex; flex-direction: column; gap: 4px;
+}
+.result-box .rb-label { font-size: 10px; color: var(--txt-2); letter-spacing: 0.5px; }
+.result-box .rb-value {
+  font-family: var(--font-mono); font-size: 22px; font-weight: 700;
+  color: var(--cyan); text-shadow: 0 0 16px var(--cyan-glow); line-height: 1.1;
+}
+.result-box .rb-value small { font-size: 11px; color: var(--txt-2); font-weight: 400; margin-left: 3px; }
+.result-box .rb-sub { font-size: 10.5px; color: var(--txt-2); font-family: var(--font-mono); }
+.result-box.amber {
+  border-color: rgba(255,209,102,0.5);
+  background: linear-gradient(135deg, rgba(255,209,102,0.13), rgba(255,209,102,0.03));
+}
+.result-box.amber .rb-value { color: var(--amber); text-shadow: 0 0 16px rgba(255,209,102,0.3); }
+
+/* 替代法结果框的三种状态：
+   is-tentative ── 电阻箱读数与 I₀ 还没对上，数字先暗着显示，别让学生以为已经测好了；
+   is-done      ── 电流恢复 I₀，替代成功，整框转成琥珀色 */
+.result-box .rb-value.is-tentative {
+  color: var(--txt-2); text-shadow: none; font-weight: 600;
+}
+.result-box.is-done {
+  border-color: rgba(255,209,102,0.5);
+  background: linear-gradient(135deg, rgba(255,209,102,0.13), rgba(255,209,102,0.03));
+}
+.result-box.is-done .rb-value { color: var(--amber); text-shadow: 0 0 16px rgba(255,209,102,0.3); }
+
+/* 散文 */
+.prose { display: flex; flex-direction: column; gap: 8px; }
+.prose h3 { margin-bottom: 1px; }
+.prose p { font-size: 11.5px; line-height: 1.75; color: var(--txt-1); }
+.prose p strong { color: var(--txt-0); font-weight: 600; }
+.prose p em { color: var(--cyan); font-style: normal; }
+.prose ul, .prose ol { padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
+.prose li { font-size: 11.5px; line-height: 1.7; color: var(--txt-1); }
+.prose li b { color: var(--txt-0); }
+
+.inline-eq {
+  display: inline-block; font-family: var(--font-mono); font-size: 11px;
+  color: var(--cyan); background: var(--bg-0);
+  border: 1px solid var(--line-soft);
+  border-radius: 3px; padding: 1px 7px; margin: 0 3px;
+}
+
+.tip {
+  border: 1px solid var(--cyan-dim) !important;
+  background: var(--cyan-glow) !important;
+  border-radius: 4px; padding: 9px 11px;
+  color: var(--txt-1) !important; font-size: 11.5px; line-height: 1.7;
+}
+.warn {
+  border: 1px solid rgba(255,209,102,0.4) !important;
+  background: rgba(255,209,102,0.08) !important;
+  border-radius: 4px; padding: 9px 11px;
+  color: var(--txt-1) !important; font-size: 11px; line-height: 1.7;
+}
+
+/* ═══════════════════════════ 弹窗 ═══════════════════════════ */
+.modal {
+  position: fixed; inset: 0; z-index: 100;
+  display: grid; place-items: center;
+  background: rgba(4,8,12,0.82); backdrop-filter: blur(6px);
+}
+.modal[hidden] { display: none; }
+.modal-card {
+  width: min(560px, 92vw); max-height: 86vh; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  padding: 24px 26px;
+  box-shadow: 0 24px 70px rgba(0,0,0,0.65), 0 0 0 1px rgba(53,214,255,0.08);
+}
+.modal-card h2 { font-size: 16px; font-weight: 650; color: var(--txt-0); margin-bottom: 6px; letter-spacing: 0.4px; }
+.modal-card .sub { font-size: 11px; color: var(--txt-2); margin-bottom: 16px; }
+.modal-card ol, .modal-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+.modal-card li { font-size: 12px; line-height: 1.72; color: var(--txt-1); }
+.modal-card li b { color: var(--cyan); font-weight: 600; }
+.modal-foot {
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--txt-2);
+  padding-top: 13px; border-top: 1px solid var(--line-soft); margin-bottom: 16px; line-height: 1.7;
+}
+.modal-card .btn { width: 100%; padding: 11px; font-size: 12.5px; }
+
+/* ═══════════════════════════ 响应式 ═══════════════════════════ */
+@media (max-width: 1560px) {
+  :root { --panel-w-l: 276px; --panel-w-r: 336px; }
+  .exp-btn { padding: 7px 9px; font-size: 11px; }
+  .sch-inset { width: 280px; }
+  .sch-inset canvas { height: 188px; }
+}
+@media (max-width: 1320px) {
+  .brand-text p { display: none; }
+  :root { --panel-w-l: 258px; --panel-w-r: 316px; }
+}
+@media (max-width: 1080px) {
+  body { overflow: auto; }
+  .layout { grid-template-columns: 1fr; grid-template-rows: 62vh auto auto; }
+  .panel-left, .panel-right { border: none; border-top: 1px solid var(--line); }
+  .panel-body { overflow: visible; }
+  .viewport-wrap { min-height: 62vh; }
+  .sch-inset { display: none; }
+  .hud-strip { flex-wrap: wrap; }
+  .hud-item { flex: 1 1 33%; border-top: 1px solid var(--line-soft); }
+  .topbar { height: auto; flex-wrap: wrap; padding: 10px 14px; }
+  .exp-switch { order: 3; margin-left: 0; width: 100%; overflow-x: auto; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   声速测量专用补充
+   ══════════════════════════════════════════════════════════════ */
+
+/* 谐振响应条（信号发生器） */
+.meterbar {
+  height: 7px; border-radius: 4px; overflow: hidden;
+  background: var(--bg-0); border: 1px solid var(--line-soft);
+}
+.meterbar i {
+  display: block; height: 100%; width: 100%;
+  background: linear-gradient(90deg, var(--cyan-dim), var(--mint));
+  transition: width 0.12s linear;
+}
+
+/* 开关态按钮（台面网格） */
+.btn-toggle { color: var(--txt-2); }
+.btn-toggle.is-on {
+  border-color: var(--cyan-dim); color: var(--cyan);
+  background: linear-gradient(180deg, rgba(53,214,255,0.14), rgba(53,214,255,0.05));
+}
+
+/* 双向微调按钮排布 */
+[data-nudge-row] { gap: 5px; }
+[data-nudge-row] .chip {
+  flex: 1 1 0; min-width: 0; text-align: center;
+  font-family: var(--font-mono); font-size: 10.5px; padding: 5px 2px;
+}
+
+/* 原理示意图画布：比电表项目的电路图略高一些 */
+.sch-inset { width: 342px; }
+.sch-inset canvas { height: 240px; }
+.sch-inset.is-folded canvas { display: none; }
+
+@media (max-width: 1560px) {
+  .sch-inset { width: 300px; }
+  .sch-inset canvas { height: 212px; }
+}
+
+/* ── 数据条件不一致告警：记完数据后又改了频率/温度时出现 ── */
+.stale-warn {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255,209,102,0.45);
+  background: rgba(255,209,102,0.09);
+  color: var(--amber);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.stale-warn b { color: #fff0c2; }
+
+/* ── 说明弹窗里的"接线"小卡片 ── */
+.wire-note {
+  margin: 0 0 14px;
+  padding: 10px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(53,214,255,0.055);
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--txt-1);
+}
+.wire-note > b { display: block; margin-bottom: 5px; color: var(--cyan); letter-spacing: 0.4px; }
+.wire-note ol { margin: 0 0 6px; padding-left: 20px; gap: 2px; }
+.wire-note li { margin: 2px 0; }
+/* 选择器带上 .modal-card：否则压不过上面的 .modal-card li b（同权重时才比先后） */
+.modal-card .wire-note b { color: #eaf6ff; font-weight: 600; }
+.modal-card .wire-note > b { color: var(--cyan); }
+.wire-note .dim { display: block; color: var(--txt-2); font-size: 11px; }
+
+/* ── 记录表多出来的"直线方向"列：只在相位法显示 ── */
+.dtable .tilt-col, .dtable .tilt-cell { display: none; }
+.dtable.is-phase .tilt-col, .dtable.is-phase .tilt-cell { display: table-cell; }
+.dtable .tilt-cell { color: var(--txt-1); font-size: 11px; white-space: nowrap; }
+
+/* ══════════════════════════════════════════════════════════════
+   浅色主题（默认深色；顶栏「深色主题 / 浅色主题」切换）
+   ──────────────────────────────────────────────────────────────
+   只覆盖**变量**与少数几处写死的深色底（视口渐变、浮层、HUD、弹窗遮罩），
+   其余规则全都基于变量，改一遍变量即可整体换肤。
+
+   ⚠ 强调色不能沿用深色版：`#35d6ff` 这种亮青在白底上几乎看不见，
+     浅色主题一律换成同色系更深的一档（保持色相，压亮度）。
+   ⚠ 仪器面板（canvas）与仪器外壳**不跟主题** —— 那是实物，不会因开灯变白。
+   ══════════════════════════════════════════════════════════════ */
+[data-theme="light"] {
+  --bg-0: #e9eef3;
+  --bg-1: #f4f8fb;
+  --bg-2: #ffffff;
+  --bg-3: #e4ecf3;
+  --line: #c2d2de;
+  --line-soft: #dbe6ee;
+
+  --txt-0: #14212b;
+  --txt-1: #3f5666;
+  --txt-2: #71899a;
+
+  --cyan: #0a7fa3;
+  --cyan-dim: #0a6b8c;
+  --cyan-glow: rgba(10, 127, 163, 0.16);
+  --amber: #a5691a;
+  --mint: #0c8a62;
+  --violet: #6a4fc4;
+  --rose: #c02a4e;
+}
+
+/* 背景网格：深色版是"青色描线"，浅色版换成石墨蓝，否则白底上看不见 */
+[data-theme="light"] body::before {
+  background-image:
+    linear-gradient(rgba(10,127,163,0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(10,127,163,0.055) 1px, transparent 1px);
+}
+
+/* 视口底色：从"暗室"换成"白工作台" */
+[data-theme="light"] .viewport-wrap {
+  background: radial-gradient(ellipse 72% 58% at 50% 42%, #ffffff 0%, #eef3f7 58%, #e2e9ef 100%);
+}
+
+[data-theme="light"] .topbar { background: linear-gradient(180deg, #ffffff, #f2f7fa); }
+[data-theme="light"] .vp-tag { background: rgba(255,255,255,0.86); color: var(--txt-1); }
+[data-theme="light"] .hud-strip { background: rgba(255,255,255,0.92); }
+[data-theme="light"] .modal { background: rgba(228,236,242,0.72); }
+[data-theme="light"] .modal-card { box-shadow: 0 24px 60px rgba(20,40,60,0.18), 0 0 0 1px rgba(10,127,163,0.10); }
+
+/* 小字（器材 / 模型 / 说明）在深色版是 --txt-2，白底上偏淡，浅色版统一压深一档 */
+[data-theme="light"] .modal-foot,
+[data-theme="light"] .note { color: #55697a; }
+
+/* 主按钮：深色版是"发光青"，浅色版改成实心深青（白字） */
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(180deg, #0d8cb2, #0a6f90);
+  color: #ffffff; border-color: #0a6f90;
+}
+[data-theme="light"] .btn-primary:hover {
+  background: linear-gradient(180deg, #0f9cc6, #0a7fa3);
+  box-shadow: 0 0 0 3px var(--cyan-glow);
+}
+
+[data-theme="light"] .sch-inset { background: rgba(255,255,255,0.94); box-shadow: 0 8px 24px rgba(20,40,60,0.12); }
+[data-theme="light"] .sch-fold { background: rgba(10,127,163,0.06); }
+
+/* 这两处是写死的"亮色强调"，在白底上会隐形，必须单独压深 */
+[data-theme="light"] .stale-warn b { color: #8a5200; }
+[data-theme="light"] .modal-card .wire-note b { color: #0a5f7d; }

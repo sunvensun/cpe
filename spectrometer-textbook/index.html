@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>分光仪的调整及三棱镜顶角的测量 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2335d6ff' stroke-width='1.4'/%3E%3Cpath d='M16 27 L23 9 L9 9 Z' fill='none' stroke='%23ffd166' stroke-width='1.6'/%3E%3Cpath d='M4 16h6M22 16h6' stroke='%23ffc940' stroke-width='1.6'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.65"/>
+        <path d="M16 27 L23.5 9.5 L8.5 9.5 Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M3 16h7M22 16h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>分光仪的调整及三棱镜顶角的测量</h1>
+      <p>Adjustment of Spectrometer &amp; Measurement of Prism Apex · 实验 3.4.1</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="adjust">
+      <span class="num">01</span>分光计的调节
+    </button>
+    <button class="exp-btn" data-exp="apex">
+      <span class="num">02</span>测三棱镜顶角
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>调节操作台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══════════ 01 分光计的调节 ══════════ -->
+      <div class="exp-pane is-active" data-exp-pane="adjust">
+
+        <section class="ctrl-group">
+          <div class="group-title">调节步骤</div>
+          <div class="step-list" data-step-list>
+            <div class="step" data-step="1">
+              <span class="idx">1</span>
+              <span class="txt"><b>目镜调焦</b>：转动目镜，使<b>十字叉丝</b>本身清晰。</span>
+            </div>
+            <div class="step" data-step="2">
+              <span class="idx">2</span>
+              <span class="txt"><b>望远镜调焦</b>：调物镜，使反射回来的<b>绿十字像</b>清晰（自准直）。</span>
+            </div>
+            <div class="step" data-step="3">
+              <span class="idx">3</span>
+              <span class="txt"><b>光轴垂直于转轴</b>：用<b>二分之一法</b>（渐近法）—— 载物台走一半、望远镜俯仰走另一半，转 180° 对另一面重复。</span>
+            </div>
+            <div class="step" data-step="4">
+              <span class="idx">4</span>
+              <span class="txt"><b>平行光管调焦</b>：伸缩狭缝套筒，使<b>狭缝像</b>清晰且无视差。</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 步骤 1 -->
+        <section class="ctrl-group" data-step-ctrl="1">
+          <div class="group-title">第 1 步 · 目镜调焦</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">目镜位置</span>
+              <span class="ctrl-val"><b data-val="eyepiece">0.55</b></span>
+            </label>
+            <input type="range" data-slider="eyepiece" min="-1" max="1" step="0.01" value="0.55" />
+            <p class="note">转到十字叉丝<b>最细最黑</b>为止。注意这一步只让叉丝清晰，与外面的像无关。</p>
+          </div>
+        </section>
+
+        <!-- 步骤 2 -->
+        <section class="ctrl-group" data-step-ctrl="2">
+          <div class="group-title">第 2 步 · 望远镜调焦（自准直）</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">物镜调焦</span>
+              <span class="ctrl-val"><b data-val="focus">-0.62</b></span>
+            </label>
+            <input type="range" data-slider="focus" min="-1" max="1" step="0.01" value="-0.62" />
+            <p class="note">
+              小灯照亮叉丝 → 物镜 → 平面镜反射 → 回到叉丝平面成像。
+              调到<b>绿十字像也清晰</b>，望远镜就聚焦在无穷远了。
+            </p>
+          </div>
+        </section>
+
+        <!-- 步骤 3 -->
+        <section class="ctrl-group" data-step-ctrl="3">
+          <div class="group-title">第 3 步 · 各半调节</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">望远镜俯仰</span>
+              <span class="ctrl-val"><b data-val="scopeTilt">4.5</b> ′</span>
+            </label>
+            <input type="range" class="slider-amber" data-slider="scopeTilt"
+                   min="-24" max="24" step="0.5" value="4.5" />
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">载物台调平螺钉</span>
+              <span class="ctrl-val"><b data-val="stageTilt">-3.0</b> ′</span>
+            </label>
+            <input type="range" data-slider="stageTilt" min="-24" max="24" step="0.5" value="-3" />
+          </div>
+          <div class="action-row">
+            <button class="btn btn-primary" data-action="swap-face">↻ 转载物台 180°（换另一个面）</button>
+          </div>
+          <div class="judge" data-judge="face">当前面：<b data-face-name>面 A</b>　像的偏差 <b data-t="face-off">—</b></div>
+          <p class="note">
+            <b>各半调节法</b>：一个面的像偏高时，先调<b>载物台螺钉</b>把偏差减小一半，
+            再转 180° 换另一个面，调<b>望远镜俯仰</b>……反复几次，直到两个面都重合。
+          </p>
+        </section>
+
+        <!-- 步骤 4 -->
+        <section class="ctrl-group" data-step-ctrl="4">
+          <div class="group-title">第 4 步 · 平行光管调焦</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">狭缝套筒位置</span>
+              <span class="ctrl-val"><b data-val="collimator">0.48</b></span>
+            </label>
+            <input type="range" data-slider="collimator" min="-1" max="1" step="0.01" value="0.48" />
+            <p class="note">转望远镜对准平行光管，伸缩套筒使<b>钠黄狭缝像最窄最锐</b>。</p>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">显示</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle is-on" data-toggle="showGreen">自准直小灯</button>
+            <button class="btn btn-toggle is-on" data-toggle="showSodium">钠光灯</button>
+            <button class="btn btn-toggle is-on" data-toggle="showGrid">台面网格</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip is-active" data-view="iso">立体</button>
+            <button class="chip" data-view="top">俯视</button>
+            <button class="chip" data-view="scope">望远镜后</button>
+            <button class="chip" data-view="dial">度盘</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ══════════ 02 测三棱镜顶角 ══════════ -->
+      <div class="exp-pane" data-exp-pane="apex">
+        <section class="ctrl-group">
+          <div class="group-title">测量方法</div>
+          <div class="chip-row" data-apex-method>
+            <button class="chip is-active" data-method="self">自准直法</button>
+            <button class="chip" data-method="reflect">平行光法</button>
+          </div>
+          <p class="note">
+            自准直法：<b>关闭钠光灯</b>，只用望远镜小灯，让<b>绿十字像</b>与叉丝重合；
+            平行光法：<b>打开钠光灯</b>，顶角把平行光管的光反射成两束，观察<b>狭缝反射像</b>。
+            两种方法测的顶角一致，换一种交叉验证。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">三棱镜方位</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">载物台转角 <em>φ</em></span>
+              <span class="ctrl-val"><b data-val="stageAz">120.0</b> °</span>
+            </label>
+            <div class="step-slider">
+              <button class="btn-step" data-step="stageAz" data-dir="-1" title="−0.5°" aria-label="载物台转角减小 0.5°">◀</button>
+              <input type="range" data-slider="stageAz" min="0" max="360" step="0.5" value="120" />
+              <button class="btn-step" data-step="stageAz" data-dir="1" title="+0.5°" aria-label="载物台转角增大 0.5°">▶</button>
+            </div>
+            <p class="note" style="margin-top:2px">两端 <b>◀ ▶</b> 点一次转 <b>0.5°</b>；锁定三棱镜后箭头一起禁用。</p>
+            <p class="note">
+              三棱镜放在载物台上，<b>顶角 A 朝向光源（平行光管）</b>——此时 <em>φ</em> = 120°。
+              <b>自准直法</b>保持<b>台心对中</b>；<b>平行光法</b>会把棱镜整体往<b>远离光源</b>一侧挪，
+              使<b>顶角棱落在台心附近</b>（反射点就在载物台中心）。
+              底角 B、C 在后方，<b>AB 面</b>与<b>AC 面</b>是两个反射面，法线相隔 <b>180° − A = 120°</b>。
+            </p>
+          </div>
+          <div class="action-row">
+            <button class="btn btn-primary" data-action="lock-prism">🔒 锁定三棱镜</button>
+            <button class="btn btn-ghost" data-action="unlock-prism" style="display:none">🔓 解锁</button>
+          </div>
+          <div class="action-row" style="margin-top:6px">
+            <button class="btn btn-toggle" data-action="toggle-sodium2" disabled>钠光灯</button>
+          </div>
+          <p class="note" data-lock-hint>
+            <b>先放好棱镜（顶角正对光源）→ 锁定 → 再开钠光灯</b>（平行光法）。
+            自准直法不需钠光灯，只锁定棱镜即可。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">望远镜方位（度盘读数）</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">粗调</span>
+              <span class="ctrl-val"><b data-val="scopeCoarse">20.0</b> °</span>
+            </label>
+            <div class="step-slider">
+              <button class="btn-step" data-step="scopeCoarse" data-dir="-1" title="−0.5°" aria-label="望远镜方位减小 0.5°">◀</button>
+              <input type="range" class="slider-amber" data-slider="scopeCoarse"
+                     min="-160" max="160" step="0.5" value="20" />
+              <button class="btn-step" data-step="scopeCoarse" data-dir="1" title="+0.5°" aria-label="望远镜方位增大 0.5°">▶</button>
+            </div>
+            <p class="note" style="margin-top:2px">
+              两端 <b>◀ ▶</b> 点一次转 <b>0.5°</b>（与滑杆一格一致）；量程 <b>−160° ~ +160°</b>。
+            </p>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">微调（游标手轮）</span>
+              <span class="ctrl-val"><b data-val="scopeFine">0</b> ′</span>
+            </label>
+            <input type="range" data-slider="scopeFine" min="-30" max="30" step="1" value="0" />
+          </div>
+          <div class="judge" data-judge="apex-align">绿十字像位置：<b data-t="apex-dx">—</b></div>
+          <p class="note">
+            目标方位见右侧「实时读数」：<b>面 AB / 面 AC 目标方位</b>。转动望远镜把
+            绿十字像（自准直法）或钠光反射像（平行光法）与叉丝对齐，再记录。
+            望远镜只能转到 <b>−160° ~ +160°</b>（再往两侧就撞上平行光管了）。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">记录读数 · 第 <b data-t="ap-run">1</b> 次</div>
+          <div class="action-row">
+            <button class="btn btn-primary" data-action="record-apexA">记录面 AB</button>
+            <button class="btn btn-primary" data-action="record-apexB">记录面 AC</button>
+          </div>
+          <div class="judge" data-judge="apex">把像与叉丝对齐后点「记录」；两个面都记完 = 完成一次测量</div>
+          <div class="action-row" style="margin-top:8px">
+            <button class="btn btn-ghost" data-action="auto-apex">自动测 5 次</button>
+            <button class="btn btn-ghost" data-action="undo-apex">撤销一次</button>
+          </div>
+          <p class="note">
+            每次测量要记<b>四个</b>数：面 AB 的左/右游标、面 AC 的左/右游标。
+            两面记完自动按教材公式算 A 并入表，可以接着测下一次。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip" data-view="iso">立体</button>
+            <button class="chip" data-view="top">俯视</button>
+            <button class="chip is-active" data-view="scope">望远镜后</button>
+            <button class="chip" data-view="dial">度盘</button>
+          </div>
+        </section>
+      </div>
+
+      <button class="btn btn-ghost btn-block" data-action="reset">↺ 恢复默认状态</button>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 分光计的调节</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 望远镜目镜视场 -->
+    <div class="scope-inset">
+      <div class="scope-inset-head">
+        <span>望远镜目镜视场</span>
+        <b data-scope-badge>—</b>
+      </div>
+      <canvas data-scope-view></canvas>
+    </div>
+
+    <!-- 度盘读数显微镜：双游标（左 Ⅰ / 右 Ⅱ）—— 竖直排列，间距由 flex gap 给，
+         不能再各写一个 bottom：面板高度随字号/换行变，写死必然叠在一起 -->
+    <div class="vernier-stack" data-vernier-stack style="display:none">
+    <div class="vernier-inset">
+      <div class="scope-inset-head">
+        <span>度盘读数 · 游标 Ⅰ（左）</span>
+        <b data-vernier-badge>—</b>
+      </div>
+      <canvas data-vernier-view></canvas>
+      <div class="vread">
+        <span data-vernier-decomp>主尺 — + 游标 —</span>
+        <b data-vernier-read>—</b>
+      </div>
+    </div>
+
+    <div class="vernier-inset v2">
+      <div class="scope-inset-head">
+        <span>度盘读数 · 游标 Ⅱ（右）</span>
+        <b data-vernier2-badge>—</b>
+      </div>
+      <canvas data-vernier-view2></canvas>
+      <div class="vread">
+        <span data-vernier2-decomp>主尺 — + 游标 —</span>
+        <b data-vernier2-read>—</b>
+      </div>
+    </div>
+    </div>
+
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card">
+            <h3>调节判据 <span class="badge">四步都要过</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>① 十字叉丝清晰度</td><td><b data-t="adj-1">—</b></td></tr>
+                <tr><td>② 绿十字像清晰度</td><td><b data-t="adj-2">—</b></td></tr>
+                <tr><td>③ 面 A 像的偏差</td><td><b data-t="adj-3a">—</b></td></tr>
+                <tr><td>④ 面 B 像的偏差</td><td><b data-t="adj-3b">—</b></td></tr>
+                <tr><td>⑤ 狭缝像宽度</td><td><b data-t="adj-4">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>为什么要"各半调节"</h3>
+            <p class="note">
+              平面镜两个面的像，一个偏高、一个偏低，是因为<b>载物台面与中心轴不垂直</b>；
+              而两个像一起偏高，是因为<b>望远镜光轴与中心轴不垂直</b>。
+            </p>
+            <p class="note" style="margin-top:8px">
+              所以：调载物台螺钉只能消掉"一高一低"的那一半，调望远镜俯仰只能消掉"一起偏"的那一半。
+              每次各调一半，两三轮就同时重合 —— 这就是"各半调节法"。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">自准直</span>
+                <span class="f-eq">像与叉丝重合 → 光轴 ⊥ 镜面</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">两面像的偏差</span>
+                <span class="f-eq">Δ<sub>A</sub> = t + p，Δ<sub>B</sub> = t − p</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">同时重合</span>
+                <span class="f-eq">t = 0 且 p = 0</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="apex">
+          <section class="card">
+            <h3>表 3-11 · 顶角测量记录 <span class="badge" data-t="ap-n">0 次</span></h3>
+            <table class="dtable compact apex-table">
+              <thead>
+                <tr>
+                  <th>n</th><th>θ<sub>a</sub></th><th>θ<sub>b</sub></th>
+                  <th>θ<sub>a</sub>′</th><th>θ<sub>b</sub>′</th><th>A</th>
+                </tr>
+              </thead>
+              <tbody data-apex-table></tbody>
+            </table>
+            <p class="mnote">
+              θ<sub>a</sub>、θ<sub>b</sub> 是对准第一个面时左、右游标的读数，带 ′ 的是第二个面。
+              每次测量要记<b>四个</b>数，A 由它们共同决定。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>顶角结果 <span class="badge">A = Ā ± σ</span></h3>
+            <div class="result-box">
+              <span class="rb-label">三棱镜顶角</span>
+              <span class="rb-value" data-result="A">—</span>
+              <span class="rb-sub" data-result="A-sub">尚未测量</span>
+            </div>
+            <table class="dtable compact" style="margin-top:10px">
+              <tbody>
+                <tr><td>测量次数 n</td><td class="mono"><b data-t="ap-n2">0</b></td></tr>
+                <tr><td>平均转角 φ̄</td><td class="mono"><b data-t="ap-dtheta">—</b> <i>°</i></td></tr>
+                <tr><td>平均顶角 Ā</td><td><b data-t="ap-A">—</b> <i>°</i></td></tr>
+                <tr><td>标准偏差 σ</td><td><b data-t="ap-sigma">—</b> <i>°</i></td></tr>
+                <tr><td>真值（模拟设定）</td><td><b data-t="ap-ATrue">—</b> <i>°</i></td></tr>
+                <tr><td>|Ā − 60°|</td><td><b data-t="ap-Aerr">—</b> <i>′</i></td></tr>
+              </tbody>
+            </table>
+            <div class="action-row" style="margin-top:9px">
+              <button class="btn btn-ghost" data-action="undo-apex">撤销一次</button>
+              <button class="btn btn-ghost" data-action="clear-apex">清空记录</button>
+            </div>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么要重复测多次</h3>
+            <p>
+              教材要求"重复测量多次，计算三棱镜顶角及标准偏差，写出结果表达式"。
+              单次测量只有四个读数，1′ 的读数误差直接进到 A 里；多测几次取平均，
+              随机误差按 <b>1/√n</b> 下降，σ 又能说明这一组测得有多稳。
+            </p>
+            <p>
+              结果写成 <b>A = (Ā ± σ)°</b>。两种方法各测一组，两组的 Ā 应在 σ 的量级内一致；
+              与真值 60° 的差 |Ā − 60°| 反映的是系统误差（棱镜本身、对线偏差）。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card">
+            <h3>调节完成度</h3>
+            <div class="result-box">
+              <span class="rb-label">四步调节</span>
+              <span class="rb-value" data-result="adj">0 / 4</span>
+              <span class="rb-sub" data-result="adj-sub">按左侧步骤逐项完成</span>
+            </div>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么先调望远镜，再调平行光管</h3>
+            <p>
+              望远镜是"眼睛"，平行光管是"光源"。只有先把望远镜调到<b>聚焦无穷远</b>，
+              再用它去看平行光管的狭缝像，才能判断狭缝是否真的在物镜焦平面上。
+            </p>
+            <p>
+              反过来先调平行光管，就没有一个可信的判据 —— 望远镜本身还没调好，
+              看到的"清晰"是假的。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="apex">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula">
+                <span class="f-name">两反射面法线夹角</span>
+                <span class="f-eq">= 180° − A</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">自准直法测顶角</span>
+                <span class="f-eq">A = 180° − |θ<sub>2</sub> − θ<sub>1</sub>|</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">平行光法（反射法）</span>
+                <span class="f-eq">A = |θ<sub>2</sub> − θ<sub>1</sub>| / 2</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">双游标取平均</span>
+                <span class="f-eq">θ = (θ<sub>Ⅰ</sub> + θ<sub>Ⅱ</sub> − 180°) / 2</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>实时读数</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>游标 Ⅰ 读数</td><td class="mono"><b data-t="ap-v1">—</b></td></tr>
+                <tr><td>游标 Ⅱ 读数</td><td class="mono"><b data-t="ap-v2">—</b></td></tr>
+                <tr><td>两游标相对 180° 之差</td><td><b data-t="ap-span">—</b> <i>′</i></td></tr>
+                <tr class="emph"><td>平均方位 θ</td><td class="mono"><b data-t="ap-mean">—</b></td></tr>
+                <tr><td>面 AB 目标方位</td><td class="mono"><b data-t="ap-nA">—</b></td></tr>
+                <tr><td>面 AC 目标方位</td><td class="mono"><b data-t="ap-nB">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:8px">
+              两个游标读数并不严格相差 180° —— 这是<b>度盘偏心</b>造成的。
+              把两个读数平均，偏心误差恰好抵消，这正是分光计装两个游标的原因。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card prose">
+            <h3>分光仪的四大部件</h3>
+            <p>
+              分光仪由<b>自准望远镜</b>、<b>载物平台</b>、<b>平行光管</b>、<b>读数装置</b>四部分组成
+              （教材图 3-28 与表 3-10 列了 26 个调节装置）。它不测光强、不测波长，只<b>测方向</b> ——
+              所有物理量最后都归结为两个方向的夹角。
+            </p>
+            <p>
+              常打交道的几个：<b>狭缝宽度调节螺钉</b>（0.02~2.00 mm）、<b>平行光管俯仰与水平螺钉</b>、
+              <b>载物台三只调平螺钉</b>、<b>叉丝套筒固定螺钉</b>（松开才能调焦）、
+              <b>目镜调节手轮</b>（先看清分划板刻线）、<b>望远镜俯仰螺钉</b>、
+              <b>刻度盘与望远镜固联螺钉</b>（锁紧后两者同转）、<b>游标盘制动与微调螺钉</b>。
+            </p>
+            <p>
+              调节目标一句话：<b>望远镜聚焦无穷远、两只光轴都垂直于仪器转轴、平行光管出平行光</b>。
+              做到这三点，读到的角度差才是真的角度差。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>自准直：把望远镜调到无穷远</h3>
+            <p>
+              望远镜目镜前的小灯照亮分划板上的十字叉丝，光经物镜变成平行光射向平面镜，
+              被镜面反射回来，再经物镜汇聚 —— 如果分划板正好在物镜焦平面上，
+              像就会<b>落在分划板自身的位置</b>，与叉丝重合。
+            </p>
+            <p>
+              所以"看到清晰的绿十字像"这件事本身就证明了：望远镜聚焦在无穷远。
+              同时，像与叉丝<b>重合</b>还说明镜面法线与光轴平行，即光轴垂直于镜面。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>各半调节法的道理</h3>
+            <p>
+              平面镜有<b>两个面</b>，它们互相平行。若载物台面不与中心轴垂直（偏角 p），
+              两个面的法线就一个向上、一个向下，两个像的偏差分别是 t+p 与 t−p（t 是望远镜光轴的倾角）。
+            </p>
+            <p>
+              于是：<strong>调载物台螺钉</strong>只改变 p，能让一个像升高、另一个降低；
+              <strong>调望远镜俯仰</strong>只改变 t，两个像一起升降。两者都调一半、交替进行，
+              就能同时把 t 和 p 压到零。
+            </p>
+            <p class="tip">
+              💡 一次只盯一个面是调不出来的：把这个面调到完全重合，转 180° 看另一个面又偏了。
+              必须"各让一半"。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>读数：30′ 刻度盘 + 30 分度游标</h3>
+            <p>
+              刻度盘分 360°，最小分度 <b>30′</b>；游标刻 30 个分格，所以游标最小分度值 <b>1′</b>。
+              读数 = 游标零线越过的度盘格 A + 与度盘刻线<b>对齐</b>的游标格号 B。
+              教材的例子：A = 334°30′、游标第 17 格对齐 → φ = 334°30′ + 17′ = <b>334°47′</b>。
+            </p>
+            <p>
+              度盘中心与仪器转轴不可能完全重合（<b>偏心</b>），使一个游标读数偏大、另一个偏小，
+              两者之差不再是 180°。取两个游标的平均即可消掉这项误差 —— 推导见下方附录。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="apex">
+          <section class="card prose">
+            <h3>自准直法测顶角</h3>
+            <p>
+              三棱镜放在载物台上（顶角棱大致落在台心），顶角<b>朝向光源方向</b>，<b>关闭钠光灯</b>，只用
+              望远镜目镜旁的小灯照亮分划板。三棱镜的两个折射面都是平面，都可以当反射镜用。
+            </p>
+            <p>
+              把望远镜先后转到<b>垂直于 AB 面</b>和<b>垂直于 AC 面</b>的位置，两次都会看到
+              反射回来的<b>绿十字像</b>与分划板叉丝重合，此时分别记录两个游标的读数。
+            </p>
+            <p>
+              这两个方向之间的夹角，等于两个面法线的夹角 <b>180° − A</b>。
+              <b>两个游标各读一次</b>，望远镜转过的角取两者的平均：
+              <span class="inline-eq">φ = (|θ<sub>a</sub> − θ<sub>a</sub>′| + |θ<sub>b</sub> − θ<sub>b</sub>′|) / 2</span>，
+              于是
+              <span class="inline-eq">A = 180° − φ</span>
+            </p>
+            <p class="tip">
+              💡 这个方法不要求棱镜放在载物台的正中央，也不要求顶角对准某个方向 ——
+              只要两次都调到自准直，差值就只跟顶角有关。这是它比反射法稳的原因。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么要双游标</h3>
+            <p>
+              两次读数各取两个游标的平均，偏心误差就抵消了。若只读一个游标，
+              读数误差会带上约 ±1′ 的周期性偏差，测出的顶角就会有同样的系统误差。
+            </p>
+            <p class="warn">
+              ⚠️ 两次读数必须<b>同一方向</b>（都顺时针或都逆时针）取差，
+              并注意跨越 0° 时的处理 —— 本仿真里读数会自动归一到 0~360°。
+            </p>
+          </section>
+          <section class="card prose">
+            <h3>平行光法测顶角</h3>
+            <p>
+              三棱镜顶角<b>朝向光源方向</b>，并整体略往<b>远离光源</b>一侧挪，
+              使<b>顶角棱落在载物台中心附近</b>；<b>打开钠光灯</b>。顶角把平行光管射来的平行光
+              <b>分为两束</b>，分别由两个折射面反射出去 —— 两束光从台心向两侧散开，
+              望远镜绕台心转就能分别接到。
+            </p>
+            <p>
+              望远镜先后转到这两束反射光的方向，看到的是经棱镜两反射面反射回来的
+              <b>钠黄狭缝像</b>，分别记录两个游标的读数。
+            </p>
+            <p>
+              两束反射光之间的夹角等于 <b>2A</b>（两面法线夹角 180° − A 的两倍，取小于 180° 的补角）。
+              单游标测得的转角除以 2 即得 A，两个游标再平均：
+              <span class="inline-eq">A = (|θ<sub>a</sub> − θ<sub>a</sub>′| + |θ<sub>b</sub> − θ<sub>b</sub>′|) / 4</span>
+            </p>
+            <p class="tip">
+              💡 平行光法和自准直法测的是同一个顶角，两种方法交叉验证能发现误操作。
+            </p>
+          </section>
+          <section class="card prose">
+            <h3>附录 · 双游标为什么能消偏心</h3>
+            <p>
+              设刻度盘圆心为 O、游标盘圆心为 O′（仪器转轴），两者相距 d。两个游标相隔 180°，
+              初始指在刻度盘的 A、B 两点，转过 φ 后指在 A′、B′。
+            </p>
+            <p>
+              偏心让两个读数各带一个偏差 ε，且一个偏大、一个偏小（分别在 O 的两侧）。
+              取平均时 ε 抵消，于是
+              <span class="inline-eq">φ = (θ<sub>a</sub> + θ<sub>b</sub> − 180°) / 2</span>
+              与偏心无关 —— 这正是分光仪装两个游标的唯一理由。
+            </p>
+            <p class="tip">💡 推论：两个游标必须都读、都参与平均；只读一个，偏心误差就原样进到结果里。</p>
+          </section>
+
+          <section class="card prose">
+            <h3>思考题</h3>
+            <p>1. 分光仪主要由哪几部分组成？各部分作用是什么？</p>
+            <p>2. 分光仪调节好的具体要求是什么？调节的原理是什么？怎样才能调节好？</p>
+          </section>
+
+          <section class="card prose">
+            <h3>注意事项</h3>
+            <p>1. 分光仪是较精密的仪器，实验前应先对照教材弄清楚各个螺钉的作用，不得乱动乱扭。</p>
+            <p>2. 光学元件（三棱镜、平面镜）易损易碎，必须轻拿轻放，严禁用手触摸光学面。</p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>分光仪的调整及三棱镜顶角的测量</h2>
+    <p class="sub">大学物理实验 · 光学 · 教材实验 3.4.1 · 钠光灯</p>
+    <ol>
+      <li>
+        <b>调整分光仪</b>——目镜调焦 → 望远镜调焦（绿十字像清晰、无视差）→
+        二分之一法（渐近法）使光轴垂直于转轴 → 平行光管调焦。每一步都有判据，左侧清单逐项打勾。
+      </li>
+      <li>
+        <b>测三棱镜顶角</b>——平行光法：顶角把平行光反射成两束，望远镜转到两个反射像的位置；
+        自准法：望远镜光轴分别垂直于 AB、AC 面，让上部叉丝与绿十字像重合。
+        <b>每次测量记四个读数</b>（两个面 × 两个游标），重复多次后算 A 的平均值与标准偏差。
+      </li>
+    </ol>
+    <p class="modal-foot">
+      模型：等边 K9 三棱镜（A = 60°，n<sub>D</sub> = 1.5163）· 钠黄光 589.3 nm<br />
+      刻度盘 30′/格 · 游标 30 分度（1′）· 双游标取平均消除偏心<br />
+      望远镜视场 ±0.6°，视场里 1′ ≈ 0.5 px —— 所以对得要慢
+    </p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

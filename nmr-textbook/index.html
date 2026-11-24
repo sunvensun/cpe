@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>核磁共振 · 扫场法（实验七）· 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2335d6ff' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ff8a66'/%3E%3Cpath d='M16 4v4M16 24v4M4 16h4M24 16h4' stroke='%2335d6ff' stroke-width='1.2'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <circle cx="16" cy="16" r="3.2" fill="currentColor"/>
+        <path d="M16 3v4M16 25v4M3 16h4M25 16h4" stroke="currentColor" stroke-width="1.1" opacity=".7"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>核磁共振 · 扫场法</h1>
+      <p>实验七 · 永磁体 0.49 T · ¹H / ¹⁹F · 虚拟仿真</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="tune">
+      <span class="num">01</span>找信号
+    </button>
+    <button class="exp-btn" data-exp="field">
+      <span class="num">02</span>校准磁场
+    </button>
+    <button class="exp-btn" data-exp="gf">
+      <span class="num">03</span>测 g 因子
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>操作台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══════════ 样品（三个实验共用） ══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title">样品</div>
+        <div class="chip-row" data-samples>
+          <button class="chip is-active" data-sample="water">掺 CuSO₄ 的水 ¹H</button>
+          <button class="chip" data-sample="ptfe">聚四氟乙烯 ¹⁹F</button>
+        </div>
+        <p class="note" data-sample-note>
+          ¹H 试样 · T₂ = 0.30 s：扫场"太快"，峰后拖一串尾波。
+        </p>
+      </section>
+
+      <!-- ══════════ 扫场（三个实验共用：它就是讲义里的"扫场调节"）══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title" title="调大：共振范围宽、好找峰；调小：尾波圈数变少，但两峰间隔分辨不准">扫场（50 Hz 交变磁场）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">扫场幅度 <em>0–10 格</em></span>
+            <span class="ctrl-val"><b data-val="sweep">3.0</b> <i>格</i></span>
+          </label>
+          <div class="fine-row">
+            <input type="range" data-slider="sweep" min="0" max="10" step="0.1" />
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════ 探头位置（三个实验共用）══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title">探头位置</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">横向位置 <em>刻度 0 = 磁场中心</em></span>
+            <span class="ctrl-val"><b data-val="probe">0.0</b> <i>mm</i>
+              <button class="mini-btn" data-act="probe0" title="回到刻度 0（磁场中心）">归零</button>
+            </span>
+          </label>
+          <div class="fine-row">
+            <input type="range" data-slider="probeX" min="-12" max="12" step="0.5" />
+          </div>
+        </div>
+      </section>
+      <!-- ══════════ 01 找信号 ══════════ -->
+      <div class="exp-pane is-active" data-exp-pane="tune">
+        <section class="ctrl-group">
+          <div class="group-title">实验步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="t1">
+              <span class="idx">1</span>
+              <span class="txt"><b>起振</b>：反馈调到刚过 0.30 —— 示波器从一条平线变成带毛刺的基线。</span>
+            </div>
+            <div class="step" data-step="t2">
+              <span class="idx">2</span>
+              <span class="txt"><b>找信号</b>：扫场 ≥ 3 格，按住「扫频」扫过共振点，直到屏上出现<b>两个峰</b>。</span>
+            </div>
+            <div class="step" data-step="t3">
+              <span class="idx">3</span>
+              <span class="txt"><b>调均匀</b>：微调频率，使两峰间隔 <b>10.0 ms</b> 且排列均匀 —— 此时才有 B<sub>res</sub> = B₀。</span>
+            </div>
+            <div class="step" data-step="t4">
+              <span class="idx">4</span>
+              <span class="txt"><b>现象观察</b>：探头从 0 移到边缘，看线变宽、峰变矮、<b>尾波变少</b>，再移回。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">边限振荡器</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">反馈 <em>起振阈值 0.30</em></span>
+              <span class="ctrl-val"><b data-val="fb">0.18</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="fb" min="0" max="1" step="0.01" />
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">射频频率 <em>就是"频率调节"旋钮</em></span>
+              <span class="ctrl-val"><b data-val="rf">20.6000</b> <i>MHz</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rf" min="19.5" max="22" step="0.0001" />
+            </div>
+            <div class="step-row">
+              <button class="btn" data-hold="scan" title="按住不放：离峰远时快扫，接近峰自动减速，峰会在屏幕上停住">按住扫频</button>
+              <button class="btn" data-nudge="rf" data-dir="-1">−0.1 kHz</button>
+              <button class="btn" data-nudge="rf" data-dir="1">+0.1 kHz</button>
+            </div>
+          </div>
+        </section>
+
+
+      </div>
+
+      <!-- ══════════ 02 校准磁场 ══════════ -->
+      <div class="exp-pane" data-exp-pane="field">
+        <section class="ctrl-group">
+          <div class="group-title">实验步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="g1">
+              <span class="idx">1</span>
+              <span class="txt"><b>调均匀</b>：微调频率，使两峰间隔 10.0 ms 且排列均匀。</span>
+            </div>
+            <div class="step" data-step="g2">
+              <span class="idx">2</span>
+              <span class="txt"><b>减小扫场</b>：把扫场减到 1~2 格（B′ 越小，B 的估计误差越小），重新调均匀，记下 ν<sub>H</sub>。</span>
+            </div>
+            <div class="step" data-step="g3">
+              <span class="idx">3</span>
+              <span class="txt"><b>测扫场幅度</b>：频率往上调，直到两峰<b>并拢</b>在正弦峰顶（间隔 → 0）记 ν₁；再往下调并到<b>谷底</b>记 ν₂。</span>
+            </div>
+            <div class="step" data-step="g4">
+              <span class="idx">4</span>
+              <span class="txt"><b>算结果</b>：B₀ = ν<sub>H</sub>/42.576，B′ = (ν₁−ν₂)/2γ，ΔB = B′/10，写成 B = 测量值 ± 估计误差。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">射频频率</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">频率 <em>频率计末位 0.1 kHz</em></span>
+              <span class="ctrl-val"><b data-val="rf">20.6000</b> <i>MHz</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rf" min="19.5" max="22" step="0.0001" />
+            </div>
+            <div class="step-row">
+              <button class="btn" data-hold="scan">按住扫频</button>
+              <button class="btn" data-nudge="rf" data-dir="-1">−0.1 kHz</button>
+              <button class="btn" data-nudge="rf" data-dir="1">+0.1 kHz</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ══════════ 03 测 g 因子 ══════════ -->
+      <div class="exp-pane" data-exp-pane="gf">
+        <section class="ctrl-group">
+          <div class="group-title">实验步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="e1">
+              <span class="idx">1</span>
+              <span class="txt"><b>换样品</b>：换上聚四氟乙烯圆条，扫场调大，扫频找到 ¹⁹F 的两峰。</span>
+            </div>
+            <div class="step" data-step="e2">
+              <span class="idx">2</span>
+              <span class="txt"><b>调均匀</b>：使两峰间隔 10.0 ms，记下 ν<sub>F</sub>；顺便比较它与水样的波形差别。</span>
+            </div>
+            <div class="step" data-step="e3">
+              <span class="idx">3</span>
+              <span class="txt"><b>算 g</b>：g = ν<sub>F</sub>/(7.6225914·B₀)，误差按 Δg/g = √[(Δν/ν)²+(ΔB/B)²]，写成 测量值 ± 估计误差。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">射频频率</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">频率 <em>¹⁹F 比 ¹H 低 6 %</em></span>
+              <span class="ctrl-val"><b data-val="rf">20.6000</b> <i>MHz</i></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rf" min="19.5" max="22" step="0.0001" />
+            </div>
+            <div class="step-row">
+              <button class="btn" data-hold="scan">按住扫频</button>
+              <button class="btn" data-nudge="rf" data-dir="-1">−0.1 kHz</button>
+              <button class="btn" data-nudge="rf" data-dir="1">+0.1 kHz</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+
+    <div class="panel-foot">
+      <!-- 实验专用的记录键：常驻底栏、和判据挨在一起（放滚动区里会被步骤清单顶出视口） -->
+      <div class="foot-act" data-foot-act="field">
+        <button class="btn btn-primary" data-act="recH" title="两峰间隔 10.0 ms、排列均匀、探头在刻度 0 才能记">记 ν<sub>H</sub></button>
+        <button class="btn" data-act="recHi" title="频率往上调，两峰并到正弦峰顶时记 ν₁">记 ν₁</button>
+        <button class="btn" data-act="recLo" title="频率往下调，两峰并到正弦谷底时记 ν₂">记 ν₂</button>
+      </div>
+      <div class="foot-act" data-foot-act="gf">
+        <button class="btn btn-primary" data-act="recF" title="两峰间隔 10.0 ms 均匀时才能记">记 ν<sub>F</sub></button>
+      </div>
+      <div class="foot-row">
+        <div class="judge" data-judge>—</div>
+        <button class="reset-mini" data-act="clear" title="清空记录（不动仪器参数）">清空</button>
+        <button class="reset-mini" data-reset title="恢复默认参数">重置</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：三维视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 找信号</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 示波器 -->
+    <div class="fringe-inset" data-inset="scope">
+      <div class="scope-inset-head">
+        <span data-scope-title>示波器 · Y-T 扫场波形（2 ms/div）</span>
+        <div class="inset-tools">
+          <b data-scope-badge>未起振</b>
+          <button class="inset-fold" data-fold="scope" title="折叠 / 展开">▾</button>
+        </div>
+      </div>
+      <canvas data-scope></canvas>
+    </div>
+
+    <!-- 曲线图 -->
+    <div class="profile-inset" data-inset="plot">
+      <div class="scope-inset-head">
+        <span data-plot-title>共振线型（按场对齐）</span>
+        <b data-plot-badge>—</b>
+        <button class="inset-fold" data-fold="plot" title="折叠 / 展开">▾</button>
+      </div>
+      <canvas data-plot style="height:150px"></canvas>
+    </div>
+
+    <div class="hud-strip">
+      <button class="hud-item is-active" data-view="iso">全景</button>
+      <button class="hud-item" data-view="magnet">磁体</button>
+      <button class="hud-item" data-view="probe">探头</button>
+      <button class="hud-item" data-view="rack">机柜</button>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="tune">
+          <section class="card">
+            <h3>调谐状态 <span class="badge" data-t="t-badge">未起振</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>振荡幅度</td><td class="mono"><b data-t="t-amp">—</b> <i>/ 1.00</i></td></tr>
+                <tr><td>凹陷深度</td><td class="mono"><b data-t="t-depth">—</b></td></tr>
+                <tr class="emph"><td>两峰间隔</td><td class="mono"><b data-t="t-int">—</b> <i>ms</i></td></tr>
+                <tr><td>尾波圈数</td><td class="mono"><b data-t="t-cyc">—</b> <i>圈</i></td></tr>
+                <tr><td>探头位置</td><td class="mono"><b data-t="t-probe">0.0</b> <i>mm</i></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:8px">
+              判据就是讲义的判据：<b>两峰间隔 10.0 ms 且排列均匀</b> ⇔ B_res = B₀。
+              失谐时两个间隔一长一短，两者之和恒为 20 ms。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>共振读数 <span class="badge mint" data-t="t-nuc">¹H</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>共振频率 ν₀</td><td class="mono"><b data-t="t-f0">—</b> <i>MHz</i></td></tr>
+                <tr><td>磁场 B</td><td class="mono"><b data-t="t-B">—</b> <i>T</i></td></tr>
+                <tr><td>观测线宽 Δν</td><td class="mono"><b data-t="t-fwhm">—</b> <i>Hz</i></td></tr>
+                <tr><td>天然线宽 1/πT₂</td><td class="mono"><b data-t="t-nat">—</b> <i>Hz</i></td></tr>
+                <tr><td>场不均匀</td><td class="mono"><b data-t="t-inh">—</b> <i>μT</i></td></tr>
+                <tr><td>T₂*</td><td class="mono"><b data-t="t-t2s">—</b> <i>ms</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="field">
+          <section class="card">
+            <h3>记录 <span class="badge" data-t="f-badge">0 / 3</span></h3>
+            <table class="dtable">
+              <thead>
+                <tr><td>项目</td><td>ν / MHz</td><td>条件</td></tr>
+              </thead>
+              <tbody data-tb="field"></tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>结果</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>扫场幅度 B′（实测）</td><td class="mono"><b data-t="f-bp">—</b> <i>mT</i></td></tr>
+                <tr><td>按刻度应为</td><td class="mono"><b data-t="f-bpn">—</b> <i>mT</i></td></tr>
+                <tr class="emph"><td>磁场 B₀</td><td class="mono"><b data-t="f-b0">—</b> <i>mT</i></td></tr>
+                <tr><td>估计误差 ΔB</td><td class="mono"><b data-t="f-db">—</b> <i>mT</i></td></tr>
+                <tr class="emph"><td>结果</td><td class="mono"><b data-t="f-res">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:8px">
+              ΔB = B′/10 来自讲义 (7-12)：两峰间隔的判读误差约 10 %，再由正弦扫场换算成场误差。
+              它衡量的是"读数能写到哪一位"，不是 B₀ 与真值的差别（后者看 B′ 实测与刻度值）。
+              误差只保留一位有效数字。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="gf">
+          <section class="card">
+            <h3>测量 <span class="badge violet" data-t="e-badge">—</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>¹⁹F 共振频率 ν<sub>F</sub></td><td class="mono"><b data-t="e-nu">—</b> <i>MHz</i></td></tr>
+                <tr><td>磁场 B₀（来自 02）</td><td class="mono"><b data-t="e-b0">—</b> <i>T</i></td></tr>
+                <tr class="emph"><td>g 因子</td><td class="mono"><b data-t="e-g">—</b></td></tr>
+                <tr><td>相对误差</td><td class="mono"><b data-t="e-err">—</b> <i>%</i></td></tr>
+                <tr class="emph"><td>结果</td><td class="mono"><b data-t="e-res">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>与文献值比较</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>¹⁹F 标称 g</td><td class="mono"><b>5.2577</b></td></tr>
+                <tr><td>实测偏差</td><td class="mono"><b data-t="e-dev">—</b> <i>%</i></td></tr>
+                <tr><td>ν<sub>F</sub>/ν<sub>H</sub></td><td class="mono"><b data-t="e-ratio">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:8px">
+              比值法不需要知道磁场：g<sub>F</sub>/g<sub>H</sub> = ν<sub>F</sub>/ν<sub>H</sub>。
+              两条路的结果应当一致——这就是"用已知样品标定仪器"的另一种写法。
+              偏差只出现在末位，因为虚拟仪器的 B₀ 与 γ 都取自标称值；真实测量里 g 的不确定度
+              主要来自 B₀（±0.01 mT 就是 2×10⁻⁵）。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <section class="card prose">
+          <h3>共振条件</h3>
+          <p>
+            自旋量子数 I = 1/2 的核（¹H、¹⁹F）在外磁场 B 中只有两个能级，
+            能级差对应一个确定的频率。射频场频率等于它时发生共振：
+          </p>
+          <div class="formula">
+            <span class="f-name">(1)</span>
+            <span class="f-eq">hν = g·μ<sub>N</sub>·B<br>→ ν[MHz] = 7.6225914·g·B[T]</span>
+          </div>
+          <p>
+            讲义给的常数是 μ<sub>N</sub>/h = <b>7.6225914 MHz/T</b>；
+            25 ℃ 球形水样中的质子 ν/B = <b>42.576 MHz/T</b>，而裸质子是 42.577469 MHz/T ——
+            差 0.0035 %，这一点差别叫<b>化学位移</b>（周围电子屏蔽了外加场）。
+            所以"用水标定磁场"标出来的永远是水里的质子，不是裸质子。
+          </p>
+          <p>
+            ¹H g = 5.5854、¹⁹F g = 5.2577，只差 6 %；0.49 T 下分别是 20.86 MHz 与 19.64 MHz。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>为什么屏上是两个峰</h3>
+          <p>
+            仪器不是扫频率，而是<b>扫磁场</b>：永久磁铁上绕了一对扫场线圈，
+            通 50 Hz 市电，磁场按
+          </p>
+          <div class="formula">
+            <span class="f-name">(2)</span>
+            <span class="f-eq">B(t) = B₀ + B′·sin(2πft)，f = 50 Hz</span>
+          </div>
+          <p>
+            一个周期 20 ms，B 从 B₀−B′ 走到 B₀+B′ 再回来，<b>两次</b>穿过共振点，
+            所以一屏（2 ms/div × 10 div）正好看到两个峰。
+          </p>
+          <p>
+            设失谐 δ = B_res − B₀，共振发生在 sin(2πft) = δ/B′ 的时刻，于是两峰间隔：
+          </p>
+          <div class="formula">
+            <span class="f-name">(3)</span>
+            <span class="f-eq">Δt = 10 ms − (1/πf)·arcsin(δ/B′)</span>
+          </div>
+          <p>
+            另一段是 20 ms − Δt，两者之和恒为 20 ms。δ = 0 时恰好 <b>10.0 ms 且均匀</b>；
+            δ 越大越不均匀；δ → ±B′ 时两峰并到正弦的顶/谷 —— 它们<b>并成一个峰</b>、间隔到 0，
+            这时共振点恰好擦过扫场的端点（相切）；再往外（|δ| > 1.05 B′）峰才真的淡掉看不见。
+            <b>这就是"间隔 10 ms"这条判据的全部来历</b>——
+            它等价于 δ = 0，也就是频率计读数真的对应 B₀。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>信号是从哪来的</h3>
+          <p>
+            核磁信号极弱（核磁子只有玻尔磁子的 1/1836），教学仪器的办法是把
+            <b>样品线圈本身做成振荡回路</b>，让振荡器工作在<b>临界自激</b>状态：
+            刚够维持振荡，样品一吸收能量，幅度就掉下来。
+          </p>
+          <p>
+            反馈调小了不起振（平线），调大了振荡太强、吸收占比太小，峰反而变浅。
+            <b>只有中间一段能看见峰</b>，这就是"边限"两个字的意思。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>尾波：扫场是快还是慢</h3>
+          <p>
+            讲义说"扫场变化的快慢是相对具体样品而言的"。判据是
+            <b>扫过一条线宽的时间 t<sub>pass</sub></b> 与 <b>T₂*</b> 谁大：
+          </p>
+          <p>
+            t<sub>pass</sub> ≪ T₂*：核来不及跟随磁场，通过之后相位还在自由进动，
+            屏上就是一串越来越密的衰减振荡（<b>快通过</b>）。水样品就是这样，见图 7-2(b)。<br />
+            t<sub>pass</sub> ≫ T₂*：绝热通过，得到干净的洛伦兹吸收线。
+            聚四氟乙烯是固体，T₂ 只有 0.12 ms，扫场对它来说"很慢"，见图 7-2(a)。
+          </p>
+          <p>
+            由此还能反过来用：<b>磁场越均匀 → T₂* 越长 → 尾波圈数越多</b>。
+            所以把探头从中心往边缘移，尾波会一圈圈变少——这不是仪器坏了，
+            是场不均匀把 T₂* 压短了。讲义正是用"尾波振荡次数最多"来定探头位置的。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>校准磁场与误差</h3>
+          <p>
+            两峰 10.0 ms 均匀时，频率计读数就是 B₀ 对应的共振频率，于是
+          </p>
+          <div class="formula">
+            <span class="f-name">(4)</span>
+            <span class="f-eq">B₀ = ν<sub>H</sub> / 42.576</span>
+          </div>
+          <p>
+            剩下的误差全来自"δ 到底是不是 0"。δ 不会超过扫场幅度 B′，
+            所以要把 B′ 测出来：把频率往上调，直到两峰<b>并拢</b>在正弦峰顶、间隔正好到 0
+            （此时 B_res = B₀+B′）读 ν₁，再往下并到<b>谷底</b>（B_res = B₀−B′）读 ν₂：
+          </p>
+          <div class="formula">
+            <span class="f-name">(5)</span>
+            <span class="f-eq">B′ = (ν₁ − ν₂)/(2γ)，ΔB ≈ (ν₁ − ν₂)/(20γ) = B′/10</span>
+          </div>
+          <p>
+            1/20 是讲义 (7-12) 的结论：共振信号排列均匀程度的判断误差不超过 10 %，
+            正弦扫场再折成 80 %，合起来取两峰差值 1/20 作为 B 的估计误差。
+            <b>误差只保留一位有效数字</b>，测量值补齐到同一位，写成 B = 测量值 ± 估计误差。
+          </p>
+          <p>
+            顺带一句：B′ 越小，ΔB 越小——所以讲义要求"在能分辨的前提下把 B′ 减到最小"。
+            但 B′ 太小，两峰间隔就分辨不准了，这两件事是矛盾的，实验的分寸就在这里。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>测 ¹⁹F 的 g 因子</h3>
+          <p>
+            换样品后重复同样的步骤读到 ν<sub>F</sub>，由 (1) 式反解：
+          </p>
+          <div class="formula">
+            <span class="f-name">(6)</span>
+            <span class="f-eq">g = ν<sub>F</sub>/(7.6225914·B₀)</span>
+          </div>
+          <p>
+            相对误差按讲义 (7-13) 合成：
+          </p>
+          <div class="formula">
+            <span class="f-name">(7)</span>
+            <span class="f-eq">Δg/g = √[(Δν/ν<sub>F</sub>)² + (ΔB/B₀)²]</span>
+          </div>
+          <p>
+            因为 B₀ 本身是用 ν<sub>H</sub> 定的，两式相除可以把 B₀ 消掉：
+            g<sub>F</sub>/g<sub>H</sub> = ν<sub>F</sub>/ν<sub>H</sub>。
+            两条路的答案应当一致，这是检查"有没有读错峰"最省事的办法。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>
+            ① 样品管里的液面要够高（超过线圈），否则信号小。<br />
+            ② 磁体附近不要放铁磁物（螺丝刀、手机），场一歪线就宽、尾波就少。<br />
+            ③ 扫场线与射频线不要捆在一起，50 Hz 会直接串进信号。<br />
+            ④ 探头必须停在刻度 0：偏离 12 mm 场低 0.025 %（约 5 kHz，还看得见峰）、
+            线宽宽到 4 倍、尾波几乎消失，B₀ 会系统性偏小。<br />
+            ⑤ 换样品后频率要重找（探头调谐电容还是按上一个样品调的），
+            聚四氟乙烯的线宽是水的 13 倍，扫场也要跟着加大。
+          </p>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+</main>
+
+<div class="toast" data-toast></div>
+
+<!-- ══════════════════════════ 开屏说明 ══════════════════════════ -->
+<div class="modal">
+  <div class="modal-card">
+    <h2>核磁共振 · 扫场法</h2>
+    <div class="sub">实验七 · 永磁体 0.49 T · 掺 CuSO₄ 的水 / 聚四氟乙烯 · DH2002A</div>
+    <ol>
+      <li><b>01 找信号</b>：反馈起振 → 扫场调大、扫频找到两个峰 → 微调频率使两峰间隔
+        <b>10.0 ms</b> 且均匀 → 把探头从刻度 0 移到边缘，看线变宽、尾波变少。</li>
+      <li><b>02 校准磁场</b>：把扫场减到 1~2 格再调均匀，记 ν<sub>H</sub> → 得 B₀；
+        再调频率让两峰并到正弦顶/谷，读 ν₁、ν₂ → 得 B′ 与 ΔB，写成 B = 测量值 ± 估计误差。</li>
+      <li><b>03 测 g 因子</b>：换聚四氟乙烯，重调 10.0 ms 读 ν<sub>F</sub>，
+        由 g = ν<sub>F</sub>/(7.6225914·B₀) 求 ¹⁹F 的 g 因子并合成误差。</li>
+    </ol>
+    <div class="modal-foot">拖拽旋转视角 · 滚轮缩放 · 左下示波器、右下小图</div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-primary" data-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

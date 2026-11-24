@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>液晶电光效应综合实验 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Crect x='4' y='9' width='24' height='14' rx='2' fill='none' stroke='%2335d6ff' stroke-width='1.6'/%3E%3Cpath d='M8 9v14M14 9v14M20 9v14M4 16h24' stroke='%2353ffc4' stroke-width='1' opacity='0.75'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <rect x="4" y="9" width="24" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8 9v14M14 9v14M20 9v14" stroke="currentColor" stroke-width="1" opacity="0.65"/>
+        <path d="M4 16h24" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 3"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>液晶电光效应综合实验</h1>
+      <p>Electro-optic Effect of Liquid Crystal · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="prepare"><span class="num">01</span>准备与校准</button>
+    <button class="exp-btn" data-exp="eo"><span class="num">02</span>电光特性</button>
+    <button class="exp-btn" data-exp="view"><span class="num">03</span>视角特性</button>
+    <button class="exp-btn" data-exp="image"><span class="num">04</span>图像显示</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：控制台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>准备操作台</span>
+      <span class="panel-tag">LCT-1</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- 01 准备 -->
+      <div class="exp-pane is-active" data-exp-pane="prepare">
+        <section class="ctrl-group">
+          <div class="group-title">液晶板</div>
+          <div class="btn-row">
+            <button class="btn btn-toggle is-on" data-action="insert">已插入转盘</button>
+            <button class="btn btn-ghost" data-action="flip">翻面</button>
+          </div>
+          <div class="judge" data-judge="face">凸起面朝向光源 ✓</div>
+          <p class="note">
+            金手指水平插入转盘插槽；<b>凸起面（液晶面）必须正对光源</b>。装反了整片透过率只有几个百分点。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">光源与电源</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle is-on" data-toggle="lampOn">光源</button>
+            <button class="btn btn-toggle is-on" data-action="power">总电源</button>
+          </div>
+          <div class="judge" data-judge="warm">预热 <b data-t="warm-pct">0</b> %</div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-ghost" data-action="warmup">快进预热（10 min）</button>
+          </div>
+          <p class="note">教材要求点亮光源后<b>预热 10 min</b>。仿真里点「快进」直接跳满，预热不足时透过率读数会漂。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">静态模式 · 0 V 校准</div>
+          <div class="fine-row">
+            <button class="btn btn-step" data-step-dir="-1" data-step="volt">◀</button>
+            <input type="range" min="0" max="6" step="0.01" value="0" data-slider="volt" />
+            <button class="btn btn-step" data-step-dir="1" data-step="volt">▶</button>
+            <span class="fine-val"><b data-t="volt">0.00</b> V</span>
+          </div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" data-action="cal">校准透过率 100 %</button>
+          </div>
+          <div class="judge" data-judge="cal">未校准</div>
+          <p class="note">
+            电压必须回到 <b>0.00 V</b> 才能校准 —— 教材注意事项第 5 条。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">读数</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>驱动电压</td><td class="mono"><b data-t="rd-v">0.00</b> <i>V</i></td></tr>
+              <tr><td>透过率</td><td class="mono"><b data-t="rd-t">—</b> <i>%</i></td></tr>
+              <tr><td>插入方向</td><td><b data-t="rd-dir">水平</b></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- 02 电光特性 -->
+      <div class="exp-pane" data-exp-pane="eo">
+        <section class="ctrl-group">
+          <div class="group-title">驱动电压</div>
+          <div class="fine-row">
+            <button class="btn btn-step" data-step-dir="-1" data-step="volt">◀</button>
+            <input type="range" min="0" max="6" step="0.01" value="0" data-slider="volt" />
+            <button class="btn btn-step" data-step-dir="1" data-step="volt">▶</button>
+            <span class="fine-val"><b data-t="volt">0.00</b> V</span>
+          </div>
+          <div class="chip-row" style="margin-top:8px">
+            <button class="btn btn-chip" data-set-volt="0">0 V</button>
+            <button class="btn btn-chip" data-set-volt="1">1.0</button>
+            <button class="btn btn-chip" data-set-volt="1.4">1.4</button>
+            <button class="btn btn-chip" data-set-volt="2.2">2.2</button>
+            <button class="btn btn-chip" data-set-volt="3">3.0</button>
+            <button class="btn btn-chip" data-set-volt="6">6.0</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">测量</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录本点（3 次）</button>
+            <button class="btn btn-ghost" data-action="auto-eo">一键测完</button>
+          </div>
+          <div class="judge" data-judge="eo">0 / 15 个电压点</div>
+          <p class="note">
+            表 5-3 共 <b>15 个电压点</b>，每点重复读 3 次；同一电压点读满 3 次才算完成。自动测完会用当前条件一次补满。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">结果</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>阈值电压（T = 90 %）</td><td class="mono"><b data-t="res-vth">—</b> <i>V</i></td></tr>
+              <tr><td>关断电压（T = 10 %）</td><td class="mono"><b data-t="res-voff">—</b> <i>V</i></td></tr>
+              <tr><td>曲线陡度 ΔV</td><td class="mono"><b data-t="res-slope">—</b> <i>V</i></td></tr>
+            </tbody>
+          </table>
+          <p class="note">ΔV 越小曲线越陡，可驱动的扫描路数越多（TN 型最多 16 路）。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">读数</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>当前电压</td><td class="mono"><b data-t="rd-v">0.00</b> <i>V</i></td></tr>
+              <tr><td>透过率</td><td class="mono"><b data-t="rd-t">—</b> <i>%</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- 03 视角特性 -->
+      <div class="exp-pane" data-exp-pane="view">
+        <section class="ctrl-group">
+          <div class="group-title">插入方向</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle is-on" data-dir="h">水平方向</button>
+            <button class="btn btn-toggle" data-dir="v">垂直方向</button>
+          </div>
+          <p class="note">换方向要<b>先断电</b>（教材注意事项第 2 条）；仿真里切方向会自动把电源回到安全状态。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">入射角</div>
+          <div class="fine-row">
+            <button class="btn btn-step" data-step-dir="-1" data-step="angle">◀</button>
+            <input type="range" min="-75" max="75" step="5" value="0" data-slider="angle" />
+            <button class="btn btn-step" data-step-dir="1" data-step="angle">▶</button>
+            <span class="fine-val"><b data-t="angle">0</b> °</span>
+          </div>
+          <div class="chip-row" style="margin-top:8px">
+            <button class="btn btn-chip" data-set-angle="0">0°</button>
+            <button class="btn btn-chip" data-set-angle="30">30°</button>
+            <button class="btn btn-chip" data-set-angle="60">60°</button>
+            <button class="btn btn-chip" data-set-angle="-60">−60°</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">两个状态</div>
+          <div class="btn-row">
+            <button class="btn btn-toggle is-on" data-viewv="0">0 V · 测 Tmax</button>
+            <button class="btn btn-toggle" data-viewv="1">2.20 V · 测 Tmin</button>
+          </div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" data-action="record-view">记录本角度</button>
+            <button class="btn btn-ghost" data-action="auto-view">自动测本方向</button>
+          </div>
+          <div class="judge" data-judge="view">0 / 32 组</div>
+          <p class="note">
+            每个角度记 <b>两个</b> 值：0 V 的 Tmax、2.20 V 的 Tmin，对比度 C = Tmax / Tmin。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">结果 · <span data-t="view-dir">水平</span></div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>0° 对比度</td><td class="mono"><b data-t="res-c0">—</b></td></tr>
+              <tr><td>±60° 对比度</td><td class="mono"><b data-t="res-c60">—</b></td></tr>
+              <tr><td>对比度 &lt; 2 的角度</td><td class="mono"><b data-t="res-c2">—</b></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">读数</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>当前角度</td><td class="mono"><b data-t="rd-ang">0</b> <i>°</i></td></tr>
+              <tr><td>透过率</td><td class="mono"><b data-t="rd-t">—</b> <i>%</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- 04 图像显示 -->
+      <div class="exp-pane" data-exp-pane="image">
+        <section class="ctrl-group">
+          <div class="group-title">矩阵开关板 <span class="badge" data-t="mx-count">0 / 100</span></div>
+          <div class="matrix-pad" data-matrix-pad></div>
+          <p class="note">
+            每个按键对应一个液晶像素。初始全亮（常白），<b>按下去</b>就把该像素加电压关断；再按一次弹起、像素复亮。用暗点拼出字符。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">图案</div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="preset" data-preset="A">字母 A</button>
+            <button class="btn btn-ghost" data-action="preset" data-preset="smile">笑脸</button>
+            <button class="btn btn-ghost" data-action="preset" data-preset="heart">心形</button>
+          </div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" data-action="clear-matrix">清屏（全亮）</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">扫描驱动</div>
+          <div class="switch-row">
+            <button class="btn btn-toggle is-on" data-action="scan">逐行扫描</button>
+          </div>
+          <div class="judge" data-judge="scan">第 <b data-t="scan-row">1</b> 行选通 · 一帧 20 ms</div>
+          <p class="note">
+            第 k 行加高电平、其余行低电平，列电极给低电平 → 该行的暗点被显示；10 行轮完是一帧。
+            这就是平板显示的<b>扫描寻址</b>。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">状态</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>工作电压</td><td class="mono"><b>5.00</b> <i>V</i></td></tr>
+              <tr><td>模式</td><td><b>动态（图像）</b></td></tr>
+              <tr><td>亮着的像素</td><td class="mono"><b data-t="mx-lit">100 / 100</b></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+    </div>
+
+    <div class="panel-foot">
+      <button class="btn btn-ghost" data-action="reset-all">恢复初始状态</button>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="hud-top">
+      <span class="hud-tag" data-hud-title>实验 01 · 准备与校准</span>
+      <span class="hud-sep"></span>
+      <span class="hud-state" data-hud-state>待校准</span>
+    </div>
+
+    <div class="view-chips">
+      <button class="chip is-active" data-view="iso">全景</button>
+      <button class="chip" data-view="panel">面板</button>
+      <button class="chip" data-view="path">光路</button>
+      <button class="chip" data-view="matrix">点阵</button>
+    </div>
+
+    <!-- 左下：实时读数 -->
+    <div class="lcd-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>驱动电压</td><td class="mono"><b data-t="hud-v">0.00</b> <i>V</i></td></tr>
+            <tr><td>透过率</td><td class="mono"><b data-t="hud-t">—</b> <i>%</i></td></tr>
+            <tr><td>入射角</td><td class="mono"><b data-t="hud-a">0</b> <i>°</i></td></tr>
+          </tbody>
+        </table>
+        <div class="mini-matrix" data-mini-matrix></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-cell"><span>电压</span><b data-t="hud-v2">0.00</b><i>V</i></div>
+      <div class="hud-cell"><span>透过率</span><b data-t="hud-t2">—</b><i>%</i></div>
+      <div class="hud-cell"><span>入射角</span><b data-t="hud-a2">0</b><i>°</i></div>
+      <div class="hud-cell"><span>对比度</span><b data-t="hud-c">10.0</b><i>—</i></div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 曲线 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ 数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <div class="exp-pane is-active" data-exp-pane="prepare">
+          <section class="card">
+            <h3>实验前检查</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>液晶板已插入转盘</td><td><b data-ok="insert">—</b></td></tr>
+                <tr><td>凸起面正对光源</td><td><b data-ok="face">—</b></td></tr>
+                <tr><td>光源已预热 10 min</td><td><b data-ok="warm">—</b></td></tr>
+                <tr><td>0.00 V 下校准 100 %</td><td><b data-ok="cal">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              四项全绿才能开始测量。校准的意义：把「光源功率 + 光路损耗」归一化，
+              后面所有透过率都相对这束光而言。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>常白 / 常黑怎么判断</h3>
+            <p class="note">
+              本实验用的是 <b>常白模式</b>：P1、P2 透光轴正交，0 V 时液晶把偏振面拧 90°，光通过（亮）；
+              加 2 V 以上扭曲结构被电场拉开，光被关断（暗）。
+              若两片偏振片平行，则变成常黑 —— 走向相反。<br>
+              判断方法：<b>0 V 最亮、加电压变暗 = 常白</b>。
+            </p>
+          </section>
+        </div>
+
+        <div class="exp-pane" data-exp-pane="eo">
+          <section class="card">
+            <h3>表 5-3 · 电光特性测量 <span class="badge" data-t="eo-badge">0 / 15</span></h3>
+            <table class="dtable compact tv-table" data-table-eo>
+              <thead><tr><th>V</th><th>1</th><th>2</th><th>3</th><th>平均</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="mnote">单位：电压 V，透过率 %。同一电压读满 3 次后自动求平均。</p>
+          </section>
+
+          <section class="card">
+            <h3>阈值 / 关断电压</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>阈值电压（90 %）</td><td class="mono"><b data-t="res-vth2">—</b> <i>V</i></td></tr>
+                <tr><td>关断电压（10 %）</td><td class="mono"><b data-t="res-voff2">—</b> <i>V</i></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              由实测点<b>线性插值</b>求：在相邻两个电压点之间找 T 穿过 90 %（或 10 %）的位置。
+              曲线越陡，两者越接近。
+            </p>
+          </section>
+        </div>
+
+        <div class="exp-pane" data-exp-pane="view">
+          <section class="card">
+            <h3>水平方向（表 5-4）<span class="badge" data-t="h-badge">0 / 32</span></h3>
+            <table class="dtable compact vw-table" data-table-vh>
+              <thead><tr><th>角</th><th>Tmax</th><th>Tmin</th><th>C</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>垂直方向（表 5-5）<span class="badge" data-t="v-badge">0 / 32</span></h3>
+            <table class="dtable compact vw-table" data-table-vv>
+              <thead><tr><th>角</th><th>Tmax</th><th>Tmin</th><th>C</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p class="mnote">
+              垂直方向<b>上仰比下俯差</b>：负角度（向上）的对比度掉得更快，这是 TN 液晶的视角非对称性。
+            </p>
+          </section>
+        </div>
+
+        <div class="exp-pane" data-exp-pane="image">
+          <section class="card">
+            <h3>点阵状态 <span class="badge" data-t="mx-badge">100 / 100 亮</span></h3>
+            <div class="matrix-preview" data-matrix-preview></div>
+            <p class="mnote">
+              10 行 × 10 列共 100 个像素。深色格 = 该像素被加上 5 V（关断），浅色 = 保持亮态。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>扫描时序</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>选通行</td><td><b data-t="scan-row2">1</b> / 10</td></tr>
+                <tr><td>行选通时间</td><td class="mono">2 <i>ms</i></td></tr>
+                <tr><td>帧周期</td><td class="mono">20 <i>ms</i></td></tr>
+                <tr><td>帧频</td><td class="mono">50 <i>Hz</i></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              人眼分辨不出逐行扫描，看到的是稳定的整幅图像 —— 这就是矩阵显示器件的寻址方式。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ 曲线 ══════════ -->
+    <div class="tab-pane" data-pane="curve">
+      <div class="panel-body">
+        <section class="card">
+          <h3>电光特性曲线</h3>
+          <div class="chart-box"><canvas data-chart="tv"></canvas></div>
+          <p class="mnote">
+            横轴电压 / V，纵轴透过率 / %。两条虚线为 90 % 与 10 % 的读数线，交点即阈值 / 关断电压。
+          </p>
+        </section>
+
+        <section class="card">
+          <h3>对比度 - 视角</h3>
+          <div class="chart-box"><canvas data-chart="view"></canvas></div>
+          <p class="mnote">
+            横轴入射角 / °，纵轴对比度 C。水平与垂直两组分开画；两条虚线分别是对比度 5 与 2 的判据。
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <!-- ══════════ 原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <section class="card prose">
+          <h3>1　液晶与电光效应</h3>
+          <p>
+            液晶介于液体与晶体之间：既有流动性，分子又按一定规律有序排列，因而呈各向异性。
+            光通过液晶时会产生偏振面旋转、双折射等效应。液晶分子是含极性基团的极性分子，
+            在电场中偶极子沿场取向，原有排列被改变，光学性质随之变化 —— 这就是<b>液晶的电光效应</b>。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>2　TN 型光开关</h3>
+          <p>
+            两块玻璃之间夹正性向列相液晶，上下电极的定向方向相互垂直，液晶分子从上电极的 −45° 扭曲到下电极的 +45°，
+            整体拧了 <b>90°</b>。这种扭曲排列具有<b>光波导效应</b>：线偏振光穿过时偏振面跟着旋转 90°。
+          </p>
+          <p>
+            两片偏振片 P1、P2 的透光轴分别与上下定向方向一致，于是 P1 ⊥ P2。
+            <b>0 V</b>：自然光经 P1 变线偏振，液晶把它拧 90°，正好与 P2 平行 → <b>有光通过</b>。
+            <b>加 1~2 V</b>：除贴近基片的分子被锚定外，其余分子转向电场方向，扭曲结构被破坏，
+            偏振面不再旋转 → 与 P2 正交 → <b>光被关断</b>。
+          </p>
+          <p>不加电场亮、加电场灭 → <b>常通型（常白模式）</b>。若 P1 ∥ P2，则是常黑模式。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>3　电光特性与阈值电压</h3>
+          <div class="formula-list">
+            <div class="formula hl">
+              <span class="f-name">定义</span>
+              <span class="f-eq">阈值电压 = T 降到 90 % 的电压；关断电压 = T 降到 10 % 的电压</span>
+            </div>
+          </div>
+          <p>
+            常白模式下透过率随电压升高而下降，到最低点后略有变化。曲线<b>越陡</b>（阈值与关断电压之差越小），
+            能驱动的扫描路数越多。TN 型最多 16 路，适合数码显示；高分辨率屏用 STN 改善陡度。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>4　视角特性</h3>
+          <p>
+            对比度定义 C = 光开关打开与关断时透射光强之比。C &gt; 5 图像满意，C &lt; 2 模糊不清。
+            斜入射时液晶的有效相位延迟改变：亮态漏光（Tmax 下降）、暗态漏光（Tmin 上升），C 随视角增大而下降。
+          </p>
+          <p>
+            TN 的等对比度曲线<b>不是圆</b>：水平左右对称，垂直方向上下不对称 —— 仰视比俯视差得多。
+            把液晶屏按特定方向（教材说 220° 方向朝下）装配，可以让左右视角对称。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>5　矩阵显示</h3>
+          <p>
+            一块玻璃上做横条 ITO 电极（行电极 Xi），另一块做竖条（列电极 Si），相对贴合、灌入液晶，就是液晶盒。
+            显示时逐行加高电平、其余行低电平，同时在需要的列上加低电平 → 该行的对应像素被加电压而关断。
+            行扫完一遍是一帧，人眼看到的是完整图像。这就是平板显示器的<b>扫描寻址</b>。
+          </p>
+        </section>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-eyebrow">大学物理实验 · 光学 / 近代物理 · 教材版（实验 5.8）</div>
+    <h3 id="help-title">液晶电光效应综合实验</h3>
+    <p class="help-lead">
+      一片 TN 液晶光开关、两只正交偏振片，加上 10 行 × 10 列的点阵屏。给液晶盒加电压，
+      扭曲的分子被电场拉直，透过率从 100 % 一路掉到 10 % 以下 ——
+      用这台仪器把这条曲线逐点测出来，再读阈值电压与关断电压。
+    </p>
+    <ol class="help-steps">
+      <li><b>01 准备</b><span>插液晶板（凸起面朝光源）→ 开光源预热 → 0 V 下校准透过率为 100 %。</span></li>
+      <li><b>02 电光特性</b><span>0~6 V 共 15 个点，每点读 3 次；画 T-V 曲线，读 90 % / 10 % 对应的电压。</span></li>
+      <li><b>03 视角特性</b><span>水平 / 垂直两组，±0~±75° 每 5°；每角度记 0 V 的 Tmax 与 2.20 V 的 Tmin，算对比度。</span></li>
+      <li><b>04 图像显示</b><span>动态模式 5 V，按矩阵键把像素关断，用暗点拼字符；观察逐行扫描。</span></li>
+    </ol>
+    <p class="note">
+      拖拽旋转、滚轮缩放。左栏是仪器控制台，右栏「数据 / 曲线 / 原理」三页。
+      测完一项记得看曲线页 —— 阈值电压就是从那条曲线上读出来的。
+    </p>
+    <div class="help-foot">
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

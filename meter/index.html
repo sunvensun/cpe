@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>电表的改装与校准 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M16 6v14' stroke='%2335d6ff' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='10' r='2.4' fill='%23ffd166'/%3E%3Cpath d='M7 23h18' stroke='%2335d6ff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M16 5v15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="16" cy="9" r="2.2" fill="currentColor"/>
+        <path d="M6 24h20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M9 24l2-3M23 24l-2-3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>电表的改装与校准</h1>
+      <p>Modification &amp; Calibration of Meters · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="subst"><span class="num">01</span>替代法测内阻</button>
+    <button class="exp-btn" data-exp="ammeter"><span class="num">02</span>改装电流表</button>
+    <button class="exp-btn" data-exp="voltmeter"><span class="num">03</span>改装电压表</button>
+    <button class="exp-btn" data-exp="ohmmeter"><span class="num">04</span>改装欧姆表</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：参数控制台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span>参数控制台</h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ─────────── 公用：电源 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">直流电源（0 ~ 2 V 可调）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">输出电压 <em>E</em></span>
+            <span class="ctrl-val"><b data-val="E">1.500</b> V</span>
+          </label>
+          <input type="range" class="slider-amber" data-slider="E"
+                 min="0" max="2" step="0.001" value="1.5" />
+          <p class="note" style="margin:4px 0 0">
+            电源面板上的<b>指针电压表</b>显示实际输出，调节旋钮即改变输出电压。
+          </p>
+        </div>
+      </section>
+
+      <!-- ---------- 01 替代法 ---------- -->
+      <div class="exp-pane is-active" data-exp-pane="subst">
+        <section class="ctrl-group">
+          <div class="group-title">双掷开关 K</div>
+          <div class="chip-row">
+            <button class="chip is-active" data-branch="head">① 接表头 G</button>
+            <button class="chip" data-branch="box">② 接电阻箱 R₀</button>
+          </div>
+          <button class="btn btn-block" data-action="record-i0">📌 记录接表头时的电流 I₀</button>
+          <p class="note" style="margin:4px 0 0">
+            先在「接表头」位置记录回路电流，再扳到「接电阻箱」，调节 R₀
+            使标准数字电流表的读数<b>回到同一个数</b>，此时 <b>R_g = R₀</b>。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">电阻箱（6 位旋钮，最小步进 0.1 Ω）</div>
+          <div data-rbox="R1"></div>
+          <div data-rbox="R0"></div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip is-active" data-view="iso">立体</button>
+            <button class="chip" data-view="front">正视</button>
+            <button class="chip" data-view="head">表头特写</button>
+            <button class="chip" data-view="boxes">电阻箱特写</button>
+            <button class="chip" data-view="top">俯视</button>
+          </div>
+          <div class="chip-row">
+            <button class="btn btn-toggle is-on" data-toggle="showGrid" style="flex:1">台面网格</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------- 02 电流表 ---------- -->
+      <div class="exp-pane" data-exp-pane="ammeter">
+        <section class="ctrl-group">
+          <div class="group-title">分流电阻 R_p</div>
+          <p class="note" style="margin:-2px 0 8px">
+            把表头与分流电阻<b>并联</b>：I_g·R_g = (I − I_g)·R_p，于是
+            <b>R_p = I_g R_g /(I − I_g)</b>。改装后指针满偏即代表 <b>1 mA</b>。
+          </p>
+          <div class="chip-row">
+            <button class="chip amber" data-fill="Rp">按理论值设定 R_p</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">电阻箱</div>
+          <div data-rbox="R1"></div>
+          <div data-rbox="Rp"></div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip is-active" data-view="iso">立体</button>
+            <button class="chip" data-view="front">正视</button>
+            <button class="chip" data-view="head">表头特写</button>
+            <button class="chip" data-view="boxes">电阻箱特写</button>
+          </div>
+          <div class="chip-row">
+            <button class="btn btn-toggle is-on" data-toggle="showGrid" style="flex:1">台面网格</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------- 03 电压表 ---------- -->
+      <div class="exp-pane" data-exp-pane="voltmeter">
+        <section class="ctrl-group">
+          <div class="group-title">倍率电阻 R_m</div>
+          <p class="note" style="margin:-2px 0 8px">
+            把表头与倍率电阻<b>串联</b>：U = I_g·(R_g + R_m)，于是
+            <b>R_m = U / I_g − R_g</b>。改装后指针满偏即代表 <b>1.5 V</b>。
+          </p>
+          <div class="chip-row">
+            <button class="chip amber" data-fill="Rm">按理论值设定 R_m</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">电阻箱</div>
+          <div data-rbox="Rm"></div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip is-active" data-view="iso">立体</button>
+            <button class="chip" data-view="front">正视</button>
+            <button class="chip" data-view="head">表头特写</button>
+            <button class="chip" data-view="boxes">电阻箱特写</button>
+          </div>
+          <div class="chip-row">
+            <button class="btn btn-toggle is-on" data-toggle="showGrid" style="flex:1">台面网格</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ---------- 04 欧姆表 ---------- -->
+      <div class="exp-pane" data-exp-pane="ohmmeter">
+        <section class="ctrl-group">
+          <div class="group-title">测量端子</div>
+          <div class="chip-row">
+            <button class="chip" data-swpos="0">① 短接（调零）</button>
+            <button class="chip is-active" data-swpos="1">② 接待测 R_x</button>
+          </div>
+          <button class="btn btn-block" data-action="ohm-zero">⟳ 短接并调零</button>
+          <p class="note" style="margin:4px 0 0">
+            欧姆表 = 电源 + 调零电阻 + 表头<b>串联</b>。先把端子短接，
+            调 R_z 使指针压在右边的 <b>0 Ω</b> 上（满偏），刻度才准。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">电阻箱</div>
+          <div data-rbox="Rz"></div>
+          <div data-rbox="Rx"></div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">视角</div>
+          <div class="chip-row" data-view-btns>
+            <button class="chip is-active" data-view="left">立体</button>
+            <button class="chip" data-view="front">正视</button>
+            <button class="chip" data-view="head">表盘特写</button>
+            <button class="chip" data-view="boxes">电阻箱特写</button>
+          </div>
+          <div class="chip-row">
+            <button class="btn btn-toggle is-on" data-toggle="showGrid" style="flex:1">台面网格</button>
+          </div>
+        </section>
+      </div>
+
+      <button class="btn btn-ghost btn-block" data-action="reset">↺ 恢复默认参数</button>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 替代法测表头内阻</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 电路原理图（画中画） -->
+    <div class="sch-inset">
+      <div class="sch-inset-head">
+        <span>电路原理图</span>
+        <span class="sch-inset-tools">
+          <b data-galv-badge>表头 G · 0~100 μA</b>
+          <button class="sch-fold" data-sch-fold title="折叠 / 展开电路图">⌄</button>
+        </span>
+      </div>
+      <canvas data-schematic></canvas>
+    </div>
+
+    <!-- HUD 读数条 -->
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 替代法 -->
+        <div class="exp-pane is-active" data-exp-pane="subst">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula">
+                <span class="f-name">串联回路电流</span>
+                <span class="f-eq">I = E /(R₁ + R<sub>x</sub>)</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">替代法条件</span>
+                <span class="f-eq">I 相同 ⇒ R<sub>g</sub> = R₀</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">表头满偏</span>
+                <span class="f-eq">I<sub>g</sub> = 100 μA / 100 格</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>实时数据</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>电源输出 E</td><td><b data-t="s-E">—</b> <i>V</i></td></tr>
+                <tr><td>限流电阻 R₁</td><td><b data-t="s-R1">—</b></td></tr>
+                <tr><td>开关 K 位置</td><td><b data-t="s-branch">—</b></td></tr>
+                <tr><td>表头指针</td><td><b data-t="s-div">—</b> <i>格</i></td></tr>
+                <tr class="emph"><td>回路电流 I</td><td class="calc"><b data-t="s-I">—</b></td></tr>
+                <tr><td>被测支路电压 U<sub>x</sub></td><td class="calc"><b data-t="s-Ux">—</b></td></tr>
+                <tr><td>已记录 I₀</td><td><b data-t="s-I0">—</b></td></tr>
+                <tr><td>与 I₀ 的偏差 ΔI</td><td class="calc"><b data-t="s-dI">—</b> <i>μA</i></td></tr>
+                <tr><td>替代判定</td><td><b data-t="s-state">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>内阻测定结果 <span class="badge amber">R_g = R₀</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>替代电阻箱 R₀</td><td><b data-t="s-rg">—</b></td></tr>
+                <tr><td>相对误差</td><td><b data-t="s-rgerr">—</b> <i>%</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 02 电流表 -->
+        <div class="exp-pane" data-exp-pane="ammeter">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula">
+                <span class="f-name">并联分流</span>
+                <span class="f-eq">I<sub>g</sub>R<sub>g</sub> = (I − I<sub>g</sub>)R<sub>p</sub></span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">分流电阻</span>
+                <span class="f-eq">R<sub>p</sub> = I<sub>g</sub>R<sub>g</sub> /(I − I<sub>g</sub>)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">改装后量程</span>
+                <span class="f-eq">I<sub>m</sub> = I<sub>g</sub>(R<sub>p</sub>+R<sub>g</sub>)/R<sub>p</sub></span>
+              </div>
+              <div class="formula">
+                <span class="f-name">相对满度误差</span>
+                <span class="f-eq">δ = (I′ − I)/I<sub>m</sub></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>实时数据</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>电源输出 E</td><td><b data-t="a-E">—</b> <i>V</i></td></tr>
+                <tr><td>分流电阻 R_p</td><td><b data-t="a-Rp">—</b></td></tr>
+                <tr><td>理论值 R_p</td><td class="calc"><b data-t="a-RpIdeal">—</b></td></tr>
+                <tr><td>并联电阻值</td><td class="calc"><b data-t="a-Rpar">—</b></td></tr>
+                <tr><td>回路总电阻</td><td><b data-t="a-Rtot">—</b></td></tr>
+                <tr><td>表头分得电流 I_g</td><td class="calc"><b data-t="a-Ihead">—</b></td></tr>
+                <tr class="emph"><td>标准电流表 I</td><td class="calc"><b data-t="a-Istd">—</b></td></tr>
+                <tr><td>表头指针</td><td><b data-t="a-div">—</b> <i>格</i></td></tr>
+                <tr><td>改装表读数 I′</td><td class="calc"><b data-t="a-reading">—</b></td></tr>
+                <tr><td>实际满偏量程</td><td><b data-t="a-fs">—</b></td></tr>
+                <tr><td>相对满度误差 δ</td><td class="calc"><b data-t="a-err">—</b> <i>%</i></td></tr>
+                <tr><td>R_p 校核</td><td><b data-t="a-note">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 03 电压表 -->
+        <div class="exp-pane" data-exp-pane="voltmeter">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula">
+                <span class="f-name">串联分压</span>
+                <span class="f-eq">U = I<sub>g</sub>(R<sub>g</sub> + R<sub>m</sub>)</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">倍率电阻</span>
+                <span class="f-eq">R<sub>m</sub> = U / I<sub>g</sub> − R<sub>g</sub></span>
+              </div>
+              <div class="formula">
+                <span class="f-name">改装后量程</span>
+                <span class="f-eq">U<sub>m</sub> = I<sub>g</sub>(R<sub>g</sub> + R<sub>m</sub>)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">内阻</span>
+                <span class="f-eq">R<sub>V</sub> = R<sub>g</sub> + R<sub>m</sub></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>实时数据</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>电源输出 E = U</td><td><b data-t="v-E">—</b> <i>V</i></td></tr>
+                <tr><td>倍率电阻 R_m</td><td><b data-t="v-Rm">—</b></td></tr>
+                <tr><td>理论值 R_m</td><td class="calc"><b data-t="v-RmIdeal">—</b></td></tr>
+                <tr><td>改装表内阻 R_V</td><td class="calc"><b data-t="v-Rin">—</b></td></tr>
+                <tr><td>表头电流 I_g</td><td class="calc"><b data-t="v-Ihead">—</b></td></tr>
+                <tr class="emph"><td>标准电压表 U</td><td class="calc"><b data-t="v-Ustd">—</b></td></tr>
+                <tr><td>表头指针</td><td><b data-t="v-div">—</b> <i>格</i></td></tr>
+                <tr><td>改装表读数 U′</td><td class="calc"><b data-t="v-reading">—</b></td></tr>
+                <tr><td>实际满偏量程</td><td><b data-t="v-fs">—</b></td></tr>
+                <tr><td>相对满度误差 δ</td><td class="calc"><b data-t="v-err">—</b> <i>%</i></td></tr>
+                <tr><td>R_m 校核</td><td><b data-t="v-note">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 04 欧姆表 -->
+        <div class="exp-pane" data-exp-pane="ohmmeter">
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula">
+                <span class="f-name">欧姆表电流</span>
+                <span class="f-eq">I = E /(R<sub>内</sub> + R<sub>x</sub>)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">调零条件</span>
+                <span class="f-eq">R<sub>内</sub> = R<sub>z</sub> + R<sub>g</sub> = E/I<sub>g</sub></span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">刻度公式</span>
+                <span class="f-eq">R<sub>x</sub> = R<sub>中</sub>(100/n − 1)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">中值电阻</span>
+                <span class="f-eq">R<sub>中</sub> = E / I<sub>g</sub> = 15 kΩ</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>实时数据</h3>
+            <table class="dtable">
+              <tbody>
+                <tr><td>电源输出 E</td><td><b data-t="o-E">—</b> <i>V</i></td></tr>
+                <tr><td>调零电阻 R_z</td><td><b data-t="o-Rz">—</b></td></tr>
+                <tr><td>理论调零值</td><td class="calc"><b data-t="o-RzIdeal">—</b></td></tr>
+                <tr><td>欧姆表内阻 R<sub>内</sub></td><td class="calc"><b data-t="o-Rint">—</b></td></tr>
+                <tr><td>中值电阻 R<sub>中</sub></td><td><b data-t="o-mid">—</b></td></tr>
+                <tr><td>端子状态</td><td><b data-t="o-state">—</b></td></tr>
+                <tr><td>表头指针</td><td><b data-t="o-div">—</b> <i>格</i></td></tr>
+                <tr><td>待测电阻 R_x</td><td><b data-t="o-Rx">—</b></td></tr>
+                <tr class="emph"><td>欧姆表读数 R′</td><td class="calc"><b data-t="o-read">—</b></td></tr>
+                <tr><td>相对误差</td><td class="calc"><b data-t="o-err">—</b> <i>%</i></td></tr>
+                <tr><td>刻度校核</td><td><b data-t="o-note">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>刻度参考 <span class="badge">反向非线性</span></h3>
+            <table class="dtable compact">
+              <thead><tr><th>格数 n</th><th>对应电阻</th></tr></thead>
+              <tbody>
+                <tr><td>100（满偏）</td><td><b>0 Ω</b></td></tr>
+                <tr><td>75</td><td><b>5 kΩ</b></td></tr>
+                <tr><td>50（中值）</td><td><b>15 kΩ</b></td></tr>
+                <tr><td>25</td><td><b>45 kΩ</b></td></tr>
+                <tr><td>10</td><td><b>135 kΩ</b></td></tr>
+                <tr><td>0</td><td><b>∞</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="subst">
+          <section class="card">
+            <h3>替代过程：I 随 R₀ 的变化</h3>
+            <p class="note">
+              绿色水平线是接表头时记录的 <b>I₀</b>，它与红色曲线相交的位置就是
+              要求的 <b>R₀ = R_g</b>。
+            </p>
+            <div class="chart-wrap tall"><canvas class="chart" data-chart="substCurve"></canvas></div>
+            <div class="switch-row">
+              <button class="btn btn-primary" data-action="auto-subst">▶ 自动替代测量</button>
+              <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+            </div>
+            <div class="fit-readout" data-fit="subst">
+              <span>当前状态：未开始测量</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>测定结果 <span class="badge amber">R_g = R₀</span></h3>
+            <div class="result-box" data-result-box="rg">
+              <span class="rb-label">表头内阻 R_g</span>
+              <span class="rb-value" data-result="rg">—</span>
+              <span class="rb-sub" data-result="rg-sub">尚未测定</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="ammeter">
+          <section class="card">
+            <h3>校准曲线：改装表读数 — 标准表读数</h3>
+            <p class="note">若分流电阻取理论值，数据点应落在 <b>y = x</b> 的虚线上。</p>
+            <div class="chart-wrap tall"><canvas class="chart" data-chart="iCalib"></canvas></div>
+            <div class="switch-row">
+              <button class="btn btn-primary" data-action="auto-ammeter">▶ 开始校准</button>
+              <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+            </div>
+            <div class="fit-readout" data-fit="ammeter">
+              <span>当前状态：未开始测量</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>误差曲线 <span class="badge rose">相对满度误差</span></h3>
+            <div class="chart-wrap"><canvas class="chart" data-chart="iErr"></canvas></div>
+            <table class="dtable compact" style="margin-top:6px">
+              <thead><tr><th>I / mA</th><th>I′ / mA</th><th>ΔI</th><th>δ / %</th><th>格</th></tr></thead>
+              <tbody data-i-table></tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="voltmeter">
+          <section class="card">
+            <h3>校准曲线：改装表读数 — 标准表读数</h3>
+            <p class="note">若倍率电阻取理论值，数据点应落在 <b>y = x</b> 的虚线上。</p>
+            <div class="chart-wrap tall"><canvas class="chart" data-chart="vCalib"></canvas></div>
+            <div class="switch-row">
+              <button class="btn btn-primary" data-action="auto-voltmeter">▶ 开始校准</button>
+              <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+            </div>
+            <div class="fit-readout" data-fit="voltmeter">
+              <span>当前状态：未开始测量</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>误差曲线 <span class="badge rose">相对满度误差</span></h3>
+            <div class="chart-wrap"><canvas class="chart" data-chart="vErr"></canvas></div>
+            <table class="dtable compact" style="margin-top:6px">
+              <thead><tr><th>U / V</th><th>U′ / V</th><th>ΔU</th><th>δ / %</th><th>格</th></tr></thead>
+              <tbody data-v-table></tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 04 -->
+        <div class="exp-pane" data-exp-pane="ohmmeter">
+          <section class="card">
+            <h3>刻度标定：读数 — 标准阻值</h3>
+            <p class="note">
+              先短接调零，再接入一串标准电阻 R_x 与 R′ 比对，
+              理想时点落在 <b>y = x</b> 直线上。
+            </p>
+            <div class="chart-wrap tall"><canvas class="chart" data-chart="oCalib"></canvas></div>
+            <div class="switch-row">
+              <button class="btn btn-primary" data-action="auto-ohm">▶ 标定刻度</button>
+              <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+            </div>
+            <div class="fit-readout" data-fit="ohmmeter">
+              <span>当前状态：未开始测量</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>误差曲线 <span class="badge rose">相对误差</span></h3>
+            <div class="chart-wrap"><canvas class="chart" data-chart="oErr"></canvas></div>
+            <table class="dtable compact" style="margin-top:6px">
+              <thead><tr><th>R / Ω</th><th>格</th><th>读数</th><th>δ / %</th></tr></thead>
+              <tbody data-o-table></tbody>
+            </table>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="subst">
+          <section class="card prose">
+            <h3>为什么不能直接量</h3>
+            <p>
+              表头是一只 100 μA 的指针表：满偏电流只有 <b>100 μA</b>，内阻却有 <b>2 kΩ</b> 量级。
+              用欧姆表直接去量，表内电池给出的电流远大于 100 μA，指针会瞬间打过头。
+              所以测表头内阻必须用<b>间接法</b>。
+            </p>
+            <p>
+              常见的两种间接法是<b>半偏法</b>和<b>替代法</b>。半偏法要读指针的"半偏"，
+              依赖表盘刻度线性；替代法不读指针，只看标准表，误差更小 —— 本实验采用替代法。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>替代法的道理</h3>
+            <p>
+              回路是 <span class="inline-eq">E → R₁ → 被测支路 → 标准电流表</span>，
+              其中 <span class="inline-eq">I = E /(R₁ + R<sub>x</sub>)</span>。
+            </p>
+            <p>
+              先让被测支路是<b>表头</b>，数字电流表读出一个电流 I₀；
+              再把开关扳到<b>电阻箱 R₀</b>，<b>保持电源电压和 R₁ 都不动</b>，
+              调 R₀ 直到数字电流表读数重新变成 I₀。
+            </p>
+            <p>
+              两次的电源、限流电阻完全相同，电流又相同，由
+              <span class="inline-eq">I = E/(R₁+R<sub>x</sub>)</span> 必然得出
+              <b>R₀ = R<sub>g</sub></b>。不需要知道 E 和 R₁ 的具体值 ——
+              这正是替代法的优点：<b>它把"测电阻"变成了"比较电阻"</b>。
+            </p>
+            <p class="tip">
+              💡 关键在于"用数字表比较电流"而不是"用指针比较偏转"。指针只能估读到 0.2 格
+              （0.2 μA），换算成 R₀ 的误差将近 2%；而数字表能读到 0.001 μA，误差降到千分之几。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>操作要点</h3>
+            <ul>
+              <li>先估一下 <b>R₁</b>：要得到 80 μA 左右，<span class="inline-eq">R₁ ≈ E/80μA − R<sub>g</sub></span>。</li>
+              <li>指针应落在 <b>60 ~ 90 格</b>之间，太小读数粗糙，太大容易过载。</li>
+              <li>扳开关<b>之前</b>先把 R₀ 调到接近 R₁ 的量级，避免替代瞬间电流突变。</li>
+              <li>替代完成后再核对一次数字表：两次读数必须<b>完全一致</b>。</li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="ammeter">
+          <section class="card prose">
+            <h3>并联分流的思路</h3>
+            <p>
+              表头只能流过 100 μA，要让它承担 1 mA，多出来的 <b>900 μA</b> 必须从旁边"抄近路"。
+              在表头两端<b>并联</b>一个小电阻 R_p，大部分电流走 R_p，表头只分到 100 μA ——
+              指针满偏时，总电流正好是 1 mA。
+            </p>
+            <p>
+              表头与 R_p 是并联关系，两端电压相同：
+              <span class="inline-eq">I<sub>g</sub>R<sub>g</sub> = (I − I<sub>g</sub>)R<sub>p</sub></span>
+              解出 <span class="inline-eq">R<sub>p</sub> = I<sub>g</sub>R<sub>g</sub>/(I − I<sub>g</sub>)</span>
+            </p>
+            <p>
+              代入 I<sub>g</sub> = 100 μA、R<sub>g</sub> ≈ 2 kΩ、I = 1 mA，得 R_p ≈ <b>0.22 kΩ</b>。
+              注意 R_p 比 R_g 小一个数量级 —— <b>分流电阻总是小电阻</b>。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么是"改装"而不是"换个表"</h3>
+            <p>
+              改装之后，表盘刻度要重新标注：原来 100 格代表 100 μA，现在每一格代表
+              <b>10 μA = 0.01 mA</b>，满偏代表 1 mA。指针的机械结构完全没变，
+              变的只是"每格代表多少"。
+            </p>
+            <p class="warn">
+              ⚠️ 由于 R_p 与 R_g 是并联，<b>改装后电流表的内阻</b>
+              R_A = R_g R_p/(R_g + R_p) ≈ 200 Ω。接入电路时它会给被测电路带来额外压降，
+              这就是"电表内阻影响测量"的来源。改装电流表的内阻越小越好。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>校准怎么做</h3>
+            <p>
+              让改装表与标准数字电流表<b>串联</b>通过同一个电流，从零缓慢升到满偏，
+              每隔满量程的 1/10 记一个点，得到
+            </p>
+            <p style="text-align:center">
+              <span class="inline-eq">δ = (I′ − I) / I<sub>m</sub> × 100%</span>
+            </p>
+            <p>
+              这里分母用 <b>量程</b> 而不是示值，是电表的行业惯例（"相对满度误差"）。
+              电表的<b>准确度等级</b>就是 |δ| 的最大允许值：0.5 级表要求 |δ| ≤ 0.5%。
+            </p>
+            <p class="tip">
+              💡 把 R_p 调到理论值再看误差曲线：整条曲线几乎贴着零线；故意把 R_p 调偏 10%，
+              曲线立刻变成一条斜率明显的直线 —— 说明误差主要来自<b>分流电阻不准</b>，
+              而不是表头本身。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="voltmeter">
+          <section class="card prose">
+            <h3>串联分压的思路</h3>
+            <p>
+              表头满偏只需要 100 μA × 2 kΩ ≈ <b>0.2 V</b>，可我们要量到 <b>1.5 V</b>。
+              多出来的 1.3 V 必须"消耗"在别处 —— 在表头上<b>串联</b>一个大电阻 R_m，
+              让多余的电压落在它身上。
+            </p>
+            <p>
+              <span class="inline-eq">U = I<sub>g</sub>(R<sub>g</sub> + R<sub>m</sub>)</span>
+              解出 <span class="inline-eq">R<sub>m</sub> = U/I<sub>g</sub> − R<sub>g</sub></span>
+            </p>
+            <p>
+              代入 U = 1.5 V、I<sub>g</sub> = 100 μA、R<sub>g</sub> ≈ 2 kΩ，得 R_m ≈ <b>13 kΩ</b>。
+              注意 R_m 比 R_g 大一个数量级 —— <b>倍率电阻总是大电阻</b>。
+              这个"大电阻"还有一个副作用：改装电压表的内阻高达 15 kΩ，对电路的影响小得多。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>量程扩展的规律</h3>
+            <p>
+              如果想把量程从 U 扩到 nU，只需把 R_m 增加 (n − 1)R_V。串联电阻越大，
+              同样的指针偏转对应的电压越大。
+            </p>
+            <p>
+              这与电流表恰好相反：<b>扩大量程靠串联（电压表），扩大电流量程靠并联（电流表）</b>。
+              记住这个对应关系，改装题就不会做反。
+            </p>
+            <p class="warn">
+              ⚠️ 改装电压表的内阻 R_V = R_g + R_m 是有限的（本实验 15 kΩ）。
+              若被测电路本身电阻与之可比，并联上去会明显改变电路状态，读数偏小。
+              这就是"电压表内阻越大越好"的原因。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>校准怎么做</h3>
+            <p>
+              把改装表与标准数字电压表<b>并联</b>接在可调电源上，从 0 V 缓缓升到 1.5 V，
+              记录 10 个校准点，算出每点的相对满度误差 δ = (U′ − U)/U_m × 100%。
+            </p>
+            <p class="tip">
+              💡 观察校准曲线在 0.5 级允许误差带内的形状：若曲线是一条穿过原点的斜线，
+              说明刻度线性良好，只是倍率电阻有偏差，重算 R_m 即可修正。
+            </p>
+          </section>
+        </div>
+
+        <!-- 04 -->
+        <div class="exp-pane" data-exp-pane="ohmmeter">
+          <section class="card prose">
+            <h3>欧姆表其实就是一只电流表</h3>
+            <p>
+              把电源、调零电阻、表头串成一个回路，再把两个测量端子引出来，
+              就成了一只欧姆表。被测电阻 R_x 接在端子上，回路总电阻是
+              <span class="inline-eq">R<sub>内</sub> + R<sub>x</sub></span>，电流为
+            </p>
+            <p style="text-align:center">
+              <span class="inline-eq">I = E /(R<sub>内</sub> + R<sub>x</sub>)</span>
+            </p>
+            <p>
+              于是 <b>电流的大小反映了电阻的大小</b>：R_x = 0（短接）时电流最大、指针在<b>最右</b>；
+              R_x = ∞（断开）时电流为零、指针在<b>最左</b>。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么刻度是反向的、非线性的</h3>
+            <p>
+              I 与 R_x 不是线性关系，而是<b>反比</b>关系。把格数 n = 100·I/I_g 代入可得
+            </p>
+            <p style="text-align:center">
+              <span class="inline-eq">R<sub>x</sub> = R<sub>中</sub>(100/n − 1)，R<sub>中</sub> = E/I<sub>g</sub></span>
+            </p>
+            <p>
+              这就是欧姆表刻度的由来：<b>右端密、左端疏</b>，而且是从右向左增大。
+              本实验 E = 1.5 V、I_g = 100 μA，所以中值电阻 R_中 = 15 kΩ —— 指针指在正中间
+              （50 格）时，读数恰好是 15 kΩ。
+            </p>
+            <p>
+              刻度拥挤的地方读数误差大：靠近 0 Ω 那一端，<b>一格代表几百欧</b>，
+              ±0.2 格就是好几千欧的误差；而中值附近一格只对应约 300 Ω。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么必须先调零</h3>
+            <p>
+              刻度是按设计电压印上去的。若电池电压从 1.5 V 掉到 1.3 V，
+              短接时电流只有 86.7 μA，指针停在 87 格而不是 100 格，
+              整条刻度就整体偏移了。
+            </p>
+            <p>
+              调零电阻 R_z 的作用就是<b>补偿电池电压的变化</b>：
+              短接时调 R_z 使回路总电阻变成 <span class="inline-eq">E/I<sub>g</sub></span>，
+              指针回到满偏。只要指针能调回 0 Ω 刻线，
+              说明 <b>R_内 = E/I_g = 15 kΩ</b>，刻度就是准的。
+            </p>
+            <p class="warn">
+              ⚠️ 把电源电压调到 1.3 V 却<b>不重新调零</b>再去测量，
+              读数会偏大 20% ~ 60%。这不是仪器的错，是操作的错 ——
+              <b>欧姆表每次换挡、电池变化后都要重新调零</b>。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>电表的改装与校准 · 实验说明</h2>
+    <p class="sub">基于 three.js 的电学虚拟仿真实验 · 四个可交互子实验</p>
+    <ol>
+      <li>
+        <b>替代法测表头内阻</b>——电源经限流电阻箱接双掷开关，
+        先接表头读下回路电流 I₀，再改接电阻箱并调它使电流复原，
+        此时 <b>R_g = R₀</b>。
+      </li>
+      <li>
+        <b>改装成 1 mA 电流表</b>——给表头并联分流电阻
+        R_p = I_gR_g/(I − I_g)，重标刻度后与标准数字电流表对比校准。
+      </li>
+      <li>
+        <b>改装成 1.5 V 电压表</b>——给表头串联倍率电阻
+        R_m = U/I_g − R_g，与标准数字电压表并联校准。
+      </li>
+      <li>
+        <b>改装成欧姆表</b>——电源 + 调零电阻 + 表头串联。
+        短接调零后接入待测电阻，由反向非线性的欧姆刻度读出阻值。
+      </li>
+    </ol>
+    <p class="modal-foot">
+      器材：0~2 V 可调直流电源（输出由指针电压表显示）· 100 μA 指针表头（100 格）·
+      标准数字电流表 / 电压表 · 两只六位电阻箱（最小步进 0.1 Ω）<br />
+      模型：理想表头（刻度线性）· 数字表内阻忽略 / 10 MΩ · 欧姆表刻度按 R<sub>中</sub> = 15 kΩ 印制
+    </p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

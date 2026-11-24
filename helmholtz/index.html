@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>亥姆霍兹线圈磁场的测量 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='11' cy='16' r='7' fill='none' stroke='%2335d6ff' stroke-width='1.7'/%3E%3Ccircle cx='21' cy='16' r='7' fill='none' stroke='%23ffd166' stroke-width='1.7'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="11" cy="16" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <circle cx="21" cy="16" r="7" fill="none" stroke="currentColor" stroke-width="1.7" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>亥姆霍兹线圈磁场的测量</h1>
+      <p>Measurement of the Magnetic Field of Helmholtz Coils · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="bi"><span class="num">01</span>B–I 关系</button>
+    <button class="exp-btn" data-exp="bx"><span class="num">02</span>B–x 分布</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：参数控制台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span>参数控制台</h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ─────────── 线圈接线 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">线圈接线（恒流源负载）</div>
+        <div class="chip-row" data-wiring-row>
+          <button class="chip sm is-active" data-wiring="helmholtz">两线圈串联</button>
+          <button class="chip sm" data-wiring="left">仅线圈 1</button>
+          <button class="chip sm" data-wiring="right">仅线圈 2</button>
+        </div>
+        <p class="note" style="margin:4px 0 0" data-wiring-hint>—</p>
+      </section>
+
+      <!-- ─────────── 恒流源 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">直流恒流源（0 ~ 500 mA）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">励磁电流 <em>I</em></span>
+            <span class="ctrl-val"><b data-val="I">300.0</b> mA</span>
+          </label>
+          <input type="range" class="slider-amber" data-slider="I" min="0" max="500" step="1" value="300" />
+        </div>
+        <div class="chip-row">
+          <button class="chip sm" data-nudge-i="-50">−50</button>
+          <button class="chip sm" data-nudge-i="-10">−10</button>
+          <button class="chip sm" data-nudge-i="-1">−1</button>
+          <button class="chip sm" data-nudge-i="1">+1</button>
+          <button class="chip sm" data-nudge-i="10">+10</button>
+          <button class="chip sm" data-nudge-i="50">+50</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip amber" data-step-i>↻ 下一个 50 mA 档</button>
+          <button class="chip" data-fill-i="500">→ 满量程 500 mA</button>
+        </div>
+        <p class="note" style="margin:2px 0 0" data-amp-note>
+          磁场由电流产生，<b>B 与 I 严格成正比</b> —— 这正是实验 01 要验证的。
+          I = 500 mA 时中心磁场约 <b>2.248 mT</b>。
+        </p>
+      </section>
+
+      <!-- ─────────── 探头位置 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">霍尔探头位置（网格板行程 ±150 mm）</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">位置 <em>x</em>（几何中心为 0）</span>
+            <span class="ctrl-val"><b data-val="x">0.0</b> mm</span>
+          </label>
+          <input type="range" data-slider="x" min="-150" max="150" step="0.5" value="0" />
+        </div>
+        <div class="chip-row" data-nudge-row>
+          <button class="chip sm" data-nudge="-50">−50</button>
+          <button class="chip sm" data-nudge="-10">−10</button>
+          <button class="chip sm" data-nudge="-1">−1</button>
+          <button class="chip sm" data-nudge="1">+1</button>
+          <button class="chip sm" data-nudge="10">+10</button>
+          <button class="chip sm" data-nudge="50">+50</button>
+        </div>
+        <div class="chip-row">
+          <button class="chip amber" data-snap="center">⊙ 回到中心</button>
+          <button class="chip amber" data-snap="uniform">⇥ 跳到均匀区边界</button>
+        </div>
+        <p class="note" style="margin:2px 0 0" data-probe-hint>—</p>
+      </section>
+
+      <!-- ─────────── 数据记录 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">数据记录</div>
+        <div class="switch-row">
+          <button class="btn btn-primary" style="flex:1" data-action="record">📌 记录当前读数</button>
+          <button class="btn" data-action="undo" title="撤销上一次记录">↶ 撤销</button>
+        </div>
+        <button class="btn btn-block" data-action="auto">▶ 自动测量</button>
+        <button class="btn btn-ghost btn-block" data-action="clear">清空记录</button>
+        <p class="note" style="margin:2px 0 0" data-record-hint>—</p>
+      </section>
+
+      <!-- ─────────── 视角 ─────────── -->
+      <section class="ctrl-group">
+        <div class="group-title">视角</div>
+        <div class="chip-row" data-view-btns>
+          <button class="chip is-active" data-view="iso">立体</button>
+          <button class="chip" data-view="front">正视</button>
+          <button class="chip" data-view="top">俯视</button>
+          <button class="chip" data-view="coils">线圈特写</button>
+          <button class="chip" data-view="probe">探头</button>
+          <button class="chip" data-view="source">恒流源</button>
+          <button class="chip" data-view="meter">特斯拉计</button>
+        </div>
+        <div class="chip-row">
+          <button class="btn btn-toggle is-on" data-toggle="showGrid" style="flex:1">台面网格</button>
+          <button class="btn btn-toggle is-on" data-toggle="showField" style="flex:1">磁感线</button>
+        </div>
+      </section>
+
+      <button class="btn btn-ghost btn-block" data-action="reset">↺ 恢复默认参数</button>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 磁感应强度与励磁电流的关系</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 原理示意（画中画） -->
+    <div class="sch-inset">
+      <div class="sch-inset-head">
+        <span>原理示意</span>
+        <span class="sch-inset-tools">
+          <b data-diag-badge>亥姆霍兹对 · 中心场最均匀</b>
+          <button class="sch-fold" data-diag-fold title="折叠 / 展开">⌄</button>
+        </span>
+      </div>
+      <canvas data-schematic></canvas>
+    </div>
+
+    <!-- HUD 读数条 -->
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <section class="card">
+          <h3>实时状态 <span class="badge" data-badge-mode>B–I 关系</span></h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>励磁电流 <i>I</i></td><td><b data-t="s-I">300.0</b> <i>mA</i></td></tr>
+              <tr><td>探头位置 <i>x</i></td><td><b data-t="s-x">0.0</b> <i>mm</i></td></tr>
+              <tr><td>中心场（理论）<i>B₀</i></td><td><b data-t="s-B0">1.3488</b> <i>mT</i></td></tr>
+              <tr><td>该处场（理论）</td><td><b data-t="s-Bth">1.3488</b> <i>mT</i></td></tr>
+              <tr class="emph"><td>特斯拉计读数</td><td><b data-t="s-B">1.3490</b> <i>mT</i></td></tr>
+              <tr><td>与中心场的偏差</td><td><b data-t="s-dev">0.00</b> <i>%</i></td></tr>
+              <tr><td>1 % 均匀区</td><td><b data-t="s-uni">±31.4</b> <i>mm</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- 实验 01 专属 -->
+        <div class="exp-pane is-active" data-exp-pane="bi">
+          <section class="card">
+            <h3>B – I 关系 <span class="badge mint" data-badge-bi>—</span></h3>
+            <div class="chart-wrap tall">
+              <canvas class="chart" data-chart="biCurve"></canvas>
+            </div>
+            <p class="note" style="margin-bottom:0">
+              探头固定在中心不动，改变电流，读数应当落在一条<b>过原点的直线</b>上：
+              <span class="inline-eq">B = 0.7155 · μ₀NI / R</span>。
+              斜率就是 <b>4.496 μT/mA</b>，与电流无关。
+            </p>
+          </section>
+        </div>
+
+        <!-- 实验 02 专属 -->
+        <div class="exp-pane" data-exp-pane="bx">
+          <section class="card">
+            <h3>轴线分布 B(x) <span class="badge mint" data-badge-bx>—</span></h3>
+            <div class="chart-wrap tall">
+              <canvas class="chart" data-chart="bxCurve"></canvas>
+            </div>
+            <p class="note" style="margin-bottom:0">
+              电流固定，探头沿轴线移动。中心附近一大段范围内曲线<b>几乎是水平的</b>
+              —— 这就是"间距 = 半径"换来的均匀区；再往外则迅速下降。
+              粉色虚线是<b>单个线圈</b>的分布，对比一下就知道为什么必须用一对。
+            </p>
+          </section>
+        </div>
+
+        <section class="card">
+          <h3>记录数据 <span class="badge" data-badge-count>0 / 10</span></h3>
+          <div data-rectable></div>
+          <div class="fit-readout" data-fit="note">尚未记录任何数据</div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+
+        <div class="stale-warn" data-stale style="display:none"></div>
+
+        <section class="card">
+          <div class="result-box" data-result-box="main">
+            <span class="rb-label" data-result-label>测得中心磁场 B₀</span>
+            <span class="rb-value" data-result="main">—</span>
+            <span class="rb-sub" data-result="main-sub">尚无足够数据</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>结果对照 <span class="badge" data-badge-method>—</span></h3>
+          <table class="dtable">
+            <tbody data-result-rows></tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>数据图像 <span class="badge mint" data-badge-r2>—</span></h3>
+          <div class="chart-wrap">
+            <canvas class="chart" data-chart="fitLine"></canvas>
+          </div>
+          <div class="fit-readout" data-fit="fit">等待数据…</div>
+        </section>
+
+        <section class="card">
+          <h3>不确定度</h3>
+          <div class="fit-readout" data-fit="unc">等待数据…</div>
+        </section>
+
+        <section class="card prose">
+          <h3>这一步在做什么</h3>
+          <div data-exp-pane="bi" class="exp-pane is-active">
+            <p>
+              把测得的 (I, B) 作<b>最小二乘拟合</b> <span class="inline-eq">B = a·I + b</span>。
+              理论上 b = 0（电流为零则磁场为零），
+              <span class="inline-eq">a = (4/5)^{3/2} μ₀N/R</span>。
+              由实测斜率反推 <span class="inline-eq">μ₀ = aR / [(4/5)^{3/2} N]</span>，
+              再与公认值 4π×10⁻⁷ N/A² 比较。
+            </p>
+            <p class="tip">
+              💡 截距 b 不为零并不能说明"磁场公式错了"——真实测量中它来自
+              <b>霍尔探头的零点漂移</b>（地磁场、放大器失调）。教材上都要求
+              <b>先调零</b>：把电流降到 0，看读数是否回零。本实验的探头已调零，
+              所以 b 应当接近 0。
+            </p>
+          </div>
+          <div data-exp-pane="bx" class="exp-pane">
+            <p>
+              中心区曲线平坦，说明这里磁场的大小和方向都很稳定 ——
+              这正是亥姆霍兹线圈在<b>电子束聚焦、磁共振、标准磁场</b>等场合
+              被当作"均匀场源"的原因。均匀区半宽由
+              <span class="inline-eq">|B(x) − B(0)|/B(0) ≤ η</span> 定义（本实验取 η = 1 %），
+              由相邻两个测点<b>线性内插</b>得到。
+            </p>
+            <p class="tip">
+              💡 为什么中心刚好最平？把 B(x) 在 x = 0 处展开：
+              <b>一次项</b>因左右对称自动为零，<b>二次项</b>在间距取 R 时也恰好为零，
+              于是第一项非零修正要等到 <b>四次项</b>：
+              <span class="inline-eq">B(x)/B₀ ≈ 1 − (144/125)(x/R)⁴</span>。
+              间距只要偏离 R，二次项立刻回来，中心就"塌"下去了。
+            </p>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <section class="card prose">
+          <h3>器材与接线</h3>
+          <p>
+            恒流源给<b>两个线圈串联供电</b>（同向电流），霍尔探头放在两块线圈中间的
+            <b>水平网格板</b>上，沿轴线移动，信号送回数字特斯拉计：
+          </p>
+          <ul>
+            <li>恒流源「+」→ 线圈 1 的引线端子；</li>
+            <li>线圈 1 → 线圈 2（<b>串联</b>，保证两线圈电流同向同值）；</li>
+            <li>线圈 2 → 恒流源「−」，回路闭合；</li>
+            <li>霍尔探头 → 数字特斯拉计（探头法线方向沿轴线，测的就是 B<sub>x</sub>）。</li>
+          </ul>
+          <p>
+            线圈规格：每只 <b>500 匝</b>、半径 <b>100 mm</b>，间距 <b>等于半径</b>（亥姆霍兹条件）。
+            探测器是<b>霍尔传感器</b>：霍尔电压 <span class="inline-eq">U_H = K·I_c·B</span>，
+            控制电流 I<sub>c</sub> 恒定时 U<sub>H</sub> ∝ B，特斯拉计把它折算成 mT 直接显示。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>亥姆霍兹线圈为什么均匀</h3>
+          <p>
+            单个圆形线圈轴线上：<span class="inline-eq">B₁(x) = μ₀NI R² / [2(R² + x²)^{3/2}]</span>，
+            在中心取极大后<b>迅速</b>下降。把两个这样的线圈同轴放置，
+            各自距中心 R/2（即间距 d = R）并同向通电，磁场叠加：
+          </p>
+          <p>
+            <span class="inline-eq">B(x) = B₁(x − R/2) + B₁(x + R/2)</span>
+          </p>
+          <p>
+            在 x = 0 处展开：一次项因奇对称恒为零；
+            <b>二次项系数正比于 (d² − R²)</b>，所以当 d = R 时它<b>也</b>为零。
+            于是中心附近
+            <span class="inline-eq">B(x)/B₀ ≈ 1 − (144/125)(x/R)⁴</span>，
+            偏离量按四次方增长 —— 这就是"间距必须等于半径"的全部意义。
+          </p>
+          <p>
+            中心场强度 <span class="inline-eq">B₀ = (4/5)^{3/2} μ₀NI/R = 0.7155 μ₀NI/R</span>，
+            比单个线圈的中心场（μ₀NI/2R）强 <b>1.4311</b> 倍，
+            而且这个"叠加"换来的不是更陡、而是更平。
+          </p>
+          <p class="tip">
+            💡 本实验的判据都建立在<b>同一个数</b>上：本机取 R = 100.00 mm、N = 500（±0.5 %），
+            间距误差会让二次项回来 —— 间距偏差 1 mm（1 %）就足以在中心
+            引入约 <b>2×10⁻⁴</b> 量级的相对弯曲，已经接近 1 % 均匀区的要求。
+            所以真实实验中两线圈间距要卡得很准。
+          </p>
+        </section>
+
+        <!-- 实验 01 -->
+        <div class="exp-pane is-active" data-exp-pane="bi">
+          <section class="card prose">
+            <h3>实验 01 · B–I 关系</h3>
+            <p>
+              把探头固定在线圈组的几何中心（x = 0），逐点改变励磁电流
+              I = 50、100、…、500 mA，读出对应的 B。
+              理论上 B ∝ I，所以 <b>B–I 图应当是一条过原点的直线</b>。
+            </p>
+            <p>
+              由斜率 <span class="inline-eq">a = dB/dI</span> 可以直接反推真空磁导率：
+              <span class="inline-eq">μ₀ = aR / [(4/5)^{3/2} N]</span>。
+              这是"用宏观线圈称量真空常数"的经典做法。
+            </p>
+            <p class="tip">
+              💡 电流必须<b>单调上升</b>逐点读取（不要来回拧）。
+              铁磁材料会有磁滞，本实验的线圈骨架是非磁性的，
+              但恒流源从 0 起单调升可以避免零点漂移带来的截距。
+            </p>
+          </section>
+        </div>
+
+        <!-- 实验 02 -->
+        <div class="exp-pane" data-exp-pane="bx">
+          <section class="card prose">
+            <h3>实验 02 · 轴线磁场分布</h3>
+            <p>
+              固定电流（默认 300 mA），把探头从 x = −60 mm 逐点移到 +60 mm
+              （每 10 mm 一点），记录各点的 B，描出 B(x) 曲线。
+            </p>
+            <p>
+              可以看到：<b>中心附近 ±31 mm 内，B 的变化不到 1 %</b>；
+              而同样 1 % 的判据下，单个线圈连 ±10 mm 都做不到。
+              这条曲线上的每一点都与理论式
+              <span class="inline-eq">B(x) = B₁(x − R/2) + B₁(x + R/2)</span> 做比较。
+            </p>
+            <p class="tip">
+              💡 测完记得把探头放回中心再核对一次读数 ——
+              如果回不到原值，说明电流在测量过程中漂移了（恒流源温漂），
+              这组数据需要重测。
+            </p>
+          </section>
+          <section class="card prose">
+            <h3>两种子实验对照</h3>
+            <table class="dtable compact">
+              <thead><tr><th>对比项</th><th>实验 01</th><th>实验 02</th></tr></thead>
+              <tbody>
+                <tr><td>自变量</td><td>电流 I</td><td>位置 x</td></tr>
+                <tr><td>探头位置</td><td>固定 x = 0</td><td>−60 → +60 mm</td></tr>
+                <tr><td>记录点数</td><td>10 点（每 50 mA）</td><td>13 点（每 10 mm）</td></tr>
+                <tr><td>得到的规律</td><td>B ∝ I（线性）</td><td>中心均匀、两端下降</td></tr>
+                <tr><td>反推的量</td><td>μ₀</td><td>均匀区半宽</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <section class="card prose">
+          <h3>单线圈对照：换一根线就能看到的差别</h3>
+          <p>
+            把恒流源的输出从「两线圈串联」改到「只给一只线圈」，装置没动、探头没动，
+            变的只是励磁回路。于是同一张 B(x) 图上会立刻出现两个差别：
+          </p>
+          <ul>
+            <li>
+              <b>峰值位置搬家</b>：单线圈的中心场出现在它自己的圆心 x = ±50 mm，
+              而不是两线圈的几何中心 x = 0。所以单线圈测 B–I 时，
+              探头要跟着挪到那个线圈的圆心去。
+            </li>
+            <li>
+              <b>没有平顶</b>：单线圈只有二次项修正，
+              B(x)/B(0) = [1 + (x/R)²]<sup>−3/2</sup>，离开中心立刻下降。
+              同样 1 % 的判据下均匀区从 ±31.4 mm 缩到 <b>±8.2 mm</b>；
+              到了 ±10 mm 处就已经偏离 1.48 %。
+            </li>
+          </ul>
+          <p>
+            这就是"为什么偏偏要把两只线圈摆成间距 = 半径"的全部理由：
+            让二次项<b>恰好抵消</b>，第一项非零修正推迟到四次项，
+            均匀区一下子宽了近 4 倍，中心场还顺带涨到 1.431 倍。
+            实验 02 的测量页里会把两条曲线画在一起，可以直接比着看。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>误差从哪里来</h3>
+          <ul>
+            <li>
+              <b>特斯拉计分辨力</b>：1 μT。中心场约 1.35 mT，
+              单次读数就有 <b>0.04 %</b> 的量化不确定度 —— 这是实验 02 里
+              逐点偏差的主要来源（实测最大 0.034 %，与它同量级）。
+              换到单线圈后中心场只有 0.94 mT，同样的 1 μT 量化带来的相对误差会翻到
+              <b>0.11 %</b> —— 这也是实测里能看到的差别。
+            </li>
+            <li>
+              <b>探头位置</b>：网格板刻度读数分辨力 0.1 mm。在均匀区里 B 随 x 变化极慢，
+              位置误差几乎不影响 B；但在 |x| &gt; R 之后迅速放大。
+            </li>
+            <li>
+              <b>线圈间距与半径</b>：对中心的平坦程度影响最大（见上文 1 % 的估算），
+              是本实验主要的<b>系统</b>误差来源。
+            </li>
+            <li>
+              <b>霍尔探头的方向</b>：探头法线若与轴线有夹角 θ，
+              读数按 cosθ 偏小。装入时要用导向杆保证与轴线平行。
+            </li>
+          </ul>
+        </section>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>亥姆霍兹线圈磁场的测量 · 实验说明</h2>
+    <p class="sub">基于 three.js 的电磁学虚拟仿真实验 · B–I 关系与 B–x 分布</p>
+    <ol>
+      <li>
+        <b>实验 01 · B–I 关系</b>——探头固定在线圈组的几何中心，
+        逐点改变励磁电流（50 ~ 500 mA），验证 <b>B ∝ I</b>，
+        并由直线斜率反推真空磁导率 μ₀。
+      </li>
+      <li>
+        <b>实验 02 · B–x 分布</b>——电流固定，探头沿轴线从 −60 mm 移到 +60 mm，
+        描出 B(x) 曲线，确定 <b>1 % 均匀区</b>的范围，
+        并与理论式及"单个线圈"的分布做比较。
+      </li>
+    </ol>
+    <p style="font-size:11.5px;line-height:1.75;color:var(--txt-1);margin-bottom:10px">
+      两个线圈规格相同：<b>500 匝</b>、半径 <b>100 mm</b>、间距 <b>= 半径</b>。
+      数据处理用<b>最小二乘</b>拟合（实验 01）与<b>线性内插</b>求均匀区边界（实验 02），
+      全部与该参数下的理论值逐点比较。
+    </p>
+    <div class="wire-note">
+      <b>接线一 · 亥姆霍兹对（默认，两线圈串联）</b>
+      <ol>
+        <li>恒流源「+」→ <b>线圈 1</b> 的<b>进线端子</b>（暖红色那个）；</li>
+        <li><b>线圈 1</b> 的出线端子 → <b>线圈 2</b> 的进线端子（串联，两线圈电流同向同值）；</li>
+        <li><b>线圈 2</b> 的出线端子 → 恒流源「−」，回路闭合；</li>
+        <li><b>霍尔探头</b> → 数字特斯拉计（探头沿轴线，测轴向分量 B<sub>x</sub>）。</li>
+      </ol>
+      <span class="dim">
+        两线圈必须<b>同向串联</b>：反接会变成"反亥姆霍兹"配置，
+        中心场直接抵消为零，而且中心区反而最不均匀。
+      </span>
+    </div>
+    <div class="wire-note">
+      <b>接线二 · 只给一只线圈供电（单线圈对照）</b>
+      <ol>
+        <li>恒流源「+」→ <b>线圈 1</b> 的进线端子；</li>
+        <li><b>线圈 1</b> 的出线端子 → 恒流源「−」；<b>线圈 2 完全断开</b>（三维场景里它会整体变暗）；</li>
+        <li>探头仍接在特斯拉计上、仍在网格板上沿轴线移动 —— 接线只换了励磁回路。</li>
+      </ol>
+      <span class="dim">
+        换接线后"中心"会跟着搬：单线圈的中心场出现在<b>它自己的圆心</b> x = ±50 mm，
+        数值 B₀ = 0.5 μ₀NI/R 只有亥姆霍兹对的一半，1 % 均匀区也从 ±31.4 mm 缩到 ±8.2 mm。
+        换接线时记录会自动清空 —— 装置变了，两组数据不再可比。
+      </span>
+    </div>
+    <p class="modal-foot">
+      器材：亥姆霍兹线圈（每只 500 匝 / 半径 100 mm / 间距 = R）·
+      直流恒流源 0 ~ 500 mA（可只带一只线圈）· 数字特斯拉计（分辨力 1 μT）·
+      霍尔探头 + 坐标网格板（水平放置、穿过线圈公共轴线；行程 ±150 mm，方格 10 mm，读数 0.1 mm）<br />
+      模型：圆形电流环轴线上磁场解析式 + Biot–Savart 数值积分（画磁感线）·
+      中心场 B₀ = κ·μ₀NI/R（两线圈串联 κ = (4/5)<sup>3/2</sup> = 0.7155，单线圈 κ = 0.5）·
+      均匀区由 |ΔB|/B₀ ≤ 1 % 数值求解
+    </p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

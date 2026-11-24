@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>牛顿环 · 等厚干涉测曲率半径 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='3' fill='none' stroke='%23ffb03a' stroke-width='1.4'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23ffb03a' stroke-width='1.1' opacity='.8'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ffb03a' stroke-width='1' opacity='.5'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="16" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="16" cy="16" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/>
+        <circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".55"/>
+        <path d="M16 2v3M16 27v3M2 16h3M27 16h3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>牛顿环 · 等厚干涉</h1>
+      <p>Newton's Rings · Equal-Thickness Interference · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="adjust">
+      <span class="num">01</span>调节与观察
+    </button>
+    <button class="exp-btn" data-exp="measure">
+      <span class="num">02</span>测环直径
+    </button>
+    <button class="exp-btn" data-exp="compute">
+      <span class="num">03</span>算曲率半径
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>调节操作台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══════════ 01 调节与观察 ══════════ -->
+      <div class="exp-pane is-active" data-exp-pane="adjust">
+        <section class="ctrl-group">
+          <div class="group-title">调节步骤</div>
+          <div class="step-list" data-step-list>
+            <div class="step" data-step="1">
+              <span class="idx">1</span>
+              <span class="txt"><b>调焦</b>：转粗调手轮升降镜筒，让圆环变<b>清晰</b>。</span>
+            </div>
+            <div class="step" data-step="2">
+              <span class="idx">2</span>
+              <span class="txt"><b>调玻璃片</b>：转 45° 半透半反玻璃片，让视场<b>最亮</b>。</span>
+            </div>
+            <div class="step" data-step="3">
+              <span class="idx">3</span>
+              <span class="txt"><b>移载物台</b>：让<b>环心</b>落在十字叉丝的交点上。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">显微镜</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">调焦（镜筒升降）</span>
+              <span class="ctrl-val"><b data-val="focus">—</b> mm</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.05 mm）">◀</button>
+              <input type="range" data-slider="focus" min="-3" max="3" step="0.05" value="1.6" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.05 mm）">▶</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">45° 玻璃片倾角</span>
+              <span class="ctrl-val"><b data-val="ang">—</b> °</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.1°）">◀</button>
+              <input type="range" data-slider="ang" min="40" max="50" step="0.1" value="41.5" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.1°）">▶</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">载物台微调（环心居中）</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">水平 <em>x</em></span>
+              <span class="ctrl-val"><b data-val="cx">—</b> mm</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.02 mm）">◀</button>
+              <input type="range" data-slider="cx" min="-2" max="2" step="0.02" value="1.55" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.02 mm）">▶</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">竖直 <em>y</em></span>
+              <span class="ctrl-val"><b data-val="cy">—</b> mm</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1" title="减小 1 格（0.02 mm）">◀</button>
+              <input type="range" data-slider="cy" min="-2" max="2" step="0.02" value="-0.95" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1" title="增大 1 格（0.02 mm）">▶</button>
+            </div>
+          </div>
+          <div class="judge" data-judge="align">环心偏移 <b data-t="align-off">—</b></div>
+          <p class="note">
+            三步都通过后，视场里是一组<b>同心圆、中心是暗斑</b>，十字叉丝正好压在环心上。
+            环心偏一点点，外侧的环就会偏心 —— 这时测出来的直径全是错的。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 02 测环直径 ══════════ -->
+      <div class="exp-pane" data-exp-pane="measure">
+        <section class="ctrl-group">
+          <div class="group-title">目标环次 k</div>
+          <div class="chip-row" data-target-row>
+            <button class="chip is-active" data-target="10">10</button>
+            <button class="chip" data-target="15">15</button>
+            <button class="chip" data-target="20">20</button>
+            <button class="chip" data-target="25">25</button>
+          </div>
+          <p class="note">
+            只要测<b>相对</b>环次，不必知道绝对级次 —— 中心那个暗斑数不清是第几级。
+            D<sub>k</sub> 用左右两次读数相减，环心位置自动消掉，这是本实验最关键的一步。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">操作</div>
+          <button class="btn btn-primary btn-block" data-action="record">记录读数</button>
+          <div class="btn-row" style="margin-top:6px">
+            <button class="btn btn-ghost" data-action="undo">撤销本环</button>
+            <button class="btn btn-ghost" data-action="clear">清空</button>
+          </div>
+          <div class="judge" data-judge="measure">尚未开始</div>
+          <p class="note">
+            转动下方<b>测微鼓轮</b>移动镜筒：叉丝落在中心<b>左侧</b>就记入左缘、右侧记右缘。
+            一个环的左右两缘都记完，才算测完一组。看不清就点视场右上角的<b>放大</b>。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">判据</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>叉丝当前读数 x</td><td class="mono"><b data-t="m-x">—</b> <i>mm</i></td></tr>
+              <tr><td>叉丝下是第几环</td><td class="mono"><b data-t="m-order">—</b></td></tr>
+              <tr><td>目标环半径 r<sub>k</sub></td><td class="mono"><b data-t="m-rk">—</b> <i>mm</i></td></tr>
+              <tr><td>本环已记</td><td><b data-t="m-progress">—</b></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- ══════════ 03 算曲率半径 ══════════ -->
+      <div class="exp-pane" data-exp-pane="compute">
+        <section class="ctrl-group">
+          <div class="group-title">测量结果</div>
+          <div class="result-box">
+            <span class="rb-label">平凸透镜曲率半径 R</span>
+            <span class="rb-value" data-result="R">—</span>
+            <span class="rb-sub" data-result="R-sub">先在「02 测环直径」记录至少 2 组</span>
+          </div>
+          <table class="dtable compact" style="margin-top:10px">
+            <tbody>
+              <tr><td>回归斜率 s = 4λR</td><td class="mono"><b data-t="c-slope">—</b> <i>mm²/环</i></td></tr>
+              <tr><td>相关系数 r²</td><td class="mono"><b data-t="c-r2">—</b></td></tr>
+              <tr><td>两点法 R<sub>首末</sub></td><td class="mono"><b data-t="c-pair">—</b> <i>mm</i></td></tr>
+              <tr><td>真值（模拟设定）</td><td class="mono"><b data-t="c-true">—</b> <i>mm</i></td></tr>
+              <tr><td>相对误差</td><td><b data-t="c-err">—</b> <i>%</i></td></tr>
+            </tbody>
+          </table>
+          <div class="judge" data-judge="compute">等待数据</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">做法</div>
+          <p class="note">
+            ① 把 D<sub>k</sub>² 对 k 作图，理论上是一条直线，斜率 <b>s = 4λR</b>；
+            ② 最小二乘拟合，<b>R = s / (4λ)</b>；
+            ③ r² 接近 1 说明数据自洽（环次没数错、也没有偏心）。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 共用：显示 / 视角 ══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title">显示</div>
+        <div class="switch-row">
+          <button class="btn btn-toggle is-on" data-toggle="showBeam">光路</button>
+          <button class="btn btn-toggle is-on" data-toggle="lampOn">钠光灯</button>
+          <button class="btn btn-toggle is-on" data-toggle="showGrid">台面网格</button>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="group-title">视角</div>
+        <div class="chip-row" data-view-btns>
+          <button class="chip is-active" data-view="iso">全景</button>
+          <button class="chip" data-view="eyepiece">目镜</button>
+          <button class="chip" data-view="lens">透镜</button>
+          <button class="chip" data-view="top">俯视</button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 共用读数：测微鼓轮常驻底部（滚步骤清单时也不跑出视口） -->
+    <div class="panel-foot">
+      <section class="ctrl-group">
+        <div class="group-title">读数显微镜 · 测微鼓轮</div>
+        <div class="dial-row">
+          <div class="dial" data-dial="x" title="上下拖动转动鼓轮；按住 Shift 加速 10×；↑↓ 键 0.01 mm"></div>
+          <div class="dial-side">
+            <div class="step-row">
+              <span class="gear-note">每格 0.001 mm</span>
+              <button class="step-btn" data-dial-step="-1" tabindex="-1" title="减小 1 格（0.001 mm）">◀</button>
+              <button class="step-btn" data-dial-step="1" tabindex="-1" title="增大 1 格（0.001 mm）">▶</button>
+            </div>
+            <div class="dial-hint">
+              ↑ 拖 = 读数增大<br>
+              <b>↑↓</b> 0.01 · <b>←→</b> 0.001 mm<br>
+              Shift ×10 · 滚轮同 <b>←→</b>
+            </div>
+          </div>
+        </div>
+        <div class="foot-row">
+          <div class="judge" data-judge="x">x = <b data-t="x">0.000</b> mm</div>
+          <button class="reset-mini" data-action="reset-x" title="镜筒回到零点">↺ 复位</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 调节与观察</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 目镜视场（牛顿环） -->
+    <div class="fringe-inset">
+      <div class="scope-inset-head">
+        <span>目镜视场 · 牛顿环</span>
+        <div class="inset-tools">
+          <b data-fringe-badge>—</b>
+          <button class="inset-zoom" data-zoom="fringe" title="放大目镜视场（再点还原；也可直接点视场）">放大</button>
+          <button class="inset-fold" data-fold="fringe" title="折叠 / 展开（看全台面时用）">▾</button>
+        </div>
+      </div>
+      <canvas data-fringe-view></canvas>
+    </div>
+
+    <!-- 强度剖面 / D²–k 拟合 -->
+    <div class="profile-inset">
+      <div class="scope-inset-head">
+        <span data-plot-title>强度剖面 I(u)</span>
+        <b data-profile-badge>—</b>
+        <button class="inset-fold" data-fold="profile" title="折叠 / 展开">▾</button>
+      </div>
+      <canvas data-profile-view></canvas>
+      <canvas data-fit-view></canvas>
+    </div>
+
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card">
+            <h3>调节判据 <span class="badge">三步都要过</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>① 调焦（|Δf| ≤ 0.30 mm）</td><td><b data-t="adj-1">—</b></td></tr>
+                <tr><td>② 玻璃片 45°（±1.2°）</td><td><b data-t="adj-2">—</b></td></tr>
+                <tr><td>③ 环心居中（≤ 0.10 mm）</td><td><b data-t="adj-3">—</b></td></tr>
+                <tr><td>视场亮度</td><td class="mono"><b data-t="adj-bright">—</b></td></tr>
+                <tr><td>条纹对比度</td><td class="mono"><b data-t="adj-cont">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>视场里的几何量</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>环心偏移</td><td class="mono"><b data-t="adj-off">—</b> <i>mm</i></td></tr>
+                <tr><td>视场内暗环数</td><td class="mono"><b data-t="adj-n">—</b> <i>条</i></td></tr>
+                <tr><td>第 1 环半径 r₁</td><td class="mono"><b data-t="adj-r1">—</b> <i>mm</i></td></tr>
+                <tr><td>第 10 环半径 r₁₀</td><td class="mono"><b data-t="adj-r10">—</b> <i>mm</i></td></tr>
+                <tr><td>视场边缘空气膜厚</td><td class="mono"><b data-t="adj-e">—</b> <i>nm</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">空气膜厚</span>
+                <span class="f-eq">e(r) = r² / 2R</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">暗环半径</span>
+                <span class="f-eq">r<sub>k</sub> = √(kλR)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">亮环半径</span>
+                <span class="f-eq">r<sub>k</sub> = √((k−½)λR)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">反射光强</span>
+                <span class="f-eq">I = I₀·sin²(πr²/λR)</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="measure">
+          <section class="card">
+            <h3>实时读数</h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>鼓轮读数 x</td><td class="mono"><b data-t="w-x">—</b> <i>mm</i></td></tr>
+                <tr><td>叉丝下环次</td><td class="mono"><b data-t="w-order">—</b></td></tr>
+                <tr><td>目标环次 k</td><td class="mono"><b data-t="w-target">—</b></td></tr>
+                <tr><td>目标环半径 r<sub>k</sub></td><td class="mono"><b data-t="w-rk">—</b> <i>mm</i></td></tr>
+                <tr><td>偏离 r<sub>k</sub></td><td class="mono"><b data-t="w-dev">—</b> <i>mm</i></td></tr>
+                <tr><td>已记录完整组数</td><td class="mono"><b data-t="w-rows">—</b> <i>组</i></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:9px">
+              左右两缘都记完，直径 <b>D<sub>k</sub> = |x<sub>右</sub> − x<sub>左</sub>|</b> 才算测完，
+              它会出现在右栏「测量」页的表格里。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>为什么不测半径而测直径</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">直径</span>
+                <span class="f-eq">D<sub>k</sub> = x<sub>右</sub> − x<sub>左</sub></span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">消去环心</span>
+                <span class="f-eq">D<sub>m</sub>² − D<sub>n</sub>² = 4(m−n)λR</span>
+              </div>
+            </div>
+            <p class="note" style="margin-top:8px">
+              中心暗斑不像一个"点"，没法把叉丝精确放在环心上。但两次读数相减时，
+              环心位置 <b>x₀</b> 自动消掉 —— 所以 D 与"叉丝零点在哪"无关。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="compute">
+          <section class="card">
+            <h3>结果</h3>
+            <div class="result-box">
+              <span class="rb-label">曲率半径 R</span>
+              <span class="rb-value" data-result="R2">—</span>
+              <span class="rb-sub" data-result="R2-sub">—</span>
+            </div>
+            <table class="dtable compact" style="margin-top:10px">
+              <tbody>
+                <tr><td>拟合斜率 s</td><td class="mono"><b data-t="c2-slope">—</b> <i>mm²/环</i></td></tr>
+                <tr><td>r²</td><td class="mono"><b data-t="c2-r2">—</b></td></tr>
+                <tr><td>真值</td><td class="mono"><b data-t="c2-true">—</b> <i>mm</i></td></tr>
+                <tr><td>相对误差</td><td><b data-t="c2-err">—</b> <i>%</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">拟合求 R</span>
+                <span class="f-eq">R = s / (4λ)</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">两点法</span>
+                <span class="f-eq">R = (D₂²−D₁²) / [4(m₂−m₁)λ]</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">钠光波长</span>
+                <span class="f-eq">λ = 589.3 nm</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+        <section class="card">
+          <h3>直径记录 <span class="badge" data-rows-badge>0 组</span></h3>
+          <table class="dtable compact">
+            <thead>
+              <tr><th>k</th><th>x<sub>左</sub></th><th>x<sub>右</sub></th><th>D</th><th>D²</th></tr>
+            </thead>
+            <tbody data-ring-table>
+              <tr><td colspan="5" class="empty">还没有记录 —— 到「02 测环直径」转鼓轮测左右两缘</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>处理结果</h3>
+          <div class="result-box">
+            <span class="rb-label">R（线性回归）</span>
+            <span class="rb-value" data-result="R3">—</span>
+            <span class="rb-sub" data-result="R3-sub">—</span>
+          </div>
+          <table class="dtable compact" style="margin-top:10px">
+            <tbody>
+              <tr><td>斜率 s</td><td class="mono"><b data-t="r-slope">—</b> <i>mm²/环</i></td></tr>
+              <tr><td>相关系数 r²</td><td class="mono"><b data-t="r-r2">—</b></td></tr>
+              <tr><td>两点法 R<sub>首末</sub></td><td class="mono"><b data-t="r-pair">—</b> <i>mm</i></td></tr>
+              <tr><td>真值</td><td class="mono"><b data-t="r-true">—</b> <i>mm</i></td></tr>
+              <tr><td>相对误差</td><td><b data-t="r-err">—</b> <i>%</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card prose">
+          <h3>把 D²–k 图画出来</h3>
+          <p>
+            D<sub>k</sub>² 对 k 是一条过原点的直线，斜率就是 4λR。所以测 R 只要两件事 ——
+            <b>测准 D</b>、<b>数对 k</b>。右下角的图中虚线是最小二乘拟合直线，
+            点落在线上说明数据自洽。
+          </p>
+          <p class="tip">
+            💡 用<b>逐差法</b>（首末两点）也能算出 R，但没用上中间数据；
+            回归法用上全部数据，还能用 r² 顺带检查"是不是直线"。
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card prose">
+            <h3>牛顿环是什么</h3>
+            <p>
+              把一块<b>平凸透镜</b>的凸面朝下放在平板玻璃上，两者之间就形成一层厚度不均匀的
+              <b>空气薄膜</b>：接触点处厚度为零，越往外越厚，厚度只与到接触点的距离 r 有关：
+              <span class="inline-eq">e = r²/(2R)</span>。
+            </p>
+            <p>
+              钠光垂直照下来，一部分光在空气膜<b>上表面</b>反射，另一部分穿过空气膜在
+              <b>下表面</b>反射（后者有半波损失）。两束光叠加，光程差
+              <span class="inline-eq">Δ = 2e + λ/2</span>。厚度相同的地方光程差相同，
+              于是干涉图样是一组<b>同心圆环</b> —— 这就是"等厚干涉"。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么中心是暗的</h3>
+            <p>
+              接触点 e = 0，光程差只剩那半个波长 → 相消 → <b>中心是暗斑</b>。
+              这是反射式牛顿环的标志。如果两片玻璃之间灌了水，中心反而变亮 ——
+              水膜的折射率介于玻璃与空气之间，"半波损失"就不存在了。
+            </p>
+            <p>
+              往外走，膜越来越厚，明暗交替。暗环半径
+              <span class="inline-eq">r_k = √(kλR)</span>，
+              所以 <b>r² 与 k 成正比</b>，且<b>越往外环越密</b>
+              （相邻环间距 Δr ≈ λR/(2r)）。
+            </p>
+          </section>
+        </div>
+
+        <div class="exp-pane" data-exp-pane="measure">
+          <section class="card prose">
+            <h3>读数显微镜怎么用</h3>
+            <p>
+              目镜里有一块<b>分划板</b>：十字叉丝 + 毫米刻度。转动<b>测微鼓轮</b>，
+              镜筒（连同 45° 玻璃片）沿导轨横向移动，叉丝就扫过环纹。
+              鼓轮每格 0.001 mm，读数显示在底部。
+            </p>
+            <p>
+              测一个环：先把叉丝对到<b>左侧暗纹中心</b>记一次读数，再转鼓轮越过中心，
+              对到<b>右侧同一条暗纹</b>记第二次，两次相减就是直径 D<sub>k</sub>。
+            </p>
+            <p class="tip">
+              💡 一定要对准暗纹<b>中心</b>而不是边缘 —— 暗纹有宽度，对边缘的结果
+              会随你从哪边靠近而变，这就是<b>回程差</b>。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>读数是怎么拼出来的</h3>
+            <p>
+              读数显微镜的读数是<b>两段相加</b>：导轨上的<b>主尺</b>给整毫米，
+              <b>鼓轮</b>给小数 —— 鼓轮转一圈＝镜筒走 1 mm，盘面 100 格，所以每格
+              <b>0.001 mm</b>（这就是它比游标卡尺细 20 倍的原因）。
+            </p>
+            <p>
+              但算 D 只需要<b>两次读数相减</b>，零点在哪儿并不影响结果。所以本仿真
+              直接把相对读数 x 显示在底部，你只管"左缘一个数、右缘一个数"。
+            </p>
+          </section>
+        </div>
+
+        <div class="exp-pane" data-exp-pane="compute">
+          <section class="card prose">
+            <h3>为什么不用 r = √(kλR) 直接算</h3>
+            <p>
+              理论上测一个环的半径就够了。但"环心在哪"读不准（中心是个暗斑，不是刻线），
+              而且透镜压在玻璃上会有<b>弹性形变</b>，接触点附近根本不是理想球面。
+              所以实验室一律测<b>直径</b>，再作差：
+            </p>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">作差消去环心</span>
+                <span class="f-eq">D_m² − D_n² = 4(m−n)λR</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">线性回归</span>
+                <span class="f-eq">D_k² = 4λR·k + b → R = s/4λ</span>
+              </div>
+            </div>
+            <p>
+              截距 b 理论上为 0；实测常有个小截距，正是"接触点形变 + 环心读不准"的痕迹。
+              它不影响斜率，所以不影响 R。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>误差从哪来</h3>
+            <p>
+              鼓轮分辨力 0.001 mm，一条直径是两个读数之差，极限误差约 0.002 mm。
+              D 在 6~9 mm 时 D² 的相对误差只有 0.05 %，所以 R 的精度主要取决于
+              <b>环次有没有数错</b>（k 错 1，斜率就差 4λ ≈ 0.0024 mm²/环）和
+              <b>环心有没有偏</b>（偏心会把圆环变成椭圆，左右直径不等）。
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- 开场说明：模态弹窗（点「开始实验」/ 背板 / Esc 关闭） -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="help-eyebrow">大学物理实验 · 光学</div>
+    <h3 id="help-title">牛顿环 · 等厚干涉测曲率半径</h3>
+    <p class="help-lead">
+      平凸透镜凸面朝下放在平板玻璃上，中间形成一层空气薄膜。钠光垂直入射，
+      膜上下表面的反射光相干，形成一组同心圆环（中心暗斑）。
+    </p>
+    <ol class="help-steps">
+      <li><b>01 调节</b><span>调焦 → 转 45° 玻璃片到最亮 → 移载物台让环心落在叉丝上。</span></li>
+      <li><b>02 测直径</b><span>选目标环次，转测微鼓轮，分别对准左右暗纹中心记录读数。</span></li>
+      <li><b>03 算 R</b><span>D<sub>k</sub>² 对 k 作线性回归，R = 斜率 / (4λ)，λ = 589.3 nm。</span></li>
+    </ol>
+    <p class="note">
+      拖动旋转视角、滚轮缩放；「目镜视场」点<b>放大</b>可看清明暗环的细节。
+      鼓轮：<b>↑↓</b> 每按一次 0.01 mm（Shift ×10），<b>←→</b> 0.001 mm 精调。
+    </p>
+    <div class="help-foot">
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

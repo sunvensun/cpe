@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>弦音振动的研究 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M3 16 Q7 5 11 16 T19 16 T27 16' fill='none' stroke='%2335d6ff' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='3' cy='16' r='2.4' fill='%2335d6ff'/%3E%3Ccircle cx='29' cy='16' r='2.4' fill='%2335d6ff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶部标题栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M2 16 Q6 4, 10 16 T18 16 T26 16 T30 16"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="2" cy="16" r="2" fill="currentColor"/>
+        <circle cx="30" cy="16" r="2" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>弦音振动的研究</h1>
+      <p>Study on the Vibration of a Stretched String · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <div class="topbar-center">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="readout-mini">
+      <span class="rl">基频</span>
+      <b data-mini-f>—</b><i>Hz</i>
+    </div>
+    <div class="readout-mini">
+      <span class="rl">音名</span>
+      <b data-mini-note>—</b>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════════ 左栏：参数控制台 ═════════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span>参数控制台</h2>
+    </div>
+
+    <div class="panel-body">
+
+      <section class="ctrl-group">
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">弦长 <em>L</em></span>
+            <span class="ctrl-val"><b data-val-L>0.80</b> m</span>
+          </label>
+          <input type="range" data-slider="L" min="0.20" max="2.00" step="0.01" value="0.80" />
+        </div>
+
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">张力 <em>T</em></span>
+            <span class="ctrl-val"><b data-val-T>80</b> N</span>
+          </label>
+          <input type="range" data-slider="T" min="10" max="400" step="1" value="80" />
+        </div>
+
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">弦直径 <em>d</em></span>
+            <span class="ctrl-val"><b data-val-d>0.50</b> mm</span>
+          </label>
+          <input type="range" data-slider="d" min="0.10" max="2.00" step="0.01" value="0.50" />
+        </div>
+
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">谐波次数 <em>n</em></span>
+            <span class="ctrl-val"><b data-val-n>1</b> 次</span>
+          </label>
+          <input type="range" data-slider="n" min="1" max="8" step="1" value="1" />
+          <div class="mode-btns" data-harmonic-btns></div>
+        </div>
+
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">振动幅度 <em>A</em></span>
+            <span class="ctrl-val"><b data-val-amp>1.00</b></span>
+          </label>
+          <input type="range" data-slider="amp" min="0.1" max="2" step="0.01" value="1" />
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="ctrl">
+          <label class="row-label">
+            <span class="ctrl-name">弦材料</span>
+          </label>
+          <div class="chip-row" data-material-btns></div>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="switch-row">
+          <button class="btn btn-toggle is-on" data-toggle="showNodes">波节 / 波腹</button>
+          <button class="btn btn-toggle is-on" data-toggle="showGrid">台面网格</button>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="ctrl">
+          <label class="row-label"><span class="ctrl-name">视角</span></label>
+          <div class="chip-row" data-view-btns>
+            <button class="chip" data-view="front">正视</button>
+            <button class="chip is-active" data-view="iso">立体</button>
+            <button class="chip" data-view="top">俯视</button>
+            <button class="chip" data-view="side">侧视</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="ctrl">
+          <label class="row-label">
+            <span class="ctrl-name">音色（泛音结构）</span>
+          </label>
+          <div class="chip-row" data-timbre-btns>
+            <button class="chip is-active" data-timbre="pure">纯音</button>
+            <button class="chip" data-timbre="rich">丰富泛音</button>
+            <button class="chip" data-timbre="bright">明亮</button>
+            <button class="chip" data-timbre="mellow">柔和</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="switch-row">
+          <button class="btn btn-primary" data-action="play">▶ 激振发声</button>
+          <button class="btn btn-ghost" data-action="stop">■ 停止</button>
+        </div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">音量</span>
+            <span class="ctrl-val"><b data-val-vol>25</b> %</span>
+          </label>
+          <input type="range" data-slider="vol" min="0" max="100" step="1" value="25" />
+        </div>
+      </section>
+
+      <button class="btn btn-reset" data-action="reset">↺ 恢复默认参数</button>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════════ 中栏：3D 视口 ═════════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl">弦长 <b data-hud-L>0.80</b> m</div>
+      <div class="vp-tag tr">第 <b data-hud-n>1</b> 次谐波</div>
+      <div class="vp-tag bl" data-hud-formula>—</div>
+      <div class="vp-tag br hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 实时读数条 -->
+    <div class="hud-strip">
+      <div class="hud-item">
+        <span>波速 v</span><b data-hud-v>—</b><i>m/s</i>
+      </div>
+      <div class="hud-item">
+        <span>波长 λ</span><b data-hud-lambda>—</b><i>m</i>
+      </div>
+      <div class="hud-item accent">
+        <span>频率 f</span><b data-hud-f>—</b><i>Hz</i>
+      </div>
+      <div class="hud-item">
+        <span>周期 T</span><b data-hud-period>—</b><i>ms</i>
+      </div>
+      <div class="hud-item">
+        <span>线密度 μ</span><b data-hud-mu>—</b><i>g/m</i>
+      </div>
+      <div class="hud-item">
+        <span>音名</span><b data-hud-note>—</b>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════════ 右栏：数据与测量 ═════════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="chart">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ---------- Tab 1：实时数据与公式 ---------- -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <section class="card">
+          <h3>理论模型</h3>
+          <div class="formula-list">
+            <div class="formula">
+              <span class="f-name">波速</span>
+              <span class="f-eq">v = √(T / μ)</span>
+            </div>
+            <div class="formula">
+              <span class="f-name">波长</span>
+              <span class="f-eq">λ<sub>n</sub> = 2L / n</span>
+            </div>
+            <div class="formula hl">
+              <span class="f-name">频率</span>
+              <span class="f-eq">f<sub>n</sub> = (n / 2L)·√(T / μ)</span>
+            </div>
+            <div class="formula">
+              <span class="f-name">驻波</span>
+              <span class="f-eq">y = A·sin(nπx/L)·cos(ωt)</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>实时计算</h3>
+          <table class="dtable">
+            <tbody>
+              <tr>
+                <td>链长 L</td>
+                <td><b data-t-L>—</b> <i>m</i></td>
+              </tr>
+              <tr>
+                <td>张力 T</td>
+                <td><b data-t-T>—</b> <i>N</i></td>
+              </tr>
+              <tr>
+                <td>线密度 μ</td>
+                <td><b data-t-mu>—</b> <i>kg/m</i></td>
+              </tr>
+              <tr>
+                <td>波速 v = √(T/μ)</td>
+                <td class="calc"><b data-t-v>—</b> <i>m/s</i></td>
+              </tr>
+              <tr>
+                <td>波长 λ<sub>n</sub> = 2L/n</td>
+                <td class="calc"><b data-t-lambda>—</b> <i>m</i></td>
+              </tr>
+              <tr class="emph">
+                <td>频率 f<sub>n</sub></td>
+                <td class="calc"><b data-t-f>—</b> <i>Hz</i></td>
+              </tr>
+              <tr>
+                <td>角频率 ω = 2πf</td>
+                <td class="calc"><b data-t-omega>—</b> <i>rad/s</i></td>
+              </tr>
+              <tr>
+                <td>周期 T = 1/f</td>
+                <td class="calc"><b data-t-period>—</b> <i>ms</i></td>
+              </tr>
+              <tr>
+                <td>波节数 / 波腹数</td>
+                <td><b data-t-nodes>—</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>谐波序列 <span class="badge" data-badge-harmonics>n = 1…8</span></h3>
+          <table class="dtable compact">
+            <thead>
+              <tr><th>n</th><th>频率 / Hz</th><th>音名</th></tr>
+            </thead>
+            <tbody data-harmonic-table>
+            </tbody>
+          </table>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ---------- Tab 2：测量实验 ---------- -->
+    <div class="tab-pane" data-pane="chart">
+      <div class="panel-body">
+
+        <section class="card">
+          <h3>探究：频率与张力的关系</h3>
+          <p class="note">由 f ∝ √T，理论上 f² 与 T 成正比。下方曲线为当前参数下的实测采样。</p>
+          <div class="chart-wrap">
+            <canvas class="chart" data-chart="tension"></canvas>
+          </div>
+          <div class="switch-row">
+            <button class="btn btn-primary" data-action="measure-tension">▶ 开始测量</button>
+            <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+          </div>
+          <div class="fit-readout" data-fit-readout>
+            <span>当前状态：未开始测量</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>探究：频率与弦长的关系</h3>
+          <p class="note">由 f ∝ 1/L，理论上 f 与 1/L 成正比（双曲线）。</p>
+          <div class="chart-wrap">
+            <canvas class="chart" data-chart="length"></canvas>
+          </div>
+          <div class="switch-row">
+            <button class="btn btn-primary" data-action="measure-length">▶ 开始测量</button>
+            <button class="btn btn-ghost" data-action="clear-measure">清空</button>
+          </div>
+          <div class="fit-readout" data-fit-readout-l>
+            <span>当前状态：未开始测量</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>材料对比（同 L、同 T）</h3>
+          <table class="dtable compact">
+            <thead>
+              <tr><th>材料</th><th>μ / (g/m)</th><th>f₁ / Hz</th></tr>
+            </thead>
+            <tbody data-material-table></tbody>
+          </table>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ---------- Tab 3：原理 ---------- -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+        <section class="card prose">
+          <h3>为什么弦能发出音？</h3>
+          <p>
+            两端固定的弦被激发后，只能以<strong>驻波</strong>的形式振动——弦上的反射波与入射波叠加，
+            形成位置固定不动的<em>波节</em>与振幅最大的<em>波腹</em>。
+          </p>
+          <p>
+            弦的两端必须是波节，这限定了弦长 L 与波长 λ 的关系：
+            <span class="inline-eq">L = n·λ<sub>n</sub> / 2　(n = 1, 2, 3, …)</span>
+            因此只有某些特定频率能稳定存在，这就是<strong>固有频率</strong>。
+          </p>
+          <p>T n=1 时全弦作一个"鼓包"振动，叫<strong>基频</strong>，决定音高；n≥2 的分段振动叫<strong>谐波（泛音）</strong>。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>三个决定音高的量</h3>
+          <ul class="kv-list">
+            <li><b>张力 T 越大 → 音越高</b><span>f ∝ √T。张力变为 4 倍，频率翻倍（升高八度），所以调音就是调张力。</span></li>
+            <li><b>弦长 L 越短 → 音越高</b><span>f ∝ 1/L。长度减半，频率翻倍。按弦、换把就是这个道理。</span></li>
+            <li><b>线密度 μ 越大 → 音越低</b><span>f ∝ 1/√μ。粗弦、缠铜弦用来发低音——低音弦必须更粗更重。</span></li>
+          </ul>
+        </section>
+
+        <section class="card prose">
+          <h3>泛音与音色</h3>
+          <p>
+            同一音高（相同基频）的弦，听起来却千差万别：小提琴与钢琴的 <b>A4</b> 都是 440 Hz。
+            差别来自<strong>各次谐波的相对强度</strong>——也就是<strong>音色</strong>。
+          </p>
+          <p>
+            激发点位于某谐波波腹则被加强，位于波节则被抑制。演奏者正是通过控制拨弦/运弓的位置与力度，
+            抑制第 7、9、11 号等不协和泛音，让声音更悦耳。
+          </p>
+          <p class="tip">
+            💡 在本实验中切换到「多谐波叠加」模式并调节分音强度，就能直观听到音色的变化。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>真实弦与理想弦</h3>
+          <p>
+            真实弦有<strong>刚度</strong>，横向弯曲会带来畸变，使高次谐波频率略偏离整数倍，
+            且高频衰减更快——这就是钢弦比羊肠弦听起来更有"金属感"的原因。
+            本实验采用理想弦模型，同时加入阻尼衰减以贴近真实听感。
+          </p>
+        </section>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>实验说明</h2>
+    <ol>
+      <li><b>拖动滑杆</b>改变弦长、张力、直径与谐波次数，3D 弦与右侧数据实时更新。</li>
+      <li>点击「<b>激振发声</b>」用耳朵听——感受张力调高时音调的上升。</li>
+      <li>切换到「<b>测量</b>」页，点击「开始测量」自动扫描参数并绘制关系曲线，验证 f ∝ √T 与 f ∝ 1/L。</li>
+      <li>在「<b>原理</b>」页复习驻波、固有频率、泛音与音色的物理。</li>
+    </ol>
+    <p class="modal-foot">模型：理想弦两端固定 · 小振幅横振动 · v = √(T/μ)</p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

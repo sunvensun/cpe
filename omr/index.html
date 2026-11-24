@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>光磁共振 · 铷原子光抽运 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.4' fill='none' stroke='%23ff8a66' stroke-width='1.4'/%3E%3Cellipse cx='16' cy='16' rx='4.4' ry='11' fill='none' stroke='%23ff8a66' stroke-width='1.4' opacity='.7'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23ffb08a'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <ellipse cx="16" cy="16" rx="12" ry="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <ellipse cx="16" cy="16" rx="4.6" ry="12" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".72"/>
+        <circle cx="16" cy="16" r="2.1" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>光磁共振 · 铷原子光抽运</h1>
+      <p>Optical Pumping · Optical-Magnetic Resonance · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="pump">
+      <span class="num">01</span>光抽运与补偿
+    </button>
+    <button class="exp-btn" data-exp="res">
+      <span class="num">02</span>光磁共振
+    </button>
+    <button class="exp-btn" data-exp="measure">
+      <span class="num">03</span>测 g<sub>F</sub> 与核自旋
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>光抽运操作台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══════════ 01 光抽运 ══════════ -->
+      <div class="exp-pane is-active" data-exp-pane="pump">
+        <section class="ctrl-group">
+          <div class="group-title">调节步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="pump-1">
+              <span class="idx">1</span>
+              <span class="txt"><b>出信号</b>：开灯、把泡子升到 45 ℃ 以上、加一点扫场。</span>
+            </div>
+            <div class="step" data-step="pump-2">
+              <span class="idx">2</span>
+              <span class="txt"><b>水平补偿</b>：把扫场换向，两次波形调到重合。</span>
+            </div>
+            <div class="step" data-step="pump-3">
+              <span class="idx">3</span>
+              <span class="txt"><b>垂直补偿</b>：调 I<sub>V</sub> 直到示波器<b>峰-峰值</b>最大（看下面的幅度条）。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">光源与吸收泡</div>
+
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">铷光谱灯</span>
+              <span class="ctrl-val"><b data-val="lamp">开</b></span>
+            </label>
+            <div class="step-row">
+              <button class="btn btn-toggle is-on" data-toggle="lamp">灯 开</button>
+              <button class="btn btn-ghost" data-toggle="sweepSign">扫场 +</button>
+            </div>
+          </div>
+
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">吸收泡温度 <em>蒸气压</em></span>
+              <span class="ctrl-val"><b data-val="temp">30 ℃</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="temp" min="28" max="78" step="1" />
+            </div>
+          </div>
+
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">扫场幅度 <em>50 Hz</em></span>
+              <span class="ctrl-val"><b data-val="sweep">0.00 G</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="sweep" min="0" max="1.2" step="0.02" />
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">地磁补偿</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">水平补偿 I<sub>H</sub></span>
+              <span class="ctrl-val"><b data-val="compH">0 mA</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="compH" min="-0.06" max="0.06" step="0.0005" />
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">垂直补偿 I<sub>V</sub></span>
+              <span class="ctrl-val"><b data-val="compV">0 mA</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="compV" min="-0.06" max="0.06" step="0.0005" />
+            </div>
+            <div class="amp-meter" title="调 I_V 时看这条：越接近 100% 说明垂直分量补得越干净">
+              <span class="amp-label">幅度 <b data-amp-num>—</b></span>
+              <span class="amp-track"><i data-amp-fill></i></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">显示</div>
+          <div class="step-row">
+            <button class="btn btn-toggle is-on" data-toggle="beam">光束</button>
+            <button class="btn btn-toggle is-on" data-toggle="field">磁场</button>
+          </div>
+        </section>
+
+        <p class="note">
+          光抽运把原子"赶"到一个 M<sub>F</sub> 子能级上，蒸气对 D₁ 光变得透明 ——
+          示波器上那条随 50 Hz 扫场起伏的曲线就是<b>抽运信号</b>。
+          扫场过零时子能级简并、极化被打散，于是每个周期出现两个凹陷。
+        </p>
+
+        <div class="judge" data-judge="pump">先把灯打开，再把泡子升温、加扫场</div>
+      </div>
+
+      <!-- ══════════ 02 磁共振 ══════════ -->
+      <div class="exp-pane" data-exp-pane="res">
+        <section class="ctrl-group">
+          <div class="group-title">调节步骤</div>
+          <div class="step-list">
+            <div class="step" data-step="res-1">
+              <span class="idx">1</span>
+              <span class="txt"><b>加磁场</b>：轴向亥姆霍兹线圈通电流，B ≥ 1.6 G。</span>
+            </div>
+            <div class="step" data-step="res-2">
+              <span class="idx">2</span>
+              <span class="txt"><b>加扫场</b>：让场周期性地扫过共振点，凹陷才会周期性出现。</span>
+            </div>
+            <div class="step" data-step="res-3">
+              <span class="idx">3</span>
+              <span class="txt"><b>找 ⁸⁷Rb</b>：调射频频率，调到凹陷最深。</span>
+            </div>
+            <div class="step" data-step="res-4">
+              <span class="idx">4</span>
+              <span class="txt"><b>找 ⁸⁵Rb</b>：换一段频率，第二条线在 2/3 处。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">磁场</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">主磁场电流 <em>B = 16 G/A</em></span>
+              <span class="ctrl-val"><b data-val="current">0.000 A</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="current" min="0" max="0.6" step="0.005" />
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">扫场幅度</span>
+              <span class="ctrl-val"><b data-val="sweep">0.00 G</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="sweep" min="0" max="1.2" step="0.02" />
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">射频场</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">射频频率</span>
+              <span class="ctrl-val"><b data-val="rf">3.500 MHz</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rf" min="0.05" max="8" step="0.005" />
+            </div>
+            <div class="step-row">
+              <button class="btn" data-act="scan">扫 频</button>
+              <button class="btn" data-act="peak">自动寻峰</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">射频幅度</span>
+              <span class="ctrl-val"><b data-val="rfAmp">60 %</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rfAmp" min="0" max="1" step="0.02" />
+            </div>
+          </div>
+          <div class="step-row">
+            <button class="btn btn-toggle" data-toggle="rf">射频 关</button>
+          </div>
+        </section>
+
+        <p class="note">
+          射频光子能量正好等于子能级间隔 <b>hν = g<sub>F</sub>μ<sub>B</sub>B</b> 时，
+          抽运出来的极化被"翻"回去，吸收回升 —— 示波器上出现一个尖凹陷。
+          87 与 85 的 g<sub>F</sub> 是 1/2 与 1/3，所以同样是 B，频率比正好 <b>3 : 2</b>。
+        </p>
+
+        <div class="judge" data-judge="res">先把主磁场加上（≥ 0.10 A）</div>
+      </div>
+
+      <!-- ══════════ 03 测量 ══════════ -->
+      <div class="exp-pane" data-exp-pane="measure">
+        <section class="ctrl-group">
+          <div class="group-title">测量对象</div>
+          <div class="step-row">
+            <button class="btn btn-toggle is-active" data-iso="Rb87">⁸⁷Rb</button>
+            <button class="btn btn-toggle" data-iso="Rb85">⁸⁵Rb</button>
+          </div>
+          <p class="note" style="margin-top:8px">
+            选哪个同位素，就记哪个的共振频率。两套数据各拟一条 f–B 直线。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">工作点</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">主磁场电流</span>
+              <span class="ctrl-val"><b data-val="current">0.000 A</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="current" min="0.05" max="0.6" step="0.005" />
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">射频频率</span>
+              <span class="ctrl-val"><b data-val="rf">3.500 MHz</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="rf" min="0.05" max="8" step="0.005" />
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">扫场幅度</span>
+              <span class="ctrl-val"><b data-val="sweep">0.00 G</b></span>
+            </label>
+            <div class="fine-row">
+              <input type="range" data-slider="sweep" min="0.15" max="1.2" step="0.02" />
+            </div>
+          </div>
+          <div class="step-row">
+            <button class="btn btn-toggle" data-toggle="rf">射频 关</button>
+            <button class="btn" data-act="peak">自动寻峰</button>
+          </div>
+          <div class="step-row" style="margin-top:6px">
+            <button class="btn btn-primary" data-act="record">记录一组</button>
+            <button class="btn btn-ghost" data-act="clear">清空</button>
+          </div>
+        </section>
+
+        <p class="note">
+          每换一个电流：先「自动寻峰」把频率对准（或自己调），再「记录一组」。
+          至少 4 组，拟合出的斜率 s = Δf/ΔB 除以 μ<sub>B</sub>/h 就是 g<sub>F</sub>；
+          截距除以斜率还能读出<b>地磁水平分量</b>。
+        </p>
+
+        <div class="judge" data-judge="measure">至少测两组（同一同位素）才能拟合</div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：三维视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 光抽运与地磁补偿</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 示波器 -->
+    <div class="fringe-inset" data-inset="scope">
+      <div class="scope-inset-head">
+        <span>示波器 · 光电流</span>
+        <div class="inset-tools">
+          <b data-scope-badge>CH1</b>
+          <button class="inset-fold" data-fold="scope" title="折叠 / 展开">▾</button>
+        </div>
+      </div>
+      <canvas data-scan></canvas>
+    </div>
+
+    <!-- 扫频谱 / 补偿曲线 -->
+    <div class="profile-inset" data-inset="spec">
+      <div class="scope-inset-head">
+        <span data-spec-title>正反扫场波形差</span>
+        <b data-spec-badge>—</b>
+        <button class="inset-fold" data-fold="spec" title="折叠 / 展开">▾</button>
+      </div>
+      <canvas data-spec style="height:150px"></canvas>
+    </div>
+
+    <div class="hud-strip">
+      <button class="hud-item" data-view="iso">全景</button>
+      <button class="hud-item" data-view="top">俯视</button>
+      <button class="hud-item" data-view="cell">吸收泡</button>
+      <button class="hud-item" data-view="optics">偏振光路</button>
+      <button class="hud-item" data-view="pd">探测器</button>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="pump">
+          <section class="card">
+            <h3>光抽运读数 <span class="badge">扫场 50 Hz</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>抽运信号幅度</td><td class="mono"><b data-t="p-amp">—</b> <i>µA</i></td></tr>
+                <tr><td>光电流（平均）</td><td class="mono"><b data-t="p-i">—</b> <i>µA</i></td></tr>
+                <tr><td>剩余水平场 B<sub>∥</sub></td><td class="mono"><b data-t="p-bh">—</b> <i>mG</i></td></tr>
+                <tr><td>剩余垂直场 B<sub>⊥</sub></td><td class="mono"><b data-t="p-bv">—</b> <i>mG</i></td></tr>
+                <tr><td>正反扫场波形差</td><td class="mono"><b data-t="p-diff">—</b> <i>%</i></td></tr>
+                <tr><td>抽运效率 η（Hanle）</td><td class="mono"><b data-t="p-eta">—</b> <i>%</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>怎么判断补没补掉</h3>
+            <p class="note">
+              点<b>「扫场 ±」</b>切换扫场方向，示波器显示的就是当前方向那一条。
+              地磁水平分量没补掉时，换向以后波形会整体挪位（两个凹陷一疏一密）；
+              补掉以后换向前后一模一样 —— <b>看不出差别才是对的</b>。
+              垂直分量则压着抽运效率，它越大信号越矮。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="res">
+          <section class="card">
+            <h3>共振读数 <span class="badge amber" data-t="r-badge">—</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>轴向总场 B</td><td class="mono"><b data-t="r-B">—</b> <i>G</i></td></tr>
+                <tr><td>线圈产生 B<sub>0</sub></td><td class="mono"><b data-t="r-B0">—</b> <i>G</i></td></tr>
+                <tr><td>⁸⁷Rb 理论共振频率</td><td class="mono"><b data-t="r-f87">—</b> <i>MHz</i></td></tr>
+                <tr><td>⁸⁵Rb 理论共振频率</td><td class="mono"><b data-t="r-f85">—</b> <i>MHz</i></td></tr>
+                <tr><td>当前凹陷深度</td><td class="mono"><b data-t="r-dip">—</b> <i>%</i></td></tr>
+                <tr><td>线宽（FWHM）</td><td class="mono"><b data-t="r-lw">—</b> <i>MHz</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>两条线为什么是 3 : 2</h3>
+            <p class="note">
+              基态 5S<sub>1/2</sub>：⁸⁷Rb 的 I = 3/2 → F = 2，g<sub>F</sub> = 1/2；
+              ⁸⁵Rb 的 I = 5/2 → F = 3，g<sub>F</sub> = 1/3。
+              同一磁场下 f ∝ g<sub>F</sub>，所以两峰频率比恰好 3 : 2，
+              它们的间距随 B 线性变大 —— 这也是分辨两种同位素的依据。
+            </p>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">共振条件</span>
+                <span class="f-eq">hν = g<sub>F</sub>·μ<sub>B</sub>·B</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">频率 / 场</span>
+                <span class="f-eq">ν[MHz] = 1.39962·g<sub>F</sub>·B[G]</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="measure">
+          <section class="card">
+            <h3>测量记录 <span class="badge" data-t="m-n">0</span></h3>
+            <table class="dtable compact">
+              <thead>
+                <tr><th>#</th><th>I / A</th><th>B / G</th><th>f / MHz</th></tr>
+              </thead>
+              <tbody data-rows>
+                <tr><td colspan="4" style="text-align:center;color:var(--txt-2)">还没有数据</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>结果</h3>
+            <div class="result-box">
+              <span class="rb-label">朗德因子 g<sub>F</sub></span>
+              <span class="rb-value" data-result="GF">—</span>
+              <span class="rb-sub" data-result="GF-sub">至少记录 2 组数据</span>
+            </div>
+            <div class="result-box" style="margin-top:8px">
+              <span class="rb-label">核自旋 I</span>
+              <span class="rb-value" data-result="SPIN">—</span>
+              <span class="rb-sub" data-result="SPIN-sub">由 g<sub>F</sub> 反解</span>
+            </div>
+            <table class="dtable compact" style="margin-top:10px">
+              <tbody>
+                <tr><td>拟合斜率 s = Δf/ΔB</td><td class="mono"><b data-t="m-slope">—</b> <i>MHz/G</i></td></tr>
+                <tr><td>相关系数 r²</td><td class="mono"><b data-t="m-r2">—</b></td></tr>
+                <tr><td>截距反推地磁 B<sub>∥</sub></td><td class="mono"><b data-t="m-earth">—</b> <i>mG</i></td></tr>
+                <tr><td>反解 I</td><td class="mono"><b data-t="m-ifit">—</b> / 理论 <b data-t="m-ith">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+        <section class="card prose">
+          <h3>光抽运：把原子"赶"到一个能级</h3>
+          <p>
+            铷灯发出 D₁ 线（794.8 nm）。圆偏振光带着 ±ħ 的角动量：原子吸收一个光子，
+            M<sub>F</sub> 就变 ±1。经过几轮"吸收—自发辐射"，原子被赶到某个 M<sub>F</sub> 的极端子能级，
+            再也吸收不了这种光 —— 蒸气变透明。
+          </p>
+          <p>
+            这个过程打破了玻尔兹曼分布，让上下子能级的粒子数差比热平衡大几个数量级，
+            所以磁共振信号才强到能用一束光"看见"。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>共振：把极化打散</h3>
+          <p>
+            轴向磁场让子能级等间距分裂，间隔 g<sub>F</sub>μ<sub>B</sub>B。
+            射频场的频率对上了，就发生 ΔM<sub>F</sub> = ±1 的跃迁，抽运建立的极化被打散，
+            原子重新开始吸收光 —— 光电流出现一个凹陷。
+          </p>
+          <div class="formula-list">
+            <div class="formula hl">
+              <span class="f-name">共振条件</span>
+              <span class="f-eq">hν = g<sub>F</sub>·μ<sub>B</sub>·B</span>
+            </div>
+            <div class="formula">
+              <span class="f-name">g<sub>F</sub> 与核自旋</span>
+              <span class="f-eq">g<sub>F</sub> = g<sub>J</sub>[F(F+1)+J(J+1)−I(I+1)] / 2F(F+1)</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card prose">
+          <h3>为什么先要补地磁</h3>
+          <p>
+            地磁水平分量（约 0.3 G）叠加在线圈场上，会让共振点偏移；
+            垂直分量更麻烦：它垂直于光轴，直接破坏抽运建立的极化（Hanle 效应），
+            信号会被压得很低。所以 01 先用两对补偿线圈把两个分量补掉，
+            02、03 的 B 才能按线圈电流算。
+          </p>
+        </section>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="toast" data-toast></div>
+
+<!-- ══════════════════════════ 开屏说明 ══════════════════════════ -->
+<div class="modal">
+  <div class="modal-card">
+    <h2>光磁共振 · 铷原子光抽运</h2>
+    <div class="sub">Optical Pumping &amp; Optical-Magnetic Resonance</div>
+    <ol>
+      <li><b>01 光抽运与补偿</b>：开灯、升温、加扫场，先看到抽运信号；再用水平/垂直补偿线圈把地磁补掉。</li>
+      <li><b>02 光磁共振</b>：加轴向磁场，扫射频频率，找到 ⁸⁷Rb 与 ⁸⁵Rb 两条共振线（频率比 3 : 2）。</li>
+      <li><b>03 测 g<sub>F</sub></b>：改变磁场、记录共振频率，拟合 f–B 直线求 g<sub>F</sub>，再反解核自旋 I。</li>
+    </ol>
+    <div class="modal-foot">拖拽旋转视角 · 滚轮缩放 · 左下示波器、右下谱线</div>
+    <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-primary" data-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

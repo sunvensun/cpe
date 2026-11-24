@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>迈克尔逊干涉仪 · 等倾干涉 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ff5a52' stroke-width='1.3'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23ff5a52' stroke-width='1.1' opacity='.75'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='none' stroke='%23ff5a52' stroke-width='1' opacity='.55'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.5"/>
+        <circle cx="16" cy="16" r="7.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.75"/>
+        <circle cx="16" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>迈克尔逊干涉仪 · 等倾干涉</h1>
+      <p>Michelson Interferometer · Equal-Inclination Fringes · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="adjust">
+      <span class="num">01</span>调节与观察
+    </button>
+    <button class="exp-btn" data-exp="wave">
+      <span class="num">02</span>测激光波长
+    </button>
+    <button class="exp-btn" data-exp="doublet">
+      <span class="num">03</span>钠光双线
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <h2><span class="bar"></span><span data-ctrl-title>调节操作台</span></h2>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- ══════════ 01 调节与观察 ══════════ -->
+      <div class="exp-pane is-active" data-exp-pane="adjust">
+        <section class="ctrl-group">
+          <div class="group-title">调节步骤</div>
+          <div class="step-list" data-step-list>
+            <div class="step" data-step="1">
+              <span class="idx">1</span>
+              <span class="txt"><b>找到条纹</b>：屏上出现<b>明暗条纹</b>（两臂光程差在相干长度内）。</span>
+            </div>
+            <div class="step" data-step="2">
+              <span class="idx">2</span>
+              <span class="txt"><b>把环心调进视场</b>：调 M2 两个螺钉，屏上的<b>弧</b>会慢慢弯成<b>圆</b>。</span>
+            </div>
+            <div class="step" data-step="3">
+              <span class="idx">3</span>
+              <span class="txt"><b>居中</b>：环心与屏心重合，得到一组<b>同心圆环</b>。</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">M2 调节螺钉</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">水平倾角 <em>α</em><sub>x</sub></span>
+              <span class="ctrl-val"><b data-val="ax">1.20</b> ′</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1"
+                      title="减小 1 格（0.01′）">◀</button>
+              <input type="range" class="slider-amber" data-slider="ax"
+                     min="-3" max="3" step="0.01" value="1.2" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1"
+                      title="增大 1 格（0.01′）">▶</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">竖直倾角 <em>α</em><sub>y</sub></span>
+              <span class="ctrl-val"><b data-val="ay">-0.85</b> ′</span>
+            </label>
+            <div class="fine-row">
+              <button class="step-btn" data-step-dir="-1" tabindex="-1"
+                      title="减小 1 格（0.01′）">◀</button>
+              <input type="range" class="slider-amber" data-slider="ay"
+                     min="-3" max="3" step="0.01" value="-0.85" />
+              <button class="step-btn" data-step-dir="1" tabindex="-1"
+                      title="增大 1 格（0.01′）">▶</button>
+            </div>
+          </div>
+          <div class="judge" data-judge="align">环心偏移 <b data-t="align-off">—</b></div>
+          <p class="note">
+            环心位置被放大 <b>f·L/d ≈ 1.5×10⁴</b> 倍：<b>0.1′</b> 移动 0.4 mm，<b>1′</b> 就偏出半个屏。
+            两个螺钉分别管水平 / 竖直，边转边看，慢慢把环心"推"回屏中央。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">观察</div>
+          <div class="judge" data-judge="rings">屏内 <b data-t="rings-n">—</b> 条圆环</div>
+          <p class="note">
+            圆环<b>越往外越密</b>（半径 r ∝ √m），这是等倾干涉最直观的特征。
+            <b>d 变大 → 圆环从中心冒出</b>，d 变小 → 向中心收缩：一条条纹只要
+            <b>0.316 μm</b>（λ/2），所以手轮转一点点就吞吐好几条 —— 数环时按
+            <b>▶</b> 三下正好一条。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 02 测激光波长 ══════════ -->
+      <div class="exp-pane" data-exp-pane="wave">
+        <section class="ctrl-group">
+          <div class="group-title">数环测波长</div>
+          <p class="note">
+            仪器已调好（环心居中）。<b>记录起点 → 转微调手轮 → 记录终点</b>，
+            在 Δd 内数出从中心冒出（或收缩）的条纹数 N，由
+            <span class="inline-eq">λ = 2Δd / N</span> 求波长。
+            每记完一组起点会自动清空，<b>测下一组要重新点「① 记录起点」</b>；
+            记录与平均值都在右栏<b>「测量」</b>页。
+          </p>
+          <div class="action-row">
+            <button class="btn btn-primary" data-action="mark-start">① 记录起点</button>
+            <button class="btn btn-primary" data-action="mark-end">② 记录终点</button>
+          </div>
+          <div class="action-row" style="margin-top:7px">
+            <button class="btn btn-ghost" data-action="clear-wave">清空记录</button>
+          </div>
+          <div class="judge" data-judge="count">尚未记录起点</div>
+          <p class="note">
+            N 的<b>下限 20 条</b>（Δd ≥ 0.0063 mm），建议取 <b>50 条以上</b> —— 测微鼓轮分辨力
+            0.0001 mm，只数 20 环时读数误差被放大到 <b>1.6 %</b>。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 03 钠光双线 ══════════ -->
+      <div class="exp-pane" data-exp-pane="doublet">
+        <section class="ctrl-group">
+          <div class="group-title">找可见度极小</div>
+          <p class="note">
+            钠黄光其实是<b>两条线</b>（589.0 / 589.6 nm）。两套圆环错开，屏上条纹的
+            <b>对比度随 d 周期起伏</b>：某些位置条纹最清楚，另一些位置几乎"消失"。
+          </p>
+          <div class="action-row">
+            <button class="btn btn-primary" data-action="mark-min">记录条纹消失位置</button>
+          </div>
+          <div class="action-row" style="margin-top:7px">
+            <button class="btn btn-ghost" data-action="clear-min">清空记录</button>
+          </div>
+          <div class="judge" data-judge="min">可见度 V = <b data-t="min-v">—</b></div>
+          <p class="note">
+            两次相邻"消失"的位置相差 <span class="inline-eq">Δd = λ²/(2Δλ)</span> ≈ <b>0.289 mm</b>，
+            由此反解 <span class="inline-eq">Δλ = λ²/(2Δd)</span>。
+            条纹完全消失时对比度最低，<b>V &lt; 0.25</b> 才算找得准。
+          </p>
+        </section>
+      </div>
+
+      <!-- ══════════ 共用：显示 / 视角 ══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title">显示</div>
+        <div class="switch-row">
+          <button class="btn btn-toggle is-on" data-toggle="showBeam">光路</button>
+          <button class="btn btn-toggle is-on" data-toggle="showScreen">观察屏</button>
+          <button class="btn btn-toggle is-on" data-toggle="showGrid">台面网格</button>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <div class="group-title">视角</div>
+        <div class="chip-row" data-view-btns>
+          <button class="chip is-active" data-view="iso">立体</button>
+          <button class="chip" data-view="top">俯视</button>
+          <button class="chip" data-view="screen">观察屏</button>
+          <button class="chip" data-view="drum">测微鼓轮</button>
+        </div>
+      </section>
+
+
+    </div>
+
+    <!-- 共用读数盘：粗调 + 微调手轮是三个实验都要用的核心量，
+         放在 panel-body 之外常驻底部，滚步骤清单时也不会跑出视口 -->
+    <div class="panel-foot">
+      <!-- ══════════ 共用：M1 位置（测微鼓轮） ══════════ -->
+      <section class="ctrl-group">
+        <div class="group-title">M1 位置 · 测微鼓轮</div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">粗调</span>
+            <span class="ctrl-val"><b data-val="dCoarse">2.000</b> mm</span>
+          </label>
+          <div class="fine-row">
+            <button class="step-btn" data-step-dir="-1" tabindex="-1"
+                    title="减小 1 格（0.001 mm ≈ 3 条环）">◀</button>
+            <input type="range" data-slider="dCoarse" min="0" max="10" step="0.001" value="2" />
+            <button class="step-btn" data-step-dir="1" tabindex="-1"
+                    title="增大 1 格（0.001 mm ≈ 3 条环）">▶</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label>
+            <span class="ctrl-name">微调手轮</span>
+            <span class="ctrl-val"><b data-val="dFine">0.0</b> μm</span>
+          </label>
+          <div class="dial-row">
+            <div class="dial" data-dial="dFine" title="上下拖动转动鼓轮；按住 Shift 加速 10×"></div>
+            <div class="dial-side">
+              <div class="step-row">
+                <span class="gear-note">每格 0.1 μm</span>
+                <button class="step-btn" data-dial-step="-1" tabindex="-1"
+                        title="减小 1 格（0.1 μm ≈ 1/3 环）；长按连续">◀</button>
+                <button class="step-btn" data-dial-step="1" tabindex="-1"
+                        title="增大 1 格（0.1 μm ≈ 1/3 环）；长按连续">▶</button>
+              </div>
+              <div class="dial-hint">↑ 拖 = d 增大（Shift ×10）<br><b>← →</b> 一格 · 滚轮同效</div>
+            </div>
+          </div>
+        </div>
+        <div class="foot-row">
+          <div class="judge" data-judge="d">d = <b data-t="d-now">—</b> mm</div>
+          <button class="reset-mini" data-action="reset" title="恢复默认状态（d、倾角、记录）">↺ 恢复</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中栏：3D 视口 ═════════════════ -->
+  <section class="viewport-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="viewport-overlay">
+      <div class="vp-tag tl" data-hud-tag>实验 01 · 调节与观察</div>
+      <div class="vp-tag tr" data-hud-state>—</div>
+      <div class="vp-tag hint">拖拽旋转 · 滚轮缩放</div>
+    </div>
+
+    <!-- 观察屏视场（等倾圆环） -->
+    <div class="fringe-inset">
+      <div class="scope-inset-head">
+        <span>观察屏 · 等倾圆环</span>
+        <b data-fringe-badge>—</b>
+        <button class="inset-fold" data-fold="fringe" title="折叠 / 展开（看全台面时用）">▾</button>
+      </div>
+      <canvas data-fringe-view></canvas>
+    </div>
+
+    <!-- 条纹强度剖面 -->
+    <div class="profile-inset">
+      <div class="scope-inset-head">
+        <span>强度剖面 I(x)</span>
+        <b data-profile-badge>—</b>
+        <button class="inset-fold" data-fold="profile" title="折叠 / 展开">▾</button>
+      </div>
+      <canvas data-profile-view></canvas>
+    </div>
+
+    <div class="hud-strip" data-hud></div>
+  </section>
+
+  <!-- ═════════════════ 右栏：数据 / 测量 / 原理 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="measure">测量</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+
+    <!-- ══════════ Tab：数据 ══════════ -->
+    <div class="tab-pane is-active" data-pane="data">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card">
+            <h3>当前条纹判据 <span class="badge">三步都要过</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>① 是否出现条纹</td><td><b data-t="adj-1">—</b></td></tr>
+                <tr><td>② 环心是否在屏内</td><td><b data-t="adj-2">—</b></td></tr>
+                <tr><td>③ 环心是否居中</td><td><b data-t="adj-3">—</b></td></tr>
+                <tr><td>屏内圆环数</td><td><b data-t="adj-n">—</b> <i>条</i></td></tr>
+                <tr><td>条纹可见度 V</td><td><b data-t="adj-v">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>几何量</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>光程差 2d</td><td class="mono"><b data-t="adj-2d">—</b> <i>mm</i></td></tr>
+                <tr><td>中心级次 k₀ = 2d/λ</td><td class="mono"><b data-t="adj-k0">—</b></td></tr>
+                <tr><td>第 1 环半径 r₁</td><td class="mono"><b data-t="adj-r1">—</b> <i>mm</i></td></tr>
+                <tr><td>第 10 环半径 r₁₀</td><td class="mono"><b data-t="adj-r10">—</b> <i>mm</i></td></tr>
+                <tr><td>环心坐标 (x, y)</td><td class="mono"><b data-t="adj-c">—</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">等倾干涉</span>
+                <span class="f-eq">2d·cos i = kλ</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">环半径</span>
+                <span class="f-eq">r<sub>m</sub> = f·√(mλ/d)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">环心偏移</span>
+                <span class="f-eq">x<sub>c</sub> = α·f·L/d</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">屏内环数</span>
+                <span class="f-eq">m<sub>max</sub> ≈ d·R²/(f²λ)</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="wave">
+          <section class="card">
+            <h3>实时读数</h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>当前位置 d</td><td class="mono"><b data-t="w-d">—</b> <i>mm</i></td></tr>
+                <tr><td>起点 d₁</td><td class="mono"><b data-t="w-d1">—</b> <i>mm</i></td></tr>
+                <tr><td>已移动 |Δd|</td><td class="mono"><b data-t="w-dd">—</b> <i>mm</i></td></tr>
+                <tr><td>条纹计数 N</td><td class="mono"><b data-t="w-n">—</b> <i>条</i></td></tr>
+                <tr><td>中心级次 k₀</td><td class="mono"><b data-t="w-k0">—</b></td></tr>
+                <tr><td>屏内圆环数</td><td class="mono"><b data-t="w-rings">—</b> <i>条</i></td></tr>
+              </tbody>
+            </table>
+            <p class="note" style="margin-top:9px">
+              每移动 <b>λ/2 = 0.316 μm</b>，中心就吞（或吐）一条环。
+              这里的 N 由光电计数器给出 —— 你也可以盯着圆环自己数，两者应该一致。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">数环测波长</span>
+                <span class="f-eq">λ = 2Δd / N</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">条纹吞吐</span>
+                <span class="f-eq">N = 2Δd / λ</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">He-Ne 真值</span>
+                <span class="f-eq">632.8 nm</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="doublet">
+          <section class="card">
+            <h3>可见度 <span class="badge amber">钠光双线</span></h3>
+            <table class="dtable">
+              <tbody>
+                <tr class="emph"><td>当前位置 d</td><td class="mono"><b data-t="b-d">—</b> <i>mm</i></td></tr>
+                <tr><td>可见度 V(d)</td><td class="mono"><b data-t="b-v">—</b></td></tr>
+                <tr><td>拍周期 λ²/(2Δλ)</td><td class="mono"><b data-t="b-beat">—</b> <i>mm</i></td></tr>
+                <tr><td>当前是否"接近消失"</td><td><b data-t="b-near">—</b></td></tr>
+                <tr><td>屏内圆环数</td><td class="mono"><b data-t="b-rings">—</b> <i>条</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>理论模型</h3>
+            <div class="formula-list">
+              <div class="formula hl">
+                <span class="f-name">双线可见度</span>
+                <span class="f-eq">V = |cos(π·2d·Δλ/λ²)|</span>
+              </div>
+              <div class="formula hl">
+                <span class="f-name">反解线距</span>
+                <span class="f-eq">Δλ = λ² / (2Δd)</span>
+              </div>
+              <div class="formula">
+                <span class="f-name">钠双线</span>
+                <span class="f-eq">589.0 / 589.6 nm</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：测量 ══════════ -->
+    <div class="tab-pane" data-pane="measure">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card">
+            <h3>调节完成度</h3>
+            <div class="result-box">
+              <span class="rb-label">等倾圆环</span>
+              <span class="rb-value" data-result="adj">0 / 3</span>
+              <span class="rb-sub" data-result="adj-sub">按左侧步骤逐项完成</span>
+            </div>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么先找条纹，再调圆</h3>
+            <p>
+              只要两臂光程差在<b>相干长度</b>以内，屏上就一定有明暗条纹 —— 但镜面稍歪，
+              条纹就是<b>一段段弧</b>甚至直线，没法用来测量。
+            </p>
+            <p>
+              只有把 M2 调到<b>严格垂直</b>于 M1，环心才会落到屏中央，得到一组同心圆。
+              这时任意一条环都满足 2d·cos i = kλ，"数环"才有明确含义。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="wave">
+          <section class="card">
+            <h3>测量记录 <span class="badge">λ = 2Δd/N</span></h3>
+            <table class="dtable compact">
+              <thead><tr><th>组</th><th>Δd / mm</th><th>N / 条</th><th>λ / nm</th></tr></thead>
+              <tbody data-wave-table>
+                <tr><td>—</td><td class="mono">—</td><td class="mono">—</td><td class="mono">—</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>波长测定结果</h3>
+            <div class="result-box">
+              <span class="rb-label">He-Ne 激光波长</span>
+              <span class="rb-value" data-result="lam">—</span>
+              <span class="rb-sub" data-result="lam-sub">尚未测定</span>
+            </div>
+            <table class="dtable compact" style="margin-top:10px">
+              <tbody>
+                <tr><td>测量平均值 λ̄</td><td class="mono"><b data-t="w-mean">—</b> <i>nm</i></td></tr>
+                <tr><td>真值（模拟设定）</td><td class="mono"><b data-t="w-true">—</b> <i>nm</i></td></tr>
+                <tr><td>相对误差</td><td><b data-t="w-err">—</b> <i>%</i></td></tr>
+                <tr><td>A 类不确定度</td><td class="mono"><b data-t="w-ua">—</b> <i>nm</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card prose">
+            <h3>数得越多，测得越准</h3>
+            <p>
+              Δd 由两个读数相减，鼓轮分辨力 0.0001 mm；数 100 环需要 Δd ≈ 0.0316 mm，
+              读数误差只占 0.3 %。若只数 20 环（Δd ≈ 0.0063 mm），同样的读数误差就占到 1.6 %。
+            </p>
+            <p class="tip">
+              💡 判断方向：d 变大时圆环从中心<b>冒出</b>，变小时向中心<b>收缩</b>。
+              数环过程中不要来回转手轮 —— 回程差（空程）会让你少算几环。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="doublet">
+          <section class="card">
+            <h3>极小位置记录</h3>
+            <table class="dtable compact">
+              <thead><tr><th>#</th><th>d / mm</th><th>V</th></tr></thead>
+              <tbody data-min-table>
+                <tr><td>—</td><td class="mono">—</td><td class="mono">—</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>钠双线间隔</h3>
+            <div class="result-box violet">
+              <span class="rb-label">Δλ（589.0 / 589.6）</span>
+              <span class="rb-value" data-result="dlam">—</span>
+              <span class="rb-sub" data-result="dlam-sub">至少记录两个极小位置</span>
+            </div>
+            <table class="dtable compact" style="margin-top:10px">
+              <tbody>
+                <tr><td>相邻极小间距 Δd</td><td class="mono"><b data-t="b-dd">—</b> <i>mm</i></td></tr>
+                <tr><td>计算 Δλ = λ²/(2Δd)</td><td class="mono"><b data-t="b-dlam">—</b> <i>nm</i></td></tr>
+                <tr><td>真值（模拟设定）</td><td class="mono"><b data-t="b-true">—</b> <i>nm</i></td></tr>
+                <tr><td>相对误差</td><td><b data-t="b-err">—</b> <i>%</i></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么条纹会"消失"</h3>
+            <p>
+              钠黄光有两条谱线，各产生一套自己的圆环。两套环的级次差随 d 增大而增大：
+              某处的亮环正好落在另一套的暗环上，条纹就"填平"了；再移动 Δd = λ²/(2Δλ)，
+              两套又重合，条纹重新清晰。这正是用迈克尔逊干涉仪测<b>谱线精细结构</b>的原理。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════ Tab：原理 ══════════ -->
+    <div class="tab-pane" data-pane="theory">
+      <div class="panel-body">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="adjust">
+          <section class="card prose">
+            <h3>迈克尔逊干涉仪在做什么</h3>
+            <p>
+              分束镜把一束光<b>分成两路</b>，分别射向 M1、M2 再反射回来，重新合束。
+              两路走过<b>不同的路程</b>，合束时就产生干涉。移动 M1 一格，就改变了光程差；
+              镜面歪一点，就改变了波前夹角。
+            </p>
+            <p>
+              它本质上是一台"<b>用光的波长当尺子</b>"的仪器：光程差每变 λ/2，干涉条纹就移动一条。
+              所以它既能测微小位移（λ/2 ≈ 0.3 μm），也能反过来用已知位移测波长。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么是圆环（等倾）</h3>
+            <p>
+              两臂的反射光可以看成来自<b>两个相距 2d 的虚光源</b>。从屏上同一点看回去，
+              两束光的夹角相同 —— 光程差 Δ = 2d·cos i 只跟<b>出射方向</b> i 有关，
+              与光从光源哪一点发出无关。
+            </p>
+            <p>
+              于是<b>同一个 i 对应同一条纹</b>，屏上就是一圈圈同心圆：这就是"等倾"干涉。
+              中心 i = 0，光程差最大、级次最高；越往外 i 越大，级次越低，所以
+              <b>越往外越密</b>（r ∝ √m）。
+            </p>
+            <p class="tip">
+              💡 这也是为什么必须用<b>扩展光源 + 透镜</b>：点光源只有一条光线能干涉，
+              扩展光源才让每个方向都有光，圆环才"亮得起来"。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>环心为什么一碰就跑</h3>
+            <p>
+              M2 歪了 α，两束返回光的波前就<b>互相倾斜 2α</b>，等光程差的"中心"随之
+              偏移 x<sub>c</sub> = α·f·L/d（L 是臂长 300 mm）。这里 d 只有几毫米，
+              f·L/d = 100×300/2 ≈ 1.5×10⁴ mm/rad —— 所以 α 只要变 0.1′，
+              环心就在屏上挪动 0.4 mm；变 1′ 就偏出半个视场。
+            </p>
+            <p class="warn">
+              ⚠️ 调螺钉时要<b>一点点转、边转边看</b>。转快了环心会直接飞出视场，
+              屏上只剩一片"看不出弯"的直条纹，又得重新找。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="wave">
+          <section class="card prose">
+            <h3>数环为什么能测波长</h3>
+            <p>
+              中心处 i = 0，光程差为 2d。M1 移动 Δd 时，中心光程差改变 2Δd。
+              每改变一个 λ，中心就"换一级" —— 也就是吞吐一条环。所以
+            </p>
+            <p style="text-align:center">
+              <span class="inline-eq">N = 2Δd / λ</span>　⇒　<span class="inline-eq">λ = 2Δd / N</span>
+            </p>
+            <p>
+              这个方法的美妙之处在于：<b>不需要知道 d 的绝对值</b>，只要读出 Δd 和数清 N。
+              鼓轮分辨力 0.0001 mm，数 100 环时 λ 的读数误差只有约 0.3 nm 量级。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>操作要点</h3>
+            <ul>
+              <li>先<b>沿一个方向</b>把鼓轮转到底再往回，消除螺纹空程；</li>
+              <li>记录起点后<b>不要反向</b>，否则回程差会多算/少算几环；</li>
+              <li>数环时盯住<b>中心</b>：环从中心冒出（d 增大）或缩入（d 减小）；</li>
+              <li>取 3~5 组不同起点重复，看 λ 的分散程度。</li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="doublet">
+          <section class="card prose">
+            <h3>两条谱线，两套圆环</h3>
+            <p>
+              钠黄光由 589.0 nm 与 589.6 nm 两条线组成（自旋-轨道耦合分裂）。
+              两条线各自形成一套等倾圆环，级次分别按 2d/λ₁、2d/λ₂ 增长。
+              d 越大，两套环错开越多。
+            </p>
+            <p>
+              当错开量正好是<b>半个条纹</b>时，一套的亮环落在另一套的暗环上，屏上条纹被"填平"，
+              看起来就是<b>一片均匀</b>；继续移动 λ²/(2Δλ)，两套又重合，条纹重新出现。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么能测到 0.6 nm</h3>
+            <p>
+              迈克尔逊干涉仪把"波长差"放大成了"毫米级的位移差"：
+              0.6 nm 的线距对应 Δd ≈ 0.289 mm —— 用普通测微鼓轮就能读准。
+              这是它比棱镜光谱仪灵敏得多的原因。
+            </p>
+            <p class="tip">
+              💡 找极小位置时不要只看"条纹是否消失"，要看<b>对比度</b>：
+              眼睛对"最模糊"的判断误差约 ±0.01 mm，对应 Δλ 的误差约 2 %。
+            </p>
+          </section>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══════════════════════════ 说明弹窗 ══════════════════════════ -->
+<div class="modal" data-modal hidden>
+  <div class="modal-card">
+    <h2>迈克尔逊干涉仪 · 等倾干涉</h2>
+    <p class="sub">基于 three.js 的虚拟仿真实验 · 三个可交互实验</p>
+    <ol>
+      <li>
+        <b>调节与观察</b> —— 转动 M2 的两个调节螺钉，把屏上的"弧"调成<b>同心圆环</b>；
+        再移动 M1，观察圆环从中心<b>冒出 / 收缩</b>。
+      </li>
+      <li>
+        <b>测激光波长</b> —— 记录起点，转微调手轮数 N 条环，由 λ = 2Δd/N 求 He-Ne 激光波长。
+      </li>
+      <li>
+        <b>钠光双线</b> —— 扫描 d，找到两次"条纹消失"的位置，由 Δλ = λ²/(2Δd) 求钠双线间隔。
+      </li>
+    </ol>
+    <p class="modal-foot">
+      模型：He-Ne 632.8 nm · 钠双线 589.0 / 589.6 nm · 观察透镜 f = 100 mm<br />
+      测微鼓轮 0.0001 mm/格 · 屏上视场半径 8 mm · 圆环按 2d·cos i = kλ 逐像素计算<br />
+      三维里的 M1 位移与 M2 倾角均已<b style="color:var(--txt-0)">放大显示</b>，读数以面板为准
+    </p>
+    <button class="btn btn-primary" data-close-modal>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
