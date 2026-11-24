@@ -3,8 +3,7 @@
 **16 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
-> **在线版**：<https://aphysics.cn>（各实验对应本仓库的同名目录）
-> **Pages 演示**：<https://你的用户名.github.io/college-physics-experiment/>（首页是实验索引，可直接点进去做）
+> **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
 
 | 塞曼效应 · 测微目镜法 | 液晶电光效应 |
 |:---:|:---:|
@@ -67,22 +66,26 @@ cd lcd
 node build-offline.mjs      # 生成 offline.html（内联全部 JS/CSS）
 ```
 
-## 四、部署到 GitHub Pages
+## 四、部署
 
-仓库根目录就是一个实验索引页（`index.html`），16 个实验是它的子目录，因此**整仓直接可以当站点**：
+仓库根目录就是一个实验索引页（`index.html`），16 个实验是它的子目录，
+所以**把整个仓库传到服务器上任意子目录就能用** —— 本站就是这么部署的：
 
-1. 推上来之后进 **Settings → Pages**
-2. Source 选 **Deploy from a branch**，Branch 选 `main`、目录选 `/ (root)`
-3. 等 1~2 分钟，访问 `https://你的用户名.github.io/college-physics-experiment/`
+```
+aphysics.cn/cpe/            仓库根目录，index.html 是实验索引
+aphysics.cn/cpe/zeeman/     各实验（目录名即 URL）
+```
 
-仓库里放了一个 `.nojekyll`，让 Pages 跳过 Jekyll 处理（纯静态站点用不上，跳过还能避免下划线目录被忽略）。
-每个实验的 `index.html` 都走原生 ES Module，Pages 提供的是 http(s)，可以直接跑；
-想放到自己的服务器/对象存储，把实验目录整个上传即可，路径全是相对的。
+- 路径全是相对的，换目录名、换域名都不用改代码；
+- 每个实验也能单独拷走：`index.html` + `src/` + `vendor/` + `serve.mjs` 四个即可；
+- 根目录那个空的 `.nojekyll` 只是让 GitHub Pages 跳过 Jekyll，对 Nginx / Apache 无影响。
+
+每个实验的 `index.html` 都走原生 ES Module，**必须经 http(s) 访问**；`offline.html` 才支持双击。
 
 ## 五、仓库结构
 
 ```
-college-physics-experiment/
+cpe/
 ├── helmholtz/                    一个实验 = 一个自包含目录
 │   ├── index.html                入口（ES Module + importmap）
 │   ├── offline.html              单文件版（构建产物，已入库便于分发）
