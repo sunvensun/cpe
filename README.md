@@ -3,18 +3,14 @@
 **16 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
-> 在线版：<https://aphysics.cn> （各实验对应本仓库的同名目录）
+> **在线版**：<https://aphysics.cn>（各实验对应本仓库的同名目录）
+> **Pages 演示**：<https://你的用户名.github.io/college-physics-experiment/>（首页是实验索引，可直接点进去做）
 
-<table>
-<tr>
-<td width="50%"><img src="docs/shot-zeeman.png" alt="塞曼效应"></td>
-<td width="50%"><img src="docs/shot-lcd.png" alt="液晶电光效应"></td>
-</tr>
-<tr>
-<td><img src="docs/shot-newton.png" alt="牛顿环"></td>
-<td><img src="docs/shot-helmholtz.png" alt="亥姆霍兹线圈"></td>
-</tr>
-</table>
+| 塞曼效应 · 测微目镜法 | 液晶电光效应 |
+|:---:|:---:|
+| ![塞曼效应](docs/shot-zeeman.png) | ![液晶电光效应](docs/shot-lcd.png) |
+| **牛顿环 · 等厚干涉** | **亥姆霍兹线圈磁场的测量** |
+| ![牛顿环](docs/shot-newton.png) | ![亥姆霍兹线圈](docs/shot-helmholtz.png) |
 
 ---
 
@@ -71,7 +67,19 @@ cd lcd
 node build-offline.mjs      # 生成 offline.html（内联全部 JS/CSS）
 ```
 
-## 四、仓库结构
+## 四、部署到 GitHub Pages
+
+仓库根目录就是一个实验索引页（`index.html`），16 个实验是它的子目录，因此**整仓直接可以当站点**：
+
+1. 推上来之后进 **Settings → Pages**
+2. Source 选 **Deploy from a branch**，Branch 选 `main`、目录选 `/ (root)`
+3. 等 1~2 分钟，访问 `https://你的用户名.github.io/college-physics-experiment/`
+
+仓库里放了一个 `.nojekyll`，让 Pages 跳过 Jekyll 处理（纯静态站点用不上，跳过还能避免下划线目录被忽略）。
+每个实验的 `index.html` 都走原生 ES Module，Pages 提供的是 http(s)，可以直接跑；
+想放到自己的服务器/对象存储，把实验目录整个上传即可，路径全是相对的。
+
+## 五、仓库结构
 
 ```
 college-physics-experiment/
@@ -93,7 +101,7 @@ college-physics-experiment/
 └── README.md
 ```
 
-## 五、实现约定（想改代码的话）
+## 六、实现约定（想改代码的话）
 
 1. **物理与渲染分离**：`src/core/` 只做数学，输入纯参数、输出纯数据；
    3D 与 DOM 只负责"把数变成图和字"。
@@ -105,7 +113,7 @@ college-physics-experiment/
 5. **主题两层**：DOM 走 CSS 变量（`[data-theme="light"]`），Canvas/3D 走 `theme.js` 的令牌，
    `applyTheme()` 就地改写；实物的颜色不跟主题，台面/地面/背景跟。
 
-## 六、许可
+## 七、许可
 
 - 本仓库代码：**MIT**，见 [LICENSE](LICENSE)。可自由使用、修改、商用，保留版权声明即可。
 - [three.js](https://threejs.org)：MIT，各目录 `vendor/three/LICENSE` 已随附。
