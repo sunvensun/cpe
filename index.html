@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>大学物理虚拟仿真实验 · 16 个可交互实验</title>
-<meta name="description" content="16 个浏览器里就能做完的大学物理实验：three.js 实时三维、零构建、可离线。" />
+<title>大学物理虚拟仿真实验 · 17 个可交互实验</title>
+<meta name="description" content="17 个浏览器里就能做完的大学物理实验：three.js 实时三维、零构建、可离线。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M5 24C9 24 9 8 14 8s5 16 9 16' fill='none' stroke='%2353ffc4' stroke-width='1.8'/%3E%3C/svg%3E" />
 <style>
   :root {
     --bg: #070c11;
@@ -125,11 +126,11 @@
     <div class="kicker">College Physics · Virtual Lab</div>
     <h1>大学物理虚拟仿真实验</h1>
     <p class="lead">
-      16 个能在浏览器里<b>做完</b>的大学物理实验。three.js 实时三维、<b>零构建</b>、<b>零后端</b>，
+      17 个能在浏览器里<b>做完</b>的大学物理实验。three.js 实时三维、<b>零构建</b>、<b>零后端</b>，
       仪器有分度值与回程差，读数会抖，数据处理按教材公式走。
     </p>
     <div class="meta">
-      <span class="chip on">16 个实验</span>
+      <span class="chip on">17 个实验</span>
       <span class="chip">零依赖 · 原生 ES Module</span>
       <span class="chip">可离线（offline.html）</span>
       <span class="chip">MIT</span>
@@ -138,113 +139,120 @@
 
   <main class="grid">
 
-    <a class="card" href="./helmholtz/index.html">
+    <a class="card" href="./franck-hertz/index.html">
       <span class="no">01</span>
+      <h2>夫兰克—赫兹实验</h2>
+      <p>氩管 I–U 曲线 6 个峰谷，逐差法测第一激发电位 13.1 V；改灯丝与拒斥电压看峰高、谷深。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">教材 5.5</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./helmholtz/index.html">
+      <span class="no">02</span>
       <h2>亥姆霍兹线圈磁场的测量</h2>
       <p>霍尔探头逐点测绘轴线与径向磁场，验证叠加原理与匀强区。</p>
       <span class="foot"><span class="tag">电磁</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./lcd/index.html">
-      <span class="no">02</span>
+      <span class="no">03</span>
       <h2>液晶电光效应综合实验</h2>
       <p>T–V 曲线、阈值与关断电压、视角特性、10×10 点阵显示。</p>
       <span class="foot"><span class="tag">光学</span><span class="tag book">教材 5.8</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./meter/index.html">
-      <span class="no">03</span>
+      <span class="no">04</span>
       <h2>电表的改装与校准</h2>
       <p>替代法测表头内阻；改装成电流表、电压表、欧姆表并逐点校准。</p>
       <span class="foot"><span class="tag">电学</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./michelson/index.html">
-      <span class="no">04</span>
+      <span class="no">05</span>
       <h2>迈克尔逊干涉仪</h2>
       <p>调出等倾圆环，数环测波长差，观察白光彩色条纹。</p>
       <span class="foot"><span class="tag">光学</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./newton-rings/index.html">
-      <span class="no">05</span>
+      <span class="no">06</span>
       <h2>牛顿环 · 等厚干涉</h2>
       <p>读数显微镜压左右切线测环径，D² = 4λRk + b 求曲率半径。</p>
       <span class="foot"><span class="tag">光学</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./nmr/index.html">
-      <span class="no">06</span>
+      <span class="no">07</span>
       <h2>核磁共振 · 连续波与自旋回波</h2>
       <p>扫频找共振；场不均匀主导线宽，必须靠回波测 T₂*。</p>
       <span class="foot"><span class="tag">近代</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./nmr-textbook/index.html">
-      <span class="no">07</span>
+      <span class="no">08</span>
       <h2>核磁共振 · 扫场法</h2>
       <p>50 Hz 正弦扫场，Y-T 双峰判据，测扫场幅度与线宽。</p>
       <span class="foot"><span class="tag">近代</span><span class="tag book">教材 实验七</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./omr/index.html">
-      <span class="no">08</span>
+      <span class="no">09</span>
       <h2>光磁共振 · 光抽运</h2>
       <p>地磁补偿、磁共振信号，扫电流拟合 g 因子。</p>
       <span class="foot"><span class="tag">近代</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./omr-reverse/index.html">
-      <span class="no">09</span>
+      <span class="no">10</span>
       <h2>光磁共振 · 正反场法</h2>
       <p>三角波扫场，87/85 双峰，两张表分别求 g_F 与水平场。</p>
       <span class="foot"><span class="tag">近代</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./polarization/index.html">
-      <span class="no">10</span>
+      <span class="no">11</span>
       <h2>偏振光的研究</h2>
       <p>马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振。</p>
       <span class="foot"><span class="tag">光学</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./sound-speed/index.html">
-      <span class="no">11</span>
+      <span class="no">12</span>
       <h2>声速的测量</h2>
       <p>驻波法（共振干涉）与相位法，双踪示波器配合读数。</p>
       <span class="foot"><span class="tag">声学</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./spectrometer-textbook/index.html">
-      <span class="no">12</span>
+      <span class="no">13</span>
       <h2>分光仪的调整及三棱镜顶角的测量</h2>
       <p>双游标四读数；平行光法与自准法；结果写成 A = Ā ± σ。</p>
       <span class="foot"><span class="tag">光学</span><span class="tag book">教材 3.4.1</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./string-vibration/index.html">
-      <span class="no">13</span>
+      <span class="no">14</span>
       <h2>弦音振动的研究</h2>
       <p>弦长、张力、线密度如何决定驻波与音高（可听）。</p>
       <span class="foot"><span class="tag">声学</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./surface-tension/index.html">
-      <span class="no">14</span>
+      <span class="no">15</span>
       <h2>液体表面张力系数的测量</h2>
       <p>拉脱法，吊环是薄壁圆筒，F = αL。</p>
       <span class="foot"><span class="tag">力学</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./zeeman/index.html">
-      <span class="no">15</span>
+      <span class="no">16</span>
       <h2>塞曼效应 · 法布里–珀罗</h2>
       <p>9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比。</p>
       <span class="foot"><span class="tag">近代</span><span class="go">→</span></span>
     </a>
 
     <a class="card" href="./zeeman-textbook/index.html">
-      <span class="no">16</span>
+      <span class="no">17</span>
       <h2>塞曼效应 · 测微目镜法</h2>
       <p>永磁铁 1.042 T；压左右切线，21 圈 42 个读数；自动演算。</p>
       <span class="foot"><span class="tag">近代</span><span class="tag book">教材 实验五</span><span class="go">→</span></span>

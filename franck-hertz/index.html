@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>夫兰克—赫兹实验 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M5 24C9 24 9 8 14 8s5 16 9 16' fill='none' stroke='%2353ffc4' stroke-width='1.8'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M5 24C9 24 9 8 14 8s5 16 9 16" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M5 26h22" stroke="currentColor" stroke-width="1.2" opacity="0.5"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>夫兰克—赫兹实验</h1>
+      <p>Franck–Hertz Experiment · 氩原子第一激发电位 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="warmup"><span class="num">01</span>预热与波形</button>
+    <button class="exp-btn" data-exp="measure"><span class="num">02</span>逐点测量</button>
+    <button class="exp-btn" data-exp="effect"><span class="num">03</span>参数影响</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>预热与调参</span>
+      <span class="panel-tag">FH-1</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- 01 -->
+      <div class="exp-pane is-active" data-exp-pane="warmup">
+        <section class="ctrl-group">
+          <div class="group-title">电源与预热</div>
+          <div class="btn-row">
+            <button class="btn btn-toggle is-on" data-action="power">电源 · 开</button>
+            <button class="btn btn-primary" data-action="warm">预热 5 min</button>
+          </div>
+          <div class="judge" data-judge="warm">通电后需要预热 5 min，灯丝发射才稳定</div>
+          <p class="note">
+            教材要求「接通电源，预热 5 分钟」。仿真里点「预热 5 min」直接快进；
+            没预热完时电流读数会偏低且不稳。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">工作参数（实验室给出值）</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">灯丝电压 <em>U<sub>H</sub></em></span>
+              <span class="ctrl-val"><b data-val="UH">5.50</b> V</span>
+            </label>
+            <input type="range" data-slider="UH" min="3" max="6.3" step="0.05" value="5.5" />
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">第一栅压 <em>U<sub>G1K</sub></em></span>
+              <span class="ctrl-val"><b data-val="UG1K">3.00</b> V</span>
+            </label>
+            <input type="range" data-slider="UG1K" min="1.3" max="5" step="0.05" value="3" />
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">拒斥电压 <em>U<sub>G2A</sub></em></span>
+              <span class="ctrl-val"><b data-val="UG2A">1.50</b> V</span>
+            </label>
+            <input type="range" class="slider-amber" data-slider="UG2A" min="1.3" max="15" step="0.1" value="1.5" />
+          </div>
+          <div class="judge" data-judge="param">U<sub>H</sub> 4.5~6.0、U<sub>G1K</sub> 2~4、U<sub>G2A</sub> 1.3~3.0</div>
+          <p class="note">
+            <b>U<sub>H</sub> 是唯一"每支管都不一样"的参数</b>：太低峰谷不明显，太高会切顶甚至烧管。
+            U<sub>H</sub> 的响应有 2~3 min 滞后，所以实操要慢慢调。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">扫描与显示</div>
+          <div class="btn-row">
+            <button class="btn btn-toggle" data-action="auto">自动</button>
+            <button class="btn btn-toggle" data-action="fast">快速</button>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">加速电压 <em>U<sub>G2K</sub></em></span>
+              <span class="ctrl-val"><b data-val="U">12.0</b> V</span>
+            </label>
+            <input type="range" class="slider-amber" data-slider="U" min="0" max="100" step="0.5" value="12" />
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">电流量程</span>
+              <span class="ctrl-val"><b data-val="range">10⁻⁶</b> A</span>
+            </label>
+            <input type="range" data-slider="range" min="0" max="3" step="1" value="0" />
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">电压表指示</span>
+              <span class="ctrl-val"><b data-val="meter">U<sub>G2K</sub></b></span>
+            </label>
+            <!-- ★ 4 段色块：一段一个电压，点一下或按住横拖就切（原来是看不出四档的滑杆） -->
+            <div class="seg-meter" data-seg="meter" role="radiogroup" aria-label="电压表指示">
+              <button type="button" class="seg" role="radio" aria-checked="false" title="显示灯丝电压 U_H">U<sub>H</sub></button>
+              <button type="button" class="seg" role="radio" aria-checked="false" title="显示第一栅压 U_G1K">U<sub>G1K</sub></button>
+              <button type="button" class="seg" role="radio" aria-checked="false" title="显示拒斥电压 U_G2A">U<sub>G2A</sub></button>
+              <button type="button" class="seg is-on" role="radio" aria-checked="true" title="显示加速电压 U_G2K">U<sub>G2K</sub></button>
+            </div>
+            <p class="note" style="margin-top:0">点或横向拖动色块切换，左侧电压表读数跟着换。</p>
+          </div>
+          <p class="note">
+            机箱面板下方有两只<b>拨钮</b>（<b>自动 / 手动</b>、<b>快 / 慢</b>，点一下切换），
+            右上角是一只<b>四档旋钮</b>（<b>电压指示</b>）—— 直接点旋钮上对应的刻度就能换电压。
+            <b>快 / 慢</b>是扫描速率：示波器上那个亮点跑得快还是慢，波形本身不变。
+          </p>
+          <div class="judge" data-judge="scope">示波器上应看到 6 个峰，幅度适中、不切顶</div>
+          <div class="judge" data-judge="ion" style="margin-top:6px">电离保护</div>
+        </section>
+      </div>
+
+      <!-- 02 -->
+      <div class="exp-pane" data-exp-pane="measure">
+        <section class="ctrl-group">
+          <div class="group-title">逐点测量（手动 / 慢速）</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">加速电压 <em>U<sub>G2K</sub></em></span>
+              <span class="ctrl-val"><b data-val="U2">0.0</b> V</span>
+            </label>
+            <div class="step-slider">
+              <button type="button" class="btn-step" data-step="U2" data-dir="-1" title="−0.5 V" aria-label="加速电压减小 0.5 V">◀</button>
+              <input type="range" class="slider-amber" data-slider="U2" min="0" max="90" step="0.5" value="0" />
+              <button type="button" class="btn-step" data-step="U2" data-dir="1" title="+0.5 V" aria-label="加速电压增大 0.5 V">▶</button>
+            </div>
+            <p class="note" style="margin-top:0">两端 <b>◀ ▶</b> 点一次 ±<b>0.5 V</b>，用来把峰顶/谷底压准；拖滑杆也是 0.5 V 一格。</p>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录本点</button>
+            <button class="btn btn-ghost" data-action="sweep">自动扫完 0~90 V</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="undo">撤销一点</button>
+            <button class="btn btn-ghost" data-action="clear">清空</button>
+          </div>
+          <div class="judge" data-judge="rec">已记录 0 点（每 1 V 一点，共 91 点）</div>
+          <p class="note">
+            教材要求 <b>U<sub>G2K</sub> 每改变 1 V 记一次电流</b>。电流表 3½ 位，
+            读数按 <b>I<sub>A</sub> = 量程 × 读数 / 100</b> 换算；换量程会改变读数，但电流本身不变。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">峰谷与逐差</div>
+          <div class="judge" data-judge="peak">峰谷自动从记录里识别（要求 1 V 采样）</div>
+          <div class="judge" data-judge="diff" style="margin-top:6px">逐差法：至少 4 个峰</div>
+          <p class="note">
+            相邻峰（或谷）的电压差就是第一激发电位 U<sub>0</sub>。用<b>逐差法</b>：
+            6 个峰 → (U<sub>4</sub>−U<sub>1</sub>)/3、(U<sub>5</sub>−U<sub>2</sub>)/3、(U<sub>6</sub>−U<sub>3</sub>)/3。
+          </p>
+        </section>
+      </div>
+
+      <!-- 03 -->
+      <div class="exp-pane" data-exp-pane="effect">
+        <section class="ctrl-group">
+          <div class="group-title">改变一个参数，看曲线怎么变</div>
+          <div class="btn-row">
+            <button class="btn btn-toggle is-on" data-var="UH">改 U<sub>H</sub></button>
+            <button class="btn btn-toggle" data-var="UA">改 U<sub>G2A</sub></button>
+          </div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name" data-var-name>灯丝电压 <em>U<sub>H</sub></em></span>
+              <span class="ctrl-val"><b data-val="varVal">5.50</b> V</span>
+            </label>
+            <input type="range" data-slider="varVal" min="4" max="6.3" step="0.05" value="5.5" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="add-curve">记录这组曲线</button>
+            <button class="btn btn-ghost" data-action="clear-curves">清空对比</button>
+          </div>
+          <div class="judge" data-judge="effect">已记录 0 / 3 组</div>
+          <p class="note">
+            记录 3 组同一变量的曲线（其余参数保持不变），对照看：<b>峰位会不会移动</b>、
+            <b>峰高和谷深怎么变</b>。
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 预热与波形</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="panel">面板</button>
+      <button class="chip" data-view="tube">氩管</button>
+      <button class="chip" data-view="scope">示波器</button>
+    </div>
+
+    <div class="fh-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>U<sub>G2K</sub></td><td class="mono"><b data-t="rd-u">0.0</b> <i>V</i></td></tr>
+            <tr><td>I<sub>A</sub></td><td class="mono"><b data-t="rd-i">0.0</b> <i>×10⁻⁷A</i></td></tr>
+            <tr><td>表码</td><td class="mono"><b data-t="rd-m">0.0</b></td></tr>
+            <tr><td>峰 / 谷</td><td class="mono"><b data-t="rd-pk">—</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <div class="tab-pane is-active" data-pane="data">
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="warmup">
+          <section class="card">
+            <h3>波形观察 <span class="badge" data-t="obs-badge">未扫描</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>可见峰数</td><td class="mono"><b data-t="obs-peaks">—</b></td></tr>
+                <tr><td>最大表码</td><td class="mono"><b data-t="obs-max">—</b></td></tr>
+                <tr><td>峰谷幅度</td><td class="mono"><b data-t="obs-amp">—</b></td></tr>
+                <tr><td>是否切顶</td><td><b data-t="obs-clip">—</b></td></tr>
+                <tr><td>电离</td><td><b data-t="obs-ion">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              教材：调节 U<sub>G2K</sub> 使示波器上出现 <b>6 个峰</b>，峰谷幅度适中、<b>无上端切顶</b>。
+              切顶说明量程偏小（电流表满了），不是管子的问题。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>峰位速查 <span class="badge">0~90 V</span></h3>
+            <table class="dtable compact">
+              <thead><tr><th>n</th><th>U<sub>n</sub> / V</th><th>I<sub>A</sub> / 10⁻⁷A</th></tr></thead>
+              <tbody data-peak-list></tbody>
+            </table>
+            <p class="mnote">相邻峰位相差约 <b>13.1 V</b> —— 这就是氩原子的第一激发电位。</p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="measure">
+          <section class="card">
+            <h3>逐点记录 <span class="badge" data-t="rec-badge">0 / 91</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact fh-table">
+                <thead><tr><th>U<sub>G2K</sub>/V</th><th>表码</th><th>I<sub>A</sub>/10⁻⁷A</th></tr></thead>
+                <tbody data-rows></tbody>
+              </table>
+            </div>
+            <p class="mnote">电流换算：I<sub>A</sub> = 量程 × 表码 / 100。表码是 1 V 一点的原始读数。</p>
+          </section>
+
+          <section class="card">
+            <h3>峰谷与逐差</h3>
+            <table class="dtable compact">
+              <thead><tr><th>n</th><th>峰 U/V</th><th>谷 U/V</th></tr></thead>
+              <tbody data-extrema></tbody>
+            </table>
+            <table class="dtable compact" style="margin-top:8px">
+              <thead><tr><th>逐差</th><th>U<sub>0</sub> / V</th></tr></thead>
+              <tbody data-diff></tbody>
+            </table>
+            <div class="result-box" style="margin-top:9px">
+              <span class="rb-label">第一激发电位</span>
+              <span class="rb-value" data-result="u0">—</span>
+              <span class="rb-sub" data-result="u0-sub">尚未逐差</span>
+            </div>
+            <p class="mnote">
+              公认值 <b>13.1 V</b>。逐差法把 6 个峰分成前后两半，逐项相减再除以 3 ——
+              比"相邻两个峰相减再平均"更能压住单个峰位的读数误差。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="effect">
+          <section class="card">
+            <h3>对比记录 <span class="badge" data-t="eff-badge">0 / 3</span></h3>
+            <table class="dtable compact">
+              <thead><tr><th data-t="eff-head">U<sub>H</sub>/V</th><th>峰1 U</th><th>峰1 电流</th><th>谷1 电流</th></tr></thead>
+              <tbody data-eff-rows></tbody>
+            </table>
+            <p class="mnote">
+              峰位由 <b>U<sub>0</sub></b> 决定，与灯丝电压无关；灯丝电压改的是<b>电子数</b>（幅度），
+              拒斥电压改的是<b>能到板极的比例</b>（谷深）。
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3><span>I<sub>A</sub> – U<sub>G2K</sub> 曲线</span></h3>
+          <div class="chart-box"><canvas data-chart="iu"></canvas></div>
+          <p class="mnote" data-chart-note>
+            峰值间隔 = 第一激发电位。峰不是等高的：加速电压越高，出射电子越多，包络随之上抬。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>怎么读这条曲线</h3>
+          <p>
+            <b>Oa 段</b>：电压低，电子只做弹性碰撞，电流随电压上升；
+            <b>ab 段</b>：到 U<sub>0</sub> 附近，电子把 13.1 eV 交给氩原子，自己几乎停下，
+            过不了拒斥电场，电流下跌；
+            <b>bc 段</b>：电压再升，碰撞后仍有剩余动能，电流回升；
+            到 <b>2U<sub>0</sub></b> 时发生第二次非弹性碰撞，再跌一次。
+          </p>
+          <p>
+            于是电流在 <b>n·U<sub>0</sub></b> 附近周期性下跌 —— 原子只能一份一份地吸收能量，
+            这就是能级分立的直接证据。
+          </p>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="theory">
+        <section class="card prose">
+          <h3>实验原理</h3>
+          <p>
+            玻尔模型：原子只能处于一系列<b>能量确定的分立状态</b>。原子从低能级跃迁到高能级，
+            只能吸收<b>恰好等于两态能量差</b>的能量。用电子去撞原子，当电子的动能达到
+            <b>eU<sub>0</sub></b> 时，就可能把这份能量整份交给原子，使它从基态跃迁到第一激发态。
+          </p>
+          <p>
+            氩的第一激发电位 <b>U<sub>0</sub> = 13.1 V</b>。夫兰克与赫兹 1914 年用这个方法
+            第一次直接测到了原子能级的分立，因此获得 1925 年诺贝尔物理学奖。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>三只电极各管什么</h3>
+          <p>
+            <b>阴极 K</b>：通电加热发射电子；<b>栅极 G2</b>：与 K 之间加加速电压 U<sub>G2K</sub>，
+            电子在这段空间里被加速、与氩原子碰撞；<b>板极 A</b>：与 G2 之间加反向的拒斥电压
+            U<sub>G2A</sub>，只有剩余动能大于 eU<sub>G2A</sub> 的电子才能冲过去形成板流。
+          </p>
+          <p>
+            所以 I<sub>A</sub> 的大小 = 「有多少电子活着走到板极」，而"失活"的方式正是与原子发生
+            非弹性碰撞 —— 电流的每一次下跌都对应一次集体激发。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>为什么第一峰不等于 U<sub>0</sub></h3>
+          <p>
+            阴极和板极材料不同，接触电位差使整条曲线沿电压轴平移，所以第一个峰对应的电压
+            U<sub>a</sub> 比 U<sub>0</sub> 稍大。<b>但相邻两个极值之差恒等于 U<sub>0</sub></b>，
+            这就是实验里用"逐差法"而不用"第一峰读数"的原因。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>思考题</h3>
+          <p>1. 拒斥电压在实验中的作用是什么？</p>
+          <p>2. 板极电流 I<sub>A</sub> 的峰谷是如何形成的？</p>
+          <p>3. 为什么 I<sub>A</sub>–U<sub>G2K</sub> 曲线可以说明原子能级是分立的？</p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>1. 每支夫兰克—赫兹管的参数不同，尤其灯丝电压 U<sub>H</sub>，必须按调试步骤慢调。</p>
+          <p>2. U<sub>H</sub> 的响应有 2~3 min 滞后；峰谷过低就加大 U<sub>H</sub>，一旦切顶就减小。</p>
+          <p>3. U<sub>G2K</sub> 与 U<sub>H</sub> 过大会使氩电离，正离子轰击阴极会烧毁管子。</p>
+          <p>4. 实验完毕，各电压旋钮迅速回零。</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<!-- 开屏说明 -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card">
+    <div class="help-eyebrow">实验 5.5 · 氩管</div>
+    <h2>夫兰克—赫兹实验 · 实验说明</h2>
+    <p class="sub">用低速电子与氩原子碰撞，测出第一激发电位 13.1 V，验证原子能级的分立</p>
+    <ol class="help-steps">
+      <li><b>预热与调参</b><span>—— 通电、预热 5 min，把 U<sub>H</sub>、U<sub>G1K</sub>、U<sub>G2A</sub> 调到实验室给出值，
+        自动扫描 U<sub>G2K</sub>，在示波器上看到 6 个峰（幅度适中、不切顶、不电离）。</span></li>
+      <li><b>逐点测量</b><span>—— 手动/慢速，U<sub>G2K</sub> 每变 1 V 记一次电流；
+        由曲线找出峰谷，用逐差法求出 U<sub>0</sub> 并写结果表达式。</span></li>
+      <li><b>参数影响</b><span>—— 分别改变 U<sub>H</sub> 与 U<sub>G2A</sub>，对照看峰位、峰高、谷深怎么变。</span></li>
+    </ol>
+    <div class="help-foot">
+      <span>模型：氩 U<sub>0</sub> = 13.1 V · 接触电位差使第一峰右移 · 电流表 3½ 位（10⁻⁶~10⁻⁹ A）</span>
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
