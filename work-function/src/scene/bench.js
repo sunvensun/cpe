@@ -17,6 +17,7 @@ import { theme } from '../ui/theme.js';
 const PX = -0.22;                                  // 电子管底座的 x
 const BOX = { w: 0.30, h: 0.17, d: 0.20, x: 0.26, z: 0.03 };
 const BASE_H = 0.030;                              // 电子管管座顶面
+const TERM = { x: -0.118, f1: 0.121, f2: 0.093, coax: 0.046 };  // 前面板左侧：两只灯丝柱 + 同轴插座
 const TUBE_H = 0.150;                              // 玻璃壳高度
 const D2R = Math.PI / 180;
 
@@ -33,7 +34,7 @@ export class WorkBench {
       Ia: 0,            // A
       warm: 0,          // 0~1
       heating: false,
-      on: true,
+      on: false,        // ★ 默认断电：主机与数码屏都不亮
       display: { If: INSTR.IfDef, Ua: INSTR.UaDef, Ia: 0, warm: 0, heating: false },
     };
 
@@ -248,8 +249,10 @@ export class WorkBench {
     });
     // ★ 阳极不能做成封闭圆筒：那会把里面的钨丝完全挡住。
     //   做成三段带纵缝的瓦片（每段 100°，缝 20°），既像圆筒又看得见灯丝。
+    // ★ 三条纵缝要有一条正对默认机位（方位 ~50°），不然钨丝被瓦片挡死，
+    //   "灯丝亮不亮"这件事在画面上就完全看不出来。
     for (let i = 0; i < 3; i++) {
-      const a0 = i * (Math.PI * 2 / 3) + 0.18;
+      const a0 = i * (Math.PI * 2 / 3) - 0.96;
       const seg = new THREE.Mesh(
         new THREE.CylinderGeometry(0.010, 0.010, 0.070, 24, 1, true, a0, Math.PI * 2 / 3 - 0.52),
         anodeMat
@@ -395,36 +398,80 @@ export class WorkBench {
 
     this._label('实验主机', BOX.x, BOX.h + 0.014, BOX.z, 0.0072, 0xa8c6d8);
 
-    // 后面板：电源线与输出端子（给电缆一个落点）
-    for (const sz of [-0.055, 0.055]) {
-      const jack = this._cyl(0.0075, 0.012, this._metal(0x8d9aa5, 0.4), 'x', 18);
-      jack.position.set(-BOX.w / 2 + 0.004, 0.055, sz);
-      jack.rotation.z = Math.PI / 2;
-      g.add(jack);
-    }
+    // ★ 前面板左侧的接线区：两只灯丝接线柱（红 / 黑）+ 一只同轴插座（I_a）。
+    //   放在前脸而不是侧面，默认视角才看得见「三根线」这件事。
+    const fz = BOX.d / 2;
+    const post = (y, color) => {
+      const body = this._cyl(0.0056, 0.016, this._metal(0xc2ccd4, 0.32), 'z', 20);
+      body.position.set(TERM.x, y, fz + 0.006);
+      g.add(body);
+      const collar = this._cyl(0.0074, 0.007, this._plastic(color, 0.58), 'z', 20);
+      collar.position.set(TERM.x, y, fz + 0.0155);
+      g.add(collar);
+    };
+    post(TERM.f1, 0x8a2b22);    // 红：灯丝
+    post(TERM.f2, 0x241715);    // 黑：灯丝
+    // 同轴插座（BNC）：比接线柱粗一圈
+    const bnc = this._cyl(0.0092, 0.020, this._metal(0xc2ccd4, 0.3), 'z', 26);
+    bnc.position.set(TERM.x, TERM.coax, fz + 0.008);
+    g.add(bnc);
+    const bay = new THREE.Mesh(new THREE.TorusGeometry(0.0084, 0.0015, 8, 26), this._metal(0xd7e0e7, 0.26));
+    bay.position.set(TERM.x, TERM.coax, fz + 0.019);
+    g.add(bay);
+    // 接线柱之间的小隔筋（看得出这是两个独立的接线柱）
+    const rib = this._box(0.030, 0.004, 0.004, this._plastic(0x1a2228, 0.7));
+    rib.position.set(TERM.x, (TERM.f1 + TERM.f2) / 2, fz + 0.002);
+    g.add(rib);
   }
 
-  /** 两根电缆：电子管管座 → 主机左侧端子 */
+  /**
+   * 三根线（照用户要求）：
+   *   · 灯丝 2 根（红 / 黑细线）—— 提供 I_f，插在前面板左侧的两只接线柱上
+   *   · 阳极 1 根（黑色同轴线，粗一圈）—— 测 I_a，插在同轴插座（BNC）上
+   */
   _buildCables() {
-    const mk = (z0, z1, sag, color) => {
-      const pts = [
-        new THREE.Vector3(PX + 0.026, BASE_H - 0.006, -0.02 + z0),
-        new THREE.Vector3(PX + 0.070, 0.006, -0.02 + z0 * 1.6),
-        new THREE.Vector3(0.00, 0.0045, -0.02 + sag),
-        new THREE.Vector3(BOX.x - BOX.w / 2 - 0.010, 0.012, BOX.z + z1),
-        new THREE.Vector3(BOX.x - BOX.w / 2 + 0.002, 0.055, BOX.z + z1),
-      ];
+    const mk = (pts, r, color, rough = 0.86) => {
       const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.35);
       const m = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 70, 0.0028, 6, false),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.04 })
+        new THREE.TubeGeometry(curve, 100, r, 8, false),
+        new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.04 })
       );
       m.castShadow = true;
       this.scene.add(m);
       return m;
     };
-    this.cableA = mk(0.020, -0.055, 0.075, 0x1c2429);
-    this.cableB = mk(-0.020, 0.055, 0.020, 0x241d1b);
+    const face = BOX.z + BOX.d / 2;                 // 主机前脸 z
+    const px = (dx) => BOX.x + TERM.x + dx;         // 接线柱附近的 x
+
+    // 灯丝两根：从管座并排引出，贴台面走，到主机前脸左侧往上插进接线柱
+    const fil = (z0, y, dx, color) => mk([
+      new THREE.Vector3(PX + 0.026, 0.022, -0.02 + z0),
+      new THREE.Vector3(PX + 0.052, 0.010, -0.02 + z0 * 1.6),
+      new THREE.Vector3(PX + 0.086, 0.0044, -0.02 + z0 * 2.4),
+      new THREE.Vector3(-0.020, 0.0044, face - 0.070),
+      new THREE.Vector3(0.070, 0.0044, face - 0.020),
+      new THREE.Vector3(px(dx + 0.010), 0.0055, face + 0.018),
+      new THREE.Vector3(px(dx), y - 0.028, face + 0.022),
+      new THREE.Vector3(px(0), y, face + 0.018),
+    ], 0.0021, color);
+    this.cableF1 = fil(0.012, TERM.f1, 0.005, 0x8d2b22);    // 红
+    this.cableF2 = fil(-0.012, TERM.f2, -0.005, 0x2b333a);  // 黑
+
+    // 同轴：粗一圈，绕到主机前侧再插进 BNC
+    this.cableCoax = mk([
+      new THREE.Vector3(PX + 0.026, 0.026, 0.006),
+      new THREE.Vector3(PX + 0.052, 0.014, 0.032),
+      new THREE.Vector3(PX + 0.088, 0.0100, 0.070),
+      new THREE.Vector3(0.010, 0.0090, face + 0.030),
+      new THREE.Vector3(0.105, 0.0090, face + 0.066),
+      new THREE.Vector3(px(0.014), 0.020, face + 0.058),
+      new THREE.Vector3(px(0.002), 0.038, face + 0.040),
+      new THREE.Vector3(px(0.000), TERM.coax, face + 0.026),
+      new THREE.Vector3(px(0.000), TERM.coax, face + 0.013),
+    ], 0.0044, 0x222a31);
+
+    // 线的说明放在左侧面板（三根线在 3D 里已经有红/黑 + 粗细的区分，浮字反而挤）
+
   }
 
   _paintDisplay() {
@@ -535,25 +582,28 @@ export class WorkBench {
       heating: st.heating, on: st.on,
     };
 
-    // 灯丝亮度：按温度（I_f）和预热程度
-    const hot = clamp((st.If - 0.56) / 0.20, 0, 1);
-    const k = hot * (0.25 + 0.75 * clamp(st.warm, 0, 1));
+    // ★ 灯丝亮度三态：断电 = 全黑；通电但没预热 = 还是黑的；预热中由暗到亮。
+    //   原来写死一个 0.25 的底数，一上电就发红光，看不出「预热」这件事。
+    const tIf = clamp((st.If - INSTR.IfMin) / (INSTR.IfMax - INSTR.IfMin), 0, 1);
+    const k = st.on ? clamp(st.warm, 0, 1) * (0.55 + 0.45 * tIf) : 0;
     this._glow = k;
     const c = this.filMat.color;
-    const dark = new THREE.Color(0x2a0d08);
+    const dark = new THREE.Color(0x1a0806);
     const mid = new THREE.Color(0xff5a1e);
     const white = new THREE.Color(0xffd9a0);
-    if (k < 0.6) c.copy(dark).lerp(mid, k / 0.6);
+    if (k <= 0.004) c.copy(dark);
+    else if (k < 0.6) c.copy(dark).lerp(mid, k / 0.6);
     else c.copy(mid).lerp(white, (k - 0.6) / 0.4);
     if (this.filLight) {
       this.filLight.color.copy(mid).lerp(white, Math.max(0, (k - 0.6) / 0.4));
-      this.filLight.intensity = 0.02 + 0.30 * k;
+      this.filLight.intensity = 0.30 * k;
     }
-    if (this.glowMat) this.glowMat.opacity = 0.10 + 0.40 * k;
+    if (this.glowMat) this.glowMat.opacity = 0.40 * k;
 
-    // 指示灯：预热中琥珀、就绪绿
+    // 指示灯：断电不亮、预热中琥珀、就绪绿
     if (this.led) {
-      this.led.material.color.setHex(st.heating ? 0xffc46b : (st.warm >= 1 ? 0x53ffc4 : 0x37505c));
+      this.led.material.color.setHex(!st.on ? 0x1d262c
+        : (st.heating ? 0xffc46b : (st.warm >= 1 ? 0x53ffc4 : 0x2c3d46)));
     }
 
     // 旋钮跟着 I_f 转（0.60~0.70 → −120°~+120°）
@@ -569,7 +619,7 @@ export class WorkBench {
   setView(name) {
     const V = {
       iso: { p: [0.53, 0.43, 0.90], t: [0.03, 0.10, 0.01] },
-      tube: { p: [PX + 0.29, 0.27, 0.34], t: [PX, 0.125, -0.02] },
+      tube: { p: [PX + 0.235, 0.240, 0.295], t: [PX, 0.108, -0.02] },
       console: { p: [BOX.x + 0.16, 0.25, 0.62], t: [BOX.x - 0.01, 0.075, BOX.z + 0.02] },
     }[name];
     if (!V) return;

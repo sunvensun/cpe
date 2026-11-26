@@ -33,10 +33,9 @@
   </div>
 
   <nav class="exp-switch" data-exp-switch>
-    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>预热与读数</button>
-    <button class="exp-btn" data-exp="scan"><span class="num">02</span>测 I–U 表</button>
-    <button class="exp-btn" data-exp="richard"><span class="num">03</span>理查逊直线</button>
-    <button class="exp-btn" data-exp="work"><span class="num">04</span>逸出功</button>
+    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>预热与测量</button>
+    <button class="exp-btn" data-exp="richard"><span class="num">02</span>理查逊直线</button>
+    <button class="exp-btn" data-exp="work"><span class="num">03</span>逸出功</button>
   </nav>
 
   <div class="topbar-right">
@@ -59,9 +58,17 @@
     </div>
     <div class="panel-body">
 
-      <!-- ───────── 01 / 02 共用同一套控制 ───────── -->
+      <!-- ───────── 01：电源 / 灯丝 / 阳极（所有测量都在这一页） ───────── -->
       <div class="exp-pane is-active" data-exp-pane="setup">
         <section class="ctrl-group">
+          <div class="group-title">电源</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="power">合上电源</button>
+          </div>
+          <div class="judge" data-judge="ready">主机没通电：先合上电源</div>
+        </section>
+
+        <section class="ctrl-group">
           <div class="group-title">① 灯丝电流（决定温度）</div>
           <div class="ctrl">
             <label><span class="ctrl-name">灯丝电流 I<sub>f</sub></span><span class="ctrl-val"><b data-val="If">0.650</b> A</span></label>
@@ -70,12 +77,10 @@
           <div class="judge" data-judge="cur">I<sub>f</sub> = 0.650 A（T ≈ 1830 K）：这一组已测 0 / 6</div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="heat">预热灯丝</button>
-            <button class="btn btn-ghost" data-action="power">电源 · 开</button>
           </div>
-          <div class="judge" data-judge="ready">灯丝还是冷的：先点「预热灯丝」</div>
           <p class="note">
-            教材要求每个灯丝电流<b>预热 3~5 分钟</b>（这里按 4 s 演示）。冷灯丝发射只有正常值的 45 %，
-            读出来的数不能进表。
+            每个灯丝电流都要<b>预热 3~5 分钟</b>（这里按 4 s 演示）。断电或换电流后灯丝是冷的，
+            要重新预热才亮 —— 冷态发射只有 45 %。
           </p>
         </section>
 
@@ -89,12 +94,12 @@
             <button type="button" class="seg" role="radio" aria-checked="false" data-ua="81">81</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ua="100">100</button>
           </div>
-          <p class="note">六档的 <b>√U<sub>a</sub> 正好是 5, 6, 7, 8, 9, 10</b> —— 教材就是这样选的。</p>
+          <p class="note">六档的 <b>√U<sub>a</sub> 正好是 5, 6, 7, 8, 9, 10</b>（教材就是这样选的）。</p>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="read">读 数</button>
             <button class="btn btn-ghost" data-action="scan">自动测完这一组</button>
           </div>
-          <div class="judge" data-judge="scan">已测 <b>0</b> / 30 个点</div>
+          <div class="judge" data-judge="t1prog">已测 <b>0</b> / 30 个点</div>
           <div class="btn-row">
             <button class="btn btn-ghost" data-action="clear">清空本组</button>
             <button class="btn btn-ghost" data-action="clearall">清空全部</button>
@@ -102,53 +107,12 @@
         </section>
       </div>
 
-      <!-- ───────── 02：同一套控制（写两遍，绑定用 $$ 全绑） ───────── -->
-      <div class="exp-pane" data-exp-pane="scan">
-        <section class="ctrl-group">
-          <div class="group-title">① 灯丝电流（决定温度）</div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">灯丝电流 I<sub>f</sub></span><span class="ctrl-val"><b data-val="If">0.650</b> A</span></label>
-            <input type="range" class="slider-amber" data-slider="If" min="0.600" max="0.700" step="0.025" value="0.650" />
-          </div>
-          <div class="judge" data-judge="cur">I<sub>f</sub> = 0.650 A（T ≈ 1830 K）：这一组已测 0 / 6</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="heat">预热灯丝</button>
-            <button class="btn btn-ghost" data-action="power">电源 · 开</button>
-          </div>
-          <div class="judge" data-judge="ready">灯丝还是冷的：先点「预热灯丝」</div>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">② 阳极电压</div>
-          <div class="seg-meter ua-bar" data-seg="ua" role="radiogroup" aria-label="阳极电压">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-ua="25">25</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="36">36</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="49">49</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="64">64</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="81">81</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="100">100</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="read">读 数</button>
-            <button class="btn btn-ghost" data-action="scan">自动测完这一组</button>
-          </div>
-          <div class="judge" data-judge="scan">已测 <b>0</b> / 30 个点</div>
-          <div class="btn-row">
-            <button class="btn btn-ghost" data-action="clear">清空本组</button>
-            <button class="btn btn-ghost" data-action="clearall">清空全部</button>
-          </div>
-          <p class="note">
-            五个灯丝电流 × 六个阳极电压 = <b>30 个点</b>。每个电流都要重新预热到温再测。
-          </p>
-        </section>
-      </div>
-
-      <!-- ───────── 03 ───────── -->
+      <!-- ───────── 02 理查逊直线 ───────── -->
       <div class="exp-pane" data-exp-pane="richard">
         <section class="ctrl-group">
           <div class="group-title">怎么做</div>
           <p class="note" style="margin-top:0">
-            数据在 <b>02</b> 里测。这里把每个灯丝电流下的 6 个点连成
+            数据在 <b>01</b> 里测。这里把每个灯丝电流下的 6 个点连成
             <b>lg I<sub>a</sub> – √U<sub>a</sub></b> 直线，外推到 U<sub>a</sub> = 0 取截距 ——
             那就是这个温度下的<b>零场电流</b> I。
           </p>
@@ -165,12 +129,12 @@
         </section>
       </div>
 
-      <!-- ───────── 04 ───────── -->
+      <!-- ───────── 03 逸出功 ───────── -->
       <div class="exp-pane" data-exp-pane="work">
         <section class="ctrl-group">
           <div class="group-title">最后一步</div>
           <p class="note" style="margin-top:0">
-            把 03 得到的五个 (1/T, lg(I/T²)) 点画成直线，斜率 k 满足
+            把 02 得到的五个 (1/T, lg(I/T²)) 点画成直线，斜率 k 满足
             <b>k = −5.04×10³·φ</b>，于是 <b>φ = −k/5.04×10³</b>（V），
             <b>W = eφ</b>（eV）。
           </p>
@@ -238,7 +202,7 @@
               <tbody>
                 <tr><td>灯丝电流 I<sub>f</sub></td><td class="mono"><b data-t="rd-If">0.650</b> A</td></tr>
                 <tr><td>阴极温度 T</td><td class="mono"><b data-t="rd-T">1830</b> K</td></tr>
-                <tr><td>是否到温</td><td><b data-t="rd-ready">冷态</b></td></tr>
+                <tr><td>是否到温</td><td><b data-t="rd-ready">—</b></td></tr>
                 <tr><td>阳极电压 U<sub>a</sub></td><td class="mono"><b data-t="rd-Ua">25</b> V</td></tr>
                 <tr><td>阳极电流 I<sub>a</sub></td><td class="mono"><b data-t="rd-Ia">——</b> µA</td></tr>
               </tbody>
@@ -246,6 +210,25 @@
             <p class="mnote">
               温度按教材给的 <b>T = 900 + 1430·I<sub>f</sub></b> 换算：
               0.600 A → 1758 K，0.700 A → 1901 K。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>表 1 I<sub>a</sub> / µA <span class="badge" data-t="t1-badge">0 / 30</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact t1-table">
+                <thead>
+                  <tr>
+                    <th>U<sub>a</sub> / V</th>
+                    <th>0.600 A</th><th>0.625 A</th><th>0.650 A</th><th>0.675 A</th><th>0.700 A</th>
+                  </tr>
+                </thead>
+                <tbody data-rows="t1"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              行是阳极电压、列是灯丝电流。五个温度 × 六个电压 = <b>30 个点</b>，全在 01 这一页测完；
+              每换一个灯丝电流都要重新预热到温。
             </p>
           </section>
 
@@ -262,28 +245,11 @@
               </tbody>
             </table>
             <p class="mnote">
-              加速场 E<sub>a</sub> = U<sub>a</sub>/(r₁·ln(r₂/r₁))。间隙越小，同样的阳极电压下表面场越强、肖脱基效应越明显。
+              电子管用<b>三根线</b>接主机：两根灯丝线（红 / 黑）提供 I<sub>f</sub> 加热钨丝，
+              一根同轴线测阳极电流 I<sub>a</sub>。
             </p>
-          </section>
-        </div>
-
-        <!-- 02 -->
-        <div class="exp-pane" data-exp-pane="scan">
-          <section class="card">
-            <h3>表 1 I<sub>a</sub> / µA <span class="badge" data-t="t1-badge">0 / 30</span></h3>
-            <div class="scroll-table">
-              <table class="dtable compact t1-table">
-                <thead>
-                  <tr>
-                    <th>U<sub>a</sub> / V</th>
-                    <th>0.600 A</th><th>0.625 A</th><th>0.650 A</th><th>0.675 A</th><th>0.700 A</th>
-                  </tr>
-                </thead>
-                <tbody data-rows="t1"></tbody>
-              </table>
-            </div>
             <p class="mnote">
-              行是阳极电压、列是灯丝电流。每换一个灯丝电流都要重新预热到温。
+              加速场 E<sub>a</sub> = U<sub>a</sub>/(r₁·ln(r₂/r₁))。间隙越小，同样的阳极电压下表面场越强、肖脱基效应越明显。
             </p>
           </section>
 
@@ -296,7 +262,7 @@
           </section>
         </div>
 
-        <!-- 03 -->
+        <!-- 02 理查逊直线 -->
         <div class="exp-pane" data-exp-pane="richard">
           <section class="card">
             <h3>表 2 零场电流 <span class="badge" data-t="t2-badge">0 / 5</span></h3>
@@ -327,7 +293,7 @@
           </section>
         </div>
 
-        <!-- 04 -->
+        <!-- 03 逸出功 -->
         <div class="exp-pane" data-exp-pane="work">
           <section class="card">
             <h3>结果</h3>
@@ -340,7 +306,7 @@
                 <tr><td>相对误差</td><td class="mono"><b data-t="res-err">—</b> %</td></tr>
               </tbody>
             </table>
-            <p class="mnote" data-concl>把 02 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。</p>
+            <p class="mnote" data-concl>把 01 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。</p>
           </section>
 
           <section class="card prose">
@@ -361,7 +327,7 @@
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
-            还没有数据：先在 01/02 里预热并读数。
+            还没有数据：先在 01 里合上电源、预热并读数。
           </p>
         </section>
         <section class="card prose">
@@ -437,9 +403,9 @@
     <h2>金属钨的逸出功 · 实验说明</h2>
     <p class="sub">给钨丝通电加热，测阳极电流随电压、温度的变化，用里查逊直线求电子逸出功</p>
     <ol class="help-steps">
-      <li><b>预热与读数</b><span>—— 先把灯丝电流调到 0.600~0.700 A，点「预热灯丝」等到温；
-        选一个阳极电压点「读数」，看看 I<sub>a</sub> 随 U<sub>a</sub>、I<sub>f</sub> 怎么变。</span></li>
-      <li><b>测 I–U 表</b><span>—— 5 个灯丝电流 × 6 个阳极电压（25/36/49/64/81/100 V）共 30 个点。</span></li>
+      <li><b>预热与测量</b><span>—— 先合上电源，把灯丝电流调到 0.600~0.700 A 点「预热灯丝」，
+        灯丝由暗到亮、到温后读数才可信；5 个电流 × 6 个阳极电压（25/36/49/64/81/100 V）
+        共 30 个点，都在这一页测。</span></li>
       <li><b>理查逊直线</b><span>—— 每个温度作 lg I<sub>a</sub>–√U<sub>a</sub> 直线，外推到 U<sub>a</sub>=0
         得到零场电流 I，填成表 2。</span></li>
       <li><b>逸出功</b><span>—— 作 lg(I/T²)–1/T 直线，由斜率算 φ 与 W，与 4.540 eV 比较。</span></li>

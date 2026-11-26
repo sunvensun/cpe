@@ -2,11 +2,10 @@
  * 金属钨的逸出功 —— 主控制器
  * 物理引擎（core/workfunc.js）→ 3D 装置（scene/bench.js）→ 数据表 / 曲线 / 判据
  *
- * 四个子实验（教材：里查逊直线法）
- *   01 预热与单点读数：调灯丝电流、预热、在给定阳极电压下读 I_a
- *   02 测 I_a–U_a：5 个灯丝电流 × 6 个阳极电压（表 1）
- *   03 理查逊直线：lg I_a–√U_a 外推到 U_a=0 得零场电流 I（表 2）
- *   04 逸出功：lg(I/T²)–1/T 的斜率 → φ、W 与 4.540 eV 比较
+ * 三个子实验（教材：里查逊直线法）
+ *   01 预热与测量：电源 → 灯丝电流 → 预热 → 5 个温度 × 6 个阳极电压（表 1，30 个点）
+ *   02 理查逊直线：lg I_a–√U_a 外推到 U_a=0 得零场电流 I（表 2）
+ *   03 逸出功：lg(I/T²)–1/T 的斜率 → φ、W 与 4.540 eV 比较
  */
 import {
   INSTR, TofIf, Izero, Ianull, readIa, fitLine, phiFromSlope, relErr,
@@ -30,7 +29,7 @@ const state = {
   heating: false,
   heatT0: 0,
   hasRead: false,
-  on: true,
+  on: false,        // ★ 默认断电：主机、数码屏、灯丝全都不亮
 };
 
 /** data[If][Ua] = I_a（A）；没测过的键不存在 */
@@ -38,10 +37,9 @@ const rec = { data: {} };
 for (const If of IFS) rec.data[If] = {};
 
 const EXP_META = {
-  setup: { title: '实验 01 · 预热与单点读数', ctrl: '灯丝与阳极', view: 'iso' },
-  scan: { title: '实验 02 · 逐点测 I_a–U_a', ctrl: '逐点测量', view: 'tube' },
-  richard: { title: '实验 03 · 理查逊直线', ctrl: '数据处理（一）', view: 'console' },
-  work: { title: '实验 04 · 逸出功', ctrl: '数据处理（二）', view: 'iso' },
+  setup: { title: '实验 01 · 预热与测量', ctrl: '电源与测量', view: 'iso' },
+  richard: { title: '实验 02 · 理查逊直线', ctrl: '数据处理（一）', view: 'console' },
+  work: { title: '实验 03 · 逸出功', ctrl: '数据处理（二）', view: 'iso' },
 };
 
 // ═══════════════════════════════════════════ DOM
@@ -120,7 +118,7 @@ function renderReadout() {
   setT('rd-T', TofIf(state.If).toFixed(0));
   setT('rd-warm', `${Math.round(state.warm * 100)} %`);
   setT('rd-st', !state.on ? '断电' : state.heating ? '预热中' : (state.warm >= 1 ? '就绪' : '未预热'));
-  setT('rd-ready', state.warm >= 1 ? '已到温' : (state.heating ? '升温中' : '冷态'));
+  setT('rd-ready', !state.on ? '—' : (state.warm >= 1 ? '已到温' : (state.heating ? '升温中' : '冷态')));
 }
 
 function renderParams() {
@@ -146,7 +144,7 @@ function renderControls() {
     b.classList.toggle('is-on', state.heating);
   });
   $$('[data-action="power"]').forEach((b) => {
-    b.textContent = state.on ? '电源 · 开' : '电源 · 关';
+    b.textContent = state.on ? '断开电源' : '合上电源';
     b.classList.toggle('is-on', state.on);
   });
 }
@@ -210,7 +208,7 @@ function renderResults() {
     con.innerHTML = Number.isFinite(w.phi)
       ? `φ = ${w.slope.toFixed(1)} / (−5.04×10³) = <b>${w.phi.toFixed(3)} V</b>，
          W = eφ = <b>${w.W.toFixed(3)} eV</b>，与公认值 4.540 eV 相差 ${w.err.toFixed(2)} %。`
-      : '把 02 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。';
+      : '把 01 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。';
   }
 }
 
@@ -231,8 +229,8 @@ function renderJudges() {
 
   // 表 1 进度
   const total = IFS.reduce((s, If) => s + countOf(If), 0);
-  setJudge('scan', total >= 30
-    ? '30 个点都测完了 ✓<span class="j-sub">去 03 做理查逊直线</span>'
+  setJudge('t1prog', total >= 30
+    ? '30 个点都测完了 ✓<span class="j-sub">去 02 做理查逊直线</span>'
     : `已测 <b>${total}</b> / 30 个点<span class="j-sub">每个灯丝电流 6 个阳极电压</span>`,
     total >= 30 ? 'ok' : '');
 
@@ -307,7 +305,7 @@ function renderChart() {
     if (note) {
       note.innerHTML = Number.isFinite(w.slope)
         ? `斜率 k = ${w.slope.toFixed(1)} K，φ = −k/5.04×10³ = <b>${w.phi.toFixed(3)} V</b>，W = eφ = <b>${w.W.toFixed(3)} eV</b>。`
-        : '把 02 的数据测完、03 的截距取到之后，这里就是最后一条直线。';
+        : '把 01 的数据测完、02 的截距取到之后，这里就是最后一条直线。';
     }
     if (howto) howto.innerHTML = '横轴用 <b>1/T</b>（不是 T）：温度越高点越靠左。'
       + '直线斜率为负，斜率绝对值除以 5.04×10³ 就是逸出电位 φ（V）。'
@@ -361,7 +359,7 @@ function renderChart() {
     return;
   }
 
-  // ── 01 / 02：I_a – U_a（原始数据）
+  // ── 01：I_a – U_a（原始数据）
   setLegend([]);
   if (title) title.textContent = 'I_a – U_a（已测各组的原始数据）';
   chart.opts.xLabel = 'U_a / V';
@@ -386,7 +384,7 @@ function renderChart() {
     const n = groups.filter((g) => g.pts.length).length;
     note.textContent = n
       ? `已经测了 ${n} 组：温度越高，同一条 U_a 下的电流越大（热电子更多）。`
-      : '还没有数据：先在 01/02 里预热并读数。';
+      : '还没有数据：先在 01 里合上电源、预热并读数。';
   }
   if (howto) howto.innerHTML = '灯丝电流越大 → 温度越高 → 发射电流越大，而且<b>不是线性增长</b>：'
     + '从 0.600 A 到 0.700 A，电流涨了 10 倍左右，这正是 exp(−W/kT) 的指数味道。';
@@ -427,6 +425,11 @@ function setView(name) {
 
 /** 预热：动画 4 s 到温 */
 function startHeat() {
+  if (!state.on) {
+    flash('主机没通电：先合上电源', 'off');
+    setJudge('ready', '先合上电源，再预热灯丝', 'bad');
+    return;
+  }
   if (state.heating) return;
   state.heating = true;
   state.heatT0 = performance.now();
@@ -458,7 +461,8 @@ function readPoint(quiet = false) {
 
 /** 把当前灯丝电流下的 6 个阳极电压一次测完 */
 function scanGroup() {
-  if (state.warm < 1) { flash('先预热灯丝', 'off'); return; }
+  if (!state.on) { flash('主机没通电：先合上电源', 'off'); return; }
+  if (state.warm < 1) { flash('先预热灯丝：冷态读数不能用', 'off'); return; }
   if (!rec.data[state.If]) rec.data[state.If] = {};
   for (const U of INSTR.UaList) {
     const T = TofIf(state.If);
@@ -488,9 +492,13 @@ function clearAll() {
 
 function setPower(on) {
   state.on = on;
-  if (!on) { state.heating = false; }
+  state.heating = false;
+  state.warm = 0;          // ★ 断电 = 灯丝凉下来；再通电必须重新预热
+  state.Ia = 0;
+  state.hasRead = false;
   renderAll();
-  flash(on ? '主机电源已接通' : '主机电源已断开', on ? 'ok' : 'off');
+  flash(on ? '电源已接通：灯丝还是冷的，先点「预热灯丝」' : '电源已断开（灯丝熄灭、数码屏全黑）',
+    on ? 'ok' : 'off', 2600);
 }
 
 // ═══════════════════════════════════════════ 提示条

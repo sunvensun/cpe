@@ -1191,6 +1191,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 /* 本项目的曲线要放 5 条直线 + 图例，图区给高一点 */
 .chart-box { height: 210px; }
 
+/* 行内不拆分的 scientific 片段（I<sub>f</sub> 被折到两行会读成 "I" + "f"） */
+.nw { white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -1211,10 +1214,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   </div>
 
   <nav class="exp-switch" data-exp-switch>
-    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>预热与读数</button>
-    <button class="exp-btn" data-exp="scan"><span class="num">02</span>测 I–U 表</button>
-    <button class="exp-btn" data-exp="richard"><span class="num">03</span>理查逊直线</button>
-    <button class="exp-btn" data-exp="work"><span class="num">04</span>逸出功</button>
+    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>预热与测量</button>
+    <button class="exp-btn" data-exp="richard"><span class="num">02</span>理查逊直线</button>
+    <button class="exp-btn" data-exp="work"><span class="num">03</span>逸出功</button>
   </nav>
 
   <div class="topbar-right">
@@ -1237,9 +1239,17 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     </div>
     <div class="panel-body">
 
-      <!-- ───────── 01 / 02 共用同一套控制 ───────── -->
+      <!-- ───────── 01：电源 / 灯丝 / 阳极（所有测量都在这一页） ───────── -->
       <div class="exp-pane is-active" data-exp-pane="setup">
         <section class="ctrl-group">
+          <div class="group-title">电源</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="power">合上电源</button>
+          </div>
+          <div class="judge" data-judge="ready">主机没通电：先合上电源</div>
+        </section>
+
+        <section class="ctrl-group">
           <div class="group-title">① 灯丝电流（决定温度）</div>
           <div class="ctrl">
             <label><span class="ctrl-name">灯丝电流 I<sub>f</sub></span><span class="ctrl-val"><b data-val="If">0.650</b> A</span></label>
@@ -1248,12 +1258,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <div class="judge" data-judge="cur">I<sub>f</sub> = 0.650 A（T ≈ 1830 K）：这一组已测 0 / 6</div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="heat">预热灯丝</button>
-            <button class="btn btn-ghost" data-action="power">电源 · 开</button>
           </div>
-          <div class="judge" data-judge="ready">灯丝还是冷的：先点「预热灯丝」</div>
           <p class="note">
-            教材要求每个灯丝电流<b>预热 3~5 分钟</b>（这里按 4 s 演示）。冷灯丝发射只有正常值的 45 %，
-            读出来的数不能进表。
+            每个灯丝电流都要<b>预热 3~5 分钟</b>（这里按 4 s 演示）。断电或换电流后灯丝是冷的，
+            要重新预热才亮 —— 冷态发射只有 45 %。
           </p>
         </section>
 
@@ -1267,12 +1275,12 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <button type="button" class="seg" role="radio" aria-checked="false" data-ua="81">81</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ua="100">100</button>
           </div>
-          <p class="note">六档的 <b>√U<sub>a</sub> 正好是 5, 6, 7, 8, 9, 10</b> —— 教材就是这样选的。</p>
+          <p class="note">六档的 <b>√U<sub>a</sub> 正好是 5, 6, 7, 8, 9, 10</b>（教材就是这样选的）。</p>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="read">读 数</button>
             <button class="btn btn-ghost" data-action="scan">自动测完这一组</button>
           </div>
-          <div class="judge" data-judge="scan">已测 <b>0</b> / 30 个点</div>
+          <div class="judge" data-judge="t1prog">已测 <b>0</b> / 30 个点</div>
           <div class="btn-row">
             <button class="btn btn-ghost" data-action="clear">清空本组</button>
             <button class="btn btn-ghost" data-action="clearall">清空全部</button>
@@ -1280,53 +1288,12 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         </section>
       </div>
 
-      <!-- ───────── 02：同一套控制（写两遍，绑定用 $$ 全绑） ───────── -->
-      <div class="exp-pane" data-exp-pane="scan">
-        <section class="ctrl-group">
-          <div class="group-title">① 灯丝电流（决定温度）</div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">灯丝电流 I<sub>f</sub></span><span class="ctrl-val"><b data-val="If">0.650</b> A</span></label>
-            <input type="range" class="slider-amber" data-slider="If" min="0.600" max="0.700" step="0.025" value="0.650" />
-          </div>
-          <div class="judge" data-judge="cur">I<sub>f</sub> = 0.650 A（T ≈ 1830 K）：这一组已测 0 / 6</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="heat">预热灯丝</button>
-            <button class="btn btn-ghost" data-action="power">电源 · 开</button>
-          </div>
-          <div class="judge" data-judge="ready">灯丝还是冷的：先点「预热灯丝」</div>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">② 阳极电压</div>
-          <div class="seg-meter ua-bar" data-seg="ua" role="radiogroup" aria-label="阳极电压">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-ua="25">25</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="36">36</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="49">49</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="64">64</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="81">81</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ua="100">100</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="read">读 数</button>
-            <button class="btn btn-ghost" data-action="scan">自动测完这一组</button>
-          </div>
-          <div class="judge" data-judge="scan">已测 <b>0</b> / 30 个点</div>
-          <div class="btn-row">
-            <button class="btn btn-ghost" data-action="clear">清空本组</button>
-            <button class="btn btn-ghost" data-action="clearall">清空全部</button>
-          </div>
-          <p class="note">
-            五个灯丝电流 × 六个阳极电压 = <b>30 个点</b>。每个电流都要重新预热到温再测。
-          </p>
-        </section>
-      </div>
-
-      <!-- ───────── 03 ───────── -->
+      <!-- ───────── 02 理查逊直线 ───────── -->
       <div class="exp-pane" data-exp-pane="richard">
         <section class="ctrl-group">
           <div class="group-title">怎么做</div>
           <p class="note" style="margin-top:0">
-            数据在 <b>02</b> 里测。这里把每个灯丝电流下的 6 个点连成
+            数据在 <b>01</b> 里测。这里把每个灯丝电流下的 6 个点连成
             <b>lg I<sub>a</sub> – √U<sub>a</sub></b> 直线，外推到 U<sub>a</sub> = 0 取截距 ——
             那就是这个温度下的<b>零场电流</b> I。
           </p>
@@ -1343,12 +1310,12 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         </section>
       </div>
 
-      <!-- ───────── 04 ───────── -->
+      <!-- ───────── 03 逸出功 ───────── -->
       <div class="exp-pane" data-exp-pane="work">
         <section class="ctrl-group">
           <div class="group-title">最后一步</div>
           <p class="note" style="margin-top:0">
-            把 03 得到的五个 (1/T, lg(I/T²)) 点画成直线，斜率 k 满足
+            把 02 得到的五个 (1/T, lg(I/T²)) 点画成直线，斜率 k 满足
             <b>k = −5.04×10³·φ</b>，于是 <b>φ = −k/5.04×10³</b>（V），
             <b>W = eφ</b>（eV）。
           </p>
@@ -1416,7 +1383,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <tbody>
                 <tr><td>灯丝电流 I<sub>f</sub></td><td class="mono"><b data-t="rd-If">0.650</b> A</td></tr>
                 <tr><td>阴极温度 T</td><td class="mono"><b data-t="rd-T">1830</b> K</td></tr>
-                <tr><td>是否到温</td><td><b data-t="rd-ready">冷态</b></td></tr>
+                <tr><td>是否到温</td><td><b data-t="rd-ready">—</b></td></tr>
                 <tr><td>阳极电压 U<sub>a</sub></td><td class="mono"><b data-t="rd-Ua">25</b> V</td></tr>
                 <tr><td>阳极电流 I<sub>a</sub></td><td class="mono"><b data-t="rd-Ia">——</b> µA</td></tr>
               </tbody>
@@ -1424,6 +1391,25 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <p class="mnote">
               温度按教材给的 <b>T = 900 + 1430·I<sub>f</sub></b> 换算：
               0.600 A → 1758 K，0.700 A → 1901 K。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>表 1 I<sub>a</sub> / µA <span class="badge" data-t="t1-badge">0 / 30</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact t1-table">
+                <thead>
+                  <tr>
+                    <th>U<sub>a</sub> / V</th>
+                    <th>0.600 A</th><th>0.625 A</th><th>0.650 A</th><th>0.675 A</th><th>0.700 A</th>
+                  </tr>
+                </thead>
+                <tbody data-rows="t1"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              行是阳极电压、列是灯丝电流。五个温度 × 六个电压 = <b>30 个点</b>，全在 01 这一页测完；
+              每换一个灯丝电流都要重新预热到温。
             </p>
           </section>
 
@@ -1440,28 +1426,11 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               </tbody>
             </table>
             <p class="mnote">
-              加速场 E<sub>a</sub> = U<sub>a</sub>/(r₁·ln(r₂/r₁))。间隙越小，同样的阳极电压下表面场越强、肖脱基效应越明显。
+              电子管用<b>三根线</b>接主机：两根灯丝线（红 / 黑）提供 I<sub>f</sub> 加热钨丝，
+              一根同轴线测阳极电流 I<sub>a</sub>。
             </p>
-          </section>
-        </div>
-
-        <!-- 02 -->
-        <div class="exp-pane" data-exp-pane="scan">
-          <section class="card">
-            <h3>表 1 I<sub>a</sub> / µA <span class="badge" data-t="t1-badge">0 / 30</span></h3>
-            <div class="scroll-table">
-              <table class="dtable compact t1-table">
-                <thead>
-                  <tr>
-                    <th>U<sub>a</sub> / V</th>
-                    <th>0.600 A</th><th>0.625 A</th><th>0.650 A</th><th>0.675 A</th><th>0.700 A</th>
-                  </tr>
-                </thead>
-                <tbody data-rows="t1"></tbody>
-              </table>
-            </div>
             <p class="mnote">
-              行是阳极电压、列是灯丝电流。每换一个灯丝电流都要重新预热到温。
+              加速场 E<sub>a</sub> = U<sub>a</sub>/(r₁·ln(r₂/r₁))。间隙越小，同样的阳极电压下表面场越强、肖脱基效应越明显。
             </p>
           </section>
 
@@ -1474,7 +1443,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </section>
         </div>
 
-        <!-- 03 -->
+        <!-- 02 理查逊直线 -->
         <div class="exp-pane" data-exp-pane="richard">
           <section class="card">
             <h3>表 2 零场电流 <span class="badge" data-t="t2-badge">0 / 5</span></h3>
@@ -1505,7 +1474,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </section>
         </div>
 
-        <!-- 04 -->
+        <!-- 03 逸出功 -->
         <div class="exp-pane" data-exp-pane="work">
           <section class="card">
             <h3>结果</h3>
@@ -1518,7 +1487,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
                 <tr><td>相对误差</td><td class="mono"><b data-t="res-err">—</b> %</td></tr>
               </tbody>
             </table>
-            <p class="mnote" data-concl>把 02 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。</p>
+            <p class="mnote" data-concl>把 01 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。</p>
           </section>
 
           <section class="card prose">
@@ -1539,7 +1508,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
-            还没有数据：先在 01/02 里预热并读数。
+            还没有数据：先在 01 里合上电源、预热并读数。
           </p>
         </section>
         <section class="card prose">
@@ -1615,9 +1584,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     <h2>金属钨的逸出功 · 实验说明</h2>
     <p class="sub">给钨丝通电加热，测阳极电流随电压、温度的变化，用里查逊直线求电子逸出功</p>
     <ol class="help-steps">
-      <li><b>预热与读数</b><span>—— 先把灯丝电流调到 0.600~0.700 A，点「预热灯丝」等到温；
-        选一个阳极电压点「读数」，看看 I<sub>a</sub> 随 U<sub>a</sub>、I<sub>f</sub> 怎么变。</span></li>
-      <li><b>测 I–U 表</b><span>—— 5 个灯丝电流 × 6 个阳极电压（25/36/49/64/81/100 V）共 30 个点。</span></li>
+      <li><b>预热与测量</b><span>—— 先合上电源，把灯丝电流调到 0.600~0.700 A 点「预热灯丝」，
+        灯丝由暗到亮、到温后读数才可信；5 个电流 × 6 个阳极电压（25/36/49/64/81/100 V）
+        共 30 个点，都在这一页测。</span></li>
       <li><b>理查逊直线</b><span>—— 每个温度作 lg I<sub>a</sub>–√U<sub>a</sub> 直线，外推到 U<sub>a</sub>=0
         得到零场电流 I，填成表 2。</span></li>
       <li><b>逸出功</b><span>—— 作 lg(I/T²)–1/T 直线，由斜率算 φ 与 W，与 4.540 eV 比较。</span></li>
@@ -57608,6 +57577,7 @@ const { theme } = __m_ui_theme;
 const PX = -0.22;                                  // 电子管底座的 x
 const BOX = { w: 0.30, h: 0.17, d: 0.20, x: 0.26, z: 0.03 };
 const BASE_H = 0.030;                              // 电子管管座顶面
+const TERM = { x: -0.118, f1: 0.121, f2: 0.093, coax: 0.046 };  // 前面板左侧：两只灯丝柱 + 同轴插座
 const TUBE_H = 0.150;                              // 玻璃壳高度
 const D2R = Math.PI / 180;
 
@@ -57624,7 +57594,7 @@ class WorkBench {
       Ia: 0,            // A
       warm: 0,          // 0~1
       heating: false,
-      on: true,
+      on: false,        // ★ 默认断电：主机与数码屏都不亮
       display: { If: INSTR.IfDef, Ua: INSTR.UaDef, Ia: 0, warm: 0, heating: false },
     };
 
@@ -57839,8 +57809,10 @@ class WorkBench {
     });
     // ★ 阳极不能做成封闭圆筒：那会把里面的钨丝完全挡住。
     //   做成三段带纵缝的瓦片（每段 100°，缝 20°），既像圆筒又看得见灯丝。
+    // ★ 三条纵缝要有一条正对默认机位（方位 ~50°），不然钨丝被瓦片挡死，
+    //   "灯丝亮不亮"这件事在画面上就完全看不出来。
     for (let i = 0; i < 3; i++) {
-      const a0 = i * (Math.PI * 2 / 3) + 0.18;
+      const a0 = i * (Math.PI * 2 / 3) - 0.96;
       const seg = new THREE.Mesh(
         new THREE.CylinderGeometry(0.010, 0.010, 0.070, 24, 1, true, a0, Math.PI * 2 / 3 - 0.52),
         anodeMat
@@ -57986,36 +57958,80 @@ class WorkBench {
 
     this._label('实验主机', BOX.x, BOX.h + 0.014, BOX.z, 0.0072, 0xa8c6d8);
 
-    // 后面板：电源线与输出端子（给电缆一个落点）
-    for (const sz of [-0.055, 0.055]) {
-      const jack = this._cyl(0.0075, 0.012, this._metal(0x8d9aa5, 0.4), 'x', 18);
-      jack.position.set(-BOX.w / 2 + 0.004, 0.055, sz);
-      jack.rotation.z = Math.PI / 2;
-      g.add(jack);
-    }
+    // ★ 前面板左侧的接线区：两只灯丝接线柱（红 / 黑）+ 一只同轴插座（I_a）。
+    //   放在前脸而不是侧面，默认视角才看得见「三根线」这件事。
+    const fz = BOX.d / 2;
+    const post = (y, color) => {
+      const body = this._cyl(0.0056, 0.016, this._metal(0xc2ccd4, 0.32), 'z', 20);
+      body.position.set(TERM.x, y, fz + 0.006);
+      g.add(body);
+      const collar = this._cyl(0.0074, 0.007, this._plastic(color, 0.58), 'z', 20);
+      collar.position.set(TERM.x, y, fz + 0.0155);
+      g.add(collar);
+    };
+    post(TERM.f1, 0x8a2b22);    // 红：灯丝
+    post(TERM.f2, 0x241715);    // 黑：灯丝
+    // 同轴插座（BNC）：比接线柱粗一圈
+    const bnc = this._cyl(0.0092, 0.020, this._metal(0xc2ccd4, 0.3), 'z', 26);
+    bnc.position.set(TERM.x, TERM.coax, fz + 0.008);
+    g.add(bnc);
+    const bay = new THREE.Mesh(new THREE.TorusGeometry(0.0084, 0.0015, 8, 26), this._metal(0xd7e0e7, 0.26));
+    bay.position.set(TERM.x, TERM.coax, fz + 0.019);
+    g.add(bay);
+    // 接线柱之间的小隔筋（看得出这是两个独立的接线柱）
+    const rib = this._box(0.030, 0.004, 0.004, this._plastic(0x1a2228, 0.7));
+    rib.position.set(TERM.x, (TERM.f1 + TERM.f2) / 2, fz + 0.002);
+    g.add(rib);
   }
 
-  /** 两根电缆：电子管管座 → 主机左侧端子 */
+  /**
+   * 三根线（照用户要求）：
+   *   · 灯丝 2 根（红 / 黑细线）—— 提供 I_f，插在前面板左侧的两只接线柱上
+   *   · 阳极 1 根（黑色同轴线，粗一圈）—— 测 I_a，插在同轴插座（BNC）上
+   */
   _buildCables() {
-    const mk = (z0, z1, sag, color) => {
-      const pts = [
-        new THREE.Vector3(PX + 0.026, BASE_H - 0.006, -0.02 + z0),
-        new THREE.Vector3(PX + 0.070, 0.006, -0.02 + z0 * 1.6),
-        new THREE.Vector3(0.00, 0.0045, -0.02 + sag),
-        new THREE.Vector3(BOX.x - BOX.w / 2 - 0.010, 0.012, BOX.z + z1),
-        new THREE.Vector3(BOX.x - BOX.w / 2 + 0.002, 0.055, BOX.z + z1),
-      ];
+    const mk = (pts, r, color, rough = 0.86) => {
       const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.35);
       const m = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 70, 0.0028, 6, false),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.04 })
+        new THREE.TubeGeometry(curve, 100, r, 8, false),
+        new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.04 })
       );
       m.castShadow = true;
       this.scene.add(m);
       return m;
     };
-    this.cableA = mk(0.020, -0.055, 0.075, 0x1c2429);
-    this.cableB = mk(-0.020, 0.055, 0.020, 0x241d1b);
+    const face = BOX.z + BOX.d / 2;                 // 主机前脸 z
+    const px = (dx) => BOX.x + TERM.x + dx;         // 接线柱附近的 x
+
+    // 灯丝两根：从管座并排引出，贴台面走，到主机前脸左侧往上插进接线柱
+    const fil = (z0, y, dx, color) => mk([
+      new THREE.Vector3(PX + 0.026, 0.022, -0.02 + z0),
+      new THREE.Vector3(PX + 0.052, 0.010, -0.02 + z0 * 1.6),
+      new THREE.Vector3(PX + 0.086, 0.0044, -0.02 + z0 * 2.4),
+      new THREE.Vector3(-0.020, 0.0044, face - 0.070),
+      new THREE.Vector3(0.070, 0.0044, face - 0.020),
+      new THREE.Vector3(px(dx + 0.010), 0.0055, face + 0.018),
+      new THREE.Vector3(px(dx), y - 0.028, face + 0.022),
+      new THREE.Vector3(px(0), y, face + 0.018),
+    ], 0.0021, color);
+    this.cableF1 = fil(0.012, TERM.f1, 0.005, 0x8d2b22);    // 红
+    this.cableF2 = fil(-0.012, TERM.f2, -0.005, 0x2b333a);  // 黑
+
+    // 同轴：粗一圈，绕到主机前侧再插进 BNC
+    this.cableCoax = mk([
+      new THREE.Vector3(PX + 0.026, 0.026, 0.006),
+      new THREE.Vector3(PX + 0.052, 0.014, 0.032),
+      new THREE.Vector3(PX + 0.088, 0.0100, 0.070),
+      new THREE.Vector3(0.010, 0.0090, face + 0.030),
+      new THREE.Vector3(0.105, 0.0090, face + 0.066),
+      new THREE.Vector3(px(0.014), 0.020, face + 0.058),
+      new THREE.Vector3(px(0.002), 0.038, face + 0.040),
+      new THREE.Vector3(px(0.000), TERM.coax, face + 0.026),
+      new THREE.Vector3(px(0.000), TERM.coax, face + 0.013),
+    ], 0.0044, 0x222a31);
+
+    // 线的说明放在左侧面板（三根线在 3D 里已经有红/黑 + 粗细的区分，浮字反而挤）
+
   }
 
   _paintDisplay() {
@@ -58126,25 +58142,28 @@ class WorkBench {
       heating: st.heating, on: st.on,
     };
 
-    // 灯丝亮度：按温度（I_f）和预热程度
-    const hot = clamp((st.If - 0.56) / 0.20, 0, 1);
-    const k = hot * (0.25 + 0.75 * clamp(st.warm, 0, 1));
+    // ★ 灯丝亮度三态：断电 = 全黑；通电但没预热 = 还是黑的；预热中由暗到亮。
+    //   原来写死一个 0.25 的底数，一上电就发红光，看不出「预热」这件事。
+    const tIf = clamp((st.If - INSTR.IfMin) / (INSTR.IfMax - INSTR.IfMin), 0, 1);
+    const k = st.on ? clamp(st.warm, 0, 1) * (0.55 + 0.45 * tIf) : 0;
     this._glow = k;
     const c = this.filMat.color;
-    const dark = new THREE.Color(0x2a0d08);
+    const dark = new THREE.Color(0x1a0806);
     const mid = new THREE.Color(0xff5a1e);
     const white = new THREE.Color(0xffd9a0);
-    if (k < 0.6) c.copy(dark).lerp(mid, k / 0.6);
+    if (k <= 0.004) c.copy(dark);
+    else if (k < 0.6) c.copy(dark).lerp(mid, k / 0.6);
     else c.copy(mid).lerp(white, (k - 0.6) / 0.4);
     if (this.filLight) {
       this.filLight.color.copy(mid).lerp(white, Math.max(0, (k - 0.6) / 0.4));
-      this.filLight.intensity = 0.02 + 0.30 * k;
+      this.filLight.intensity = 0.30 * k;
     }
-    if (this.glowMat) this.glowMat.opacity = 0.10 + 0.40 * k;
+    if (this.glowMat) this.glowMat.opacity = 0.40 * k;
 
-    // 指示灯：预热中琥珀、就绪绿
+    // 指示灯：断电不亮、预热中琥珀、就绪绿
     if (this.led) {
-      this.led.material.color.setHex(st.heating ? 0xffc46b : (st.warm >= 1 ? 0x53ffc4 : 0x37505c));
+      this.led.material.color.setHex(!st.on ? 0x1d262c
+        : (st.heating ? 0xffc46b : (st.warm >= 1 ? 0x53ffc4 : 0x2c3d46)));
     }
 
     // 旋钮跟着 I_f 转（0.60~0.70 → −120°~+120°）
@@ -58160,7 +58179,7 @@ class WorkBench {
   setView(name) {
     const V = {
       iso: { p: [0.53, 0.43, 0.90], t: [0.03, 0.10, 0.01] },
-      tube: { p: [PX + 0.29, 0.27, 0.34], t: [PX, 0.125, -0.02] },
+      tube: { p: [PX + 0.235, 0.240, 0.295], t: [PX, 0.108, -0.02] },
       console: { p: [BOX.x + 0.16, 0.25, 0.62], t: [BOX.x - 0.01, 0.075, BOX.z + 0.02] },
     }[name];
     if (!V) return;
@@ -58586,11 +58605,10 @@ var __m_main = (function () {
  * 金属钨的逸出功 —— 主控制器
  * 物理引擎（core/workfunc.js）→ 3D 装置（scene/bench.js）→ 数据表 / 曲线 / 判据
  *
- * 四个子实验（教材：里查逊直线法）
- *   01 预热与单点读数：调灯丝电流、预热、在给定阳极电压下读 I_a
- *   02 测 I_a–U_a：5 个灯丝电流 × 6 个阳极电压（表 1）
- *   03 理查逊直线：lg I_a–√U_a 外推到 U_a=0 得零场电流 I（表 2）
- *   04 逸出功：lg(I/T²)–1/T 的斜率 → φ、W 与 4.540 eV 比较
+ * 三个子实验（教材：里查逊直线法）
+ *   01 预热与测量：电源 → 灯丝电流 → 预热 → 5 个温度 × 6 个阳极电压（表 1，30 个点）
+ *   02 理查逊直线：lg I_a–√U_a 外推到 U_a=0 得零场电流 I（表 2）
+ *   03 逸出功：lg(I/T²)–1/T 的斜率 → φ、W 与 4.540 eV 比较
  */
 const { INSTR, TofIf, Izero, Ianull, readIa, fitLine, phiFromSlope, relErr,
   mean, sci, fmt, clamp, lg, Sarea, } = __m_core_workfunc;
@@ -58612,7 +58630,7 @@ const state = {
   heating: false,
   heatT0: 0,
   hasRead: false,
-  on: true,
+  on: false,        // ★ 默认断电：主机、数码屏、灯丝全都不亮
 };
 
 /** data[If][Ua] = I_a（A）；没测过的键不存在 */
@@ -58620,10 +58638,9 @@ const rec = { data: {} };
 for (const If of IFS) rec.data[If] = {};
 
 const EXP_META = {
-  setup: { title: '实验 01 · 预热与单点读数', ctrl: '灯丝与阳极', view: 'iso' },
-  scan: { title: '实验 02 · 逐点测 I_a–U_a', ctrl: '逐点测量', view: 'tube' },
-  richard: { title: '实验 03 · 理查逊直线', ctrl: '数据处理（一）', view: 'console' },
-  work: { title: '实验 04 · 逸出功', ctrl: '数据处理（二）', view: 'iso' },
+  setup: { title: '实验 01 · 预热与测量', ctrl: '电源与测量', view: 'iso' },
+  richard: { title: '实验 02 · 理查逊直线', ctrl: '数据处理（一）', view: 'console' },
+  work: { title: '实验 03 · 逸出功', ctrl: '数据处理（二）', view: 'iso' },
 };
 
 // ═══════════════════════════════════════════ DOM
@@ -58702,7 +58719,7 @@ function renderReadout() {
   setT('rd-T', TofIf(state.If).toFixed(0));
   setT('rd-warm', `${Math.round(state.warm * 100)} %`);
   setT('rd-st', !state.on ? '断电' : state.heating ? '预热中' : (state.warm >= 1 ? '就绪' : '未预热'));
-  setT('rd-ready', state.warm >= 1 ? '已到温' : (state.heating ? '升温中' : '冷态'));
+  setT('rd-ready', !state.on ? '—' : (state.warm >= 1 ? '已到温' : (state.heating ? '升温中' : '冷态')));
 }
 
 function renderParams() {
@@ -58728,7 +58745,7 @@ function renderControls() {
     b.classList.toggle('is-on', state.heating);
   });
   $$('[data-action="power"]').forEach((b) => {
-    b.textContent = state.on ? '电源 · 开' : '电源 · 关';
+    b.textContent = state.on ? '断开电源' : '合上电源';
     b.classList.toggle('is-on', state.on);
   });
 }
@@ -58792,7 +58809,7 @@ function renderResults() {
     con.innerHTML = Number.isFinite(w.phi)
       ? `φ = ${w.slope.toFixed(1)} / (−5.04×10³) = <b>${w.phi.toFixed(3)} V</b>，
          W = eφ = <b>${w.W.toFixed(3)} eV</b>，与公认值 4.540 eV 相差 ${w.err.toFixed(2)} %。`
-      : '把 02 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。';
+      : '把 01 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。';
   }
 }
 
@@ -58813,8 +58830,8 @@ function renderJudges() {
 
   // 表 1 进度
   const total = IFS.reduce((s, If) => s + countOf(If), 0);
-  setJudge('scan', total >= 30
-    ? '30 个点都测完了 ✓<span class="j-sub">去 03 做理查逊直线</span>'
+  setJudge('t1prog', total >= 30
+    ? '30 个点都测完了 ✓<span class="j-sub">去 02 做理查逊直线</span>'
     : `已测 <b>${total}</b> / 30 个点<span class="j-sub">每个灯丝电流 6 个阳极电压</span>`,
     total >= 30 ? 'ok' : '');
 
@@ -58889,7 +58906,7 @@ function renderChart() {
     if (note) {
       note.innerHTML = Number.isFinite(w.slope)
         ? `斜率 k = ${w.slope.toFixed(1)} K，φ = −k/5.04×10³ = <b>${w.phi.toFixed(3)} V</b>，W = eφ = <b>${w.W.toFixed(3)} eV</b>。`
-        : '把 02 的数据测完、03 的截距取到之后，这里就是最后一条直线。';
+        : '把 01 的数据测完、02 的截距取到之后，这里就是最后一条直线。';
     }
     if (howto) howto.innerHTML = '横轴用 <b>1/T</b>（不是 T）：温度越高点越靠左。'
       + '直线斜率为负，斜率绝对值除以 5.04×10³ 就是逸出电位 φ（V）。'
@@ -58943,7 +58960,7 @@ function renderChart() {
     return;
   }
 
-  // ── 01 / 02：I_a – U_a（原始数据）
+  // ── 01：I_a – U_a（原始数据）
   setLegend([]);
   if (title) title.textContent = 'I_a – U_a（已测各组的原始数据）';
   chart.opts.xLabel = 'U_a / V';
@@ -58968,7 +58985,7 @@ function renderChart() {
     const n = groups.filter((g) => g.pts.length).length;
     note.textContent = n
       ? `已经测了 ${n} 组：温度越高，同一条 U_a 下的电流越大（热电子更多）。`
-      : '还没有数据：先在 01/02 里预热并读数。';
+      : '还没有数据：先在 01 里合上电源、预热并读数。';
   }
   if (howto) howto.innerHTML = '灯丝电流越大 → 温度越高 → 发射电流越大，而且<b>不是线性增长</b>：'
     + '从 0.600 A 到 0.700 A，电流涨了 10 倍左右，这正是 exp(−W/kT) 的指数味道。';
@@ -59009,6 +59026,11 @@ function setView(name) {
 
 /** 预热：动画 4 s 到温 */
 function startHeat() {
+  if (!state.on) {
+    flash('主机没通电：先合上电源', 'off');
+    setJudge('ready', '先合上电源，再预热灯丝', 'bad');
+    return;
+  }
   if (state.heating) return;
   state.heating = true;
   state.heatT0 = performance.now();
@@ -59040,7 +59062,8 @@ function readPoint(quiet = false) {
 
 /** 把当前灯丝电流下的 6 个阳极电压一次测完 */
 function scanGroup() {
-  if (state.warm < 1) { flash('先预热灯丝', 'off'); return; }
+  if (!state.on) { flash('主机没通电：先合上电源', 'off'); return; }
+  if (state.warm < 1) { flash('先预热灯丝：冷态读数不能用', 'off'); return; }
   if (!rec.data[state.If]) rec.data[state.If] = {};
   for (const U of INSTR.UaList) {
     const T = TofIf(state.If);
@@ -59070,9 +59093,13 @@ function clearAll() {
 
 function setPower(on) {
   state.on = on;
-  if (!on) { state.heating = false; }
+  state.heating = false;
+  state.warm = 0;          // ★ 断电 = 灯丝凉下来；再通电必须重新预热
+  state.Ia = 0;
+  state.hasRead = false;
   renderAll();
-  flash(on ? '主机电源已接通' : '主机电源已断开', on ? 'ok' : 'off');
+  flash(on ? '电源已接通：灯丝还是冷的，先点「预热灯丝」' : '电源已断开（灯丝熄灭、数码屏全黑）',
+    on ? 'ok' : 'off', 2600);
 }
 
 // ═══════════════════════════════════════════ 提示条

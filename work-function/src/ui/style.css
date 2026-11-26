@@ -1181,3 +1181,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 
 /* 本项目的曲线要放 5 条直线 + 图例，图区给高一点 */
 .chart-box { height: 210px; }
+
+/* 行内不拆分的 scientific 片段（I<sub>f</sub> 被折到两行会读成 "I" + "f"） */
+.nw { white-space: nowrap; }
