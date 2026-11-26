@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>扭摆法测转动惯量 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%2353ffc4' stroke-width='1.8'/%3E%3Cpath d='M16 4v5M16 23v5M4 16h5M23 16h5' stroke='%2353ffc4' stroke-width='1.4'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <ellipse cx="16" cy="16" rx="11" ry="4.2" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.9"/>
+        <ellipse cx="16" cy="16" rx="4.2" ry="11" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.45"/>
+        <circle cx="16" cy="16" r="2.2" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>扭摆法测转动惯量</h1>
+      <p>Torsion Pendulum · 涡卷弹簧扭转振动 · 平行轴定理 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>调节与测周期</button>
+    <button class="exp-btn" data-exp="spring"><span class="num">02</span>弹簧常数</button>
+    <button class="exp-btn" data-exp="bodies"><span class="num">03</span>圆筒与圆球</button>
+    <button class="exp-btn" data-exp="axis"><span class="num">04</span>平行轴定理</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>调节台</span>
+      <span class="panel-tag">TP-1</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- 装着什么试样：四个子实验共用 -->
+      <section class="ctrl-group">
+        <div class="group-title">装上的试样</div>
+        <div class="seg-meter mount-bar" data-seg="mount" role="radiogroup" aria-label="装上的试样">
+          <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mount="disk">空盘</button>
+          <button type="button" class="seg" role="radio" aria-checked="false" data-mount="cyl">圆柱</button>
+          <button type="button" class="seg" role="radio" aria-checked="false" data-mount="tube">圆筒</button>
+          <button type="button" class="seg" role="radio" aria-checked="false" data-mount="sphere">圆球</button>
+          <button type="button" class="seg" role="radio" aria-checked="false" data-mount="rod">杆+滑块</button>
+        </div>
+        <div class="judge" data-judge="mount">空载物圆盘</div>
+      </section>
+
+      <!-- ───────── 01 调节与测周期 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="setup">
+
+        <section class="ctrl-group">
+          <div class="group-title">① 调平：三只底座螺丝</div>
+          <div class="level-row">
+            <canvas class="level-canvas" data-level-canvas width="132" height="132"></canvas>
+            <div class="level-side">
+              <p class="note" style="margin:0 0 6px">
+                气泡跑到哪边，哪边就<b>高</b>。把气泡调到内圈（φ 7 mm）里就算调平。
+              </p>
+              <div class="judge" data-judge="level">气泡偏离中心</div>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">螺丝 A（后）</span><span class="ctrl-val"><b data-val="screwA">0.660</b> 圈</span></label>
+            <input type="range" data-slider="screwA" min="0" max="1" step="0.005" value="0.66" />
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">螺丝 B（左前）</span><span class="ctrl-val"><b data-val="screwB">0.420</b> 圈</span></label>
+            <input type="range" data-slider="screwB" min="0" max="1" step="0.005" value="0.42" />
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">螺丝 C（右前）</span><span class="ctrl-val"><b data-val="screwC">0.520</b> 圈</span></label>
+            <input type="range" data-slider="screwC" min="0" max="1" step="0.005" value="0.52" />
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 光电门与计数</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">光电门位置</span><span class="ctrl-val"><b data-val="gate">12</b> mm</span></label>
+            <input type="range" data-slider="gate" min="0" max="60" step="1" value="12" />
+          </div>
+          <div class="judge" data-judge="gate">把光电门推到挡光杆的平衡位置（30 mm）</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">计数模式</span><span class="ctrl-val"><b data-val="mode">双次</b></span></label>
+            <div class="seg-meter" data-seg="mode" role="radiogroup" aria-label="计数模式">
+              <button type="button" class="seg" role="radio" aria-checked="false" data-mode="single">单次</button>
+              <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mode="double">双次</button>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">总周期数</span><span class="ctrl-val"><b data-val="N">10</b> 个</span></label>
+            <div class="step-slider">
+              <button type="button" class="btn-step" data-step="N" data-dir="-1" title="−1" aria-label="总周期减 1">◀</button>
+              <input type="range" data-slider="N" min="1" max="20" step="1" value="10" />
+              <button type="button" class="btn-step" data-step="N" data-dir="1" title="+1" aria-label="总周期加 1">▶</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-toggle" data-action="power">电源 · 关</button>
+          </div>
+          <p class="note">
+            <b>先改计数模式、再开电源</b>——通电后锁定（真实仪器就是这样）。
+            <b>双次</b> = 挡光杆来回各挡一次算一个周期；<b>单次</b> 会把半个周期当成一个周期。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 释放与计时</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">释放角</span><span class="ctrl-val"><b data-val="amp">90</b> °</span></label>
+            <input type="range" class="slider-amber" data-slider="amp" min="20" max="120" step="5" value="90" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="start">开始计时</button>
+            <button class="btn btn-ghost" data-action="stop">暂停 / 复位</button>
+          </div>
+          <div class="judge" data-judge="run">把圆盘转过 90° 后松手，点「开始计时」</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录本点</button>
+            <button class="btn btn-ghost" data-action="clear">清空本表</button>
+          </div>
+          <div class="judge" data-judge="rec">已记录 0 / 5 次</div>
+        </section>
+      </div>
+
+      <!-- ───────── 02 弹簧常数 ───────── -->
+      <div class="exp-pane" data-exp-pane="spring">
+        <section class="ctrl-group">
+          <div class="group-title">测 K 的思路</div>
+          <p class="note" style="margin-top:0">
+            先在<b>空盘</b>上测 T，再把<b>塑料圆柱</b>同轴放上去测 T<sub>1</sub>。
+            圆柱的转动惯量由质量与直径算出：<b>I<sub>1</sub>′ = m<sub>1</sub>D<sub>1</sub>²/8</b>。
+            两式相除就得到 <b>K = 4π²I<sub>1</sub>′ /(T<sub>1</sub>² − T²)</b>。
+          </p>
+          <div class="judge" data-judge="spring0">还没有空盘数据</div>
+          <div class="judge" data-judge="spring1">还没有盘 + 圆柱数据</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">计时</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="start">开始计时</button>
+            <button class="btn btn-ghost" data-action="stop">暂停 / 复位</button>
+          </div>
+          <div class="judge" data-judge="run2">装上圆柱后测 T₁</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录本点</button>
+            <button class="btn btn-ghost" data-action="clear">清空本表</button>
+          </div>
+          <div class="judge" data-judge="rec">已记录 0 / 5 次</div>
+        </section>
+      </div>
+
+      <!-- ───────── 03 圆筒与圆球 ───────── -->
+      <div class="exp-pane" data-exp-pane="bodies">
+        <section class="ctrl-group">
+          <div class="group-title">金属圆筒（留在盘上）</div>
+          <p class="note" style="margin-top:0">
+            圆筒同轴放在载物圆盘上：<b>I<sub>2</sub> = K T<sub>2</sub>²/4π² − I<sub>盘</sub></b>，
+            理论值 <b>I<sub>2</sub>′ = m<sub>2</sub>(D<sub>外</sub>² + D<sub>内</sub>²)/8</b>。
+          </p>
+          <div class="judge" data-judge="tube">还没有圆筒数据</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">塑料圆球（卸下圆盘）</div>
+          <p class="note" style="margin-top:0">
+            换上圆球时要把<b>载物圆盘卸下来</b>，球直接装在轴上的球支架里：
+            <b>I<sub>3</sub> = K T<sub>3</sub>²/4π²</b>，理论值 <b>I<sub>3</sub>′ = m<sub>3</sub>D<sub>3</sub>²/10</b>。
+          </p>
+          <div class="judge" data-judge="sphere">还没有圆球数据</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">计时</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="start">开始计时</button>
+            <button class="btn btn-ghost" data-action="stop">暂停 / 复位</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录本点</button>
+            <button class="btn btn-ghost" data-action="clear">清空本表</button>
+          </div>
+          <div class="judge" data-judge="rec">已记录 0 / 5 次</div>
+        </section>
+      </div>
+
+      <!-- ───────── 04 平行轴定理 ───────── -->
+      <div class="exp-pane" data-exp-pane="axis">
+        <section class="ctrl-group">
+          <div class="group-title">两滑块到轴的距离 x</div>
+          <div class="seg-meter x-bar" data-seg="x" role="radiogroup" aria-label="滑块位置">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-x="0.05">5 cm</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-x="0.10">10</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-x="0.15">15</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-x="0.20">20</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-x="0.25">25</button>
+          </div>
+          <p class="note">
+            两只滑块<b>对称</b>卡进细杆的卡槽（槽距 5 cm），整个刚体的质心仍在轴上。
+            每档测 <b>3 次</b>，5 档测完作 <b>T²–x²</b> 图。
+          </p>
+          <div class="judge" data-judge="axis">已测 0 / 5 档</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">计时</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="start">开始计时</button>
+            <button class="btn btn-ghost" data-action="stop">暂停 / 复位</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录本点</button>
+            <button class="btn btn-ghost" data-action="clear">清空本表</button>
+          </div>
+          <div class="judge" data-judge="rec">当前 x = 5.00 cm：已记录 0 / 3 次</div>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 调节与测周期</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="pend">摆体</button>
+      <button class="chip" data-view="gate">光电门</button>
+      <button class="chip" data-view="meter">计时器</button>
+    </div>
+
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>计时 t</td><td class="mono"><b data-t="rd-t">0.000</b> <i>s</i></td></tr>
+            <tr><td>周期数</td><td class="mono"><b data-t="rd-n">0</b> <i>/ <span data-t="rd-N">10</span></i></td></tr>
+            <tr><td>周期 T</td><td class="mono"><b data-t="rd-T">—</b> <i>s</i></td></tr>
+            <tr><td>状态</td><td class="mono"><b data-t="rd-st">待机</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <div class="tab-pane is-active" data-pane="data">
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="setup">
+          <section class="card">
+            <h3>载物圆盘周期 <span class="badge" data-t="rec-badge">0 / 5</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact tp-table">
+                <thead><tr><th>n</th><th>t / s</th><th>T / s</th></tr></thead>
+                <tbody data-rows="T0"></tbody>
+              </table>
+            </div>
+            <div class="result-box" style="margin-top:9px">
+              <span class="rb-label">平均周期 T̄</span>
+              <span class="rb-value" data-result="mean-T0">—</span>
+              <span class="rb-sub" data-result="sd-T0">尚无数据</span>
+            </div>
+          </section>
+          <section class="card">
+            <h3>调节判据</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>水准泡偏移</td><td class="mono"><b data-t="rd-level">—</b></td></tr>
+                <tr><td>光电门</td><td><b data-t="rd-gate">—</b></td></tr>
+                <tr><td>计数模式</td><td><b data-t="rd-mode">双次</b></td></tr>
+                <tr><td>释放角</td><td class="mono"><b data-t="rd-amp">90</b> °</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              教材要求：气泡居中、挡光杆在光电门缺口内、<b>双次</b>计数、总周期 10、
+              振幅约 ±90°。四项都合格，周期才可信。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="spring">
+          <section class="card">
+            <h3>周期记录 <span class="badge" data-t="rec-badge2">0 / 5 + 0 / 5</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact tp-table">
+                <thead><tr><th>试样</th><th>n</th><th>T / s</th></tr></thead>
+                <tbody data-rows="spring"></tbody>
+              </table>
+            </div>
+            <p class="mnote">空盘 5 次、盘 + 圆柱 5 次（圆柱要同轴放正）。</p>
+          </section>
+          <section class="card">
+            <h3>弹簧常数与转动惯量</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>I<sub>1</sub>′ = m<sub>1</sub>D<sub>1</sub>²/8</td><td class="mono"><b data-t="rd-Icyl">—</b></td></tr>
+                <tr><td>T̄（空盘）</td><td class="mono"><b data-t="rd-T0">—</b> s</td></tr>
+                <tr><td>T̄<sub>1</sub>（盘 + 圆柱）</td><td class="mono"><b data-t="rd-T1">—</b> s</td></tr>
+                <tr><td>扭转常数 K</td><td class="mono"><b data-t="rd-K">—</b></td></tr>
+                <tr><td>载物圆盘 I<sub>盘</sub></td><td class="mono"><b data-t="rd-Idisk">—</b></td></tr>
+                <tr><td>塑料圆柱 I<sub>1</sub>（实验）</td><td class="mono"><b data-t="rd-I1">—</b></td></tr>
+                <tr><td>塑料圆柱 I<sub>1</sub>′（理论）</td><td class="mono"><b data-t="rd-I1t">—</b></td></tr>
+                <tr><td>相对误差</td><td class="mono"><b data-t="rd-e1">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              K 的单位 kg·m²·s⁻²（= N·m）。圆柱的实验值 = K T̄₁²/4π² − I<sub>盘</sub>。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="bodies">
+          <section class="card">
+            <h3>周期记录 <span class="badge" data-t="rec-badge3">0 / 5 + 0 / 5</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact tp-table">
+                <thead><tr><th>试样</th><th>n</th><th>T / s</th></tr></thead>
+                <tbody data-rows="bodies"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="card">
+            <h3>转动惯量与理论值比较</h3>
+            <table class="dtable compact">
+              <thead><tr><th>试样</th><th>实验值</th><th>理论值</th><th>相对误差</th></tr></thead>
+              <tbody data-bodies-cmp></tbody>
+            </table>
+            <p class="mnote">
+              圆筒 I₂′ = m₂(D<sub>外</sub>² + D<sub>内</sub>²)/8；圆球 I₃′ = m₃D₃²/10。
+              球支架的质量和直径都很小，其转动惯量忽略不计。
+            </p>
+          </section>
+        </div>
+
+        <!-- 04 -->
+        <div class="exp-pane" data-exp-pane="axis">
+          <section class="card">
+            <h3>不同 x 的周期 <span class="badge" data-t="rec-badge4">0 / 5 档</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact tp-table">
+                <thead><tr><th>x / cm</th><th>测定值 / s</th><th>T̄ / s</th><th>T² / s²</th></tr></thead>
+                <tbody data-rows="axis"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="card">
+            <h3>T²–x² 拟合</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>斜率 b / (s²·m⁻²)</td><td class="mono"><b data-t="fit-slope">—</b></td></tr>
+                <tr><td>截距 a / s²</td><td class="mono"><b data-t="fit-int">—</b></td></tr>
+                <tr><td>相关系数 R²</td><td class="mono"><b data-t="fit-r2">—</b></td></tr>
+                <tr><td>由斜率反推 K</td><td class="mono"><b data-t="fit-K">—</b></td></tr>
+                <tr><td>由截距反推 I<sub>杆</sub></td><td class="mono"><b data-t="fit-Irod">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              T² = (8π²m/K)x² + 4π²(I<sub>0</sub> + 2I<sub>c</sub>)/K。直线过不过原点不是重点，
+              <b>斜率与 x² 成正比、R² 接近 1</b> 才是平行轴定理成立的证据。
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3><span data-chart-title>周期重复性</span></h3>
+          <div class="chart-box"><canvas data-chart="main"></canvas></div>
+          <p class="mnote" data-chart-note>
+            同一个试样重复测量，读数应当落在平均值附近（横线）—— 这是判断"数据靠不靠得住"的第一眼。
+          </p>
+        </section>
+        <section class="card prose">
+          <h3>怎么读这张图</h3>
+          <p data-chart-howto>
+            点越散、离横线越远，说明操作越不稳：常见原因是<b>没调平</b>、<b>光电门没卡在平衡位置</b>、
+            或<b>释放时给了侧向力</b>。
+          </p>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="theory">
+        <section class="card prose">
+          <h3>实验原理</h3>
+          <p>
+            竖直轴上装一根薄片状<b>涡卷弹簧</b>，轴上端装待测物体。把物体在水平面内转过 θ 后松手，
+            弹簧给出恢复力矩 <b>M = −Kθ</b>；由转动定律 <b>M = Iβ</b> 得
+          </p>
+          <p class="inline-eq">θ̈ + (K/I)θ = 0，&nbsp; T = 2π√(I/K)</p>
+          <p>
+            所以弹簧一定时，<b>T² ∝ I</b>。反过来，量出周期就能算出转动惯量：
+            <b>I = K T²/4π²</b>。这条式子是全实验的骨架。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>弹簧常数 K 怎么来</h3>
+          <p>
+            K 未知，得先"标定"。在空盘（I）上同轴加一个转动惯量已知的圆柱
+            （I₁′ = m₁D₁²/8），总惯量 I + I₁′，周期 T 与 T₁：
+          </p>
+          <p class="inline-eq">T² = 4π²I/K，&nbsp; T₁² = 4π²(I + I₁′)/K</p>
+          <p>
+            相减即 <b>K = 4π²I₁′/(T₁² − T²)</b>。再回代得
+            <b>I<sub>盘</sub> = K T²/4π²</b>。注意：<b>T₁ 与 T 只差 0.2 s 左右</b>，
+            两个周期都要测准，否则分母 (T₁²−T²) 的相对误差会被放大好几倍 —— 这就是每个试样要测 5 次的原因。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>平行轴定理</h3>
+          <p>
+            质量 m 的物体绕过质心的轴转动惯量为 I<sub>c</sub>，当转轴平行移动 x 时，
+            <b>I = I<sub>c</sub> + m x²</b>。本实验用细杆 + 两只对称滑块：滑块各自离轴 x，
+            整个刚体
+          </p>
+          <p class="inline-eq">I = I<sub>0</sub> + 2(I<sub>c</sub> + m x²)</p>
+          <p>
+            代入 T² = 4π²I/K：
+          </p>
+          <p class="inline-eq">T² = (8π²m/K)·x² + 4π²(I<sub>0</sub> + 2I<sub>c</sub>)/K</p>
+          <p>
+            所以 <b>T² 对 x² 作图是一条直线</b>。直线成立，就等于说"转动惯量随轴平移按 mx² 增加"成立。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>思考题</h3>
+          <p>1. 在弹簧的恢复力矩范围内，改变释放角，测得的周期会不会变？为什么？</p>
+          <p>2. 计数模式选"单次"时，周期读数会差几倍？</p>
+          <p>3. 圆球实验为什么可以把球支架的转动惯量忽略？如果球支架重 20 g、直径 30 mm，会带来多大误差？</p>
+          <p>4. 怎么用这台装置测一个形状不规则物体绕某条特定轴的转动惯量？</p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>1. 光电探头放在挡光杆的<b>平衡位置</b>处，否则收不到信号或误计数。</p>
+          <p>2. 转轴必须插入载物圆盘并把螺丝旋紧，否则转几次就停了。</p>
+          <p>3. 弹簧有寿命，<b>初始振幅不要超过 ±90°</b>，更不能随手拧着玩。</p>
+          <p>4. 圆柱、圆筒放上圆盘时要<b>放正、与盘共轴</b>，偏心会引入额外误差。</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<!-- 开屏说明 -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card">
+    <div class="help-eyebrow">实验 4.1 · 涡卷弹簧</div>
+    <h2>扭摆法测转动惯量 · 实验说明</h2>
+    <p class="sub">量出扭转振动的周期，就能算出刚体绕轴的转动惯量；再用两滑块验证平行轴定理</p>
+    <ol class="help-steps">
+      <li><b>调节与测周期</b><span>—— 调三只底座螺丝让水准泡居中，把光电门推到挡光杆的平衡位置；
+        计数模式选<b>双次</b>、总周期 10，通电后把圆盘转过 90° 释放，测空盘周期 5 次。</span></li>
+      <li><b>弹簧常数</b><span>—— 同轴加上塑料圆柱再测 5 次，用两组周期算出 K 和载物圆盘的 I，
+        再与圆柱的理论值比较。</span></li>
+      <li><b>圆筒与圆球</b><span>—— 换金属圆筒测 T₂；卸下圆盘换塑料球测 T₃，各自与理论值比较。</span></li>
+      <li><b>平行轴定理</b><span>—— 装上细杆与两滑块，x = 5/10/15/20/25 cm 各测 3 次，
+        作 T²–x² 图，看是不是直线。</span></li>
+    </ol>
+    <div class="help-foot">
+      <span>模型：涡卷弹簧 K = 8×10⁻³ N·m/rad · 光电计时 1 ms · 计时动画按 6× 快放，读数不受影响</span>
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
