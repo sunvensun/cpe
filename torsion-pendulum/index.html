@@ -347,6 +347,19 @@
               K 的单位 kg·m²·s⁻²（= N·m）。圆柱的实验值 = K T̄₁²/4π² − I<sub>盘</sub>。
             </p>
           </section>
+          <section class="card">
+            <h3>试件参数</h3>
+            <table class="dtable compact param-table">
+              <thead><tr><th>试件</th><th>质量 m / g</th><th>直径 D / mm</th></tr></thead>
+              <tbody>
+                <tr><td>载物圆盘</td><td class="mono"><b data-t="par-disk-m">—</b></td><td class="mono"><b data-t="par-disk-D">—</b></td></tr>
+                <tr><td>塑料圆柱</td><td class="mono"><b data-t="par-cyl-m">—</b></td><td class="mono"><b data-t="par-cyl-D">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              转动惯量只由形状、质量、尺寸决定：I<sub>盘</sub> = mD²/8，I<sub>1</sub>′ = m<sub>1</sub>D<sub>1</sub>²/8。
+            </p>
+          </section>
         </div>
 
         <!-- 03 -->
@@ -371,6 +384,20 @@
               球支架的质量和直径都很小，其转动惯量忽略不计。
             </p>
           </section>
+          <section class="card">
+            <h3>试件参数</h3>
+            <table class="dtable compact param-table">
+              <thead><tr><th>试件</th><th>质量 m / g</th><th>直径 D / mm</th></tr></thead>
+              <tbody>
+                <tr><td>金属圆筒</td><td class="mono"><b data-t="par-tube-m">—</b></td>
+                    <td class="mono">外 <b data-t="par-tube-Do">—</b> / 内 <b data-t="par-tube-Di">—</b></td></tr>
+                <tr><td>塑料圆球</td><td class="mono"><b data-t="par-sphere-m">—</b></td><td class="mono"><b data-t="par-sphere-D">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              圆筒 I₂′ = m(D<sub>外</sub>² + D<sub>内</sub>²)/8；圆球 I₃′ = mD²/10。
+            </p>
+          </section>
         </div>
 
         <!-- 04 -->
@@ -378,7 +405,7 @@
           <section class="card">
             <h3>不同 x 的周期 <span class="badge" data-t="rec-badge4">0 / 5 档</span></h3>
             <div class="scroll-table">
-              <table class="dtable compact tp-table">
+              <table class="dtable compact tp-table axis-table">
                 <thead><tr><th>x / cm</th><th>测定值 / s</th><th>T̄ / s</th><th>T² / s²</th></tr></thead>
                 <tbody data-rows="axis"></tbody>
               </table>
@@ -398,6 +425,21 @@
             <p class="mnote">
               T² = (8π²m/K)x² + 4π²(I<sub>0</sub> + 2I<sub>c</sub>)/K。直线过不过原点不是重点，
               <b>斜率与 x² 成正比、R² 接近 1</b> 才是平行轴定理成立的证据。
+            </p>
+          </section>
+          <section class="card">
+            <h3>试件参数</h3>
+            <table class="dtable compact param-table">
+              <thead><tr><th>试件</th><th>质量 / g</th><th>尺寸 / mm</th></tr></thead>
+              <tbody>
+                <tr><td>金属细杆</td><td class="mono"><b data-t="par-rod-m">—</b></td>
+                    <td class="mono">长 <b data-t="par-rod-L">—</b></td></tr>
+                <tr><td>滑块（每只）</td><td class="mono"><b data-t="par-block-m">—</b></td>
+                    <td class="mono">φ <b data-t="par-block-D">—</b> × 高 <b data-t="par-block-h">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              滑块视作薄圆柱：I<sub>c</sub> = m(3r² + h²)/12；杆 I<sub>0</sub> = mL²/12。
             </p>
           </section>
         </div>

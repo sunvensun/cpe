@@ -454,7 +454,9 @@ input[type="range"].slider-violet::-webkit-slider-thumb {
 }
 .card h3 {
   font-size: 10.5px; font-weight: 600;
-  letter-spacing: 0.9px; text-transform: uppercase;
+  /* ★ 不能用 text-transform: uppercase：会把 "T²–x² 拟合" 变成 "T²–X² 拟合"、
+     "不同 x 的周期" 变成 "不同 X 的周期"（变量 x 大小写有别）。 */
+  letter-spacing: 0.9px;
   color: var(--txt-1); margin-bottom: 10px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
@@ -505,7 +507,8 @@ input[type="range"].slider-violet::-webkit-slider-thumb {
 .dtable.compact td b { font-size: 11.5px; }
 .dtable thead th {
   text-align: left; font-size: 9px; font-weight: 500;
-  letter-spacing: 0.5px; text-transform: uppercase;
+  /* ★ 同上：表头里有 s / cm / g / mm 这些单位符号，大写会变成 S / CM / G / MM */
+  letter-spacing: 0.5px;
   color: var(--txt-2); padding: 0 2px 6px;
   border-bottom: 1px solid var(--line);
 }
@@ -1143,6 +1146,16 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dtable.tp-table th:nth-child(2), .dtable.tp-table td:nth-child(2) { width: 34%; }
 .dtable.tp-table th:nth-child(3), .dtable.tp-table td:nth-child(3) { width: 36%; }
 .dtable.tp-table[data-x] th, .dtable.tp-table[data-x] td { width: 25%; }
+/* ★ 04 是 4 列：按 30/34/36 给前三列会把 100 % 占满，第四列（T²/s²）被挤成一条缝。
+   改成按内容分配：x（两位数字）/ 三次测定值（最长）/ T̄ / T²。 */
+.dtable.tp-table.axis-table th:nth-child(1), .dtable.tp-table.axis-table td:nth-child(1) { width: 14%; }
+.dtable.tp-table.axis-table th:nth-child(2), .dtable.tp-table.axis-table td:nth-child(2) { width: 44%; }
+.dtable.tp-table.axis-table th:nth-child(3), .dtable.tp-table.axis-table td:nth-child(3) { width: 21%; }
+.dtable.tp-table.axis-table th:nth-child(4), .dtable.tp-table.axis-table td:nth-child(4) { width: 21%; }
+/* 参数表：首列左对齐、数字居中 */
+.dtable.param-table th:nth-child(1), .dtable.param-table td:nth-child(1) { text-align: left; }
+.dtable.param-table th:nth-child(2), .dtable.param-table td:nth-child(2),
+.dtable.param-table th:nth-child(3), .dtable.param-table td:nth-child(3) { text-align: center; }
 
 </style>
 </head>
@@ -1478,6 +1491,19 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               K 的单位 kg·m²·s⁻²（= N·m）。圆柱的实验值 = K T̄₁²/4π² − I<sub>盘</sub>。
             </p>
           </section>
+          <section class="card">
+            <h3>试件参数</h3>
+            <table class="dtable compact param-table">
+              <thead><tr><th>试件</th><th>质量 m / g</th><th>直径 D / mm</th></tr></thead>
+              <tbody>
+                <tr><td>载物圆盘</td><td class="mono"><b data-t="par-disk-m">—</b></td><td class="mono"><b data-t="par-disk-D">—</b></td></tr>
+                <tr><td>塑料圆柱</td><td class="mono"><b data-t="par-cyl-m">—</b></td><td class="mono"><b data-t="par-cyl-D">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              转动惯量只由形状、质量、尺寸决定：I<sub>盘</sub> = mD²/8，I<sub>1</sub>′ = m<sub>1</sub>D<sub>1</sub>²/8。
+            </p>
+          </section>
         </div>
 
         <!-- 03 -->
@@ -1502,6 +1528,20 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               球支架的质量和直径都很小，其转动惯量忽略不计。
             </p>
           </section>
+          <section class="card">
+            <h3>试件参数</h3>
+            <table class="dtable compact param-table">
+              <thead><tr><th>试件</th><th>质量 m / g</th><th>直径 D / mm</th></tr></thead>
+              <tbody>
+                <tr><td>金属圆筒</td><td class="mono"><b data-t="par-tube-m">—</b></td>
+                    <td class="mono">外 <b data-t="par-tube-Do">—</b> / 内 <b data-t="par-tube-Di">—</b></td></tr>
+                <tr><td>塑料圆球</td><td class="mono"><b data-t="par-sphere-m">—</b></td><td class="mono"><b data-t="par-sphere-D">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              圆筒 I₂′ = m(D<sub>外</sub>² + D<sub>内</sub>²)/8；圆球 I₃′ = mD²/10。
+            </p>
+          </section>
         </div>
 
         <!-- 04 -->
@@ -1509,7 +1549,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <section class="card">
             <h3>不同 x 的周期 <span class="badge" data-t="rec-badge4">0 / 5 档</span></h3>
             <div class="scroll-table">
-              <table class="dtable compact tp-table">
+              <table class="dtable compact tp-table axis-table">
                 <thead><tr><th>x / cm</th><th>测定值 / s</th><th>T̄ / s</th><th>T² / s²</th></tr></thead>
                 <tbody data-rows="axis"></tbody>
               </table>
@@ -1529,6 +1569,21 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <p class="mnote">
               T² = (8π²m/K)x² + 4π²(I<sub>0</sub> + 2I<sub>c</sub>)/K。直线过不过原点不是重点，
               <b>斜率与 x² 成正比、R² 接近 1</b> 才是平行轴定理成立的证据。
+            </p>
+          </section>
+          <section class="card">
+            <h3>试件参数</h3>
+            <table class="dtable compact param-table">
+              <thead><tr><th>试件</th><th>质量 / g</th><th>尺寸 / mm</th></tr></thead>
+              <tbody>
+                <tr><td>金属细杆</td><td class="mono"><b data-t="par-rod-m">—</b></td>
+                    <td class="mono">长 <b data-t="par-rod-L">—</b></td></tr>
+                <tr><td>滑块（每只）</td><td class="mono"><b data-t="par-block-m">—</b></td>
+                    <td class="mono">φ <b data-t="par-block-D">—</b> × 高 <b data-t="par-block-h">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              滑块视作薄圆柱：I<sub>c</sub> = m(3r² + h²)/12；杆 I<sub>0</sub> = mL²/12。
             </p>
           </section>
         </div>
@@ -58058,12 +58113,18 @@ class TorsionBench {
     flag.position.y = FLAG_Y;
     spin.add(flag);
     this.flagGroup = flag;
-    const bar = this._box(0.034, 0.012, 0.004, barMat);
-    bar.position.x = 0.0785;         // 盘缘 0.062 → 0.0955（要盖住光束在 0.078~0.090 的滑动范围）
-    bar.userData.flag = true;        // 调试/验收用：这块就是挡光片
+    // ★ 细圆棍（和球、细杆上的挡光杆一个样子），从盘缘插出来
+    const bar = this._cyl(0.0025, 0.040, barMat, 'x', 10);
+    bar.position.x = 0.078;          // 0.058 → 0.098：盖住光束 0.078~0.090 的滑动范围
+    bar.userData.flag = true;        // 调试/验收用：这根就是挡光杆
     flag.add(bar);
-    const clip = this._box(0.014, 0.018, 0.012, barMat);
-    clip.position.set(0.062, 0, 0);
+    // 盘缘上的小卡箍（看得出是拧在盘边上的）
+    const clip = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0042, 0.0012, 6, 16),
+      this._metal(0xb7c2cb, 0.34)
+    );
+    clip.rotation.y = Math.PI / 2;
+    clip.position.set(0.0615, 0, 0);
     flag.add(clip);
 
     // 轴上的轮毂（盘就拧在它上面；卸了盘，球座 / 杆的连接头也卡在这截上）
@@ -59028,6 +59089,7 @@ function axisFit() {
 // ═══════════════════════════════════════════ 渲染
 function renderAll() {
   renderReadout();
+  renderParams();
   renderTables();
   renderResults();
   renderJudges();
@@ -59055,6 +59117,26 @@ function renderMountBar() {
   });
   setJudge('mount', MOUNT_TXT[state.mount]
     + (state.mount === 'sphere' ? '<span class="j-sub">球支架很轻，其转动惯量忽略不计</span>' : ''));
+}
+
+// 试件参数表：数值一律从 INSTR 取，避免"面板写一套、公式用另一套"
+function renderParams() {
+  const g = (m) => (m * 1000).toFixed(1);
+  const mm = (v) => (v * 1000).toFixed(1);
+  setT('par-disk-m', g(INSTR.disk.m));
+  setT('par-disk-D', mm(INSTR.disk.D));
+  setT('par-cyl-m', g(INSTR.cyl.m));
+  setT('par-cyl-D', mm(INSTR.cyl.D));
+  setT('par-tube-m', g(INSTR.tube.m));
+  setT('par-tube-Do', mm(INSTR.tube.Do));
+  setT('par-tube-Di', mm(INSTR.tube.Di));
+  setT('par-sphere-m', g(INSTR.sphere.m));
+  setT('par-sphere-D', mm(INSTR.sphere.D));
+  setT('par-rod-m', g(INSTR.rod.m));
+  setT('par-rod-L', mm(INSTR.rod.L));
+  setT('par-block-m', g(INSTR.block.m));
+  setT('par-block-D', mm(INSTR.block.r * 2));
+  setT('par-block-h', mm(INSTR.block.h));
 }
 
 function rowsHtml(list) {
@@ -59297,11 +59379,12 @@ function renderChart() {
 
 // ═══════════════════════════════════════════ 判据/提示
 function setJudge(key, html, kind = '') {
-  const el = $(`[data-judge="${key}"]`);
-  if (!el) return;
-  el.innerHTML = html;
-  el.classList.toggle('ok', kind === 'ok');
-  el.classList.toggle('bad', kind === 'bad');
+  // ★ 同一个判据在每个实验页都有一份（rec / run…），必须用 $$ 全写
+  $$(`[data-judge="${key}"]`).forEach((el) => {
+    el.innerHTML = html;
+    el.classList.toggle('ok', kind === 'ok');
+    el.classList.toggle('bad', kind === 'bad');
+  });
 }
 
 let flashTimer = null;

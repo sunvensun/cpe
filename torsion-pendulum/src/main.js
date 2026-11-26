@@ -121,6 +121,7 @@ function axisFit() {
 // ═══════════════════════════════════════════ 渲染
 function renderAll() {
   renderReadout();
+  renderParams();
   renderTables();
   renderResults();
   renderJudges();
@@ -148,6 +149,26 @@ function renderMountBar() {
   });
   setJudge('mount', MOUNT_TXT[state.mount]
     + (state.mount === 'sphere' ? '<span class="j-sub">球支架很轻，其转动惯量忽略不计</span>' : ''));
+}
+
+// 试件参数表：数值一律从 INSTR 取，避免"面板写一套、公式用另一套"
+function renderParams() {
+  const g = (m) => (m * 1000).toFixed(1);
+  const mm = (v) => (v * 1000).toFixed(1);
+  setT('par-disk-m', g(INSTR.disk.m));
+  setT('par-disk-D', mm(INSTR.disk.D));
+  setT('par-cyl-m', g(INSTR.cyl.m));
+  setT('par-cyl-D', mm(INSTR.cyl.D));
+  setT('par-tube-m', g(INSTR.tube.m));
+  setT('par-tube-Do', mm(INSTR.tube.Do));
+  setT('par-tube-Di', mm(INSTR.tube.Di));
+  setT('par-sphere-m', g(INSTR.sphere.m));
+  setT('par-sphere-D', mm(INSTR.sphere.D));
+  setT('par-rod-m', g(INSTR.rod.m));
+  setT('par-rod-L', mm(INSTR.rod.L));
+  setT('par-block-m', g(INSTR.block.m));
+  setT('par-block-D', mm(INSTR.block.r * 2));
+  setT('par-block-h', mm(INSTR.block.h));
 }
 
 function rowsHtml(list) {
@@ -390,11 +411,12 @@ function renderChart() {
 
 // ═══════════════════════════════════════════ 判据/提示
 function setJudge(key, html, kind = '') {
-  const el = $(`[data-judge="${key}"]`);
-  if (!el) return;
-  el.innerHTML = html;
-  el.classList.toggle('ok', kind === 'ok');
-  el.classList.toggle('bad', kind === 'bad');
+  // ★ 同一个判据在每个实验页都有一份（rec / run…），必须用 $$ 全写
+  $$(`[data-judge="${key}"]`).forEach((el) => {
+    el.innerHTML = html;
+    el.classList.toggle('ok', kind === 'ok');
+    el.classList.toggle('bad', kind === 'bad');
+  });
 }
 
 let flashTimer = null;

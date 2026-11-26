@@ -407,12 +407,18 @@ export class TorsionBench {
     flag.position.y = FLAG_Y;
     spin.add(flag);
     this.flagGroup = flag;
-    const bar = this._box(0.034, 0.012, 0.004, barMat);
-    bar.position.x = 0.0785;         // 盘缘 0.062 → 0.0955（要盖住光束在 0.078~0.090 的滑动范围）
-    bar.userData.flag = true;        // 调试/验收用：这块就是挡光片
+    // ★ 细圆棍（和球、细杆上的挡光杆一个样子），从盘缘插出来
+    const bar = this._cyl(0.0025, 0.040, barMat, 'x', 10);
+    bar.position.x = 0.078;          // 0.058 → 0.098：盖住光束 0.078~0.090 的滑动范围
+    bar.userData.flag = true;        // 调试/验收用：这根就是挡光杆
     flag.add(bar);
-    const clip = this._box(0.014, 0.018, 0.012, barMat);
-    clip.position.set(0.062, 0, 0);
+    // 盘缘上的小卡箍（看得出是拧在盘边上的）
+    const clip = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0042, 0.0012, 6, 16),
+      this._metal(0xb7c2cb, 0.34)
+    );
+    clip.rotation.y = Math.PI / 2;
+    clip.position.set(0.0615, 0, 0);
     flag.add(clip);
 
     // 轴上的轮毂（盘就拧在它上面；卸了盘，球座 / 杆的连接头也卡在这截上）

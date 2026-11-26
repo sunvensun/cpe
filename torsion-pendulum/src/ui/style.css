@@ -445,7 +445,9 @@ input[type="range"].slider-violet::-webkit-slider-thumb {
 }
 .card h3 {
   font-size: 10.5px; font-weight: 600;
-  letter-spacing: 0.9px; text-transform: uppercase;
+  /* ★ 不能用 text-transform: uppercase：会把 "T²–x² 拟合" 变成 "T²–X² 拟合"、
+     "不同 x 的周期" 变成 "不同 X 的周期"（变量 x 大小写有别）。 */
+  letter-spacing: 0.9px;
   color: var(--txt-1); margin-bottom: 10px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
@@ -496,7 +498,8 @@ input[type="range"].slider-violet::-webkit-slider-thumb {
 .dtable.compact td b { font-size: 11.5px; }
 .dtable thead th {
   text-align: left; font-size: 9px; font-weight: 500;
-  letter-spacing: 0.5px; text-transform: uppercase;
+  /* ★ 同上：表头里有 s / cm / g / mm 这些单位符号，大写会变成 S / CM / G / MM */
+  letter-spacing: 0.5px;
   color: var(--txt-2); padding: 0 2px 6px;
   border-bottom: 1px solid var(--line);
 }
@@ -1134,3 +1137,13 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dtable.tp-table th:nth-child(2), .dtable.tp-table td:nth-child(2) { width: 34%; }
 .dtable.tp-table th:nth-child(3), .dtable.tp-table td:nth-child(3) { width: 36%; }
 .dtable.tp-table[data-x] th, .dtable.tp-table[data-x] td { width: 25%; }
+/* ★ 04 是 4 列：按 30/34/36 给前三列会把 100 % 占满，第四列（T²/s²）被挤成一条缝。
+   改成按内容分配：x（两位数字）/ 三次测定值（最长）/ T̄ / T²。 */
+.dtable.tp-table.axis-table th:nth-child(1), .dtable.tp-table.axis-table td:nth-child(1) { width: 14%; }
+.dtable.tp-table.axis-table th:nth-child(2), .dtable.tp-table.axis-table td:nth-child(2) { width: 44%; }
+.dtable.tp-table.axis-table th:nth-child(3), .dtable.tp-table.axis-table td:nth-child(3) { width: 21%; }
+.dtable.tp-table.axis-table th:nth-child(4), .dtable.tp-table.axis-table td:nth-child(4) { width: 21%; }
+/* 参数表：首列左对齐、数字居中 */
+.dtable.param-table th:nth-child(1), .dtable.param-table td:nth-child(1) { text-align: left; }
+.dtable.param-table th:nth-child(2), .dtable.param-table td:nth-child(2),
+.dtable.param-table th:nth-child(3), .dtable.param-table td:nth-child(3) { text-align: center; }
