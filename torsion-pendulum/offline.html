@@ -1593,6 +1593,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <p>
             所以 <b>T² 对 x² 作图是一条直线</b>。直线成立，就等于说"转动惯量随轴平移按 mx² 增加"成立。
           </p>
+          <p class="note">
+            装上细杆后，挡光杆改为装在<b>杆与轴连接处的侧面、与杆垂直</b>——细杆太长，挡光杆若顺着杆的方向就
+            分不清是谁挡的光；装杆时装置整组转 90°，让这根短杆正好对着光电门。
+          </p>
         </section>
 
         <section class="card prose">
@@ -57647,11 +57651,11 @@ var __m_scene_bench = (function () {
 /**
  * 扭摆法测转动惯量 —— 三维装置（照教材 图 4-1 的构造）
  *
- *   三角底座（三只可调支脚 + 水准泡）→ 短立柱 → **U 形架**
- *   U 形架的两颚之间夹着**涡卷弹簧**；垂直轴穿过弹簧往下，挂着**空载物圆盘**
- *   **挡光杆从圆盘侧面水平伸出**（不是装在轴顶）
+ *   三角底座（三只可调支脚 + 水准泡）→ 中心短支架 → **U 形架**（弹簧在架内）
+ *   U 形架**上面**是垂直轴与**空载物圆盘**，圆盘侧面水平伸出**挡光杆**
  *   光电门立在圆盘旁边，**U 形开口朝着挡光杆**，杆摆过缺口时遮光
  *   待测物体：塑料圆柱 / 金属圆筒（放盘上）；塑料球 / 细杆+两滑块（直接装到轴上，卸下圆盘）
+ *   —— 球与细杆各自带一根挡光杆：球的是**球底侧向细杆**，细杆的是**连接处侧面、与杆垂直**
  */
 const THREE = __THREE__;
 const { OrbitControls } = __ORBIT__;
@@ -57665,16 +57669,15 @@ const BASE_R = 0.115;          // 三角底座外接圆半径（三个顶点就�
 // ★ 结构（用户口述 + 教材图 4-1）：三角底座**中心**撑起一根支架 → 支架上方是 U 型架
 //   → 涡卷弹簧在 U 型架**里面**（一端固定在侧壁、一端固定在中心转轴）
 //   → U 型架**上面**是垂直轴与空载物圆盘，圆柱/圆筒放在盘上
-const FRAME_Y = 0.215;         // U 型架底板
-const FRAME_TOP = 0.275;       // U 型架顶板
-const FRAME_W = 0.116, FRAME_D = 0.076;
-const DISK_Y = 0.312;          // 载物圆盘上表面（在 U 型架之上）
+const FRAME_Y = 0.104;         // U 型架底板（★ 支架矮：底座到架顶只有 13 cm）
+const FRAME_TOP = 0.160;       // U 型架顶板
+const FRAME_W = 0.100, FRAME_D = 0.070;
+const DISK_Y = 0.222;          // 载物圆盘上表面（在 U 型架之上）
 const DISK_R = 0.062;
-const FLAG_Y = 0.306;          // 挡光杆高度 = 盘的中面
-const ROD_Y = 0.312;           // 细杆高度（装在轴上，圆盘已卸下）
-const GATE_R = 0.115;          // 光电门半径（圆盘挡光杆的外端在 0.105）
-const GATE_ROD_R = 0.320;      // 装细杆时门要挪到杆端（杆扫到 0.31）
-const BOX = { w: 0.25, h: 0.145, d: 0.165, x: 0.31, z: 0.02 };
+const FLAG_Y = 0.216;          // 挡光杆高度 = 盘的中面（三种挡光杆都在这条线上）
+const ROD_Y = 0.222;           // 细杆高度（装在轴上，圆盘已卸下）
+const GATE_R = 0.115;          // 光电门半径（圆盘挡光杆的外端在 0.095）
+const BOX = { w: 0.24, h: 0.140, d: 0.160, x: 0.30, z: 0.045 };
 const D2R = Math.PI / 180;
 
 class TorsionBench {
@@ -57727,7 +57730,7 @@ class TorsionBench {
     const h = this.canvas.clientHeight || 620;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, w / h, 0.01, 60);
-    this.camera.position.set(0.54, 0.50, 1.02);
+    this.camera.position.set(0.62, 0.50, 0.98);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -57735,7 +57738,7 @@ class TorsionBench {
     this.controls.minDistance = 0.26;
     this.controls.maxDistance = 5;
     this.controls.maxPolarAngle = Math.PI * 0.495;
-    this.controls.target.set(-0.02, 0.20, 0);
+    this.controls.target.set(0.02, 0.150, 0);
 
     const S = theme.scene;
     this.hemi = new THREE.HemisphereLight(0xbfd8e8, 0x101820, S.hemi);
@@ -58003,8 +58006,8 @@ class TorsionBench {
     hookIn.position.set(-(R + 0.0065) / 2, y0, 0);
     g.add(hookIn);
     // 外端 → 侧壁
-    const hookOut = this._cyl(0.0016, 0.058 - R, wireMat, 'x', 8);
-    hookOut.position.set(-(R + 0.058) / 2, y1, 0);
+    const hookOut = this._cyl(0.0016, 0.045 - R, wireMat, 'x', 8);
+    hookOut.position.set(-(R + 0.045) / 2, y1, 0);
     g.add(hookOut);
 
     this._label('U 型架', PX + FRAME_W / 2 + 0.028, FRAME_TOP + 0.004, 0.020, 0.0068, 0x9fc0d2);
@@ -58019,8 +58022,8 @@ class TorsionBench {
     this.spin = spin;
 
     // 垂直轴：从空盘一直穿到 U 形架上颚
-    const shaft = this._cyl(0.0065, DISK_Y + 0.020 - (FRAME_Y - 0.004), this._metal(0xc4ced6, 0.3), 'y', 20);
-    shaft.position.y = (DISK_Y + 0.020 + FRAME_Y - 0.004) / 2;
+    const shaft = this._cyl(0.0065, DISK_Y + 0.002 - (FRAME_Y - 0.004), this._metal(0xc4ced6, 0.3), 'y', 20);
+    shaft.position.y = (DISK_Y + 0.002 + FRAME_Y - 0.004) / 2;
     spin.add(shaft);
 
     // 空载物圆盘（整组，装球/杆时卸下）
@@ -58053,17 +58056,17 @@ class TorsionBench {
     flag.position.y = FLAG_Y;
     spin.add(flag);
     this.flagGroup = flag;
-    const bar = this._box(0.026, 0.012, 0.004, barMat);
-    bar.position.x = 0.074;          // 盘缘 0.062 → 0.087，短叶片（太长就"到处都挡光"）
+    const bar = this._box(0.034, 0.012, 0.004, barMat);
+    bar.position.x = 0.0785;         // 盘缘 0.062 → 0.0955（要盖住光束在 0.078~0.090 的滑动范围）
+    bar.userData.flag = true;        // 调试/验收用：这块就是挡光片
     flag.add(bar);
     const clip = this._box(0.014, 0.018, 0.012, barMat);
     clip.position.set(0.062, 0, 0);
     flag.add(clip);
 
-    // 轴上的连接套（装球 / 装杆时看得见它把试件连到轴上）
-    const collar = this._cyl(0.014, 0.026, this._metal(0xb7c2cb, 0.34), 'y', 24);
-    collar.position.y = DISK_Y + 0.008;
-    collar.visible = false;
+    // 轴上的轮毂（盘就拧在它上面；卸了盘，球座 / 杆的连接头也卡在这截上）
+    const collar = this._cyl(0.016, 0.026, this._metal(0xb7c2cb, 0.34), 'y', 24);
+    collar.position.y = DISK_Y - 0.013;      // 0.196 ~ 0.222，正好顶到盘面
     spin.add(collar);
     this.collar = collar;
 
@@ -58117,16 +58120,29 @@ class TorsionBench {
     // 塑料球：坐在轴上的球座里（圆盘已卸下）
     this.objSphere = new THREE.Group();
     this.objSphere.position.y = 0;                    // 相对 mount（mount 已在盘面）
-    const cradle = this._cyl(0.020, 0.012, this._metal(0x8d9aa5, 0.42), 'y', 24);
-    cradle.position.y = 0.006;
+    const cradle = this._cyl(0.021, 0.014, this._metal(0x8d9aa5, 0.42), 'y', 24);
+    cradle.position.y = 0.007;
     this.objSphere.add(cradle);
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.040, 40, 28),
       new THREE.MeshStandardMaterial({ color: 0xd9e3ea, roughness: 0.45, metalness: 0.08 })
     );
-    ball.position.y = 0.034;
+    ball.position.y = 0.040;         // 球底正好落在盘面 y = 0
     ball.castShadow = true;
     this.objSphere.add(ball);
+
+    // ★ 球底部侧向伸出的细挡光杆：抱在球座侧面，与球一起转，摆到平衡位置时穿过光电门
+    {
+      const yF = FLAG_Y - DISK_Y;                       // −0.006：与圆盘挡光杆、光束同高
+      const barMat = this._metal(0xd8e2ea, 0.3);
+      const bar = this._cyl(0.0022, 0.084, barMat, 'x', 10);
+      bar.position.set(0.056, yF, 0);                   // 0.014 → 0.098
+      bar.userData.flag = true;
+      this.objSphere.add(bar);
+      const clampBar = this._box(0.012, 0.018, 0.010, this._metal(0xb7c2cb, 0.34));
+      clampBar.position.set(0.019, yF + 0.008, 0);      // 从挡光杆向上抱住球座
+      this.objSphere.add(clampBar);
+    }
     M.add(this.objSphere);
 
     // 金属细杆 + 两只滑块：连接头直接卡在垂直轴上
@@ -58136,6 +58152,21 @@ class TorsionBench {
     this.objRod.add(rod);
     const connector = this._box(0.030, 0.034, 0.030, this._metal(0xb3c0cb, 0.4));
     this.objRod.add(connector);
+
+    // ★ 挡光杆：装在"杆与垂直轴连接处"的**侧面**，方向**与杆垂直**（沿 z 伸出）。
+    //   整组在 update 里被转 90°（细杆横在 z 方向、这根杆正好朝着光电门），
+    //   所以杆不会挡光、只有这根短杆在平衡位置切断光束。
+    {
+      const yF = FLAG_Y - ROD_Y;                        // −0.006：与光束同高
+      const mat = this._metal(0xd8e2ea, 0.3);
+      const bar = this._cyl(0.0022, 0.084, mat, 'z', 10);
+      bar.position.set(0, yF, 0.056);                   // 0.014 → 0.098
+      bar.userData.flag = true;
+      this.objRod.add(bar);
+      const clampBar = this._box(0.013, 0.018, 0.012, this._metal(0xb7c2cb, 0.34));
+      clampBar.position.set(0, yF + 0.006, 0.020);      // 卡在连接头的侧面上
+      this.objRod.add(clampBar);
+    }
     // 连接头上的紧定螺钉（看得出是"卡在轴上"）
     const grub = this._cyl(0.004, 0.026, this._metal(0xd0d9e0, 0.3), 'x', 12);
     grub.position.x = 0.022;
@@ -58196,12 +58227,21 @@ class TorsionBench {
     this.gateFork = fork;
 
     // 背板（外侧），把上下夹板连起来
-    const back = this._box(0.006, 0.054, 0.030, this._metal(0x4a555e, 0.5));
-    back.position.x = 0.003;
+    const back = this._box(0.007, 0.050, 0.026, this._metal(0x67747f, 0.46));
+    back.position.x = 0.004;
     fork.add(back);
+    // 背板上的信号灯（有光通过时亮绿）
+    const sig = new THREE.Mesh(
+      new THREE.CircleGeometry(0.0022, 12),
+      new THREE.MeshBasicMaterial({ color: 0x53ffc4 })
+    );
+    sig.rotation.y = Math.PI / 2;
+    sig.position.set(0.0078, 0.016, 0);
+    fork.add(sig);
+    this.gateSignal = sig;
 
     for (const sy of [-1, 1]) {
-      const prong = this._box(0.044, 0.004, 0.026, this._metal(0x3a444e, 0.5));
+      const prong = this._box(0.044, 0.004, 0.024, this._metal(0x4d5964, 0.48));
       prong.position.set(-0.020, sy * 0.017, 0);
       fork.add(prong);
       // 发射 / 接收窗口（下红上绿）
@@ -58373,7 +58413,6 @@ class TorsionBench {
     const hasDisk = m !== 'sphere' && m !== 'rod';
     if (this.plateGroup) this.plateGroup.visible = hasDisk;
     this.flagGroup.visible = hasDisk;          // 挡光杆长在盘上，盘卸了就没杆
-    this.collar.visible = !hasDisk;            // 装试件时露出轴上的连接套
     this.objCyl.visible = m === 'cyl';
     this.objTube.visible = m === 'tube';
     this.objSphere.visible = m === 'sphere';
@@ -58386,20 +58425,21 @@ class TorsionBench {
       this.rodBlocks[1].position.x = x;
     }
 
-    this.spin.rotation.y = st.theta || 0;
+    // ★ 装细杆时整组转 90°：细杆横在 z 方向，连接处侧面伸出的挡光杆正好朝着光电门
+    this.spin.rotation.y = (st.theta || 0) + (m === 'rod' ? Math.PI / 2 : 0);
 
-    // 光电门半径：滑杆 0~60 mm ↔ 0.090~0.150；装细杆时挪到杆端 0.320
-    const isRod = m === 'rod';
-    const gx = isRod ? GATE_ROD_R : 0.090 + (Math.max(0, Math.min(60, st.gate)) / 60) * 0.060;
+    // 光电门半径：滑杆 0~60 mm ↔ 0.090~0.150（三种挡光杆的外端都在 0.098 左右，够得着）
+    const gx = 0.090 + (Math.max(0, Math.min(60, st.gate)) / 60) * 0.060;
     this.gateSlide.position.set(gx, 0, 0);
 
-    // 挡光判定：杆扫到缺口附近才遮光；门滑出杆端就永远挡不住
+    // 挡光判定：挡光杆扫到缺口附近才遮光；门滑远了就永远挡不住
     const theta = Math.abs(st.theta || 0);
-    const reach = isRod ? true : Math.abs(st.gate - 30) <= INSTR.gateTol;
-    // 光束在 gx − 0.036：叶片（盘缘 0.062~0.087）必须扫过这里
+    const reach = Math.abs(st.gate - INSTR.gateAt) <= INSTR.gateTol;
+    // 光束在 gx − 0.036：叶片（盘缘 0.062~0.0955）、球的细杆、细杆的短杆都要扫过这里
     const blocked = reach && theta < 4.6 * D2R;
     this.gateBeam.visible = !blocked;
     this.gateBeam.material.opacity = st.on ? 0.85 : 0.35;
+    if (this.gateSignal) this.gateSignal.material.color.setHex(blocked || !st.on ? 0x24483a : 0x53ffc4);
 
     // 气泡
     const bx = Math.max(-1, Math.min(1, st.level?.x || 0));
@@ -58424,9 +58464,9 @@ class TorsionBench {
   // ═══════════════════════════════════════════ 视角
   setView(name) {
     const V = {
-      iso: { p: [0.54, 0.50, 1.02], t: [-0.02, 0.20, 0] },
-      pend: { p: [PX + 0.28, 0.40, 0.40], t: [PX, 0.26, 0] },
-      gate: { p: [PX + 0.24, 0.36, 0.28], t: [PX + 0.08, 0.30, 0] },
+      iso: { p: [0.62, 0.50, 0.98], t: [0.02, 0.150, 0] },
+      pend: { p: [PX + 0.32, 0.32, 0.48], t: [PX, 0.16, 0] },
+      gate: { p: [PX + 0.26, 0.26, 0.30], t: [PX + 0.09, 0.215, 0] },
       meter: { p: [BOX.x + 0.04, 0.26, 0.46], t: [BOX.x, 0.09, BOX.z + 0.06] },
     }[name];
     if (!V) return;
