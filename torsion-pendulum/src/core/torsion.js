@@ -28,7 +28,7 @@ export const INSTR = {
   /** 光电门偏离超过这个量就没有信号（mm） */
   gateTol: 6,
   /** 释放角（°） */
-  ampDef: 90, ampMin: 20, ampMax: 120,
+  ampDef: 60, ampMin: 20, ampMax: 90,
   /** 超过这个角度，弹簧进入非线性区（教材：不要再大） */
   ampSafe: 95,
   /** 三只调平螺丝的行程（圈） */

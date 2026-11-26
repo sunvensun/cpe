@@ -138,7 +138,16 @@ export class MiniChart {
     if (!w || !h) return;
     const { xMin, xMax, yMin, yMax, xLabel, yLabel } = this.opts;
 
-    const padL = 42, padR = 12, padT = 12, padB = 26;
+    // ★ 左边距不能写死 42：刻度是 "2.238" 这种四位数时，刻度文字会顶到纵轴标题 "T / s" 上。
+    //   先量一下最宽的那条刻度再决定（纵轴标题占 ~12 px + 6 px 间距）。
+    ctx.font = '9px "JetBrains Mono", Consolas, monospace';
+    let tickW = 0;
+    for (let i = 0; i <= 4; i++) {
+      const v = yMax - ((yMax - yMin) * i) / 4;
+      tickW = Math.max(tickW, ctx.measureText(this.opts.yTickFormat(v)).width);
+    }
+    const padL = Math.max(44, Math.ceil(tickW) + 26);
+    const padR = 12, padT = 12, padB = 26;
     const iw = w - padL - padR;
     const ih = h - padT - padB;
     if (iw <= 0 || ih <= 0) return;
@@ -188,7 +197,7 @@ export class MiniChart {
     if (xLabel) ctx.fillText(xLabel, padL + iw, h - 1);
     if (yLabel) {
       ctx.save();
-      ctx.translate(9, padT);
+      ctx.translate(6, padT);
       ctx.rotate(-Math.PI / 2);
       ctx.textAlign = 'right'; ctx.textBaseline = 'top';
       ctx.fillText(yLabel, 0, 0);
@@ -242,6 +251,21 @@ export class MiniChart {
         i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
       });
       ctx.stroke();
+
+      // ★ 附加序列也画点（原来只有线）：同一张图上比较两组数据时，
+      //   "线 + 点"才对得上主序列的样式，否则第二组像一根孤零零的折线。
+      if (s.dots !== false && pts.length <= 40) {
+        ctx.globalAlpha = 1;
+        for (const p of pts) {
+          ctx.beginPath();
+          ctx.arc(X(p.x), Y(p.y), 3.0, 0, Math.PI * 2);
+          ctx.fillStyle = token(s.color);
+          ctx.shadowColor = token(s.color);
+          ctx.shadowBlur = C.glow;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
       ctx.restore();
     }
 

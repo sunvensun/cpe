@@ -1157,6 +1157,17 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dtable.param-table th:nth-child(2), .dtable.param-table td:nth-child(2),
 .dtable.param-table th:nth-child(3), .dtable.param-table td:nth-child(3) { text-align: center; }
 
+/* 曲线图例（02/03 两组数据各占一条序列） */
+.chart-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 14px;
+  margin: 2px 2px 6px; font-size: 10px; color: var(--txt-2);
+}
+.chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.chart-legend i {
+  width: 9px; height: 9px; border-radius: 50%;
+  display: inline-block; flex: 0 0 auto;
+}
+
 </style>
 </head>
 <body>
@@ -1278,14 +1289,14 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">③ 释放与计时</div>
           <div class="ctrl">
-            <label><span class="ctrl-name">释放角</span><span class="ctrl-val"><b data-val="amp">90</b> °</span></label>
-            <input type="range" class="slider-amber" data-slider="amp" min="20" max="120" step="5" value="90" />
+            <label><span class="ctrl-name">释放角</span><span class="ctrl-val"><b data-val="amp">60</b> °</span></label>
+            <input type="range" class="slider-amber" data-slider="amp" min="20" max="90" step="5" value="60" />
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="start">开始计时</button>
             <button class="btn btn-ghost" data-action="stop">暂停 / 复位</button>
           </div>
-          <div class="judge" data-judge="run">把圆盘转过 90° 后松手，点「开始计时」</div>
+          <div class="judge" data-judge="run">把圆盘转过 60° 后松手，点「开始计时」</div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="record">记录本点</button>
             <button class="btn btn-ghost" data-action="clear">清空本表</button>
@@ -1451,12 +1462,12 @@ canvas.chart { display: block; width: 100%; height: 100%; }
                 <tr><td>水准泡偏移</td><td class="mono"><b data-t="rd-level">—</b></td></tr>
                 <tr><td>光电门</td><td><b data-t="rd-gate">—</b></td></tr>
                 <tr><td>计数模式</td><td><b data-t="rd-mode">双次</b></td></tr>
-                <tr><td>释放角</td><td class="mono"><b data-t="rd-amp">90</b> °</td></tr>
+                <tr><td>释放角</td><td class="mono"><b data-t="rd-amp">60</b> °</td></tr>
               </tbody>
             </table>
             <p class="mnote">
               教材要求：气泡居中、挡光杆在光电门缺口内、<b>双次</b>计数、总周期 10、
-              振幅约 ±90°。四项都合格，周期才可信。
+              释放角 60°（可在 20°~90° 之间调）。四项都合格，周期才可信。
             </p>
           </section>
         </div>
@@ -1592,6 +1603,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <div class="tab-pane" data-pane="curve">
         <section class="card">
           <h3><span data-chart-title>周期重复性</span></h3>
+          <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
             同一个试样重复测量，读数应当落在平均值附近（横线）—— 这是判断"数据靠不靠得住"的第一眼。
@@ -1684,7 +1696,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     <p class="sub">量出扭转振动的周期，就能算出刚体绕轴的转动惯量；再用两滑块验证平行轴定理</p>
     <ol class="help-steps">
       <li><b>调节与测周期</b><span>—— 调三只底座螺丝让水准泡居中，把光电门推到挡光杆的平衡位置；
-        计数模式选<b>双次</b>、总周期 10，通电后把圆盘转过 90° 释放，测空盘周期 5 次。</span></li>
+        计数模式选<b>双次</b>、总周期 10，通电后把圆盘转过 60° 释放，测空盘周期 5 次。</span></li>
       <li><b>弹簧常数</b><span>—— 同轴加上塑料圆柱再测 5 次，用两组周期算出 K 和载物圆盘的 I，
         再与圆柱的理论值比较。</span></li>
       <li><b>圆筒与圆球</b><span>—— 换金属圆筒测 T₂；卸下圆盘换塑料球测 T₃，各自与理论值比较。</span></li>
@@ -57429,7 +57441,7 @@ const INSTR = {
   /** 光电门偏离超过这个量就没有信号（mm） */
   gateTol: 6,
   /** 释放角（°） */
-  ampDef: 90, ampMin: 20, ampMax: 120,
+  ampDef: 60, ampMin: 20, ampMax: 90,
   /** 超过这个角度，弹簧进入非线性区（教材：不要再大） */
   ampSafe: 95,
   /** 三只调平螺丝的行程（圈） */
@@ -58765,7 +58777,16 @@ class MiniChart {
     if (!w || !h) return;
     const { xMin, xMax, yMin, yMax, xLabel, yLabel } = this.opts;
 
-    const padL = 42, padR = 12, padT = 12, padB = 26;
+    // ★ 左边距不能写死 42：刻度是 "2.238" 这种四位数时，刻度文字会顶到纵轴标题 "T / s" 上。
+    //   先量一下最宽的那条刻度再决定（纵轴标题占 ~12 px + 6 px 间距）。
+    ctx.font = '9px "JetBrains Mono", Consolas, monospace';
+    let tickW = 0;
+    for (let i = 0; i <= 4; i++) {
+      const v = yMax - ((yMax - yMin) * i) / 4;
+      tickW = Math.max(tickW, ctx.measureText(this.opts.yTickFormat(v)).width);
+    }
+    const padL = Math.max(44, Math.ceil(tickW) + 26);
+    const padR = 12, padT = 12, padB = 26;
     const iw = w - padL - padR;
     const ih = h - padT - padB;
     if (iw <= 0 || ih <= 0) return;
@@ -58815,7 +58836,7 @@ class MiniChart {
     if (xLabel) ctx.fillText(xLabel, padL + iw, h - 1);
     if (yLabel) {
       ctx.save();
-      ctx.translate(9, padT);
+      ctx.translate(6, padT);
       ctx.rotate(-Math.PI / 2);
       ctx.textAlign = 'right'; ctx.textBaseline = 'top';
       ctx.fillText(yLabel, 0, 0);
@@ -58869,6 +58890,21 @@ class MiniChart {
         i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
       });
       ctx.stroke();
+
+      // ★ 附加序列也画点（原来只有线）：同一张图上比较两组数据时，
+      //   "线 + 点"才对得上主序列的样式，否则第二组像一根孤零零的折线。
+      if (s.dots !== false && pts.length <= 40) {
+        ctx.globalAlpha = 1;
+        for (const p of pts) {
+          ctx.beginPath();
+          ctx.arc(X(p.x), Y(p.y), 3.0, 0, Math.PI * 2);
+          ctx.fillStyle = token(s.color);
+          ctx.shadowColor = token(s.color);
+          ctx.shadowBlur = C.glow;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
       ctx.restore();
     }
 
@@ -59319,6 +59355,7 @@ function renderChart() {
   const howto = $('[data-chart-howto]');
 
   if (isAxis) {
+    setLegend([]);
     if (title) title.textContent = 'T² – x² 图';
     const f = axisFit();
     chart.opts.xLabel = 'x² / cm²';
@@ -59349,32 +59386,66 @@ function renderChart() {
     return;
   }
 
-  // 01–03：周期重复性
-  let list = [];
-  let label = 'T';
-  if (state.exp === 'setup') { list = rec.T0; label = '空盘'; }
-  else if (state.exp === 'spring') { list = rec.T0.concat(rec.T1); label = '空盘 / 盘+圆柱'; }
-  else { list = rec.T2.concat(rec.T3); label = '圆筒 / 圆球'; }
+  // 01–03：周期重复性 —— ★ 01 只有一组；02/03 有两组，必须画成**两条序列**，
+  //   原来 concat 成一条线，空盘点与盘+圆柱点连在一起，看着像"读数在飘"
+  const groups = [];
+  if (state.exp === 'setup') {
+    groups.push({ list: rec.T0, label: '空盘', color: 'mint' });
+  } else if (state.exp === 'spring') {
+    groups.push({ list: rec.T0, label: '空盘', color: 'mint' });
+    groups.push({ list: rec.T1, label: '盘 + 圆柱', color: 'amber' });
+  } else {
+    groups.push({ list: rec.T2, label: '盘 + 圆筒', color: 'mint' });
+    groups.push({ list: rec.T3, label: '圆球', color: 'amber' });
+  }
 
-  if (title) title.textContent = '周期重复性';
+  if (title) title.textContent = state.exp === 'setup' ? '周期重复性' : '两组周期对照';
   chart.opts.xLabel = '测量序号 n';
   chart.opts.yLabel = 'T / s';
   chart.opts.xTickFormat = (v) => v.toFixed(0);
-  chart.opts.yTickFormat = (v) => v.toFixed(2);
-  chart.setPoints(list.map((r, i) => ({ x: i + 1, y: r.T })));
-  const m = list.length ? mean(list.map((r) => r.T)) : NaN;
-  chart.setExtraSeries([]);
-  if (Number.isFinite(m)) chart.setHLines([{ y: m, color: 'amber' }]);
-  else chart.setHLines([]);
+  const all = groups.flatMap((g) => g.list.map((r) => r.T));
+  const span = all.length ? Math.max(...all) - Math.min(...all) : 0;
+  // 两组相差 0.2 s 时用 2 位小数就够；单组重复性只差几毫秒，必须 3 位
+  chart.opts.yTickFormat = (v) => v.toFixed(span < 0.03 ? 3 : 2);
+  chart.opts.color = groups[0].color;
+
+  chart.setPoints(groups[0].list.map((r, i) => ({ x: i + 1, y: r.T })));
+  chart.setExtraSeries(groups.slice(1).filter((g) => g.list.length).map((g) => ({
+    points: g.list.map((r, i) => ({ x: i + 1, y: r.T })),
+    color: g.color, width: 1.7,
+  })));
+  chart.setHLines(groups.filter((g) => g.list.length)
+    .map((g) => ({ y: mean(g.list.map((r) => r.T)), color: g.color })));
+
+  // 图例（颜色跟着主题走）
+  setLegend(groups.map((g) => ({ label: g.label, color: g.color })));
+
   if (note) {
-    note.textContent = list.length
-      ? `${label}：${list.length} 次读数，横线是平均值 ${m.toFixed(3)} s，`
-        + `σ = ${stdev(list.map((r) => r.T)).toFixed(4)} s。`
+    const parts = groups.filter((g) => g.list.length).map((g) => {
+      const Ts = g.list.map((r) => r.T);
+      return `${g.label} ${Ts.length} 次：T̄ = ${mean(Ts).toFixed(3)} s，σ = ${stdev(Ts).toFixed(4)} s`;
+    });
+    note.innerHTML = parts.length
+      ? `${parts.join('；')}。<br>${groups.filter((g) => g.list.length).length > 1 ? '同色虚横线是各自的平均值。' : '虚线是平均值。'}`
       : '还没有数据：先去计时并记录。';
   }
   if (howto) howto.innerHTML = '点越散、离横线越远，说明操作越不稳：常见原因是<b>没调平</b>、'
     + '<b>光电门没卡在平衡位置</b>、或<b>释放时给了侧向力</b>。'
-    + '同一试样的读数应当只差 1~2 ms。';
+    + '同一试样的读数应当只差 1~2 ms；<b>不同试样不能用同一条平均线</b>'
+    + '（周期本来就不一样，所以分成两条序列）。';
+}
+
+/** 曲线图例：颜色取自主题令牌，切主题时 renderAll 会重刷 */
+function setLegend(items = []) {
+  const el = $('[data-chart-legend]');
+  if (!el) return;
+  const list = items.filter((it) => it);
+  if (list.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = list.map((it) => {
+    const c = theme.chart[it.color] || it.color;
+    return `<span><i style="background:${c}"></i>${it.label}</span>`;
+  }).join('');
 }
 
 // ═══════════════════════════════════════════ 判据/提示

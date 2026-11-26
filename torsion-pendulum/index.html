@@ -134,14 +134,14 @@
         <section class="ctrl-group">
           <div class="group-title">③ 释放与计时</div>
           <div class="ctrl">
-            <label><span class="ctrl-name">释放角</span><span class="ctrl-val"><b data-val="amp">90</b> °</span></label>
-            <input type="range" class="slider-amber" data-slider="amp" min="20" max="120" step="5" value="90" />
+            <label><span class="ctrl-name">释放角</span><span class="ctrl-val"><b data-val="amp">60</b> °</span></label>
+            <input type="range" class="slider-amber" data-slider="amp" min="20" max="90" step="5" value="60" />
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="start">开始计时</button>
             <button class="btn btn-ghost" data-action="stop">暂停 / 复位</button>
           </div>
-          <div class="judge" data-judge="run">把圆盘转过 90° 后松手，点「开始计时」</div>
+          <div class="judge" data-judge="run">把圆盘转过 60° 后松手，点「开始计时」</div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="record">记录本点</button>
             <button class="btn btn-ghost" data-action="clear">清空本表</button>
@@ -307,12 +307,12 @@
                 <tr><td>水准泡偏移</td><td class="mono"><b data-t="rd-level">—</b></td></tr>
                 <tr><td>光电门</td><td><b data-t="rd-gate">—</b></td></tr>
                 <tr><td>计数模式</td><td><b data-t="rd-mode">双次</b></td></tr>
-                <tr><td>释放角</td><td class="mono"><b data-t="rd-amp">90</b> °</td></tr>
+                <tr><td>释放角</td><td class="mono"><b data-t="rd-amp">60</b> °</td></tr>
               </tbody>
             </table>
             <p class="mnote">
               教材要求：气泡居中、挡光杆在光电门缺口内、<b>双次</b>计数、总周期 10、
-              振幅约 ±90°。四项都合格，周期才可信。
+              释放角 60°（可在 20°~90° 之间调）。四项都合格，周期才可信。
             </p>
           </section>
         </div>
@@ -448,6 +448,7 @@
       <div class="tab-pane" data-pane="curve">
         <section class="card">
           <h3><span data-chart-title>周期重复性</span></h3>
+          <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
             同一个试样重复测量，读数应当落在平均值附近（横线）—— 这是判断"数据靠不靠得住"的第一眼。
@@ -540,7 +541,7 @@
     <p class="sub">量出扭转振动的周期，就能算出刚体绕轴的转动惯量；再用两滑块验证平行轴定理</p>
     <ol class="help-steps">
       <li><b>调节与测周期</b><span>—— 调三只底座螺丝让水准泡居中，把光电门推到挡光杆的平衡位置；
-        计数模式选<b>双次</b>、总周期 10，通电后把圆盘转过 90° 释放，测空盘周期 5 次。</span></li>
+        计数模式选<b>双次</b>、总周期 10，通电后把圆盘转过 60° 释放，测空盘周期 5 次。</span></li>
       <li><b>弹簧常数</b><span>—— 同轴加上塑料圆柱再测 5 次，用两组周期算出 K 和载物圆盘的 I，
         再与圆柱的理论值比较。</span></li>
       <li><b>圆筒与圆球</b><span>—— 换金属圆筒测 T₂；卸下圆盘换塑料球测 T₃，各自与理论值比较。</span></li>

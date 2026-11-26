@@ -351,6 +351,7 @@ function renderChart() {
   const howto = $('[data-chart-howto]');
 
   if (isAxis) {
+    setLegend([]);
     if (title) title.textContent = 'T² – x² 图';
     const f = axisFit();
     chart.opts.xLabel = 'x² / cm²';
@@ -381,32 +382,66 @@ function renderChart() {
     return;
   }
 
-  // 01–03：周期重复性
-  let list = [];
-  let label = 'T';
-  if (state.exp === 'setup') { list = rec.T0; label = '空盘'; }
-  else if (state.exp === 'spring') { list = rec.T0.concat(rec.T1); label = '空盘 / 盘+圆柱'; }
-  else { list = rec.T2.concat(rec.T3); label = '圆筒 / 圆球'; }
+  // 01–03：周期重复性 —— ★ 01 只有一组；02/03 有两组，必须画成**两条序列**，
+  //   原来 concat 成一条线，空盘点与盘+圆柱点连在一起，看着像"读数在飘"
+  const groups = [];
+  if (state.exp === 'setup') {
+    groups.push({ list: rec.T0, label: '空盘', color: 'mint' });
+  } else if (state.exp === 'spring') {
+    groups.push({ list: rec.T0, label: '空盘', color: 'mint' });
+    groups.push({ list: rec.T1, label: '盘 + 圆柱', color: 'amber' });
+  } else {
+    groups.push({ list: rec.T2, label: '盘 + 圆筒', color: 'mint' });
+    groups.push({ list: rec.T3, label: '圆球', color: 'amber' });
+  }
 
-  if (title) title.textContent = '周期重复性';
+  if (title) title.textContent = state.exp === 'setup' ? '周期重复性' : '两组周期对照';
   chart.opts.xLabel = '测量序号 n';
   chart.opts.yLabel = 'T / s';
   chart.opts.xTickFormat = (v) => v.toFixed(0);
-  chart.opts.yTickFormat = (v) => v.toFixed(2);
-  chart.setPoints(list.map((r, i) => ({ x: i + 1, y: r.T })));
-  const m = list.length ? mean(list.map((r) => r.T)) : NaN;
-  chart.setExtraSeries([]);
-  if (Number.isFinite(m)) chart.setHLines([{ y: m, color: 'amber' }]);
-  else chart.setHLines([]);
+  const all = groups.flatMap((g) => g.list.map((r) => r.T));
+  const span = all.length ? Math.max(...all) - Math.min(...all) : 0;
+  // 两组相差 0.2 s 时用 2 位小数就够；单组重复性只差几毫秒，必须 3 位
+  chart.opts.yTickFormat = (v) => v.toFixed(span < 0.03 ? 3 : 2);
+  chart.opts.color = groups[0].color;
+
+  chart.setPoints(groups[0].list.map((r, i) => ({ x: i + 1, y: r.T })));
+  chart.setExtraSeries(groups.slice(1).filter((g) => g.list.length).map((g) => ({
+    points: g.list.map((r, i) => ({ x: i + 1, y: r.T })),
+    color: g.color, width: 1.7,
+  })));
+  chart.setHLines(groups.filter((g) => g.list.length)
+    .map((g) => ({ y: mean(g.list.map((r) => r.T)), color: g.color })));
+
+  // 图例（颜色跟着主题走）
+  setLegend(groups.map((g) => ({ label: g.label, color: g.color })));
+
   if (note) {
-    note.textContent = list.length
-      ? `${label}：${list.length} 次读数，横线是平均值 ${m.toFixed(3)} s，`
-        + `σ = ${stdev(list.map((r) => r.T)).toFixed(4)} s。`
+    const parts = groups.filter((g) => g.list.length).map((g) => {
+      const Ts = g.list.map((r) => r.T);
+      return `${g.label} ${Ts.length} 次：T̄ = ${mean(Ts).toFixed(3)} s，σ = ${stdev(Ts).toFixed(4)} s`;
+    });
+    note.innerHTML = parts.length
+      ? `${parts.join('；')}。<br>${groups.filter((g) => g.list.length).length > 1 ? '同色虚横线是各自的平均值。' : '虚线是平均值。'}`
       : '还没有数据：先去计时并记录。';
   }
   if (howto) howto.innerHTML = '点越散、离横线越远，说明操作越不稳：常见原因是<b>没调平</b>、'
     + '<b>光电门没卡在平衡位置</b>、或<b>释放时给了侧向力</b>。'
-    + '同一试样的读数应当只差 1~2 ms。';
+    + '同一试样的读数应当只差 1~2 ms；<b>不同试样不能用同一条平均线</b>'
+    + '（周期本来就不一样，所以分成两条序列）。';
+}
+
+/** 曲线图例：颜色取自主题令牌，切主题时 renderAll 会重刷 */
+function setLegend(items = []) {
+  const el = $('[data-chart-legend]');
+  if (!el) return;
+  const list = items.filter((it) => it);
+  if (list.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = list.map((it) => {
+    const c = theme.chart[it.color] || it.color;
+    return `<span><i style="background:${c}"></i>${it.label}</span>`;
+  }).join('');
 }
 
 // ═══════════════════════════════════════════ 判据/提示
