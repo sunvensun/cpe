@@ -1427,7 +1427,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             </table>
             <p class="mnote">
               电子管用<b>三根线</b>接主机：两根灯丝线（红 / 黑）提供 I<sub>f</sub> 加热钨丝，
-              一根同轴线测阳极电流 I<sub>a</sub>。
+              一根同轴线测阳极电流 I<sub>a</sub>。线头的香蕉插头插在<b>底座的三只插座</b>上。
             </p>
             <p class="mnote">
               加速场 E<sub>a</sub> = U<sub>a</sub>/(r₁·ln(r₂/r₁))。间隙越小，同样的阳极电压下表面场越强、肖脱基效应越明显。
@@ -57579,8 +57579,9 @@ const BOX = { w: 0.30, h: 0.17, d: 0.20, x: 0.26, z: 0.03 };
 const BASE_H = 0.030;                              // 电子管管座顶面
 // 前面板左侧：两只灯丝接线柱（右）+ 同轴插座（左）
 const TERM = { x: -0.100, bnc: -0.135, f1: 0.121, f2: 0.093, coax: 0.048 };
-// 管座侧面的三只管脚（焊片）：三根线就接在这三片上
-const LUG = { x0: 0.016, len: 0.028, y: 0.018, z: [0.030, 0.000, -0.030] };
+// ★ 底座上的接线座：三只香蕉插座（孔朝 +x、正对主机），三根线插在这三只座上
+const JACK = { y: 0.0155, z: [-0.0175, 0.000, 0.0175], x: 0.068 }; // 17.5 mm 间距（贴着接线板边）
+const JACK_COLORS = [0x5a6771, 0x241715, 0x8a2b22];                 // 后（同轴）/ 中（黑）/ 前（红）
 const TUBE_H = 0.150;                              // 玻璃壳高度
 const D2R = Math.PI / 180;
 
@@ -57764,9 +57765,14 @@ class WorkBench {
     this.tubeGroup = g;
 
     // 管座（陶瓷）+ 底座
-    const flange = this._cyl(0.040, 0.010, this._metal(0x3a444d, 0.5), 'y', 40);
+    // 底座加大到 φ100：接线板要整块坐在上面（φ80 时板角会悬出去）
+    const flange = this._cyl(0.050, 0.010, this._metal(0x3a444d, 0.5), 'y', 48);
     flange.position.y = 0.005;
     g.add(flange);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0498, 0.0016, 8, 56), this._metal(0x6b7883, 0.38));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.0096;
+    g.add(rim);
     const socket = new THREE.Mesh(
       new THREE.CylinderGeometry(0.026, 0.029, 0.024, 40),
       new THREE.MeshStandardMaterial({ color: 0xe2dbcc, roughness: 0.6, metalness: 0.04 })
@@ -57775,20 +57781,41 @@ class WorkBench {
     socket.castShadow = true;
     socket.receiveShadow = true;
     g.add(socket);
-    // ★ 三只管脚（焊片）从管座侧面水平伸出：三根线必须焊在这三片上，
-    //   原来线头只是贴着管座壁，看着"差一点没接上"。
-    [0x8a2b22, 0x241715, 0x5a6771].forEach((color, i) => {
-      const zz = LUG.z[i];
-      const lug = this._cyl(0.0017, LUG.len, this._metal(0xb9c4cd, 0.34), 'x', 10);
-      lug.position.set(LUG.x0 + LUG.len / 2, LUG.y, zz);
-      g.add(lug);
-      // 端部的绝缘色环（像热缩管）：线就套在焊片端头上
-      const bead = this._cyl(0.0029, 0.009, this._plastic(color, 0.55), 'x', 12);
-      bead.position.set(LUG.x0 + LUG.len - 0.0045, LUG.y, zz);
-      g.add(bead);
-      this.lugTips = this.lugTips || [];
-      this.lugTips.push(new THREE.Vector3(PX + LUG.x0 + LUG.len, LUG.y, -0.02 + zz));
+    // ★ 底座上的接线座：贴着底座的绝缘板 + 三只香蕉插座（孔朝 +x，正对主机）。
+    //   原来把线头往管座壁上一贴，近看就是"差一点没接上"；改成插座 + 插头，
+    //   插头是实体、插进插孔里，接没接上一眼能看出来。
+    const board = this._box(0.016, 0.011, 0.046, this._plastic(0x33404a, 0.66));
+    board.position.set(0.034, 0.0155, 0);
+    g.add(board);
+    // 板子两端的小螺钉
+    for (const zz of [-0.020, 0.020]) {
+      const screw = this._cyl(0.0018, 0.0020, this._metal(0x8d9aa5, 0.42), 'y', 12);
+      screw.position.set(0.034, 0.0218, zz);
+      g.add(screw);
+    }
+    this.jackTips = [];
+    JACK.z.forEach((zz, i) => {
+      const barrel = this._cyl(0.0036, 0.010, this._metal(0xc2ccd4, 0.30), 'x', 18);
+      barrel.position.set(0.047, JACK.y, zz);
+      g.add(barrel);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.0040, 0.0010, 6, 20),
+        this._plastic(JACK_COLORS[i], 0.5)
+      );
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(0.0424, JACK.y, zz);
+      g.add(ring);
+      // 插孔（黑色内孔）
+      const hole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.0021, 14),
+        new THREE.MeshBasicMaterial({ color: 0x05080a })
+      );
+      hole.rotation.y = Math.PI / 2;
+      hole.position.set(0.0522, JACK.y, zz);
+      g.add(hole);
+      this.jackTips.push(new THREE.Vector3(PX + JACK.x, JACK.y, -0.02 + zz));
     });
+
     // 管座顶上的金属压圈
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.0262, 0.0018, 8, 40), this._metal(0x8d9aa5, 0.4));
     collar.rotation.x = Math.PI / 2;
@@ -58016,15 +58043,24 @@ class WorkBench {
     const tip = BOX.z + BOX.d / 2 + 0.018;                // 插头插到底的 z
     const pxF = BOX.x + TERM.x;                           // 两只灯丝接线柱的 x
     const pxB = BOX.x + TERM.bnc;                         // 同轴插座的 x
-    const LX = PX + LUG.x0 + LUG.len;                     // 管脚外端 x
-    const LZ = LUG.z.map((v) => -0.02 + v);               // 三只管脚的世界 z（后 / 中 / 前）
-    const LY = LUG.y;
+    // 线头的插头（香蕉插头）：金属插脚插进底座插座，外面一段绝缘握柄
+    const plug = (zz, color, r) => {
+      const pin = this._cyl(0.0030, 0.009, this._metal(0xd2dae1, 0.26), 'x', 14);
+      pin.position.set(PX + 0.0565, JACK.y, -0.02 + zz);     // 0.052~0.061，插进插座 5 mm
+      this.scene.add(pin);
+      const grip = this._cyl(r, 0.007, this._plastic(color, 0.5), 'x', 16);
+      grip.position.set(PX + 0.0645, JACK.y, -0.02 + zz);    // 0.061~0.068
+      this.scene.add(grip);
+    };
+    plug(JACK.z[0], 0x2b333a, 0.0052);   // 同轴（粗）
+    plug(JACK.z[1], 0x2b333a, 0.0036);   // 黑（细）
+    plug(JACK.z[2], 0x8d2b22, 0.0036);   // 红（细）
 
-    // ★ 三根线各占一条"车道"，从管脚到插座全程不交叉：
-    //   同轴（最低、最靠里）→ 黑（中）→ 红（最外、最高），
-    //   起点 z 的顺序（−0.050 / −0.020 / +0.010）与终点 z 的顺序一致。
+    // ★ 三根线各占一条"车道"，从插座到主机全程不交叉：
+    //   同轴（后）→ 黑（中）→ 红（前），起点 z 与终点 z 同序。
     this.cableCoax = mk([
-      new THREE.Vector3(LX, LY, LZ[2]),
+      new THREE.Vector3(PX + JACK.x, JACK.y, -0.02 + JACK.z[0]),
+      new THREE.Vector3(-0.120, 0.0085, -0.068),
       new THREE.Vector3(-0.120, 0.0085, -0.062),
       new THREE.Vector3(-0.050, 0.0044, -0.052),
       new THREE.Vector3(0.015, 0.0044, 0.005),
@@ -58036,8 +58072,8 @@ class WorkBench {
     ], 0.0044, 0x222a31);
 
     this.cableF2 = mk([
-      new THREE.Vector3(LX, LY, LZ[1]),
-      new THREE.Vector3(-0.118, 0.0085, -0.020),
+      new THREE.Vector3(PX + JACK.x, JACK.y, -0.02 + JACK.z[1]),
+      new THREE.Vector3(-0.118, 0.0085, -0.034),
       new THREE.Vector3(-0.045, 0.0044, 0.012),
       new THREE.Vector3(0.030, 0.0044, 0.072),
       new THREE.Vector3(0.085, 0.0050, 0.132),
@@ -58048,8 +58084,8 @@ class WorkBench {
     ], 0.0021, 0x2b333a);
 
     this.cableF1 = mk([
-      new THREE.Vector3(LX, LY, LZ[0]),
-      new THREE.Vector3(-0.112, 0.0085, 0.036),
+      new THREE.Vector3(PX + JACK.x, JACK.y, -0.02 + JACK.z[2]),
+      new THREE.Vector3(-0.112, 0.0085, 0.014),
       new THREE.Vector3(-0.035, 0.0044, 0.070),
       new THREE.Vector3(0.040, 0.0044, 0.128),
       new THREE.Vector3(0.098, 0.0055, 0.182),
