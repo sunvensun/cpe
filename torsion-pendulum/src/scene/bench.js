@@ -59,6 +59,7 @@ export class TorsionBench {
     this._buildObjects();
     this._buildGate();
     this._buildCounter();
+    this._buildCable();
     this._bindPick();
 
     this.resize();
@@ -671,6 +672,18 @@ export class TorsionBench {
       this.buttons.push(b);
     });
 
+    // 左侧的「光电输入」插座（数据线从这里进机箱）
+    const jack = this._cyl(0.0075, 0.014, this._metal(0x8d9aa5, 0.4), 'x', 18);
+    jack.position.set(-BOX.w / 2 + 0.002, 0.052, 0);
+    g.add(jack);
+    const jackRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0078, 0.0012, 6, 20),
+      this._metal(0xb7c2cb, 0.34)
+    );
+    jackRing.rotation.y = Math.PI / 2;
+    jackRing.position.set(-BOX.w / 2 - 0.004, 0.052, 0);
+    g.add(jackRing);
+
     const led = new THREE.Mesh(
       new THREE.CircleGeometry(0.0032, 14),
       new THREE.MeshBasicMaterial({ color: 0x2a3a44 })
@@ -682,31 +695,76 @@ export class TorsionBench {
     this._label('光电计时计数器', BOX.x, BOX.h + 0.012, BOX.z, 0.0072, 0xa8c6d8);
   }
 
+  // ═══════════════════════════════════════════ 光电门 → 计数器 的数据线
+  _buildCable() {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1c2429, roughness: 0.82, metalness: 0.06 });
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+    this.cable = mesh;
+    this._cableGx = NaN;
+  }
+
+  /** 门沿导轨滑动时重铺一次（只在小范围内变形，代价很低） */
+  _updateCable(gx) {
+    if (!this.cable || Math.abs(gx - this._cableGx) < 0.0004) return;
+    this._cableGx = gx;
+    const x0 = PX + gx;
+    const pts = [
+      new THREE.Vector3(x0 + 0.002, 0.014, 0.008),          // 从门的底座后面出来
+      new THREE.Vector3(x0 + 0.012, 0.006, 0.030),
+      new THREE.Vector3(x0 + 0.034, 0.0042, 0.048),          // 落到台面
+      new THREE.Vector3(-0.030, 0.0042, 0.068),
+      new THREE.Vector3(0.085, 0.0042, 0.066),
+      new THREE.Vector3(0.158, 0.014, 0.050),
+      new THREE.Vector3(BOX.x - BOX.w / 2 + 0.002, 0.052, BOX.z),
+    ];
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.3);
+    this.cable.geometry.dispose();
+    this.cable.geometry = new THREE.TubeGeometry(curve, 80, 0.0032, 6, false);
+  }
+
   _paintDisplay() {
-    const key = `${this.state.display}|${this.state.displayLabel}`;
+    const st = this.state;
+    const key = `${st.display}|${st.displayLabel}|${st.on}|${st.periods}|${st.N}`;
     if (key === this._dispKey) return;
     this._dispKey = key;
+
     const c = this.dispCvs.getContext('2d');
     const W = this.dispCvs.width, H = this.dispCvs.height;
-    c.fillStyle = '#04120c';
+
+    // ★ 断电时屏上什么都不该有（真实仪器的数码窗就是一块暗玻璃）
+    c.fillStyle = st.on ? '#04120c' : '#0a0f12';
     c.fillRect(0, 0, W, H);
+    if (!st.on) { this.dispTex.needsUpdate = true; return; }
+
     c.fillStyle = 'rgba(60,180,120,0.06)';
     for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2);
 
-    const txt = String(this.state.display ?? '0.000');
-    c.fillStyle = '#7dffc0';
-    c.font = '700 88px ui-monospace, Consolas, monospace';
-    c.textAlign = 'right';
+    // 左上：单位
+    const lab = st.displayLabel || '';
     c.textBaseline = 'middle';
-    c.fillText(txt, W - 26, H * 0.60);
+    c.textAlign = 'left';
+    c.fillStyle = 'rgba(140,240,190,0.72)';
+    c.font = '600 28px ui-monospace, Consolas, monospace';
+    if (lab) c.fillText(lab, 20, 28);
 
-    const lab = this.state.displayLabel || '';
-    if (lab) {
-      c.fillStyle = 'rgba(140,240,190,0.8)';
-      c.font = '600 30px ui-monospace, Consolas, monospace';
-      c.textAlign = 'left';
-      c.fillText(lab, 22, 34);
-    }
+    // 右上：第几个周期（★ 用户要求：除了时间还要看周期）
+    const n = st.periods ?? 0;
+    const N = st.N ?? 10;
+    c.textAlign = 'right';
+    c.fillStyle = n >= N && N > 0 ? '#9dffd0' : 'rgba(140,240,190,0.72)';
+    c.font = '700 32px ui-monospace, Consolas, monospace';
+    c.fillText(`${n} / ${N}`, W - 20, 28);
+
+    // 下面的大字：时间（读数）
+    const txt = String(st.display ?? '');
+    c.fillStyle = '#7dffc0';
+    c.font = '700 96px ui-monospace, Consolas, monospace';
+    c.textAlign = 'right';
+    c.fillText(txt, W - 22, H * 0.66);
+
     this.dispTex.needsUpdate = true;
   }
 
@@ -796,6 +854,9 @@ export class TorsionBench {
     const bz = Math.max(-1, Math.min(1, st.level?.y || 0));
     this.bubble.position.x = bx * 0.0056;
     this.bubble.position.z = bz * 0.0056;
+
+    // 数据线（门滑动时重铺）
+    this._updateCable(gx);
 
     // 计时器
     this.state.display = s.display ?? this.state.display;

@@ -17,7 +17,7 @@ import { MiniChart } from './ui/chart.js';
 import { theme, applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 
 const D2R = Math.PI / 180;
-const SPEED = 6;              // 动画快放倍数（读数不受影响）
+const SPEED = 1.5;            // 动画快放倍数（读数不受影响；1× = 真实时间）
 
 // ═══════════════════════════════════════════ 状态
 const state = {
@@ -150,10 +150,11 @@ function renderMountBar() {
     + (state.mount === 'sphere' ? '<span class="j-sub">球支架很轻，其转动惯量忽略不计</span>' : ''));
 }
 
-function rowsHtml(list, withT = true) {
-  if (!list.length) return `<tr><td colspan="${withT ? 3 : 2}" class="empty">还没有记录</td></tr>`;
+function rowsHtml(list) {
+  if (!list.length) return '<tr><td colspan="3" class="empty">还没有记录</td></tr>';
   return list.map((r, i) => `<tr>
     <td class="mono">${i + 1}</td>
+    <td class="mono">${Number.isFinite(r.t) ? r.t.toFixed(3) : '—'}</td>
     <td class="mono">${r.T.toFixed(3)}</td>
   </tr>`).join('');
 }
@@ -493,6 +494,7 @@ function startRun() {
   state.t = 0;
   state.periods = 0;
   state.lastT = NaN;
+  lastJudgeAt = 0;
   bench.setDisplay('  0.000', 't / s');
   renderAll();
 }
@@ -518,8 +520,12 @@ function recordPoint() {
   if (!Number.isFinite(state.lastT)) { flash('先计时，读到周期再记录'); return; }
   const item = { T: state.lastT, t: state.lastTt, N: state.N, mode: state.mode };
   const bucket = { disk: 'T0', cyl: 'T1', tube: 'T2', sphere: 'T3' }[state.mount];
-  if (state.exp === 'axis' && state.mount !== 'rod') {
-    flash('先装上细杆 + 两滑块（左侧「装上的试样」）', 'off');
+  // ★ 记到当前页面根本不显示的表里 = "点了没反应"。先把他拦住，并指个路
+  const ALLOW = { setup: ['disk'], spring: ['disk', 'cyl'], bodies: ['tube', 'sphere'], axis: ['rod'] };
+  if (!ALLOW[state.exp].includes(state.mount)) {
+    const where = { disk: '02', cyl: '02', tube: '03', sphere: '03', rod: '04' }[state.mount];
+    flash(`本页不记「${MOUNT_TXT[state.mount]}」的数据：请到 ${where} 页去测`, 'off', 2600);
+    setJudge('rec', `当前试样（${MOUNT_TXT[state.mount]}）不记在本页<span class="j-sub">到 ${where} 页去计时与记录</span>`, 'bad');
     return;
   }
   if (state.mount === 'rod') {
@@ -533,6 +539,8 @@ function recordPoint() {
     flash(`已记录 T = ${state.lastT.toFixed(3)} s（第 ${rec[bucket].length} 次）`);
   }
   state.lastT = NaN;
+  // 记完就切到「数据」页，保证看得见刚记的那一行
+  if ($('.tab.is-active')?.dataset.tab !== 'data') setTab('data');
   renderAll();
 }
 
@@ -712,6 +720,7 @@ function bindHelp() {
 
 // ═══════════════════════════════════════════ 主循环
 let lastFrame = 0;
+let lastJudgeAt = 0;        // 计时中的判据每 250 ms 刷一次（别每帧写 DOM）
 function loop(now) {
   requestAnimationFrame(loop);
   if (now - lastFrame < 12) return;      // 约 60 fps 上限，省电
@@ -740,7 +749,13 @@ function loop(now) {
       // 计时中只刷新读数条（避免整页重排）
       setT('rd-t', state.t.toFixed(3));
       setT('rd-n', String(state.periods));
-  setT('rd-N', String(state.N));
+      setT('rd-N', String(state.N));
+      if (now - lastJudgeAt > 250) {
+        lastJudgeAt = now;
+        const k = Math.min(state.periods + 1, state.N);
+        setJudge('run', `计时中：第 <b>${k}</b> / ${state.N} 个周期<span class="j-sub">已计 ${state.t.toFixed(2)} s</span>`);
+        setJudge('run2', `计时中：第 <b>${k}</b> / ${state.N} 个周期`);
+      }
     }
   }
 
@@ -748,6 +763,7 @@ function loop(now) {
     mount: state.mount, theta: state.theta, gate: state.gate,
     level: levelOf(), on: state.on, running: state.running,
     mode: state.mode, N: state.N, x: state.x,
+    periods: state.periods,
   });
 }
 requestAnimationFrame(loop);
