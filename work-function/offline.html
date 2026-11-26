@@ -57562,10 +57562,10 @@ var __m_scene_bench = (function () {
  * 金属钨的逸出功 —— 三维装置
  *
  *   台面左边：**理想二极管**（共轴圆柱电子管）——玻璃壳里一根钨丝阴极
- *             + 同轴的金属圆筒阳极，管座下面四只引脚
+ *             + 同轴的金属圆筒阳极，管座侧面三只管脚（焊片）
  *   台面右边：**实验主机** —— 数码屏（灯丝电流 / 阳极电压 / 阳极电流）
  *             + 三个按键（预热 / 读数 / 清零）
- *   两者之间：两根电缆（灯丝、阳极）
+ *   两者之间：三根线（两根灯丝 + 一根同轴）
  *
  * 灯丝越热越亮（色温随 I_f 走），预热没到位只发暗红光。
  */
@@ -57577,7 +57577,10 @@ const { theme } = __m_ui_theme;
 const PX = -0.22;                                  // 电子管底座的 x
 const BOX = { w: 0.30, h: 0.17, d: 0.20, x: 0.26, z: 0.03 };
 const BASE_H = 0.030;                              // 电子管管座顶面
-const TERM = { x: -0.118, f1: 0.121, f2: 0.093, coax: 0.046 };  // 前面板左侧：两只灯丝柱 + 同轴插座
+// 前面板左侧：两只灯丝接线柱（右）+ 同轴插座（左）
+const TERM = { x: -0.100, bnc: -0.135, f1: 0.121, f2: 0.093, coax: 0.048 };
+// 管座侧面的三只管脚（焊片）：三根线就接在这三片上
+const LUG = { x0: 0.016, len: 0.028, y: 0.018, z: [0.030, 0.000, -0.030] };
 const TUBE_H = 0.150;                              // 玻璃壳高度
 const D2R = Math.PI / 180;
 
@@ -57772,13 +57775,20 @@ class WorkBench {
     socket.castShadow = true;
     socket.receiveShadow = true;
     g.add(socket);
-    // 管座上的四只引脚孔
-    for (let i = 0; i < 4; i++) {
-      const a = (45 + i * 90) * D2R;
-      const pin = this._cyl(0.0032, 0.010, this._metal(0xb9c4cd, 0.35), 'y', 14);
-      pin.position.set(Math.cos(a) * 0.018, 0.030, Math.sin(a) * 0.018);
-      g.add(pin);
-    }
+    // ★ 三只管脚（焊片）从管座侧面水平伸出：三根线必须焊在这三片上，
+    //   原来线头只是贴着管座壁，看着"差一点没接上"。
+    [0x8a2b22, 0x241715, 0x5a6771].forEach((color, i) => {
+      const zz = LUG.z[i];
+      const lug = this._cyl(0.0017, LUG.len, this._metal(0xb9c4cd, 0.34), 'x', 10);
+      lug.position.set(LUG.x0 + LUG.len / 2, LUG.y, zz);
+      g.add(lug);
+      // 端部的绝缘色环（像热缩管）：线就套在焊片端头上
+      const bead = this._cyl(0.0029, 0.009, this._plastic(color, 0.55), 'x', 12);
+      bead.position.set(LUG.x0 + LUG.len - 0.0045, LUG.y, zz);
+      g.add(bead);
+      this.lugTips = this.lugTips || [];
+      this.lugTips.push(new THREE.Vector3(PX + LUG.x0 + LUG.len, LUG.y, -0.02 + zz));
+    });
     // 管座顶上的金属压圈
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.0262, 0.0018, 8, 40), this._metal(0x8d9aa5, 0.4));
     collar.rotation.x = Math.PI / 2;
@@ -57875,7 +57885,9 @@ class WorkBench {
     g.add(this.filLight);
 
     this._label('理想二极管', PX + 0.010, BASE_H + TUBE_H + 0.032, 0.02, 0.0072, 0x9fc0d2);
-    this._label('钨丝阴极', PX + 0.072, BASE_H + 0.062, 0.03, 0.0062, 0xa8c6d8);
+    // ★ 不再给"钨丝阴极"挂浮字：sprite 是朝相机的面片，从默认机位看它的左半截
+    //   会压在发光的阳极上，白字压着橙光很难看。阴极的说明放在左侧面板里。
+
   }
 
   // ═══════════════════════════════════════════ 实验主机
@@ -57939,7 +57951,7 @@ class WorkBench {
 
     // 灯丝电流旋钮（只是外观，真正调在左侧面板）
     const knob = new THREE.Group();
-    knob.position.set(0.108, BOX.h * 0.20, BOX.d / 2 + 0.010);
+    knob.position.set(0.122, BOX.h * 0.20, BOX.d / 2 + 0.010);
     g.add(knob);
     const kBody = this._cyl(0.014, 0.014, this._metal(0xb9c4cd, 0.34), 'z', 28);
     knob.add(kBody);
@@ -57971,12 +57983,12 @@ class WorkBench {
     };
     post(TERM.f1, 0x8a2b22);    // 红：灯丝
     post(TERM.f2, 0x241715);    // 黑：灯丝
-    // 同轴插座（BNC）：比接线柱粗一圈
+    // 同轴插座（BNC）：在灯丝柱左边，比它们粗一圈
     const bnc = this._cyl(0.0092, 0.020, this._metal(0xc2ccd4, 0.3), 'z', 26);
-    bnc.position.set(TERM.x, TERM.coax, fz + 0.008);
+    bnc.position.set(TERM.bnc, TERM.coax, fz + 0.008);
     g.add(bnc);
-    const bay = new THREE.Mesh(new THREE.TorusGeometry(0.0084, 0.0015, 8, 26), this._metal(0xd7e0e7, 0.26));
-    bay.position.set(TERM.x, TERM.coax, fz + 0.019);
+    const bay = new THREE.Mesh(new THREE.TorusGeometry(0.0084, 0.0015, 8, 26), this._metal(0xb2bec8, 0.3));
+    bay.position.set(TERM.bnc, TERM.coax, fz + 0.019);
     g.add(bay);
     // 接线柱之间的小隔筋（看得出这是两个独立的接线柱）
     const rib = this._box(0.030, 0.004, 0.004, this._plastic(0x1a2228, 0.7));
@@ -58000,35 +58012,52 @@ class WorkBench {
       this.scene.add(m);
       return m;
     };
-    const face = BOX.z + BOX.d / 2;                 // 主机前脸 z
-    const px = (dx) => BOX.x + TERM.x + dx;         // 接线柱附近的 x
+    const face = BOX.z + BOX.d / 2;                       // 主机前脸 z
+    const tip = BOX.z + BOX.d / 2 + 0.018;                // 插头插到底的 z
+    const pxF = BOX.x + TERM.x;                           // 两只灯丝接线柱的 x
+    const pxB = BOX.x + TERM.bnc;                         // 同轴插座的 x
+    const LX = PX + LUG.x0 + LUG.len;                     // 管脚外端 x
+    const LZ = LUG.z.map((v) => -0.02 + v);               // 三只管脚的世界 z（后 / 中 / 前）
+    const LY = LUG.y;
 
-    // 灯丝两根：从管座并排引出，贴台面走，到主机前脸左侧往上插进接线柱
-    const fil = (z0, y, dx, color) => mk([
-      new THREE.Vector3(PX + 0.026, 0.022, -0.02 + z0),
-      new THREE.Vector3(PX + 0.052, 0.010, -0.02 + z0 * 1.6),
-      new THREE.Vector3(PX + 0.086, 0.0044, -0.02 + z0 * 2.4),
-      new THREE.Vector3(-0.020, 0.0044, face - 0.070),
-      new THREE.Vector3(0.070, 0.0044, face - 0.020),
-      new THREE.Vector3(px(dx + 0.010), 0.0055, face + 0.018),
-      new THREE.Vector3(px(dx), y - 0.028, face + 0.022),
-      new THREE.Vector3(px(0), y, face + 0.018),
-    ], 0.0021, color);
-    this.cableF1 = fil(0.012, TERM.f1, 0.005, 0x8d2b22);    // 红
-    this.cableF2 = fil(-0.012, TERM.f2, -0.005, 0x2b333a);  // 黑
-
-    // 同轴：粗一圈，绕到主机前侧再插进 BNC
+    // ★ 三根线各占一条"车道"，从管脚到插座全程不交叉：
+    //   同轴（最低、最靠里）→ 黑（中）→ 红（最外、最高），
+    //   起点 z 的顺序（−0.050 / −0.020 / +0.010）与终点 z 的顺序一致。
     this.cableCoax = mk([
-      new THREE.Vector3(PX + 0.026, 0.026, 0.006),
-      new THREE.Vector3(PX + 0.052, 0.014, 0.032),
-      new THREE.Vector3(PX + 0.088, 0.0100, 0.070),
-      new THREE.Vector3(0.010, 0.0090, face + 0.030),
-      new THREE.Vector3(0.105, 0.0090, face + 0.066),
-      new THREE.Vector3(px(0.014), 0.020, face + 0.058),
-      new THREE.Vector3(px(0.002), 0.038, face + 0.040),
-      new THREE.Vector3(px(0.000), TERM.coax, face + 0.026),
-      new THREE.Vector3(px(0.000), TERM.coax, face + 0.013),
+      new THREE.Vector3(LX, LY, LZ[2]),
+      new THREE.Vector3(-0.120, 0.0085, -0.062),
+      new THREE.Vector3(-0.050, 0.0044, -0.052),
+      new THREE.Vector3(0.015, 0.0044, 0.005),
+      new THREE.Vector3(0.062, 0.0050, 0.075),
+      new THREE.Vector3(0.098, 0.0075, 0.125),
+      new THREE.Vector3(0.118, 0.020, 0.160),
+      new THREE.Vector3(pxB, 0.044, 0.166),
+      new THREE.Vector3(pxB, TERM.coax, tip),
     ], 0.0044, 0x222a31);
+
+    this.cableF2 = mk([
+      new THREE.Vector3(LX, LY, LZ[1]),
+      new THREE.Vector3(-0.118, 0.0085, -0.020),
+      new THREE.Vector3(-0.045, 0.0044, 0.012),
+      new THREE.Vector3(0.030, 0.0044, 0.072),
+      new THREE.Vector3(0.085, 0.0050, 0.132),
+      new THREE.Vector3(0.130, 0.0080, 0.172),
+      new THREE.Vector3(pxF, 0.030, 0.182),
+      new THREE.Vector3(pxF, TERM.f2, 0.176),
+      new THREE.Vector3(pxF, TERM.f2, tip),
+    ], 0.0021, 0x2b333a);
+
+    this.cableF1 = mk([
+      new THREE.Vector3(LX, LY, LZ[0]),
+      new THREE.Vector3(-0.112, 0.0085, 0.036),
+      new THREE.Vector3(-0.035, 0.0044, 0.070),
+      new THREE.Vector3(0.040, 0.0044, 0.128),
+      new THREE.Vector3(0.098, 0.0055, 0.182),
+      new THREE.Vector3(0.142, 0.016, 0.208),
+      new THREE.Vector3(pxF, 0.060, 0.212),
+      new THREE.Vector3(pxF, TERM.f1, 0.198),
+      new THREE.Vector3(pxF, TERM.f1, tip),
+    ], 0.0021, 0x8d2b22);
 
     // 线的说明放在左侧面板（三根线在 3D 里已经有红/黑 + 粗细的区分，浮字反而挤）
 
