@@ -1,6 +1,6 @@
 # 大学物理虚拟仿真实验
 
-**18 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
+**19 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
@@ -12,6 +12,8 @@
 | ![牛顿环](docs/shot-newton.png) | ![亥姆霍兹线圈](docs/shot-helmholtz.png) |
 | **夫兰克—赫兹实验** | **分光仪的调整及三棱镜顶角的测量** |
 | ![夫兰克—赫兹](docs/shot-fh.png) | ![分光仪](docs/shot-spec.png) |
+
+![金属钨的逸出功](docs/shot-workfunc.png)
 
 ![扭摆法测转动惯量](docs/shot-torsion.png)
 
@@ -49,6 +51,7 @@
 | [`string-vibration/`](string-vibration/) | 弦音振动的研究 | 弦长、张力、线密度如何决定驻波与音高（可听） | — |
 | [`surface-tension/`](surface-tension/) | 液体表面张力系数的测量 | 拉脱法，吊环薄壁圆筒，`F = αL` | — |
 | [`torsion-pendulum/`](torsion-pendulum/) | 扭摆法测转动惯量 | 涡卷弹簧扭摆，标定 K 后测圆盘/圆柱/圆筒/球的 I；两滑块 T²–x² 验证平行轴定理 | 教材 实验 4.1 |
+| [`work-function/`](work-function/) | 金属钨的逸出功 | 理想二极管热电子发射，5 个温度 × 6 个阳极电压；里查逊直线法求逸出功 4.54 eV | 教材 逸出功 |
 | [`zeeman/`](zeeman/) | 塞曼效应 · 法布里–珀罗 | 9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比 | — |
 | [`zeeman-textbook/`](zeeman-textbook/) | 塞曼效应 · 测微目镜法 | 永磁铁 1.042 T；压左右切线，21 圈 42 个读数；自动演算 | 教材 实验五 |
 
@@ -74,7 +77,7 @@ node build-offline.mjs      # 生成 offline.html（内联全部 JS/CSS）
 
 ## 四、部署
 
-仓库根目录就是一个实验索引页（`index.html`），18 个实验是它的子目录，
+仓库根目录就是一个实验索引页（`index.html`），19 个实验是它的子目录，
 所以**把整个仓库传到服务器上任意子目录就能用** —— 本站就是这么部署的：
 
 ```
@@ -104,7 +107,7 @@ cpe/
 │   ├── serve.mjs                 零依赖静态服务器
 │   ├── build-offline.mjs         生成 offline.html
 │   └── README.md                 该实验的物理模型、参数、实现要点
-├── lcd/  michelson/  ...         其余 17 个实验，结构相同
+├── lcd/  michelson/  ...         其余 18 个实验，结构相同
 ├── docs/                         仓库预览图
 ├── LICENSE                       MIT
 └── README.md

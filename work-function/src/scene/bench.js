@@ -1,0 +1,600 @@
+/**
+ * 金属钨的逸出功 —— 三维装置
+ *
+ *   台面左边：**理想二极管**（共轴圆柱电子管）——玻璃壳里一根钨丝阴极
+ *             + 同轴的金属圆筒阳极，管座下面四只引脚
+ *   台面右边：**实验主机** —— 数码屏（灯丝电流 / 阳极电压 / 阳极电流）
+ *             + 三个按键（预热 / 读数 / 清零）
+ *   两者之间：两根电缆（灯丝、阳极）
+ *
+ * 灯丝越热越亮（色温随 I_f 走），预热没到位只发暗红光。
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { INSTR, clamp } from '../core/workfunc.js';
+import { theme } from '../ui/theme.js';
+
+const PX = -0.22;                                  // 电子管底座的 x
+const BOX = { w: 0.30, h: 0.17, d: 0.20, x: 0.26, z: 0.03 };
+const BASE_H = 0.030;                              // 电子管管座顶面
+const TUBE_H = 0.150;                              // 玻璃壳高度
+const D2R = Math.PI / 180;
+
+export class WorkBench {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.disposed = false;
+    this.time = 0;
+    this._glow = 0;
+    this.onSwitch = null;
+    this.state = {
+      If: INSTR.IfDef,
+      Ua: INSTR.UaDef,
+      Ia: 0,            // A
+      warm: 0,          // 0~1
+      heating: false,
+      on: true,
+      display: { If: INSTR.IfDef, Ua: INSTR.UaDef, Ia: 0, warm: 0, heating: false },
+    };
+
+    this._initRenderer();
+    this._initScene();
+    this._buildTable();
+    this._buildTube();
+    this._buildConsole();
+    this._buildCables();
+    this._bindPick();
+
+    this.resize();
+    this.animate();
+  }
+
+  // ═══════════════════════════════════════════ 基础
+  _initRenderer() {
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.10;
+  }
+
+  _initScene() {
+    const w = this.canvas.clientWidth || 900;
+    const h = this.canvas.clientHeight || 620;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(38, w / h, 0.01, 60);
+    this.camera.position.set(0.53, 0.43, 0.90);
+
+    this.controls = new OrbitControls(this.camera, this.canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.07;
+    this.controls.minDistance = 0.24;
+    this.controls.maxDistance = 5;
+    this.controls.maxPolarAngle = Math.PI * 0.495;
+    this.controls.target.set(0.03, 0.10, 0.01);
+
+    const S = theme.scene;
+    this.hemi = new THREE.HemisphereLight(0xbfd8e8, 0x101820, S.hemi);
+    this.scene.add(this.hemi);
+
+    this.keyLight = new THREE.DirectionalLight(0xffffff, S.key);
+    this.keyLight.position.set(0.9, 1.6, 1.1);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(1024, 1024);
+    this.keyLight.shadow.camera.near = 0.2;
+    this.keyLight.shadow.camera.far = 4;
+    const d = 0.75;
+    Object.assign(this.keyLight.shadow.camera, { left: -d, right: d, top: d, bottom: -d });
+    this.keyLight.shadow.bias = -0.0012;
+    this.scene.add(this.keyLight);
+
+    this.rimLight = new THREE.DirectionalLight(0x7fd8ff, S.rim);
+    this.rimLight.position.set(-1.1, 0.8, -0.9);
+    this.scene.add(this.rimLight);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 6),
+      new THREE.MeshStandardMaterial({ color: S.floor, roughness: 0.95, metalness: 0.05 })
+    );
+    this.floorMat = floor.material;
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.032;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+    this._makeGrid();
+  }
+
+  _makeGrid() {
+    const S = theme.scene;
+    const visible = this.grid ? this.grid.visible : true;
+    if (this.grid) { this.scene.remove(this.grid); this.grid.geometry.dispose(); this.grid.material.dispose(); }
+    const grid = new THREE.GridHelper(3.2, 32, S.gridMajor, S.gridMinor);
+    grid.position.y = -0.0315;
+    grid.material.transparent = true;
+    grid.material.opacity = S.gridOpacity;
+    grid.visible = visible;
+    this.scene.add(grid);
+    this.grid = grid;
+  }
+
+  applyTheme() {
+    const S = theme.scene;
+    this.hemi.intensity = S.hemi;
+    this.keyLight.intensity = S.key;
+    this.rimLight.intensity = S.rim;
+    this.floorMat.color.set(S.floor);
+    if (this.tableMat) this.tableMat.color.set(S.table);
+    this._makeGrid();
+    this._paintDisplay();
+  }
+
+  // ═══════════════════════════════════════════ 材质小工具
+  _metal(color = 0x39434c, rough = 0.55) {
+    return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.72 });
+  }
+
+  _plastic(color = 0x232c33, rough = 0.72) {
+    return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.18 });
+  }
+
+  _cyl(r, len, mat, axis = 'y', seg = 28) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat);
+    if (axis === 'x') m.rotation.z = Math.PI / 2;
+    else if (axis === 'z') m.rotation.x = Math.PI / 2;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  _box(w, h, d, mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  _label(text, x, y, z, capH = 0.008, color = 0xcfe0ea) {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 64;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, 256, 64);
+    c.font = '700 40px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#' + new THREE.Color(color).getHexString();
+    c.fillText(text, 128, 34);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const k = capH * (64 / 40);
+    sp.scale.set(k * 4, k, 1);
+    sp.position.set(x, y, z);
+    this.scene.add(sp);
+    return sp;
+  }
+
+  _buildTable() {
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(1.10, 0.03, 0.66),
+      new THREE.MeshStandardMaterial({ color: theme.scene.table, roughness: 0.88, metalness: 0.06 })
+    );
+    this.tableMat = top.material;
+    top.position.y = -0.015;
+    top.receiveShadow = true;
+    this.scene.add(top);
+
+    const skirt = new THREE.Mesh(
+      new THREE.BoxGeometry(1.10, 0.02, 0.66),
+      new THREE.MeshStandardMaterial({ color: 0x10171d, roughness: 0.9 })
+    );
+    skirt.position.y = -0.04;
+    this.scene.add(skirt);
+  }
+
+  // ═══════════════════════════════════════════ 理想二极管
+  _buildTube() {
+    const g = new THREE.Group();
+    g.position.set(PX, 0, -0.02);
+    this.scene.add(g);
+    this.tubeGroup = g;
+
+    // 管座（陶瓷）+ 底座
+    const flange = this._cyl(0.040, 0.010, this._metal(0x3a444d, 0.5), 'y', 40);
+    flange.position.y = 0.005;
+    g.add(flange);
+    const socket = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.029, 0.024, 40),
+      new THREE.MeshStandardMaterial({ color: 0xe2dbcc, roughness: 0.6, metalness: 0.04 })
+    );
+    socket.position.y = 0.020;
+    socket.castShadow = true;
+    socket.receiveShadow = true;
+    g.add(socket);
+    // 管座上的四只引脚孔
+    for (let i = 0; i < 4; i++) {
+      const a = (45 + i * 90) * D2R;
+      const pin = this._cyl(0.0032, 0.010, this._metal(0xb9c4cd, 0.35), 'y', 14);
+      pin.position.set(Math.cos(a) * 0.018, 0.030, Math.sin(a) * 0.018);
+      g.add(pin);
+    }
+    // 管座顶上的金属压圈
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.0262, 0.0018, 8, 40), this._metal(0x8d9aa5, 0.4));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.032;
+    g.add(collar);
+
+    // 玻璃壳：★ 不能用 transmission（会按不透明排序），transparent + DoubleSide
+    // ★ 玻璃别加 clearcoat：clearcoat 的宽高光会把整支管糊成半透明的奶白筒。
+    //   只留一点点粗糙度做边缘反光，靠 opacity 10 % 保持通透。
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x7fa8bd, roughness: 0.04, metalness: 0,
+      transparent: true, opacity: 0.065, side: THREE.DoubleSide,
+      depthWrite: false, ior: 1.5,
+    });
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, TUBE_H, 40, 1, true), glassMat);
+    shell.position.y = BASE_H + TUBE_H / 2;
+    g.add(shell);
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.019, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+      glassMat
+    );
+    dome.position.y = BASE_H + TUBE_H;
+    g.add(dome);
+
+    // 阳极：开口金属圆筒（上下各一片云母片固定）
+    const anodeMat = new THREE.MeshStandardMaterial({
+      color: 0x9fadb9, roughness: 0.4, metalness: 0.55, side: THREE.DoubleSide,
+    });
+    // ★ 阳极不能做成封闭圆筒：那会把里面的钨丝完全挡住。
+    //   做成三段带纵缝的瓦片（每段 100°，缝 20°），既像圆筒又看得见灯丝。
+    for (let i = 0; i < 3; i++) {
+      const a0 = i * (Math.PI * 2 / 3) + 0.18;
+      const seg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.010, 0.010, 0.070, 24, 1, true, a0, Math.PI * 2 / 3 - 0.52),
+        anodeMat
+      );
+      seg.position.y = BASE_H + 0.062;
+      seg.castShadow = true;
+      g.add(seg);
+    }
+    // 上下两道箍，把三段瓦片连成"圆筒"
+    for (const yy of [0.028, 0.096]) {
+      const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.0102, 0.0009, 6, 32), anodeMat);
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.y = BASE_H + yy;
+      g.add(hoop);
+    }
+    for (const yy of [0.026, 0.098]) {
+      const mica = this._cyl(0.0125, 0.0016, new THREE.MeshStandardMaterial({
+        color: 0xd9d3bd, roughness: 0.7, metalness: 0.05, transparent: true, opacity: 0.85,
+      }), 'y', 28);
+      mica.position.y = BASE_H + yy;
+      g.add(mica);
+    }
+
+    // 阴极：钨丝（发光的细丝）
+    this.filMat = new THREE.MeshBasicMaterial({ color: 0x40100a });
+    const fil = new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.070, 8), this.filMat);
+    fil.position.y = BASE_H + 0.062;
+    g.add(fil);
+    // 灯丝外的一层柔光（贴图 sprite，深浅主题都看得见）
+    {
+      const cv = document.createElement('canvas');
+      cv.width = 64; cv.height = 64;
+      const c2 = cv.getContext('2d');
+      const grd = c2.createRadialGradient(32, 32, 2, 32, 32, 31);
+      grd.addColorStop(0, 'rgba(255,200,140,0.95)');
+      grd.addColorStop(0.35, 'rgba(255,140,60,0.45)');
+      grd.addColorStop(1, 'rgba(255,120,40,0)');
+      c2.fillStyle = grd;
+      c2.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this.glowMat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false });
+      this.glowSprite = new THREE.Sprite(this.glowMat);
+      this.glowSprite.scale.set(0.030, 0.068, 1);
+      this.glowSprite.position.y = BASE_H + 0.062;
+      g.add(this.glowSprite);
+    }
+
+    // 灯丝两端的引线
+    const leadMat = this._metal(0x8d9aa5, 0.4);
+    for (const sx of [-1, 1]) {
+      const lead = this._cyl(0.0009, 0.030, leadMat, 'y', 8);
+      lead.position.set(sx * 0.0028, BASE_H + 0.012, 0);
+      g.add(lead);
+    }
+
+    // 灯丝的点光源（越热越亮，照亮阳极内壁）
+    this.filLight = new THREE.PointLight(0xff7a3c, 0, 0.045, 2);
+    this.filLight.position.set(0, BASE_H + 0.062, 0);
+    g.add(this.filLight);
+
+    this._label('理想二极管', PX + 0.010, BASE_H + TUBE_H + 0.032, 0.02, 0.0072, 0x9fc0d2);
+    this._label('钨丝阴极', PX + 0.072, BASE_H + 0.062, 0.03, 0.0062, 0xa8c6d8);
+  }
+
+  // ═══════════════════════════════════════════ 实验主机
+  _buildConsole() {
+    const g = new THREE.Group();
+    g.position.set(BOX.x, 0, BOX.z);
+    this.scene.add(g);
+    this.consoleGroup = g;
+
+    const shell = this._box(BOX.w, BOX.h, BOX.d, this._plastic(0x252e36, 0.68));
+    shell.position.y = BOX.h / 2;
+    g.add(shell);
+    const edge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(BOX.w, BOX.h, BOX.d)),
+      new THREE.LineBasicMaterial({ color: 0x0d141a, transparent: true, opacity: 0.6 })
+    );
+    edge.position.y = BOX.h / 2;
+    g.add(edge);
+
+    const face = this._box(BOX.w - 0.012, BOX.h - 0.012, 0.004, this._plastic(0x1e262d, 0.66));
+    face.position.set(0, BOX.h / 2, BOX.d / 2 + 0.001);
+    g.add(face);
+
+    // 数码屏
+    const dCv = document.createElement('canvas');
+    dCv.width = 512; dCv.height = 256;
+    const dTex = new THREE.CanvasTexture(dCv);
+    dTex.colorSpace = THREE.SRGBColorSpace;
+    dTex.generateMipmaps = false;
+    dTex.minFilter = THREE.LinearFilter;
+    const dPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.150, 0.075),
+      new THREE.MeshBasicMaterial({ map: dTex })
+    );
+    dPlane.position.set(0, BOX.h * 0.66, BOX.d / 2 + 0.0045);
+    g.add(dPlane);
+    this.dispCvs = dCv;
+    this.dispTex = dTex;
+
+    const frame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.154, 0.079)),
+      new THREE.LineBasicMaterial({ color: 0x0a1014 })
+    );
+    frame.position.copy(dPlane.position);
+    frame.position.z += 0.0004;
+    g.add(frame);
+
+    // 三个按键
+    this.buttons = [];
+    const labels = [['heat', '预热'], ['read', '读数'], ['zero', '清零']];
+    labels.forEach(([key, txt], i) => {
+      const bx = -0.075 + i * 0.075;
+      const b = this._box(0.040, 0.018, 0.010, this._plastic(0x39434b, 0.6));
+      b.position.set(bx, BOX.h * 0.20, BOX.d / 2 + 0.006);
+      b.userData.pick = key;
+      g.add(b);
+      this._label(txt, BOX.x + bx, BOX.h * 0.20 - 0.019, BOX.z + BOX.d / 2 + 0.012, 0.0058, 0x9fb2c0);
+      this.buttons.push(b);
+      if (key === 'read') this.readBtn = b;
+    });
+
+    // 灯丝电流旋钮（只是外观，真正调在左侧面板）
+    const knob = new THREE.Group();
+    knob.position.set(0.108, BOX.h * 0.20, BOX.d / 2 + 0.010);
+    g.add(knob);
+    const kBody = this._cyl(0.014, 0.014, this._metal(0xb9c4cd, 0.34), 'z', 28);
+    knob.add(kBody);
+    const kMark = this._box(0.0018, 0.011, 0.002, this._metal(0x2b343b, 0.6));
+    kMark.position.set(0, 0.005, 0.0075);
+    knob.add(kMark);
+    this.knob = knob;
+
+    const led = new THREE.Mesh(
+      new THREE.CircleGeometry(0.0030, 14),
+      new THREE.MeshBasicMaterial({ color: 0x2a3a44 })
+    );
+    led.position.set(0.115, BOX.h * 0.86, BOX.d / 2 + 0.0045);
+    g.add(led);
+    this.led = led;
+
+    this._label('实验主机', BOX.x, BOX.h + 0.014, BOX.z, 0.0072, 0xa8c6d8);
+
+    // 后面板：电源线与输出端子（给电缆一个落点）
+    for (const sz of [-0.055, 0.055]) {
+      const jack = this._cyl(0.0075, 0.012, this._metal(0x8d9aa5, 0.4), 'x', 18);
+      jack.position.set(-BOX.w / 2 + 0.004, 0.055, sz);
+      jack.rotation.z = Math.PI / 2;
+      g.add(jack);
+    }
+  }
+
+  /** 两根电缆：电子管管座 → 主机左侧端子 */
+  _buildCables() {
+    const mk = (z0, z1, sag, color) => {
+      const pts = [
+        new THREE.Vector3(PX + 0.026, BASE_H - 0.006, -0.02 + z0),
+        new THREE.Vector3(PX + 0.070, 0.006, -0.02 + z0 * 1.6),
+        new THREE.Vector3(0.00, 0.0045, -0.02 + sag),
+        new THREE.Vector3(BOX.x - BOX.w / 2 - 0.010, 0.012, BOX.z + z1),
+        new THREE.Vector3(BOX.x - BOX.w / 2 + 0.002, 0.055, BOX.z + z1),
+      ];
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.35);
+      const m = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 70, 0.0028, 6, false),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.04 })
+      );
+      m.castShadow = true;
+      this.scene.add(m);
+      return m;
+    };
+    this.cableA = mk(0.020, -0.055, 0.075, 0x1c2429);
+    this.cableB = mk(-0.020, 0.055, 0.020, 0x241d1b);
+  }
+
+  _paintDisplay() {
+    const d = this.state.display;
+    const key = `${d.If.toFixed(3)}|${d.Ua}|${(d.Ia * 1e6).toFixed(3)}|${Math.round(d.warm * 100)}|${d.heating}|${d.on}`;
+    if (key === this._dispKey) return;
+    this._dispKey = key;
+
+    const c = this.dispCvs.getContext('2d');
+    const W = this.dispCvs.width, H = this.dispCvs.height;
+    c.fillStyle = d.on ? '#04120c' : '#0a0f12';
+    c.fillRect(0, 0, W, H);
+    if (!d.on) { this.dispTex.needsUpdate = true; return; }
+
+    c.fillStyle = 'rgba(60,180,120,0.06)';
+    for (let y = 0; y < H; y += 7) c.fillRect(0, y, W, 2);
+
+    const line = (label, value, unit, y, big = false) => {
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillStyle = 'rgba(140,240,190,0.72)';
+      c.font = '600 26px ui-monospace, Consolas, monospace';
+      c.fillText(label, 18, y);
+      c.textAlign = 'right';
+      c.fillStyle = '#7dffc0';
+      c.font = `${big ? 700 : 600} ${big ? 52 : 34}px ui-monospace, Consolas, monospace`;
+      c.fillText(value, W - 62, y);
+      c.textAlign = 'left';
+      c.fillStyle = 'rgba(140,240,190,0.6)';
+      c.font = '600 22px ui-monospace, Consolas, monospace';
+      c.fillText(unit, W - 56, y + 2);
+    };
+
+    line('IF', d.If.toFixed(3), 'A', 44);
+    line('UA', String(d.Ua), 'V', 96);
+    line('IA', (d.Ia * 1e6).toFixed(3), 'µA', 158, true);
+
+    // 预热进度条
+    const bx = 18, by = H - 34, bw = W - 120, bh = 12;
+    c.strokeStyle = 'rgba(120,220,180,0.35)';
+    c.lineWidth = 1;
+    c.strokeRect(bx, by, bw, bh);
+    c.fillStyle = 'rgba(125,255,192,0.75)';
+    c.fillRect(bx + 1, by + 1, (bw - 2) * clamp(d.warm, 0, 1), bh - 2);
+    c.fillStyle = 'rgba(140,240,190,0.8)';
+    c.font = '600 20px ui-monospace, Consolas, monospace';
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillText(d.heating ? 'HEAT' : (d.warm >= 1 ? 'READY' : 'COLD'), W - 92, by + 7);
+
+    this.dispTex.needsUpdate = true;
+  }
+
+  // ═══════════════════════════════════════════ 交互
+  _bindPick() {
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    let dx = 0, dy = 0, armed = false;
+    const hitAt = (e) => {
+      const r = this.canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, this.camera);
+      const hits = ray.intersectObjects(this.buttons, false);
+      return hits.length ? hits[0] : null;
+    };
+    this.canvas.addEventListener('pointerdown', (e) => { dx = e.clientX; dy = e.clientY; armed = true; });
+    this.canvas.addEventListener('pointerup', (e) => {
+      if (!armed) return;
+      armed = false;
+      if (Math.hypot(e.clientX - dx, e.clientY - dy) > 6) return;
+      const h = hitAt(e);
+      if (!h) return;
+      this.onSwitch?.(h.object.userData.pick);
+    });
+    this.canvas.addEventListener('pointermove', (e) => {
+      this.canvas.style.cursor = hitAt(e) ? 'pointer' : '';
+    });
+  }
+
+  animate = () => {
+    if (this.disposed) return;
+    this._raf = requestAnimationFrame(this.animate);
+    this.time += 1 / 60;
+    if (this.camAnim) {
+      const a = this.camAnim;
+      a.f += 1;
+      const k = Math.min(1, a.f / a.dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      this.camera.position.lerpVectors(a.from, a.to, e);
+      this.controls.target.lerpVectors(a.tFrom, a.tTo, e);
+      if (k >= 1) this.camAnim = null;
+    }
+    // 灯丝微微呼吸（通电时看得出生效，不影响读数）
+    if (this.filLight) {
+      const pulse = 1 + 0.03 * Math.sin(this.time * 3.1);
+      this.filLight.intensity = this._glow * pulse;
+    }
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  // ═══════════════════════════════════════════ 状态更新
+  update(s = {}) {
+    const st = this.state;
+    Object.assign(st, s);
+    st.display = {
+      If: st.If, Ua: st.Ua, Ia: st.Ia, warm: st.warm,
+      heating: st.heating, on: st.on,
+    };
+
+    // 灯丝亮度：按温度（I_f）和预热程度
+    const hot = clamp((st.If - 0.56) / 0.20, 0, 1);
+    const k = hot * (0.25 + 0.75 * clamp(st.warm, 0, 1));
+    this._glow = k;
+    const c = this.filMat.color;
+    const dark = new THREE.Color(0x2a0d08);
+    const mid = new THREE.Color(0xff5a1e);
+    const white = new THREE.Color(0xffd9a0);
+    if (k < 0.6) c.copy(dark).lerp(mid, k / 0.6);
+    else c.copy(mid).lerp(white, (k - 0.6) / 0.4);
+    if (this.filLight) {
+      this.filLight.color.copy(mid).lerp(white, Math.max(0, (k - 0.6) / 0.4));
+      this.filLight.intensity = 0.02 + 0.30 * k;
+    }
+    if (this.glowMat) this.glowMat.opacity = 0.10 + 0.40 * k;
+
+    // 指示灯：预热中琥珀、就绪绿
+    if (this.led) {
+      this.led.material.color.setHex(st.heating ? 0xffc46b : (st.warm >= 1 ? 0x53ffc4 : 0x37505c));
+    }
+
+    // 旋钮跟着 I_f 转（0.60~0.70 → −120°~+120°）
+    if (this.knob) {
+      const t = clamp((st.If - INSTR.IfMin) / (INSTR.IfMax - INSTR.IfMin), 0, 1);
+      this.knob.rotation.z = (-120 + 240 * t) * D2R;
+    }
+
+    this._paintDisplay();
+  }
+
+  // ═══════════════════════════════════════════ 视角
+  setView(name) {
+    const V = {
+      iso: { p: [0.53, 0.43, 0.90], t: [0.03, 0.10, 0.01] },
+      tube: { p: [PX + 0.29, 0.27, 0.34], t: [PX, 0.125, -0.02] },
+      console: { p: [BOX.x + 0.16, 0.25, 0.62], t: [BOX.x - 0.01, 0.075, BOX.z + 0.02] },
+    }[name];
+    if (!V) return;
+    this.camAnim = {
+      from: this.camera.position.clone(),
+      to: new THREE.Vector3(...V.p),
+      tFrom: this.controls.target.clone(),
+      tTo: new THREE.Vector3(...V.t),
+      f: 0, dur: 42,
+    };
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    if (!w || !h) return;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this._raf);
+    this.controls.dispose();
+    this.renderer.dispose();
+  }
+}
