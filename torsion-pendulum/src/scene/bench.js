@@ -16,17 +16,19 @@ import { theme } from '../ui/theme.js';
 const PX = -0.17;
 const BASE_H = 0.032;          // 三角底座顶面
 const BASE_R = 0.115;          // 三角底座外接圆半径（三个顶点就是三只脚）
-const COL = { x: 0.078, z: -0.078 };   // 立柱：退到轴线后方，让开细杆的扫掠平面
-const FRAME_Z = 0;                     // U 形架 / 弹簧在轴线所在的 z 平面
-const DISK_Y = 0.196;          // 载物圆盘上表面
+// ★ 结构（用户口述 + 教材图 4-1）：三角底座**中心**撑起一根支架 → 支架上方是 U 型架
+//   → 涡卷弹簧在 U 型架**里面**（一端固定在侧壁、一端固定在中心转轴）
+//   → U 型架**上面**是垂直轴与空载物圆盘，圆柱/圆筒放在盘上
+const FRAME_Y = 0.215;         // U 型架底板
+const FRAME_TOP = 0.275;       // U 型架顶板
+const FRAME_W = 0.116, FRAME_D = 0.076;
+const DISK_Y = 0.312;          // 载物圆盘上表面（在 U 型架之上）
 const DISK_R = 0.062;
-const FLAG_Y = 0.190;          // 挡光杆高度 = 圆盘侧面
-const ROD_Y = 0.196;           // 细杆高度（装在轴上，圆盘已卸下）
-const JAW_LO = 0.295;          // U 形架下颚
-const JAW_HI = 0.355;          // U 形架上颚
+const FLAG_Y = 0.306;          // 挡光杆高度 = 盘的中面
+const ROD_Y = 0.312;           // 细杆高度（装在轴上，圆盘已卸下）
 const GATE_R = 0.115;          // 光电门半径（圆盘挡光杆的外端在 0.105）
 const GATE_ROD_R = 0.320;      // 装细杆时门要挪到杆端（杆扫到 0.31）
-const BOX = { w: 0.26, h: 0.150, d: 0.170, x: 0.34, z: 0.03 };
+const BOX = { w: 0.25, h: 0.145, d: 0.165, x: 0.31, z: 0.02 };
 const D2R = Math.PI / 180;
 
 export class TorsionBench {
@@ -79,7 +81,7 @@ export class TorsionBench {
     const h = this.canvas.clientHeight || 620;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, w / h, 0.01, 60);
-    this.camera.position.set(0.50, 0.50, 0.96);
+    this.camera.position.set(0.54, 0.50, 1.02);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -87,7 +89,7 @@ export class TorsionBench {
     this.controls.minDistance = 0.26;
     this.controls.maxDistance = 5;
     this.controls.maxPolarAngle = Math.PI * 0.495;
-    this.controls.target.set(-0.02, 0.18, 0);
+    this.controls.target.set(-0.02, 0.20, 0);
 
     const S = theme.scene;
     this.hemi = new THREE.HemisphereLight(0xbfd8e8, 0x101820, S.hemi);
@@ -301,52 +303,66 @@ export class TorsionBench {
     this.scene.add(g);
     this.frameGroup = g;
 
-    // 立柱：从底座顶面到 U 形架下颚
-    const col = this._cyl(0.013, JAW_LO + 0.006 - BASE_H, this._metal(0x5f6d79, 0.44), 'y', 28);
-    col.position.set(COL.x, (JAW_LO + 0.006 + BASE_H) / 2, COL.z);
-    g.add(col);
-    // 立柱 → U 形架背板的连接臂（立柱在后方，架在轴线上）
-    const link = this._box(0.020, 0.022, Math.abs(COL.z) + 0.012, this._metal(0x5f6d79, 0.44));
-    link.position.set(COL.x, JAW_LO - 0.004, COL.z / 2);
-    g.add(link);
-    const flange = this._cyl(0.020, 0.010, this._metal(0x2b343b, 0.55), 'y', 28);
-    flange.position.set(COL.x, BASE_H + 0.005, COL.z);
+    // ★ 中心支架：从三角底座中心一直顶到 U 型架底面
+    const post = this._cyl(0.014, FRAME_Y - BASE_H, this._metal(0x5f6d79, 0.44), 'y', 28);
+    post.position.set(0, (FRAME_Y + BASE_H) / 2, 0);
+    g.add(post);
+    const flange = this._cyl(0.026, 0.010, this._metal(0x4b5762, 0.5), 'y', 28);
+    flange.position.set(0, BASE_H + 0.005, 0);
     g.add(flange);
+    const collar = this._cyl(0.018, 0.012, this._metal(0x6b7885, 0.42), 'y', 28);
+    collar.position.set(0, FRAME_Y - 0.006, 0);
+    g.add(collar);
 
-    // U 形架：两颚 + 背板（开口朝 −x，正对扭摆轴）
-    const jawW = 0.100, jawT = 0.010, jawD = 0.044;
-    for (const y of [JAW_LO, JAW_HI]) {
-      const jaw = this._box(jawW, jawT, jawD, this._metal(0x5f6d79, 0.44));
-      jaw.position.set(COL.x - jawW / 2 + 0.008, y, FRAME_Z);
-      g.add(jaw);
-    }
-    // 背板只做 20 mm 厚：太深会和立柱连成一块黑板，看不出这是 U 形架
-    const back = this._box(0.013, JAW_HI - JAW_LO + jawT, 0.020, this._metal(0x6b7885, 0.42));
-    back.position.set(COL.x, (JAW_LO + JAW_HI) / 2, FRAME_Z);
-    g.add(back);
+    // U 型架：底板 + 顶板 + 一侧壁（开口朝 +x，对着相机与光电门）
+    const ft = 0.010;
+    const floor = this._box(FRAME_W, ft, FRAME_D, this._metal(0x5f6d79, 0.44));
+    floor.position.set(0, FRAME_Y, 0);
+    g.add(floor);
+    const ceil = this._box(FRAME_W, ft, FRAME_D, this._metal(0x5f6d79, 0.44));
+    ceil.position.set(0, FRAME_TOP, 0);
+    g.add(ceil);
+    // 侧壁：弹簧外端就固定在这面墙上
+    const wall = this._box(ft, FRAME_TOP - FRAME_Y + ft, FRAME_D, this._metal(0x6b7885, 0.42));
+    wall.position.set(-FRAME_W / 2 + ft / 2, (FRAME_Y + FRAME_TOP) / 2, 0);
+    g.add(wall);
 
-    // 上颚的轴承座（垂直轴从这里穿出）
-    const boss = this._cyl(0.016, 0.014, this._metal(0x8d9aa5, 0.38), 'y', 24);
-    boss.position.set(0, JAW_HI, FRAME_Z);
+    // 底板上的轴承座（转轴从这里立起来）
+    const boss = this._cyl(0.017, 0.016, this._metal(0x8d9aa5, 0.38), 'y', 26);
+    boss.position.set(0, FRAME_Y + ft / 2 + 0.004, 0);
     g.add(boss);
 
-    // ★ 涡卷弹簧：夹在 U 形架两颚**中间**，套在垂直轴上
-    const drum = this._cyl(0.030, JAW_HI - JAW_LO - 0.028, this._metal(0x76858f, 0.4), 'y', 40);
-    drum.position.set(0, (JAW_LO + JAW_HI) / 2, FRAME_Z);
-    g.add(drum);
-    for (let i = 0; i < 4; i++) {
-      const yy = JAW_LO + 0.016 + i * 0.011;
-      const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.0302, 0.0005, 4, 44),
-        new THREE.MeshBasicMaterial({ color: 0x93a0ab, transparent: true, opacity: 0.6 })
-      );
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(0, yy, FRAME_Z);
-      g.add(ring);
+    // ★ 涡卷弹簧：绕中心轴的螺旋，一圈圈在 U 型架**里面**
+    //   内端焊在转轴上，外端钩在侧壁上（两个"钩"各用一小段直杆表示）
+    const wireMat = this._metal(0xc8d2da, 0.34);
+    const R = 0.024;
+    const y0 = FRAME_Y + 0.020;
+    const y1 = FRAME_TOP - 0.014;
+    const pts = [];
+    const TURNS = 3;
+    for (let i = 0; i <= 180; i++) {
+      const t = i / 180;
+      const a = Math.PI + t * TURNS * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * R, y0 + (y1 - y0) * t, Math.sin(a) * R));
     }
+    const coil = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, 0.0016, 6, false),
+      wireMat
+    );
+    coil.castShadow = true;
+    g.add(coil);
 
-    this._label('U 形架', PX + COL.x + 0.010, 0.372, 0.028, 0.0068, 0x9fc0d2);
-    this._label('涡卷弹簧', PX - 0.058, 0.318, 0.030, 0.0068, 0x9fc0d2);
+    // 内端 → 转轴
+    const hookIn = this._cyl(0.0016, R - 0.0065, wireMat, 'x', 8);
+    hookIn.position.set(-(R + 0.0065) / 2, y0, 0);
+    g.add(hookIn);
+    // 外端 → 侧壁
+    const hookOut = this._cyl(0.0016, 0.058 - R, wireMat, 'x', 8);
+    hookOut.position.set(-(R + 0.058) / 2, y1, 0);
+    g.add(hookOut);
+
+    this._label('U 型架', PX + FRAME_W / 2 + 0.028, FRAME_TOP + 0.004, 0.020, 0.0068, 0x9fc0d2);
+    this._label('涡卷弹簧', PX - 0.070, FRAME_TOP - 0.010, 0.040, 0.0068, 0x9fc0d2);
   }
 
   // ═══════════════════════════════════════════ 转动部分：垂直轴 + 空盘 + 侧面挡光杆
@@ -357,8 +373,8 @@ export class TorsionBench {
     this.spin = spin;
 
     // 垂直轴：从空盘一直穿到 U 形架上颚
-    const shaft = this._cyl(0.0055, JAW_HI + 0.020 - DISK_Y, this._metal(0xc4ced6, 0.3), 'y', 20);
-    shaft.position.y = (DISK_Y + JAW_HI + 0.020) / 2;
+    const shaft = this._cyl(0.0065, DISK_Y + 0.020 - (FRAME_Y - 0.004), this._metal(0xc4ced6, 0.3), 'y', 20);
+    shaft.position.y = (DISK_Y + 0.020 + FRAME_Y - 0.004) / 2;
     spin.add(shaft);
 
     // 空载物圆盘（整组，装球/杆时卸下）
@@ -400,7 +416,7 @@ export class TorsionBench {
 
     // 轴上的连接套（装球 / 装杆时看得见它把试件连到轴上）
     const collar = this._cyl(0.014, 0.026, this._metal(0xb7c2cb, 0.34), 'y', 24);
-    collar.position.y = DISK_Y + 0.004;
+    collar.position.y = DISK_Y + 0.008;
     collar.visible = false;
     spin.add(collar);
     this.collar = collar;
@@ -522,8 +538,8 @@ export class TorsionBench {
     foot.position.y = 0.006;
     slide.add(foot);
 
-    const post = this._cyl(0.0055, 0.170, this._metal(0x6b7885, 0.42), 'y', 18);
-    post.position.y = 0.006 + 0.085;
+    const post = this._cyl(0.0055, FLAG_Y - 0.028, this._metal(0x6b7885, 0.42), 'y', 18);
+    post.position.y = (FLAG_Y - 0.028) / 2 + 0.006;
     slide.add(post);
 
     // ★ U 形叉：开口朝 −x（朝着轴 / 挡光杆），两片**水平**夹板上下张开，
@@ -534,13 +550,13 @@ export class TorsionBench {
     this.gateFork = fork;
 
     // 背板（外侧），把上下夹板连起来
-    const back = this._box(0.006, 0.048, 0.030, this._metal(0x4a555e, 0.5));
+    const back = this._box(0.006, 0.054, 0.030, this._metal(0x4a555e, 0.5));
     back.position.x = 0.003;
     fork.add(back);
 
     for (const sy of [-1, 1]) {
       const prong = this._box(0.044, 0.004, 0.026, this._metal(0x3a444e, 0.5));
-      prong.position.set(-0.020, sy * 0.014, 0);
+      prong.position.set(-0.020, sy * 0.017, 0);
       fork.add(prong);
       // 发射 / 接收窗口（下红上绿）
       const win = new THREE.Mesh(
@@ -554,7 +570,7 @@ export class TorsionBench {
 
     // 竖直光路（被挡光杆遮住时隐藏）
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0009, 0.0009, 0.025, 6),
+      new THREE.CylinderGeometry(0.0009, 0.0009, 0.031, 6),
       new THREE.MeshBasicMaterial({ color: 0xff6b5c, transparent: true, opacity: 0.85 })
     );
     beam.position.set(-0.036, 0, 0);
@@ -762,9 +778,9 @@ export class TorsionBench {
   // ═══════════════════════════════════════════ 视角
   setView(name) {
     const V = {
-      iso: { p: [0.50, 0.50, 0.96], t: [-0.02, 0.18, 0] },
-      pend: { p: [PX + 0.30, 0.32, 0.44], t: [PX, 0.22, 0] },
-      gate: { p: [PX + 0.26, 0.26, 0.30], t: [PX + 0.09, 0.19, 0] },
+      iso: { p: [0.54, 0.50, 1.02], t: [-0.02, 0.20, 0] },
+      pend: { p: [PX + 0.28, 0.40, 0.40], t: [PX, 0.26, 0] },
+      gate: { p: [PX + 0.24, 0.36, 0.28], t: [PX + 0.08, 0.30, 0] },
       meter: { p: [BOX.x + 0.04, 0.26, 0.46], t: [BOX.x, 0.09, BOX.z + 0.06] },
     }[name];
     if (!V) return;
