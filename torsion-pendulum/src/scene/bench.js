@@ -1,9 +1,11 @@
 /**
- * 扭摆法测转动惯量 —— 三维装置
- *   三脚底座（三只调平脚 + 水准泡） → 立柱 → 横臂 → 涡卷弹簧 → 载物圆盘
- *   垂直轴穿出圆盘，轴顶是挡光杆；光电门挂在台面立架上
- *   待测物体：塑料圆柱 / 金属圆筒 / 塑料球 / 金属细杆 + 两滑块
- *   光电计时计数器（数码窗 + 四个按键）
+ * 扭摆法测转动惯量 —— 三维装置（照教材 图 4-1 的构造）
+ *
+ *   三角底座（三只可调支脚 + 水准泡）→ 短立柱 → **U 形架**
+ *   U 形架的两颚之间夹着**涡卷弹簧**；垂直轴穿过弹簧往下，挂着**空载物圆盘**
+ *   **挡光杆从圆盘侧面水平伸出**（不是装在轴顶）
+ *   光电门立在圆盘旁边，**U 形开口朝着挡光杆**，杆摆过缺口时遮光
+ *   待测物体：塑料圆柱 / 金属圆筒（放盘上）；塑料球 / 细杆+两滑块（直接装到轴上，卸下圆盘）
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -12,17 +14,19 @@ import { theme } from '../ui/theme.js';
 
 // ★ 台面 1.10 × 0.66：扭摆轴 x = −0.17，计时器 x = +0.34
 const PX = -0.17;
-const BASE_H = 0.034;          // 圆盘形底座的顶面高度
-const COL_X = 0.080;           // 立柱位置（底座边缘内侧，要让开圆盘）
-const PLATE_Y = 0.249;         // 载物圆盘上表面
-const PLATE_R = 0.062;
-const FLAG_Y = 0.330;          // 挡光杆高度（高过所有试件）
-const ROD_Y = 0.262;           // 细杆高度（装杆时圆盘已卸下）
-const GATE_R = 0.098;          // 光电门缺口的默认半径
-// ★ 光电门支架放在台面上、斜后方：r ≈ 0.36 > 细杆扫掠半径 0.31，
-//   否则装杆时 0.62 m 的细杆会从立柱里穿过去
-const STAND = { x: 0.34, z: -0.12, h: 0.400 };
-const BOX = { w: 0.26, h: 0.150, d: 0.170, x: 0.30, z: 0.02 };
+const BASE_H = 0.032;          // 三角底座顶面
+const BASE_R = 0.115;          // 三角底座外接圆半径（三个顶点就是三只脚）
+const COL = { x: 0.078, z: -0.078 };   // 立柱：退到轴线后方，让开细杆的扫掠平面
+const FRAME_Z = 0;                     // U 形架 / 弹簧在轴线所在的 z 平面
+const DISK_Y = 0.196;          // 载物圆盘上表面
+const DISK_R = 0.062;
+const FLAG_Y = 0.190;          // 挡光杆高度 = 圆盘侧面
+const ROD_Y = 0.196;           // 细杆高度（装在轴上，圆盘已卸下）
+const JAW_LO = 0.295;          // U 形架下颚
+const JAW_HI = 0.355;          // U 形架上颚
+const GATE_R = 0.115;          // 光电门半径（圆盘挡光杆的外端在 0.105）
+const GATE_ROD_R = 0.320;      // 装细杆时门要挪到杆端（杆扫到 0.31）
+const BOX = { w: 0.26, h: 0.150, d: 0.170, x: 0.34, z: 0.03 };
 const D2R = Math.PI / 180;
 
 export class TorsionBench {
@@ -49,7 +53,6 @@ export class TorsionBench {
     this._initScene();
     this._buildTable();
     this._buildBase();
-    this._buildStand();
     this._buildFrame();
     this._buildSpinner();
     this._buildObjects();
@@ -76,15 +79,15 @@ export class TorsionBench {
     const h = this.canvas.clientHeight || 620;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, w / h, 0.01, 60);
-    this.camera.position.set(0.52, 0.58, 1.06);
+    this.camera.position.set(0.50, 0.50, 0.96);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
-    this.controls.minDistance = 0.28;
+    this.controls.minDistance = 0.26;
     this.controls.maxDistance = 5;
     this.controls.maxPolarAngle = Math.PI * 0.495;
-    this.controls.target.set(-0.02, 0.19, 0);
+    this.controls.target.set(-0.02, 0.18, 0);
 
     const S = theme.scene;
     this.hemi = new THREE.HemisphereLight(0xbfd8e8, 0x101820, S.hemi);
@@ -204,51 +207,61 @@ export class TorsionBench {
     this.scene.add(skirt);
   }
 
-  // ═══════════════════════════════════════════ 底座（圆盘 + 三只调平脚）
+  // ═══════════════════════════════════════════ 三角底座（三个顶点就是三只脚）
   _buildBase() {
     const g = new THREE.Group();
     g.position.set(PX, 0, 0);
     this.scene.add(g);
     this.baseGroup = g;
 
-    // 三只调平脚：藏在底座下面，只露出滚花旋钮
+    // 三角底板：三棱柱，旋转 180° 让一个顶点朝后、两个朝前（正前方留给光电门）
+    const plate = new THREE.Mesh(
+      new THREE.CylinderGeometry(BASE_R, BASE_R * 1.02, 0.020, 3),
+      this._metal(0x4b5762, 0.5)
+    );
+    plate.position.y = BASE_H - 0.010;
+    plate.rotation.y = Math.PI;
+    plate.castShadow = true;
+    plate.receiveShadow = true;
+    g.add(plate);
+
+    // 三角板的上沿亮边：用一条闭合线勾出轮廓（三棱柱没有圆角可描）
+    const edgeGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, BASE_H, -BASE_R),
+      new THREE.Vector3(BASE_R * 0.866, BASE_H, BASE_R * 0.5),
+      new THREE.Vector3(-BASE_R * 0.866, BASE_H, BASE_R * 0.5),
+      new THREE.Vector3(0, BASE_H, -BASE_R),
+    ]);
+    g.add(new THREE.Line(edgeGeo, new THREE.LineBasicMaterial({
+      color: 0x7c8b97, transparent: true, opacity: 0.55,
+    })));
+
+    // 三只调平支脚（在三个顶点下）
     this.feet = [];
-    for (let i = 0; i < 3; i++) {
-      const a = (90 + i * 120) * D2R;
-      const dx = Math.cos(a), dz = -Math.sin(a);
+    const footAng = [180, 60, 300];        // 后、右前、左前（度）
+    for (const deg of footAng) {
+      const a = deg * D2R;
       const foot = new THREE.Group();
-      foot.position.set(dx * 0.068, 0, dz * 0.068);
-      const pad = this._cyl(0.0125, 0.014, this._metal(0x2b343b, 0.6), 'y', 24);
+      foot.position.set(Math.sin(a) * BASE_R * 0.98, 0, Math.cos(a) * BASE_R * 0.98);
+      const pad = this._cyl(0.016, 0.014, this._metal(0x2b343b, 0.6), 'y', 24);
       pad.position.y = 0.007;
       foot.add(pad);
-      const knob = this._cyl(0.0155, 0.010, this._metal(0xb9c4cd, 0.34), 'y', 32);
-      knob.position.y = 0.019;
+      const knob = this._cyl(0.019, 0.012, this._metal(0xb9c4cd, 0.34), 'y', 32);
+      knob.position.y = 0.020;
       foot.add(knob);
       for (let k = 0; k < 12; k++) {
         const kk = (k / 12) * Math.PI * 2;
-        const rib = this._box(0.0020, 0.008, 0.0020, this._metal(0xd7e0e7, 0.3));
-        rib.position.set(Math.cos(kk) * 0.0157, 0.019, Math.sin(kk) * 0.0157);
+        const rib = this._box(0.0022, 0.010, 0.0022, this._metal(0xd7e0e7, 0.3));
+        rib.position.set(Math.cos(kk) * 0.0192, 0.020, Math.sin(kk) * 0.0192);
         foot.add(rib);
       }
       g.add(foot);
       this.feet.push(foot);
     }
 
-    // 底座主体（铸铁圆盘）
-    const base = this._cyl(0.086, 0.026, this._metal(0x39434b, 0.5), 'y', 56);
-    base.position.y = BASE_H - 0.013;
-    g.add(base);
-    const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0858, 0.0022, 8, 60),
-      this._metal(0x6b7883, 0.35)
-    );
-    rim.rotation.x = Math.PI / 2;
-    rim.position.y = BASE_H - 0.002;
-    g.add(rim);
-
-    // 水准泡：底座顶面靠前
+    // 水准泡：底板前部（两前脚之间）
     const lv = new THREE.Group();
-    lv.position.set(0, BASE_H, 0.048);
+    lv.position.set(0, BASE_H, 0.036);
     g.add(lv);
     const ring = this._cyl(0.0135, 0.004, this._metal(0x9aa8b3, 0.4), 'y', 28);
     ring.position.y = 0.002;
@@ -278,115 +291,123 @@ export class TorsionBench {
     lv.add(bubble);
     this.bubble = bubble;
 
-    this._label('水准泡', PX, BASE_H + 0.006, 0.100, 0.0075, 0x8fb4c6);
+    this._label('水准泡', PX, BASE_H + 0.004, 0.085, 0.0075, 0x8fb4c6);
   }
 
-  // 台面上的光电门支架（斜后方，避开细杆的扫掠圆）
-  _buildStand() {
-    const g = new THREE.Group();
-    g.position.set(STAND.x, 0, STAND.z);
-    this.scene.add(g);
-    this.gateStand = g;
-
-    const foot = this._cyl(0.028, 0.014, this._metal(0x2b343b, 0.55), 'y', 36);
-    foot.position.y = 0.008;
-    g.add(foot);
-    const col = this._cyl(0.0065, STAND.h, this._metal(0x5a6771, 0.42), 'y', 24);
-    col.position.y = STAND.h / 2;
-    g.add(col);
-  }
-
-  // 立柱 + 横臂 + 涡卷弹簧
+  // ═══════════════════════════════════════════ 立柱 + U 形架 + 涡卷弹簧
   _buildFrame() {
     const g = new THREE.Group();
     g.position.set(PX, 0, 0);
     this.scene.add(g);
     this.frameGroup = g;
 
-    // ★ 立柱只到横臂（教材图 4-1 的短立柱）：再高就会穿过细杆（杆在 y 0.262 扫掠）
-    const col = this._cyl(0.0095, 0.166, this._metal(0x4a555e, 0.45), 'y', 28);
-    col.position.set(COL_X, BASE_H + 0.083, -0.008);
+    // 立柱：从底座顶面到 U 形架下颚
+    const col = this._cyl(0.013, JAW_LO + 0.006 - BASE_H, this._metal(0x5f6d79, 0.44), 'y', 28);
+    col.position.set(COL.x, (JAW_LO + 0.006 + BASE_H) / 2, COL.z);
     g.add(col);
-    const flange = this._cyl(0.018, 0.010, this._metal(0x2b343b, 0.55), 'y', 28);
-    flange.position.set(COL_X, BASE_H + 0.005, -0.008);
+    // 立柱 → U 形架背板的连接臂（立柱在后方，架在轴线上）
+    const link = this._box(0.020, 0.022, Math.abs(COL.z) + 0.012, this._metal(0x5f6d79, 0.44));
+    link.position.set(COL.x, JAW_LO - 0.004, COL.z / 2);
+    g.add(link);
+    const flange = this._cyl(0.020, 0.010, this._metal(0x2b343b, 0.55), 'y', 28);
+    flange.position.set(COL.x, BASE_H + 0.005, COL.z);
     g.add(flange);
 
-    const arm = this._box(COL_X + 0.014, 0.014, 0.032, this._metal(0x4a555e, 0.45));
-    arm.position.set(COL_X / 2, 0.196, -0.006);
-    g.add(arm);
+    // U 形架：两颚 + 背板（开口朝 −x，正对扭摆轴）
+    const jawW = 0.100, jawT = 0.010, jawD = 0.044;
+    for (const y of [JAW_LO, JAW_HI]) {
+      const jaw = this._box(jawW, jawT, jawD, this._metal(0x5f6d79, 0.44));
+      jaw.position.set(COL.x - jawW / 2 + 0.008, y, FRAME_Z);
+      g.add(jaw);
+    }
+    // 背板只做 20 mm 厚：太深会和立柱连成一块黑板，看不出这是 U 形架
+    const back = this._box(0.013, JAW_HI - JAW_LO + jawT, 0.020, this._metal(0x6b7885, 0.42));
+    back.position.set(COL.x, (JAW_LO + JAW_HI) / 2, FRAME_Z);
+    g.add(back);
 
-    const drum = this._cyl(0.028, 0.034, this._metal(0x4a555e, 0.42), 'y', 36);
-    drum.position.set(0, 0.220, 0);
+    // 上颚的轴承座（垂直轴从这里穿出）
+    const boss = this._cyl(0.016, 0.014, this._metal(0x8d9aa5, 0.38), 'y', 24);
+    boss.position.set(0, JAW_HI, FRAME_Z);
+    g.add(boss);
+
+    // ★ 涡卷弹簧：夹在 U 形架两颚**中间**，套在垂直轴上
+    const drum = this._cyl(0.030, JAW_HI - JAW_LO - 0.028, this._metal(0x76858f, 0.4), 'y', 40);
+    drum.position.set(0, (JAW_LO + JAW_HI) / 2, FRAME_Z);
     g.add(drum);
-    for (const yy of [-0.010, 0.002, 0.014]) {
+    for (let i = 0; i < 4; i++) {
+      const yy = JAW_LO + 0.016 + i * 0.011;
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.0302, 0.0006, 4, 40),
-        new THREE.MeshBasicMaterial({ color: 0x8d9aa5, transparent: true, opacity: 0.55 })
+        new THREE.TorusGeometry(0.0302, 0.0005, 4, 44),
+        new THREE.MeshBasicMaterial({ color: 0x93a0ab, transparent: true, opacity: 0.6 })
       );
       ring.rotation.x = Math.PI / 2;
-      ring.position.set(0, 0.220 + yy, 0);
+      ring.position.set(0, yy, FRAME_Z);
       g.add(ring);
     }
-    this._label('涡卷弹簧', PX + 0.070, 0.226, 0.030, 0.0075, 0x9fc0d2);
+
+    this._label('U 形架', PX + COL.x + 0.010, 0.372, 0.028, 0.0068, 0x9fc0d2);
+    this._label('涡卷弹簧', PX - 0.058, 0.318, 0.030, 0.0068, 0x9fc0d2);
   }
 
-  // ═══════════════════════════════════════════ 转动部分
+  // ═══════════════════════════════════════════ 转动部分：垂直轴 + 空盘 + 侧面挡光杆
   _buildSpinner() {
     const spin = new THREE.Group();
     spin.position.set(PX, 0, 0);
     this.scene.add(spin);
     this.spin = spin;
 
-    const shaft = this._cyl(0.0055, 0.092, this._metal(0xc4ced6, 0.3), 'y', 20);
-    shaft.position.y = PLATE_Y + 0.046;
+    // 垂直轴：从空盘一直穿到 U 形架上颚
+    const shaft = this._cyl(0.0055, JAW_HI + 0.020 - DISK_Y, this._metal(0xc4ced6, 0.3), 'y', 20);
+    shaft.position.y = (DISK_Y + JAW_HI + 0.020) / 2;
     spin.add(shaft);
 
-    // 载物圆盘整组（卸盘时连螺母、沉孔、凹槽一起收起）
-    const plate = new THREE.Group();
-    spin.add(plate);
-    this.plateGroup = plate;
+    // 空载物圆盘（整组，装球/杆时卸下）
+    const disk = new THREE.Group();
+    spin.add(disk);
+    this.plateGroup = disk;
 
-    const disc = this._cyl(PLATE_R, 0.012, this._metal(0x9fadb9, 0.36), 'y', 60);
-    disc.position.y = PLATE_Y - 0.006;
-    plate.add(disc);
+    const plate = this._cyl(DISK_R, 0.012, this._metal(0x9fadb9, 0.36), 'y', 60);
+    plate.position.y = DISK_Y - 0.006;
+    disk.add(plate);
 
     const groove = new THREE.Mesh(
-      new THREE.TorusGeometry(0.053, 0.0012, 6, 64),
+      new THREE.TorusGeometry(0.053, 0.0011, 6, 64),
       new THREE.MeshBasicMaterial({ color: 0x6d7d8a, transparent: true, opacity: 0.55 })
     );
     groove.rotation.x = Math.PI / 2;
-    groove.position.y = PLATE_Y + 0.0002;
-    plate.add(groove);
+    groove.position.y = DISK_Y + 0.0002;
+    disk.add(groove);
 
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      const hole = this._cyl(0.0034, 0.0012, this._plastic(0x2b343b), 'y', 14);
-      hole.position.set(Math.cos(a) * 0.040, PLATE_Y + 0.0004, Math.sin(a) * 0.040);
-      plate.add(hole);
+      const hole = this._cyl(0.0032, 0.0012, this._plastic(0x2b343b), 'y', 14);
+      hole.position.set(Math.cos(a) * 0.040, DISK_Y + 0.0004, Math.sin(a) * 0.040);
+      disk.add(hole);
     }
 
-    const nut = this._cyl(0.0095, 0.010, this._metal(0xb7c2cb, 0.34), 'y', 20);
-    nut.position.y = PLATE_Y + 0.006;
-    plate.add(nut);
-
-    // 挡光杆（轴顶，径向伸出）
+    // ★ 挡光杆：从**空盘侧面**水平伸出（贴着盘的下缘），不是装在轴顶
+    const barMat = this._metal(0xd8e2ea, 0.3);
     const flag = new THREE.Group();
     flag.position.y = FLAG_Y;
     spin.add(flag);
     this.flagGroup = flag;
-    const barMat = this._metal(0xd8e2ea, 0.3);
-    const bar = this._box(0.086, 0.005, 0.005, barMat);
-    bar.position.x = 0.068;
+    const bar = this._box(0.026, 0.012, 0.004, barMat);
+    bar.position.x = 0.074;          // 盘缘 0.062 → 0.087，短叶片（太长就"到处都挡光"）
     flag.add(bar);
-    // 杆端的小挡光片（光电门就是卡住它）
-    const tab = this._box(0.016, 0.012, 0.005, barMat);
-    tab.position.set(0.106, 0.002, 0);
-    flag.add(tab);
-    const boss = this._cyl(0.009, 0.012, barMat, 'y', 20);
-    flag.add(boss);
+    const clip = this._box(0.014, 0.018, 0.012, barMat);
+    clip.position.set(0.062, 0, 0);
+    flag.add(clip);
 
+    // 轴上的连接套（装球 / 装杆时看得见它把试件连到轴上）
+    const collar = this._cyl(0.014, 0.026, this._metal(0xb7c2cb, 0.34), 'y', 24);
+    collar.position.y = DISK_Y + 0.004;
+    collar.visible = false;
+    spin.add(collar);
+    this.collar = collar;
+
+    // 试件挂点
     this.mount = new THREE.Group();
-    this.mount.position.y = PLATE_Y;
+    this.mount.position.y = DISK_Y;        // 试件就坐在盘面上
     spin.add(this.mount);
   }
 
@@ -394,6 +415,7 @@ export class TorsionBench {
   _buildObjects() {
     const M = this.mount;
 
+    // 塑料圆柱
     this.objCyl = new THREE.Group();
     const cBody = this._cyl(0.040, 0.060, this._plastic(0xb9c6cf, 0.62), 'y', 40);
     cBody.position.y = 0.030;
@@ -407,6 +429,7 @@ export class TorsionBench {
     this.objCyl.add(cTop);
     M.add(this.objCyl);
 
+    // 金属圆筒
     this.objTube = new THREE.Group();
     const tOuter = new THREE.Mesh(
       new THREE.CylinderGeometry(0.050, 0.050, 0.070, 48, 1, true),
@@ -429,30 +452,36 @@ export class TorsionBench {
     this.objTube.add(tRim);
     M.add(this.objTube);
 
+    // 塑料球：坐在轴上的球座里（圆盘已卸下）
     this.objSphere = new THREE.Group();
-    const cradle = this._cyl(0.018, 0.012, this._metal(0x8d9aa5, 0.42), 'y', 24);
+    this.objSphere.position.y = 0;                    // 相对 mount（mount 已在盘面）
+    const cradle = this._cyl(0.020, 0.012, this._metal(0x8d9aa5, 0.42), 'y', 24);
     cradle.position.y = 0.006;
     this.objSphere.add(cradle);
     const ball = new THREE.Mesh(
       new THREE.SphereGeometry(0.040, 40, 28),
       new THREE.MeshStandardMaterial({ color: 0xd9e3ea, roughness: 0.45, metalness: 0.08 })
     );
-    ball.position.y = 0.052;
+    ball.position.y = 0.034;
     ball.castShadow = true;
     this.objSphere.add(ball);
     M.add(this.objSphere);
 
-    // 金属细杆 + 两只滑块（装在轴顶，圆盘已卸下）
+    // 金属细杆 + 两只滑块：连接头直接卡在垂直轴上
     this.objRod = new THREE.Group();
-    this.objRod.position.y = ROD_Y - PLATE_Y;
+    this.objRod.position.y = ROD_Y - DISK_Y;           // 相对 mount
     const rod = this._cyl(0.0070, INSTR.rod.L, this._metal(0xdde5ec, 0.3), 'x', 20);
     this.objRod.add(rod);
-    const connector = this._box(0.026, 0.030, 0.026, this._metal(0xb3c0cb, 0.4));
+    const connector = this._box(0.030, 0.034, 0.030, this._metal(0xb3c0cb, 0.4));
     this.objRod.add(connector);
+    // 连接头上的紧定螺钉（看得出是"卡在轴上"）
+    const grub = this._cyl(0.004, 0.026, this._metal(0xd0d9e0, 0.3), 'x', 12);
+    grub.position.x = 0.022;
+    this.objRod.add(grub);
     for (const xx of INSTR.xs) {
       for (const s of [-1, 1]) {
         const slot = new THREE.Mesh(
-          new THREE.TorusGeometry(0.0056, 0.0005, 4, 14),
+          new THREE.TorusGeometry(0.0071, 0.0005, 4, 14),
           new THREE.MeshBasicMaterial({ color: 0x5d6b77 })
         );
         slot.rotation.y = Math.PI / 2;
@@ -477,44 +506,61 @@ export class TorsionBench {
     for (const k of Object.keys(this.objs)) this.objs[k].visible = false;
   }
 
-  // ═══════════════════════════════════════════ 光电门（挂在立柱伸出的横梁上）
+  // ═══════════════════════════════════════════ 光电门（U 形开口对着挡光杆）
   _buildGate() {
     const g = new THREE.Group();
     g.position.set(PX, 0, 0);
     this.scene.add(g);
     this.gateGroup = g;
 
-    // 斜拉臂：从立架顶伸到光电门正上方（长度/方位每帧按叉的位置算）
-    this.boom = this._box(1, 0.008, 0.012, this._metal(0x5a6771, 0.42));
-    g.add(this.boom);
-
-    // 挂杆（长度随光电门高度变化）
-    this.hanger = this._cyl(0.0035, 0.05, this._metal(0x8d9aa5, 0.4), 'y', 12);
-    g.add(this.hanger);
-
+    // 立杆：从台面到挡光杆下方（整组随半径滑动）
     const slide = new THREE.Group();
     g.add(slide);
     this.gateSlide = slide;
 
-    for (const sz of [-1, 1]) {
-      const jaw = this._box(0.011, 0.042, 0.011, this._metal(0x2f3941, 0.5));
-      jaw.position.set(0, 0, sz * 0.012);
-      slide.add(jaw);
+    const foot = this._cyl(0.024, 0.012, this._metal(0x2b343b, 0.55), 'y', 32);
+    foot.position.y = 0.006;
+    slide.add(foot);
+
+    const post = this._cyl(0.0055, 0.170, this._metal(0x6b7885, 0.42), 'y', 18);
+    post.position.y = 0.006 + 0.085;
+    slide.add(post);
+
+    // ★ U 形叉：开口朝 −x（朝着轴 / 挡光杆），两片**水平**夹板上下张开，
+    //   挡光杆从开口扫进来，正好从上下夹板之间穿过
+    const fork = new THREE.Group();
+    fork.position.set(0, FLAG_Y, 0);     // 立杆在 x=gx，叉背贴杆、开口朝 −x
+    slide.add(fork);
+    this.gateFork = fork;
+
+    // 背板（外侧），把上下夹板连起来
+    const back = this._box(0.006, 0.048, 0.030, this._metal(0x4a555e, 0.5));
+    back.position.x = 0.003;
+    fork.add(back);
+
+    for (const sy of [-1, 1]) {
+      const prong = this._box(0.044, 0.004, 0.026, this._metal(0x3a444e, 0.5));
+      prong.position.set(-0.020, sy * 0.014, 0);
+      fork.add(prong);
+      // 发射 / 接收窗口（下红上绿）
       const win = new THREE.Mesh(
-        new THREE.CircleGeometry(0.0036, 16),
-        new THREE.MeshBasicMaterial({ color: sz < 0 ? 0xff5a52 : 0x53ffc4 })
+        new THREE.CircleGeometry(0.0034, 16),
+        new THREE.MeshBasicMaterial({ color: sy < 0 ? 0xff5a52 : 0x53ffc4 })
       );
-      win.rotation.y = sz < 0 ? Math.PI / 2 : -Math.PI / 2;
-      win.position.set(0, 0, sz * 0.0070);
-      slide.add(win);
+      win.rotation.x = sy < 0 ? -Math.PI / 2 : Math.PI / 2;
+      win.position.set(-0.036, sy * 0.0115, 0);
+      fork.add(win);
     }
+
+    // 竖直光路（被挡光杆遮住时隐藏）
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0009, 0.0009, 0.015, 6),
+      new THREE.CylinderGeometry(0.0009, 0.0009, 0.025, 6),
       new THREE.MeshBasicMaterial({ color: 0xff6b5c, transparent: true, opacity: 0.85 })
     );
-    beam.rotation.x = Math.PI / 2;
-    slide.add(beam);
+    beam.position.set(-0.036, 0, 0);
+    fork.add(beam);
     this.gateBeam = beam;
+
   }
 
   // ═══════════════════════════════════════════ 光电计时计数器
@@ -662,15 +708,15 @@ export class TorsionBench {
     Object.assign(st, s);
     const m = st.mount;
 
-    const hasPlate = m !== 'sphere' && m !== 'rod';
-    if (this.plateGroup) this.plateGroup.visible = hasPlate;
+    const hasDisk = m !== 'sphere' && m !== 'rod';
+    if (this.plateGroup) this.plateGroup.visible = hasDisk;
+    this.flagGroup.visible = hasDisk;          // 挡光杆长在盘上，盘卸了就没杆
+    this.collar.visible = !hasDisk;            // 装试件时露出轴上的连接套
     this.objCyl.visible = m === 'cyl';
     this.objTube.visible = m === 'tube';
     this.objSphere.visible = m === 'sphere';
     this.objRod.visible = m === 'rod';
-    this.flagGroup.visible = m !== 'rod';
-    // ★ mount 是 objRod 的父节点：不能把 mount 本身藏掉，否则细杆也跟着消失
-    this.mount.visible = true;
+    this.mount.visible = true;                 // ★ 挂点是细杆的父节点，不能藏
 
     if (m === 'rod') {
       const x = st.x ?? INSTR.xs[0];
@@ -680,36 +726,16 @@ export class TorsionBench {
 
     this.spin.rotation.y = st.theta || 0;
 
-    // 光电门：半径由滑杆决定；装细杆时门挪到杆的外段（杆扫到 0.31）
+    // 光电门半径：滑杆 0~60 mm ↔ 0.090~0.150；装细杆时挪到杆端 0.320
     const isRod = m === 'rod';
-    const gx = isRod
-      ? 0.285
-      : 0.068 + (Math.max(0, Math.min(60, st.gate)) / 60) * 0.060;
-    const gy = isRod ? ROD_Y : FLAG_Y;
+    const gx = isRod ? GATE_ROD_R : 0.090 + (Math.max(0, Math.min(60, st.gate)) / 60) * 0.060;
+    this.gateSlide.position.set(gx, 0, 0);
 
-    this.gateSlide.position.set(gx, gy, 0);
-
-    // 挂杆：横梁下沿（0.428）垂到叉顶（gy + 0.021）
-    const boomY = 0.386;
-    const topOfFork = gy + 0.021;
-    const hangerLen = Math.max(0.015, boomY - topOfFork);
-    this.hanger.scale.y = hangerLen / 0.05;
-    this.hanger.position.set(gx, topOfFork + hangerLen / 2, 0);
-
-    // 斜拉臂：立架顶（局部 x = STAND.x − PX, z = STAND.z）→ 叉正上方
-    const sx = STAND.x - PX;
-    const sz = STAND.z;
-    const dx = gx - sx;
-    const dz = 0 - sz;
-    const span = Math.max(0.03, Math.hypot(dx, dz));
-    this.boom.scale.x = span;
-    this.boom.position.set((gx + sx) / 2, 0.392, sz / 2);
-    this.boom.rotation.y = Math.atan2(-dz, dx);
-
-    // 挡光判定
+    // 挡光判定：杆扫到缺口附近才遮光；门滑出杆端就永远挡不住
     const theta = Math.abs(st.theta || 0);
-    const reach = isRod ? true : (gx >= 0.030 && gx <= 0.110);
-    const blocked = reach && theta < 5.2 * D2R;
+    const reach = isRod ? true : Math.abs(st.gate - 30) <= INSTR.gateTol;
+    // 光束在 gx − 0.036：叶片（盘缘 0.062~0.087）必须扫过这里
+    const blocked = reach && theta < 4.6 * D2R;
     this.gateBeam.visible = !blocked;
     this.gateBeam.material.opacity = st.on ? 0.85 : 0.35;
 
@@ -736,9 +762,9 @@ export class TorsionBench {
   // ═══════════════════════════════════════════ 视角
   setView(name) {
     const V = {
-      iso: { p: [0.52, 0.58, 1.06], t: [-0.02, 0.19, 0] },
-      pend: { p: [PX + 0.30, 0.36, 0.50], t: [PX, 0.22, 0] },
-      gate: { p: [PX + 0.30, 0.40, 0.30], t: [PX + 0.08, 0.31, 0] },
+      iso: { p: [0.50, 0.50, 0.96], t: [-0.02, 0.18, 0] },
+      pend: { p: [PX + 0.30, 0.32, 0.44], t: [PX, 0.22, 0] },
+      gate: { p: [PX + 0.26, 0.26, 0.30], t: [PX + 0.09, 0.19, 0] },
       meter: { p: [BOX.x + 0.04, 0.26, 0.46], t: [BOX.x, 0.09, BOX.z + 0.06] },
     }[name];
     if (!V) return;
