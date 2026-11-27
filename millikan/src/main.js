@@ -194,7 +194,8 @@ function resetDrop() {
 function recordOne() {
   const sel = selected();
   if (!sel) { flash('先选一颗油滴', 'off'); return; }
-  if (state.mode !== 'balance') { flash('记录时要在「平衡」档', 'off'); return; }
+  // ★ 不强制"平衡档"：学生测完下落时间常停在「下降」档，
+  //   只要电压调准了、也有下落时间，就该记上（档位只影响能否读数，不影响记录）
   const dv = state.Vset - sel.ref.Vbal;
   if (Math.abs(dv) > 3) {
     flash(`油滴还没平衡（差 ${dv > 0 ? '+' : ''}${dv.toFixed(0)} V），先把电压调准`, 'off', 2600);
@@ -208,7 +209,8 @@ function recordOne() {
   const VMeas = Math.round(state.Vset);
   records.push({ id: sel.ref.id, V: VMeas, t: tMeas });
   world.timer = { armed: false, running: false, t0: 0, t: NaN, done: false };
-  flash(`已记录：油滴 #${sel.ref.id}，U = ${VMeas} V，t = ${tMeas.toFixed(2)} s`);
+  state.lastRec = { id: sel.ref.id, V: VMeas, t: tMeas, n: records.length };
+  flash(`✓ 已记录：油滴 #${sel.ref.id}，U = ${VMeas} V，t = ${tMeas.toFixed(2)} s（共 ${records.length} 次）`, 'ok', 4200);
   renderAll();
 }
 
@@ -247,7 +249,7 @@ function renderAll() {
   const tm = world.timer;
   const tShow = tm.running ? world.t - tm.t0 : (tm.done ? tm.t : 0);
   bench.render({
-    on: state.on, mode: state.mode, Vset: state.Vset, V: appliedVoltage(),
+    on: state.on, mode: state.mode, Vset: state.Vset, V: appliedVoltage(), level: state.level,
     tShow, sprayed: state.sprayed, focus: state.focus,
     nDrops: world.drops.filter((d) => !d.noise).length,
     hint: nextHint(),
@@ -324,6 +326,10 @@ function renderControls() {
   setT('rd-t2', Number.isFinite(rt) ? rt.toFixed(2) : '—');
   setT('rd-q', Number.isFinite(q) ? (q * 1e19).toFixed(2) : '—');
   setT('rd-n', Number.isFinite(q) ? String(Math.max(1, Math.round(q / INSTR.E))) : '—');
+  // 刚记下的这一条（记录后立刻能看见，不用去右栏翻）
+  const lr = state.lastRec;
+  setT('rd-last', lr ? `#${lr.id} · ${lr.V} V · ${lr.t.toFixed(2)} s` : '还没有记录');
+  setT('rec-count', String(records.length));
 }
 
 function renderTables() {

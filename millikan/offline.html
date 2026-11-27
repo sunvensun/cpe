@@ -1355,13 +1355,15 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   padding: 8px 10px 10px;
 }
 .bench-readout {
-  flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, auto); gap: 12px;
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, auto); gap: 12px;
   padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line-soft);
   background: var(--bg-2); font-size: 9px; color: var(--txt-2);
 }
 .bench-readout span { display: flex; align-items: baseline; gap: 3px; }
 .bench-readout b { font-family: var(--font-mono); font-size: 13px; color: var(--cyan); font-weight: 600; }
 .bench-readout i { font-style: normal; font-size: 8px; }
+.bench-readout .rd-last { border-left: 1px solid var(--line-soft); padding-left: 12px; }
+.bench-readout .rd-last b { font-size: 11px; color: var(--amber); }
 
 .bench-hint {
   flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0;
@@ -1447,7 +1449,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   <aside class="panel panel-left">
     <div class="panel-head">
       <span class="panel-title" data-ctrl-title>调平与喷油</span>
-      <span class="panel-tag">MOD-9G</span>
+      <span class="panel-tag">油滴仪</span>
     </div>
     <div class="panel-body">
 
@@ -1605,6 +1607,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <span>t<b data-t="rd-t2">—</b><i>s</i></span>
         <span>q<b data-t="rd-q">—</b><i>×10⁻¹⁹C</i></span>
         <span>n<b data-t="rd-n">—</b></span>
+        <span class="rd-last">最近记录 <b data-t="rd-last">还没有记录</b></span>
       </div>
       <div class="bench-hint"><span class="bh-label">操作提示</span><span data-hint>合上电源</span></div>
       <button class="btn-data" data-act="data">
@@ -57808,19 +57811,20 @@ var __m_scene_bench = (function () {
 /**
  * 密立根油滴实验 —— 三维仪器（three.js）
  * ════════════════════════════════════════════════════════════════
- * 仪器主体是两台设备，并排放在实验台上：
+ * 按实物照片复刻：一台**整体台座式油滴仪** + 一台**薄液晶显示器**。
  *
- *   左：CRT 显示器 —— 屏幕上显示的是**测量显微镜的视野**：
- *       橄榄绿荧光屏、0~6 线分划板（每格 0.2 mm）、白色油滴、右上角 OSD。
+ *   左：显示器 —— 屏幕上是 CCD 监视器的暗场视野：
+ *       分划板 −2~8 格（0/6 线为绿色，每格 0.2 mm）、白色油滴、右下角模式提示。
  *       在屏幕上点一下就能选中油滴（射线求交 → uv → 视场坐标）。
  *
- *   右：主机 —— 前面板是可点的真三维按钮：
- *       电源 / 喷油 / 计时 / 确认、提升·平衡·下降三档、复位，
- *       中间一只**可拖动的电压旋钮**（按住上下拖，滚轮微调），
- *       左侧两块数码窗显示 U 与 t。
+ *   右：油滴仪台座 —— 台面上集成：
+ *       喷雾器（玻璃瓶 + 弯管）、测量显微镜（黑目镜 + 青镜筒 + 银物镜）、
+ *       油滴盒（深色透明圆筒）、水准泡，前沿一排黄色按钮
+ *       （电源 / 喷油 / 提升 / 平衡 / 下降 / 计时 / 确认 / 复位），
+ *       右侧一只黑色电压调节旋钮。台面丝印红字。
  *
  * ★ 屏幕是 CanvasTexture，每帧重画；按钮是隐形拾取柱（colorWrite:false）。
- * ★ 实物外壳不跟主题（深浅主题只动台面/地面/背景）。
+ * ★ 实物不跟主题：台座、显示器、按钮在深浅主题下都不变，变的只有台面/地面/背景。
  */
 
 const THREE = __THREE__;
@@ -57830,38 +57834,41 @@ const { INSTR } = __m_core_millikan;
 
 const D2R = Math.PI / 180;
 
-/** 视场范围（分划板坐标，mm）：0 线上方留一点、6 线下方留一点 */
-const FOV = { top: -0.35, bottom: 1.75 };
+/** 视场范围（分划板坐标，mm）：−0.4 ~ 1.6 mm 对应 −2 ~ 8 格 */
+const FOV = { top: -0.4, bottom: 1.6 };
 
 /** 两台设备的摆放（米，相对台面中心） */
 const LAY = {
-  mon: { x: -0.250, z: -0.020, ry: 0.30 },
-  con: { x: 0.215, z: 0.005, ry: -0.10 },
+  mon: { x: -0.385, z: -0.055, ry: 0.34 },
+  con: { x: 0.125, z: 0.015, ry: -0.08 },
 };
 
-/** 面板尺寸（相对主机中心） */
-const FACE = { w: 0.480, h: 0.155, y: 0.0875, z: 0.120 };
+/** 台座尺寸 */
+const BOX = { w: 0.520, d: 0.400, h: 0.095, foot: 0.012 };
 
 /**
- * 面板上的按钮表（面板局部坐标，原点 = 面板中心）
+ * 台面上的按钮（台面局部坐标：x 左右、z 前后，y 用台面高度）
  * act = 'mode' 时用 mode 区分档位
  */
 const BTNS = [
-  { act: 'power', x: 0.036, y: 0.045, r: 0.0116, col: 0x9c3226, label: '电源' },
-  { act: 'spray', x: 0.091, y: 0.045, r: 0.0116, col: 0x2f5d78, label: '喷油' },
-  { act: 'timer', x: 0.146, y: 0.045, r: 0.0116, col: 0x2f5d78, label: '计时' },
-  { act: 'record', x: 0.201, y: 0.045, r: 0.0116, col: 0x2c6a52, label: '确认' },
-  { act: 'mode', mode: 'up', x: 0.036, y: -0.036, r: 0.0104, col: 0x5d6c78, label: '提升' },
-  { act: 'mode', mode: 'balance', x: 0.091, y: -0.036, r: 0.0104, col: 0x5d6c78, label: '平衡' },
-  { act: 'mode', mode: 'down', x: 0.146, y: -0.036, r: 0.0104, col: 0x5d6c78, label: '下降' },
-  { act: 'reset', x: 0.201, y: -0.036, r: 0.0104, col: 0x5d6c78, label: '复位' },
+  { act: 'power', x: -0.205, z: 0.078, label: '电源' },
+  { act: 'spray', x: -0.153, z: 0.078, label: '喷油' },
+  { act: 'mode', mode: 'up', x: -0.101, z: 0.078, label: '提升' },
+  { act: 'mode', mode: 'balance', x: -0.049, z: 0.078, label: '平衡' },
+  { act: 'mode', mode: 'down', x: 0.003, z: 0.078, label: '下降' },
+  { act: 'timer', x: 0.055, z: 0.078, label: '计时' },
+  { act: 'record', x: 0.107, z: 0.078, label: '确认' },
+  { act: 'reset', x: 0.159, z: 0.078, label: '复位' },
 ];
+
+const BTN_R = 0.0115;
+const KNOB = { x: 0.208, z: 0.088, r: 0.024 };
 
 /** 三个机位 */
 const VIEWS = {
-  iso: { p: [0.452, 0.585, 1.380], t: [0.038, 0.196, 0.010] },
-  screen: { p: [-0.052, 0.288, 0.645], t: [-0.232, 0.246, 0.040] },
-  panel: { p: [0.252, 0.176, 0.880], t: [0.208, 0.088, 0.120] },
+  iso: { p: [0.292, 0.548, 1.430], t: [-0.100, 0.150, 0.005] },
+  screen: { p: [-0.196, 0.300, 0.478], t: [-0.382, 0.276, -0.047] },
+  panel: { p: [0.135, 0.520, 0.930], t: [0.100, 0.098, 0.020] },
 };
 
 class Bench {
@@ -57889,7 +57896,7 @@ class Bench {
     this.controls.target.fromArray(VIEWS.iso.t);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.085;
-    this.controls.minDistance = 0.28;
+    this.controls.minDistance = 0.26;
     this.controls.maxDistance = 2.4;
     this.controls.maxPolarAngle = 1.46;
     this.controls.update();
@@ -57965,7 +57972,7 @@ class Bench {
     key.position.set(0.50, 0.95, 0.72);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
-    const d = 0.60;
+    const d = 0.62;
     key.shadow.camera.left = -d;
     key.shadow.camera.right = d;
     key.shadow.camera.top = d;
@@ -57977,15 +57984,15 @@ class Bench {
     this.scene.add(key);
     this.key = key;
 
-    // 正面补光：别让面板掉进阴影里
+    // 正面补光：别让台面掉进阴影里
     const fill = new THREE.DirectionalLight(0xbfd6e6, S.rim);
     fill.position.set(-0.35, 0.45, 0.95);
     this.scene.add(fill);
     this.fill = fill;
 
     // 屏幕的冷光溢出来一点到台面上
-    const spill = new THREE.PointLight(0x9fd8c0, 0.40, 0.42, 2);
-    spill.position.set(LAY.mon.x, 0.245, LAY.mon.z + 0.135);
+    const spill = new THREE.PointLight(0x9fd8c0, 0.34, 0.40, 2);
+    spill.position.set(LAY.mon.x, 0.276, LAY.mon.z + 0.10);
     this.scene.add(spill);
     this.spill = spill;
   }
@@ -57995,18 +58002,12 @@ class Bench {
     this.scene.background = new THREE.Color(S.floor);
 
     this.tableMat = new THREE.MeshStandardMaterial({ color: S.table, roughness: 0.80, metalness: 0.06 });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.026, 0.60), this.tableMat);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.026, 0.62), this.tableMat);
     top.position.y = -0.013;
     top.receiveShadow = true;
     top.castShadow = true;
     this.scene.add(top);
     this.table = top;
-
-    // 台面后沿挡条（给一点"实验室台面"的层次）
-    const back = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.030, 0.014), this.tableMat);
-    back.position.set(0, 0.013, -0.305);
-    back.receiveShadow = true;
-    this.scene.add(back);
 
     this._makeGrid();
   }
@@ -58018,7 +58019,7 @@ class Bench {
       this.grid.material.dispose();
     }
     const S = theme.scene;
-    const g = new THREE.GridHelper(1.30, 26, S.gridMajor, S.gridMinor);
+    const g = new THREE.GridHelper(1.34, 26, S.gridMajor, S.gridMinor);
     g.position.y = -0.0265;
     g.material.transparent = true;
     g.material.opacity = S.gridOpacity;
@@ -58027,7 +58028,7 @@ class Bench {
     this.grid = g;
   }
 
-  // ══════════════════════════════════════════ 显示器
+  // ══════════════════════════════════════════ 显示器（薄液晶）
   _buildMonitor() {
     const g = new THREE.Group();
     g.position.set(LAY.mon.x, 0, LAY.mon.z);
@@ -58035,101 +58036,84 @@ class Bench {
     this.scene.add(g);
     this.monGroup = g;
 
-    const shell = this._plastic(0x39424a, 0.66);
+    const frameMat = this._plastic(0x191e23, 0.46);   // 黑色窄边框
+    const backMat = this._plastic(0x2a3138, 0.62);
+    const darkMat = this._plastic(0x11161a, 0.55);
 
-    // 底座 + 支柱
-    const base = this._cyl(0.082, 0.014, shell, 'y', 40);
-    base.position.y = 0.007;
+    // ── 底座 + 立柱（矩形底座，前面薄）
+    const base = this._box(0.196, 0.011, 0.132, this._plastic(0x1b2126, 0.48));
+    base.position.set(0, 0.0055, 0.012);
     g.add(base);
-    const baseRim = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.0022, 8, 40), this._metal(0x9aa7b2, 0.35));
-    baseRim.rotation.x = Math.PI / 2;
-    baseRim.position.y = 0.0145;
-    g.add(baseRim);
-
-    const neck = this._box(0.052, 0.098, 0.038, shell);
-    neck.position.set(0, 0.062, -0.012);
+    const gloss = this._box(0.190, 0.0016, 0.126, this._metal(0x6d787f, 0.30));
+    gloss.position.set(0, 0.0118, 0.012);
+    g.add(gloss);
+    const neck = this._box(0.054, 0.140, 0.022, backMat);
+    neck.position.set(0, 0.080, -0.006);
     g.add(neck);
+    const joint = this._box(0.070, 0.030, 0.034, darkMat);
+    joint.position.set(0, 0.150, -0.008);
+    g.add(joint);
 
-    // 机身
-    // ★ 机身要"短"一点：屏幕面片必须落在机身前面**之外**，
-    //   否则整块屏幕被机身 Box 的前表面挡住，看到的是一块被灯照亮的塑料板。
-    const BODY = { w: 0.402, h: 0.302, d: 0.190, y: 0.252 };
-    const body = this._box(BODY.w, BODY.h, BODY.d, shell);
-    body.position.set(0, BODY.y, -0.045);       // z: −0.140 ~ +0.050
-    g.add(body);
-    this._edges(body, 0x05080a, 0.18);
+    // ── 屏幕主体（薄！整机约 16 mm 厚）
+    const W = 0.318, H = 0.228, T = 0.016;
+    const bodyY = 0.276;
+    const shell = this._box(W, H, T, frameMat);
+    shell.position.set(0, bodyY, 0);
+    g.add(shell);
+    this._edges(shell, 0x05080a, 0.45);
 
-    // 后壳散热栅
-    for (let i = 0; i < 5; i++) {
-      const slot = this._box(0.24, 0.0055, 0.004, this._plastic(0x1b2228, 0.85));
-      slot.position.set(0, BODY.y - 0.06 + i * 0.020, -0.1425);
+    // 背壳鼓包（薄薄一层，别做成 CRT 大屁股）
+    const hump = this._box(0.132, 0.104, 0.024, backMat);
+    hump.position.set(0, bodyY - 0.008, -T / 2 - 0.012);
+    g.add(hump);
+    for (let i = 0; i < 4; i++) {
+      const slot = this._box(0.090, 0.0035, 0.003, this._plastic(0x12171b, 0.85));
+      slot.position.set(0, bodyY + 0.014 - i * 0.010, -T / 2 - 0.0245);
       g.add(slot);
     }
 
-    // 前面框（四边，形成内凹）
-    const fz = 0.062;                     // 屏幕所在平面
-    const bez = 0.028;
-    const frameMat = this._plastic(0x323a41, 0.72);
-    const top = this._box(BODY.w, bez, 0.036, frameMat);
-    top.position.set(0, BODY.y + BODY.h / 2 - bez / 2, fz + 0.006);
-    g.add(top);
-    const bot = this._box(BODY.w, bez, 0.036, frameMat);
-    bot.position.set(0, BODY.y - BODY.h / 2 + bez / 2, fz + 0.006);
-    g.add(bot);
-    for (const sx of [-1, 1]) {
-      const side = this._box(bez, BODY.h, 0.036, frameMat);
-      side.position.set(sx * (BODY.w / 2 - bez / 2), BODY.y, fz + 0.006);
-      g.add(side);
-    }
-
     // ── 屏幕（CanvasTexture，每帧重画）
-    const SW = 0.318, SH = 0.2385;        // 4:3
+    const SW = 0.292, SH = 0.202;
     const cv = document.createElement('canvas');
-    cv.width = 512;
-    cv.height = 384;
+    cv.width = 640;
+    cv.height = 443;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
     const screenMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), screenMat);
-    screen.position.set(0, BODY.y, fz);
+    screen.position.set(0, bodyY + 0.004, T / 2 + 0.0012);
     screen.userData.pick = 'screen';
     g.add(screen);
     this.screenMesh = screen;
     this.picks.push(screen);
     this.scr = { cv, ctx: cv.getContext('2d'), tex, w: SW, h: SH };
 
-    // 屏幕四周的暗边（管壳内壁）
-    const wellMat = new THREE.MeshStandardMaterial({ color: 0x0a0f12, roughness: 0.9, metalness: 0.1 });
-    for (const [w, h, px, py] of [
-      [SW + 0.016, 0.008, 0, SH / 2 + 0.004],
-      [SW + 0.016, 0.008, 0, -SH / 2 - 0.004],
-      [0.008, SH + 0.016, -SW / 2 - 0.004, 0],
-      [0.008, SH + 0.016, SW / 2 + 0.004, 0],
-    ]) {
-      const m = this._box(w, h, 0.010, wellMat);
-      m.position.set(px, BODY.y + py, fz + 0.001);
-      g.add(m);
-    }
+    // 屏幕下沿的细亮线（液晶的窄边框）
+    const lip = this._box(SW + 0.010, 0.0016, 0.002, this._metal(0x8e9aa6, 0.28));
+    lip.position.set(0, bodyY - SH / 2 - 0.004, T / 2 + 0.0016);
+    g.add(lip);
 
-    // 品牌丝印
-    const cv2 = document.createElement('canvas');
-    cv2.width = 512;
-    cv2.height = 64;
-    this.monBrand = { cv: cv2, tex: new THREE.CanvasTexture(cv2) };
+    // 铭牌
+    const bcv = document.createElement('canvas');
+    bcv.width = 512;
+    bcv.height = 56;
+    this.monBrand = { cv: bcv, tex: new THREE.CanvasTexture(bcv) };
     this.monBrand.tex.colorSpace = THREE.SRGBColorSpace;
     const brand = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.20, 0.025),
+      new THREE.PlaneGeometry(0.150, 0.0164),
       new THREE.MeshBasicMaterial({ map: this.monBrand.tex, transparent: true, toneMapped: false })
     );
-    brand.position.set(0, BODY.y - BODY.h / 2 + 0.014, fz + 0.026);
+    brand.position.set(0, bodyY - H / 2 + 0.016, T / 2 + 0.0018);
     g.add(brand);
 
-    // 电源指示灯（屏幕右下角那颗小灯）
+    // 电源指示灯
     this.monLedMat = new THREE.MeshStandardMaterial({ color: 0x1a2228, emissive: 0x000000, roughness: 0.4 });
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 12, 10), this.monLedMat);
-    led.position.set(BODY.w / 2 - 0.030, BODY.y - BODY.h / 2 + 0.011, fz + 0.027);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 12, 10), this.monLedMat);
+    led.position.set(W / 2 - 0.020, bodyY - H / 2 + 0.010, T / 2 + 0.0022);
     g.add(led);
+
     this._paintBrand();
   }
 
@@ -58137,15 +58121,15 @@ class Bench {
     const { cv, tex } = this.monBrand;
     const c = cv.getContext('2d');
     c.clearRect(0, 0, cv.width, cv.height);
-    c.fillStyle = '#93a3ae';
-    c.font = '600 34px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
+    c.fillStyle = '#8b98a2';
+    c.font = '600 30px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText('CCD 监视器  MOD-9G', cv.width / 2, cv.height / 2 + 1);
+    c.fillText('CCD 监视器', cv.width / 2, cv.height / 2 + 1);
     tex.needsUpdate = true;
   }
 
-  // ══════════════════════════════════════════ 主机
+  // ══════════════════════════════════════════ 油滴仪台座
   _buildConsole() {
     const g = new THREE.Group();
     g.position.set(LAY.con.x, 0, LAY.con.z);
@@ -58153,145 +58137,263 @@ class Bench {
     this.scene.add(g);
     this.conGroup = g;
 
-    const shell = this._plastic(0x3d4750, 0.62);
-    const H = 0.155, D = 0.240, W = 0.480;
-
-    const body = this._box(W, H, D, shell);
-    body.position.y = 0.010 + H / 2;
+    const shell = this._plastic(0xc4ccd1, 0.58);
+    this.conShellMat = shell;      // 浅色主题下要压深一点，否则和白台面糊在一起
+    const body = this._box(BOX.w, BOX.h, BOX.d, shell);
+    body.position.y = BOX.foot + BOX.h / 2;
     g.add(body);
-    this._edges(body, 0x05080a, 0.20);
+    this._edges(body, 0x2b343a, 0.30);
+
+    // 箱体侧面的一圈分模线
+    const groove = this._box(BOX.w + 0.002, 0.0035, BOX.d + 0.002, this._plastic(0x9aa5ac, 0.7));
+    groove.position.y = BOX.foot + 0.014;
+    g.add(groove);
 
     // 四只脚
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const foot = this._cyl(0.008, 0.010, this._plastic(0x14191d, 0.8), 'y', 12);
-      foot.position.set(sx * (W / 2 - 0.030), 0.005, sz * (D / 2 - 0.030));
+      const foot = this._cyl(0.017, BOX.foot, this._plastic(0x14181c, 0.85), 'y', 18);
+      foot.position.set(sx * 0.212, BOX.foot / 2, sz * 0.158);
       g.add(foot);
     }
 
-    // 面板丝印
+    const TOP = BOX.foot + BOX.h;      // 台面高度 0.107
+    this.topY = TOP;
+
+    // ── 台面丝印
     const cv = document.createElement('canvas');
     cv.width = 1024;
-    cv.height = 310;
+    cv.height = 786;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     this.face = { cv, ctx: cv.getContext('2d'), tex };
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(FACE.w - 0.008, FACE.h - 0.008),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.66, metalness: 0.14 })
+      new THREE.PlaneGeometry(BOX.w - 0.016, BOX.d - 0.016),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.66, metalness: 0.06 })
     );
-    face.position.set(0, FACE.y, FACE.z + 0.0012);
+    face.rotation.x = -Math.PI / 2;
+    face.position.set(0, TOP + 0.0012, 0);
     face.receiveShadow = true;
     g.add(face);
-    this.faceMesh = face;
 
-    // ── 两块数码窗
-    this.dispU = this._makeDisp(-0.170, FACE.y + 0.022, 0.104, 0.034);
-    this.dispT = this._makeDisp(-0.170, FACE.y - 0.032, 0.104, 0.034);
-    g.add(this.dispU.mesh);
-    g.add(this.dispT.mesh);
+    // ── 台面上的三件器件
+    this._buildNebulizer(g, -0.185, -0.118, TOP);
+    this._buildScope(g, 0.002, -0.102, TOP);
+    this._buildChamber(g, 0.166, -0.098, TOP);
 
-    // ── 电压旋钮
-    const kx = -0.045, ky = FACE.y, kz = FACE.z + 0.001;
-    const well = this._cyl(0.034, 0.010, this._plastic(0x151b20, 0.85), 'z', 40);
-    well.position.set(kx, ky, kz);
+    // ── 水准泡
+    {
+      const ring = this._cyl(0.023, 0.008, this._metal(0xb8c3cb, 0.3), 'y', 30);
+      ring.position.set(0.088, TOP + 0.004, 0.006);
+      g.add(ring);
+      const glass = this._cyl(0.019, 0.006, new THREE.MeshStandardMaterial({
+        color: 0xd9e6ea, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.55,
+      }), 'y', 28);
+      glass.position.set(0.088, TOP + 0.0085, 0.006);
+      g.add(glass);
+      this.bubbleMat = new THREE.MeshBasicMaterial({ color: 0x4ee08a, transparent: true, opacity: 0.9 });
+      this.bubble = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 12, 10), this.bubbleMat);
+      this.bubble.position.set(0.088, TOP + 0.0088, 0.006);
+      g.add(this.bubble);
+      this.bubbleBase = new THREE.Vector3(0.088, TOP + 0.0088, 0.006);
+    }
+
+    // ── 电压调节旋钮（黑）
+    const kp = KNOB;
+    const well = this._cyl(kp.r + 0.006, 0.006, this._plastic(0x9aa5ac, 0.7), 'y', 34);
+    well.position.set(kp.x, TOP + 0.003, kp.z);
     g.add(well);
-    const knob = this._cyl(0.0285, 0.020, this._metal(0xb2bec8, 0.30), 'z', 44);
-    knob.position.set(kx, ky, kz + 0.010);
+    const knobMat = new THREE.MeshStandardMaterial({ color: 0x22282d, roughness: 0.52, metalness: 0.22 });
+    const knob = this._cyl(kp.r, 0.030, knobMat, 'y', 40);
+    knob.position.set(kp.x, TOP + 0.019, kp.z);
     g.add(knob);
-    // 旋钮的滚花
-    for (let i = 0; i < 36; i++) {
-      const a = i * 10 * D2R;
-      const rib = this._box(0.0014, 0.0026, 0.016, this._plastic(0x6b757e, 0.55));
-      rib.position.set(kx + Math.cos(a) * 0.0285, ky + Math.sin(a) * 0.0285, kz + 0.010);
-      rib.rotation.z = a;
-      g.add(rib);
-    }
-    // 指针 + 刻线（整组转）
     this.knobTurn = new THREE.Group();
-    this.knobTurn.position.set(kx, ky, kz + 0.021);
+    this.knobTurn.position.set(kp.x, TOP + 0.034, kp.z);
     g.add(this.knobTurn);
-    const needle = this._box(0.0030, 0.014, 0.0026, this._plastic(0x12181c, 0.9));
-    needle.position.set(0, 0.0155, 0);
-    this.knobTurn.add(needle);
-    for (let i = 0; i <= 10; i++) {
-      const a = (-150 + i * 30) * D2R;
-      const tick = this._box(0.0016, i % 5 === 0 ? 0.0075 : 0.0045, 0.0014, this._plastic(0x9aa7b2, 0.6));
-      tick.position.set(kx + Math.sin(a) * 0.0405, ky + Math.cos(a) * 0.0405, kz + 0.001);
-      g.add(tick);
-    }
-    // 旋钮拾取盒（比旋钮略大，好点）
+    const mark = this._box(0.0028, 0.0022, 0.012, this._plastic(0xe8eef2, 0.4));
+    mark.position.set(0, 0, kp.r * 0.62);
+    this.knobTurn.add(mark);
     const kPick = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.036, 0.036, 0.026, 16),
+      new THREE.CylinderGeometry(kp.r + 0.010, kp.r + 0.010, 0.040, 12),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
     );
-    kPick.rotation.x = Math.PI / 2;
-    kPick.position.set(kx, ky, kz + 0.012);
+    kPick.position.set(kp.x, TOP + 0.020, kp.z);
     kPick.userData.pick = 'knob';
     g.add(kPick);
     this.picks.push(kPick);
     this.knobPick = kPick;
 
     // ── 按钮
-    for (const b of BTNS) {
-      const btn = this._makeButton(g, b);
-      this.buttons.push(btn);
-    }
+    for (const b of BTNS) this.buttons.push(this._makeButton(g, b, TOP));
 
     this._paintFace();
   }
 
-  /** 一块数码窗：深底 + 发光数字 */
-  _makeDisp(lx, ly, w, h) {
-    const cv = document.createElement('canvas');
-    cv.width = 220;
-    cv.height = 72;
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    mesh.position.set(lx, ly, FACE.z + 0.0048);
-    // 窗框
-    const frame = this._box(w + 0.008, h + 0.008, 0.004, this._plastic(0x0a0f12, 0.9));
-    frame.position.set(lx, ly, FACE.z + 0.0010);
-    const holder = new THREE.Group();
-    holder.add(frame);
-    holder.add(mesh);
-    return { mesh: holder, plane: mesh, cv, ctx: cv.getContext('2d'), tex, w, h };
-  }
+  /** 喷雾器：玻璃瓶 + 弯管 */
+  _buildNebulizer(parent, x, z, top) {
+    const g = new THREE.Group();
+    g.position.set(x, top, z);
+    parent.add(g);
 
-  /** 一个可点的圆按钮 + 一圈 LED */
-  _makeButton(parent, b) {
-    const mat = new THREE.MeshStandardMaterial({
-      color: b.col, roughness: 0.42, metalness: 0.30,
-      emissive: 0x000000, emissiveIntensity: 1,
+    const foot = this._cyl(0.030, 0.010, this._plastic(0x1d2226, 0.7), 'y', 26);
+    foot.position.y = 0.005;
+    g.add(foot);
+
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x9fc2b8, roughness: 0.16, metalness: 0.04,
+      transparent: true, opacity: 0.52, side: THREE.DoubleSide, depthWrite: false,
     });
-    const by = FACE.y + b.y;              // 面板局部 y → 主机局部 y
-    const cap = this._cyl(b.r, 0.012, mat, 'z', 26);
-    cap.position.set(b.x, by, FACE.z + 0.0075);
-    parent.add(cap);
-    // 帽上的浅色识别点
-    const dot = this._cyl(b.r * 0.32, 0.003, this._plastic(0xd8e2ea, 0.5), 'z', 16);
-    dot.position.set(b.x, by, FACE.z + 0.0142);
-    parent.add(dot);
-    // 底圈
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(b.r + 0.0016, 0.0016, 8, 26), this._metal(0x8b98a4, 0.4));
-    ring.position.set(b.x, by, FACE.z + 0.0035);
-    parent.add(ring);
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.052, 26, 1, true), glassMat);
+    bottle.position.y = 0.036;
+    bottle.castShadow = true;
+    g.add(bottle);
 
-    // LED（上排按钮放在下方，下排放在上方）
-    const ledMat = new THREE.MeshStandardMaterial({ color: 0x182026, emissive: 0x000000, roughness: 0.35 });
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 12, 10), ledMat);
-    led.position.set(b.x, by + 0.0168, FACE.z + 0.004);
-    parent.add(led);
+    const oil = this._cyl(0.020, 0.030, new THREE.MeshStandardMaterial({
+      color: 0x6b4a22, roughness: 0.4, metalness: 0.05, transparent: true, opacity: 0.75,
+    }), 'y', 24);
+    oil.position.y = 0.026;
+    g.add(oil);
 
-    // 拾取柱
+    const cap = this._cyl(0.012, 0.012, this._metal(0xc8d2d8, 0.28), 'y', 20);
+    cap.position.y = 0.067;
+    g.add(cap);
+
+    // 弯管
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.070, 0),
+      new THREE.Vector3(0.002, 0.096, 0.004),
+      new THREE.Vector3(0.010, 0.112, 0.020),
+      new THREE.Vector3(0.020, 0.118, 0.040),
+    ]);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 26, 0.0044, 8, false),
+      this._metal(0xd4dde3, 0.24)
+    );
+    tube.castShadow = true;
+    g.add(tube);
+
+    // 可点：瓶身 + 弯管（喷油）
     const pick = new THREE.Mesh(
-      new THREE.CylinderGeometry(b.r + 0.006, b.r + 0.006, 0.020, 12),
+      new THREE.CylinderGeometry(0.032, 0.032, 0.120, 10),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
     );
-    pick.rotation.x = Math.PI / 2;
-    pick.position.set(b.x, by, FACE.z + 0.008);
+    pick.position.y = 0.060;
+    pick.userData.pick = 'button';
+    pick.userData.act = 'spray';
+    g.add(pick);
+    this.picks.push(pick);
+  }
+
+  /** 测量显微镜：黑目镜 + 青镜筒 + 银物镜，横躺在台面上 */
+  _buildScope(parent, x, z, top) {
+    const g = new THREE.Group();
+    g.position.set(x, top, z);
+    parent.add(g);
+
+    const base = this._box(0.076, 0.012, 0.058, this._metal(0x9fa9b0, 0.38));
+    base.position.y = 0.006;
+    g.add(base);
+    const post = this._box(0.026, 0.034, 0.036, this._plastic(0x2b333a, 0.55));
+    post.position.set(-0.048, 0.028, 0);
+    g.add(post);
+
+    const eye = this._box(0.050, 0.062, 0.054, this._plastic(0x232a30, 0.48));
+    eye.position.set(-0.050, 0.062, 0);
+    g.add(eye);
+    const eyeRing = this._cyl(0.019, 0.014, this._metal(0xb9c4cc, 0.3), 'x', 22);
+    eyeRing.position.set(-0.078, 0.062, 0);
+    g.add(eyeRing);
+
+    const tube = this._cyl(0.038, 0.092, this._plastic(0x1c6f68, 0.42), 'x', 30);
+    tube.position.set(0.012, 0.064, 0);
+    g.add(tube);
+    const band = this._cyl(0.040, 0.010, this._plastic(0x14514c, 0.5), 'x', 30);
+    band.position.set(-0.030, 0.064, 0);
+    g.add(band);
+
+    const obj = this._cyl(0.027, 0.034, this._metal(0xdae2e8, 0.24), 'x', 26);
+    obj.position.set(0.074, 0.064, 0);
+    g.add(obj);
+    const lens = this._cyl(0.018, 0.006, new THREE.MeshStandardMaterial({
+      color: 0x223038, roughness: 0.1, metalness: 0.2,
+    }), 'x', 22);
+    lens.position.set(0.092, 0.064, 0);
+    g.add(lens);
+
+    const cradle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.020, 0.020, 0.026, 20, 1, false, 0, Math.PI),
+      this._metal(0xa8b2b9, 0.42)
+    );
+    cradle.rotation.z = Math.PI / 2;
+    cradle.position.set(0.060, 0.030, 0);
+    g.add(cradle);
+  }
+
+  /** 油滴盒：深色透明圆筒 + 顶盖 */
+  _buildChamber(parent, x, z, top) {
+    const g = new THREE.Group();
+    g.position.set(x, top, z);
+    parent.add(g);
+
+    const base = this._cyl(0.046, 0.010, this._plastic(0x1d2226, 0.7), 'y', 34);
+    base.position.y = 0.005;
+    g.add(base);
+
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0x4a565e, roughness: 0.20, metalness: 0.18,
+      transparent: true, opacity: 0.42, side: THREE.DoubleSide,
+    });
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.074, 38, 1, true), wallMat);
+    wall.position.y = 0.047;
+    wall.castShadow = true;
+    g.add(wall);
+
+    for (const yy of [0.030, 0.052]) {
+      const plate = this._cyl(0.038, 0.0035, this._metal(0x7d8a93, 0.4), 'y', 30);
+      plate.position.y = yy;
+      g.add(plate);
+    }
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.0022, 8, 38), this._metal(0x9aa5ad, 0.36));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.084;
+    g.add(rim);
+
+    const lid = this._cyl(0.046, 0.008, new THREE.MeshStandardMaterial({
+      color: 0x3a4248, roughness: 0.3, metalness: 0.3, transparent: true, opacity: 0.82,
+    }), 'y', 34);
+    lid.position.y = 0.088;
+    g.add(lid);
+    const knob = this._cyl(0.008, 0.012, this._plastic(0x22282d, 0.6), 'y', 16);
+    knob.position.y = 0.098;
+    g.add(knob);
+  }
+
+  /** 一个可点的米黄圆钮 */
+  _makeButton(parent, b, top) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xd6c07c, roughness: 0.52, metalness: 0.10,
+      emissive: 0x000000,
+    });
+    const cap = this._cyl(BTN_R, 0.017, mat, 'y', 24);
+    cap.position.set(b.x, top + 0.0085, b.z);
+    parent.add(cap);
+
+    const ring = this._cyl(BTN_R + 0.0022, 0.005, this._plastic(0x8f9aa2, 0.65), 'y', 24);
+    ring.position.set(b.x, top + 0.0025, b.z);
+    parent.add(ring);
+
+    // 档位 LED：按钮后方（靠台面里侧）一颗小灯
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0x2c343a, emissive: 0x000000, roughness: 0.35 });
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.0028, 12, 10), ledMat);
+    led.position.set(b.x, top + 0.004, b.z - 0.020);
+    parent.add(led);
+
+    const pick = new THREE.Mesh(
+      new THREE.CylinderGeometry(BTN_R + 0.007, BTN_R + 0.007, 0.030, 10),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+    );
+    pick.position.set(b.x, top + 0.010, b.z);
     pick.userData.pick = 'button';
     pick.userData.act = b.act;
     pick.userData.mode = b.mode || null;
@@ -58303,171 +58405,129 @@ class Bench {
     return rec;
   }
 
-  /** 面板丝印（跟着主题重画底板颜色，实物件本身不变） */
+  /** 台面丝印（红字 + 按钮标签） */
   _paintFace() {
     if (!this.face) return;
     const { cv, ctx: c, tex } = this.face;
     const W = cv.width, H = cv.height;
-    const light = theme.name === 'light';
+    const PW = BOX.w - 0.016, PD = BOX.d - 0.016;
 
-    // ★ 面板用浅灰 + 深字：深色面板在暗场景里"糊成一片"，字根本读不出来
+    const light = theme.name === 'light';
     const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, light ? '#eaf0f4' : '#d3dde4');
-    g.addColorStop(1, light ? '#dae3ea' : '#bcc9d2');
+    g.addColorStop(0, light ? '#dfe6ea' : '#cfd7dc');
+    g.addColorStop(1, light ? '#d2dbe1' : '#bcc6cc');
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
-    c.strokeStyle = 'rgba(40,70,90,0.28)';
-    c.lineWidth = 3;
-    c.strokeRect(5, 5, W - 10, H - 10);
+    c.strokeStyle = 'rgba(255,255,255,0.5)';
+    c.lineWidth = 4;
+    c.strokeRect(3, 3, W - 6, H - 6);
 
-    // 面板局部坐标 → 贴图坐标
-    const PW = FACE.w - 0.008, PH = FACE.h - 0.008;
+    // 台面局部 (x, z) → 贴图 (u, v)：z 越大（靠前）→ 贴图越靠下
     const ux = (x) => (x + PW / 2) / PW * W;
-    const uy = (y) => (1 - (y + PH / 2) / PH) * H;
+    const uz = (z) => (0.5 + z / PD) * H;
 
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    const text = (txt, x, y, size, col) => {
-      c.font = `600 ${size}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
+    const red = light ? '#bf3a2c' : '#d64a3a';
+    const text = (txt, x, z, size, col = red) => {
+      c.font = `700 ${size}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
       c.fillStyle = col;
-      c.fillText(txt, ux(x), uy(y));
+      c.fillText(txt, ux(x), uz(z));
     };
-    const ink = '#2b4452';
-    const ink2 = '#4f6a7a';
 
-    // 品牌
-    text('密立根油滴实验仪  MOD-9G', -0.036, 0.0645, 17, '#9c3226');
-    // 窗标签
-    text('U / V', -0.170, 0.046, 18, ink2);
-    text('t / s', -0.170, -0.008, 18, ink2);
-    // 旋钮
-    text('电压调节', -0.045, -0.052, 18, ink2);
-    text('0 – 500 V', -0.045, -0.069, 15, '#6b8494');
-    // 按钮
-    for (const b of BTNS) {
-      text(b.label, b.x, b.y - 0.0225, 18, ink);
-    }
-    // 分区细线
-    c.strokeStyle = 'rgba(60,90,110,0.22)';
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.moveTo(ux(-0.105), uy(0.070));
-    c.lineTo(ux(-0.105), uy(-0.070));
-    c.moveTo(ux(0.008), uy(0.070));
-    c.lineTo(ux(0.008), uy(-0.070));
-    c.moveTo(ux(0.012), uy(0.006));
-    c.lineTo(ux(0.245), uy(0.006));
-    c.stroke();
+    text('密立根油滴实验仪', -0.078, -0.058, 42, red);
+    for (const b of BTNS) text(b.label, b.x, b.z + 0.030, 24, red);
+    text('电压调节', KNOB.x, KNOB.z - 0.044, 24, red);
 
     tex.needsUpdate = true;
   }
 
   // ══════════════════════════════════════════ 连线
   _buildCable() {
-    // 主机背面 → 显示器背面（视频线），绕到台面后方
-    const a = new THREE.Vector3(LAY.con.x - 0.14, 0.10, LAY.con.z - 0.115);
-    const b = new THREE.Vector3(LAY.mon.x + 0.06, 0.20, LAY.mon.z - 0.135);
+    const a = new THREE.Vector3(LAY.mon.x + 0.06, 0.160, LAY.mon.z - 0.045);
+    const b = new THREE.Vector3(LAY.con.x - 0.195, 0.070, LAY.con.z - 0.196);
     const pts = [
       a,
-      new THREE.Vector3(a.x - 0.02, 0.075, -0.175),
-      new THREE.Vector3(-0.02, 0.045, -0.215),
-      new THREE.Vector3(b.x + 0.06, 0.060, -0.205),
-      new THREE.Vector3(b.x, 0.130, -0.165),
+      new THREE.Vector3(a.x + 0.03, 0.095, a.z - 0.035),
+      new THREE.Vector3(-0.235, 0.030, -0.210),
+      new THREE.Vector3(-0.100, 0.026, -0.228),
+      new THREE.Vector3(b.x - 0.03, 0.045, -0.220),
       b,
     ];
     const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
     const tube = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 64, 0.0042, 10, false),
+      new THREE.TubeGeometry(curve, 72, 0.0038, 10, false),
       new THREE.MeshStandardMaterial({ color: 0x1d2429, roughness: 0.88, metalness: 0.05 })
     );
     tube.castShadow = true;
     this.scene.add(tube);
-
-    // 两端的插头
-    for (const [p, dir] of [[a, 1], [b, -1]]) {
-      const boot = this._cyl(0.0062, 0.016, this._plastic(0x151b20, 0.7), 'z', 16);
-      boot.position.copy(p);
-      boot.position.z += dir * -0.006;
-      this.scene.add(boot);
-    }
   }
 
-  // ══════════════════════════════════════════ 屏幕绘制
-  /** 画显示器屏幕（每帧） */
+  // ══════════════════════════════════════════ 屏幕绘制（暗场 CCD 视野）
   draw(st, world) {
     this._st = st;
     const { cv, ctx: c } = this.scr;
     const W = cv.width, H = cv.height;
     const px = (xmm) => W * (0.5 + xmm / 1.1 * 0.86);
     const py = (s) => (s - FOV.top) / (FOV.bottom - FOV.top) * H;
+    const FONT = 'ui-monospace, Consolas, "Microsoft YaHei", monospace';
 
-    // 关机：黑屏 + 一条待机线
     if (!st.on) {
-      c.fillStyle = '#070b0c';
+      c.fillStyle = '#050608';
       c.fillRect(0, 0, W, H);
-      c.fillStyle = 'rgba(120,160,140,0.30)';
-      c.font = '600 15px ui-monospace, Consolas, monospace';
+      c.fillStyle = 'rgba(110,140,165,0.55)';
+      c.font = `600 22px ${FONT}`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText('NO SIGNAL', W / 2, H / 2);
+      c.fillText('请开启电源', W / 2, H / 2);
       this.scr.tex.needsUpdate = true;
       return;
     }
 
-    // 荧光屏底色
+    // ── 暗场背景
     const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#7c8a44');
-    g.addColorStop(0.5, '#6f7c3b');
-    g.addColorStop(1, '#5c682f');
+    g.addColorStop(0, '#080c14');
+    g.addColorStop(0.5, '#0b1019');
+    g.addColorStop(1, '#080c14');
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
 
-    // 暗角
-    const vg = c.createRadialGradient(W / 2, H / 2, H * 0.20, W / 2, H / 2, H * 0.88);
-    vg.addColorStop(0, 'rgba(255,255,210,0.06)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.34)');
-    c.fillStyle = vg;
-    c.fillRect(0, 0, W, H);
+    // CCD 噪点
+    for (let i = 0; i < 80; i++) {
+      const nx = Math.random() * W;
+      const ny = Math.random() * H;
+      c.fillStyle = `rgba(200,220,255,${Math.random() * 0.05})`;
+      c.fillRect(nx, ny, 1.4, 1.4);
+    }
 
-    // 扫描线
-    c.globalAlpha = 0.055;
-    c.fillStyle = '#000';
-    for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
-    c.globalAlpha = 1;
-
-    // ── 分划板：0~6 线
+    // ── 分划板：−2 ~ 8 共 11 条横线（0 / 6 线是绿色）
+    c.textAlign = 'left';
     c.textBaseline = 'middle';
-    for (let k = 0; k <= 6; k++) {
+    for (let k = -2; k <= 8; k++) {
       const y = Math.round(py(k * 0.2)) + 0.5;
-      c.strokeStyle = 'rgba(248,250,228,0.95)';
-      c.lineWidth = k === 0 || k === 6 ? 2.4 : 1.7;
+      const major = k === 0 || k === 6;
+      c.strokeStyle = major ? 'rgba(92,210,132,0.85)' : 'rgba(176,190,180,0.42)';
+      c.lineWidth = major ? 2.0 : 1.2;
       c.beginPath();
       c.moveTo(0, y);
       c.lineTo(W, y);
       c.stroke();
-      c.fillStyle = '#20260f';
-      c.font = '700 12px ui-monospace, Consolas, monospace';
-      c.textAlign = 'left';
-      c.fillText(String(k), 5, y + 1);
+      if (k >= 0 && k <= 6) {
+        c.fillStyle = major ? 'rgba(92,210,132,0.95)' : 'rgba(176,190,180,0.65)';
+        c.font = `700 15px ${FONT}`;
+        c.fillText(String(k), 6, y + 1);
+      }
     }
-    // 竖向短刻度（每 0.25 mm 一根，帮学生估横向位置）
-    c.strokeStyle = 'rgba(248,250,228,0.45)';
+    // 4 条竖参考线
+    c.strokeStyle = 'rgba(176,190,180,0.32)';
     c.lineWidth = 1.2;
-    for (let i = -4; i <= 4; i++) {
-      const x = Math.round(W * (0.5 + i * 0.25 / 1.1 * 0.86)) + 0.5;
+    for (let i = 0; i <= 3; i++) {
+      const x = Math.round(W * i / 3) + 0.5;
       c.beginPath();
-      c.moveTo(x, py(0) - 22);
-      c.lineTo(x, py(0));
+      c.moveTo(x, 0);
+      c.lineTo(x, H);
       c.stroke();
     }
-    // 中央十字（对焦点）
-    c.strokeStyle = 'rgba(248,250,228,0.70)';
-    c.beginPath();
-    c.moveTo(W / 2 - 9, py(0.6));
-    c.lineTo(W / 2 + 9, py(0.6));
-    c.moveTo(W / 2, py(0.6) - 9);
-    c.lineTo(W / 2, py(0.6) + 9);
-    c.stroke();
 
     // ── 油滴
     if (st.sprayed) {
@@ -58479,24 +58539,24 @@ class Bench {
         const y = py(d.s);
         const base = 1.5 + d.ref.a * 1e6 * 0.9;
         const r = base * (1 + blur * 2.2);
-        const alpha = (d === sel ? 1 : 0.9) * (1 - blur * 0.55);
-        const gl = c.createRadialGradient(x, y, 0, x, y, r * 1.9);
+        const alpha = (d === sel ? 1 : 0.92) * (1 - blur * 0.5);
+        const gl = c.createRadialGradient(x, y, 0, x, y, r * 2.1);
         gl.addColorStop(0, `rgba(255,255,255,${alpha})`);
-        gl.addColorStop(0.35, `rgba(255,255,235,${alpha * 0.6})`);
-        gl.addColorStop(1, 'rgba(255,255,225,0)');
+        gl.addColorStop(0.3, `rgba(226,240,255,${alpha * 0.55})`);
+        gl.addColorStop(1, 'rgba(180,210,255,0)');
         c.fillStyle = gl;
         c.beginPath();
-        c.arc(x, y, r * 1.9, 0, Math.PI * 2);
+        c.arc(x, y, r * 2.1, 0, Math.PI * 2);
         c.fill();
-        c.fillStyle = `rgba(255,255,252,${alpha})`;
+        c.fillStyle = `rgba(255,255,255,${alpha})`;
         c.beginPath();
-        c.arc(x, y, Math.max(1, r * 0.62), 0, Math.PI * 2);
+        c.arc(x, y, Math.max(1, r * 0.6), 0, Math.PI * 2);
         c.fill();
         if (d === sel) {
-          c.strokeStyle = 'rgba(255,214,80,0.95)';
-          c.lineWidth = 1.8;
+          c.strokeStyle = 'rgba(255,214,80,0.92)';
+          c.lineWidth = 1.6;
           c.beginPath();
-          c.arc(x, y, Math.max(9, r * 2.6), 0, Math.PI * 2);
+          c.arc(x, y, Math.max(9, r * 2.7), 0, Math.PI * 2);
           c.stroke();
           c.beginPath();
           c.moveTo(x - 14, y); c.lineTo(x - 8, y);
@@ -58505,25 +58565,32 @@ class Bench {
         }
       }
     } else {
-      c.fillStyle = 'rgba(30,40,16,0.55)';
-      c.font = '600 14px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
+      c.fillStyle = 'rgba(96,150,120,0.55)';
+      c.font = `600 19px ${FONT}`;
       c.textAlign = 'center';
-      c.fillText('视场里没有油滴 —— 按主机上的「喷油」', W / 2, H * 0.55);
+      c.fillText('请喷入油雾', W / 2, H / 2);
     }
 
-    // ── OSD
+    // ── OSD：电压 / 时间（右上）
     c.textAlign = 'right';
-    c.font = '700 19px ui-monospace, Consolas, monospace';
-    c.fillStyle = 'rgba(248,250,232,0.96)';
-    c.fillText('V' + String(Math.round(st.V || 0)).padStart(3, '0'), W - 12, 24);
-    c.fillText('t' + (st.tShow || 0).toFixed(1), W - 12, 48);
-    c.fillText('N' + String(st.nDrops || 0).padStart(3, '0'), W - 12, H - 20);
+    c.textBaseline = 'top';
+    c.font = `700 17px ${FONT}`;
+    c.fillStyle = 'rgba(230,244,236,0.92)';
+    c.fillText('V' + String(Math.round(st.V || 0)).padStart(3, '0'), W - 10, 8);
+    c.fillText('t' + (st.tShow || 0).toFixed(1), W - 10, 28);
 
-    c.textAlign = 'left';
-    c.font = '600 12px ui-monospace, Consolas, monospace';
-    c.fillStyle = 'rgba(248,250,232,0.72)';
-    const mV = st.on ? (st.mode === 'balance' ? 'BALANCE' : st.mode === 'up' ? 'UP' : 'DOWN') : 'OFF';
-    c.fillText(mV, 10, H - 16);
+    // ── 模式提示（右下）
+    const modeMap = {
+      balance: { txt: '● 平衡模式  调节旋钮使油滴静止', col: 'rgba(255,110,100,0.85)' },
+      up: { txt: '▲ 提升模式  油滴向上运动', col: 'rgba(90,160,255,0.85)' },
+      down: { txt: '▼ 下降模式  计时中请注意油滴', col: 'rgba(90,220,120,0.85)' },
+    };
+    const m = modeMap[st.mode] || modeMap.balance;
+    c.textAlign = 'right';
+    c.textBaseline = 'bottom';
+    c.font = `600 13px ${FONT}`;
+    c.fillStyle = m.col;
+    c.fillText(m.txt, W - 8, H - 8);
 
     this.scr.tex.needsUpdate = true;
   }
@@ -58532,12 +58599,10 @@ class Bench {
   render(st) {
     this._st = st;
     this._V = st.Vset;
-    // 电源：红钮按下时发光；显示器指示灯
+
+    // 电源：按钮发暖光（按下）
     const pw = this.buttons.find((b) => b.act === 'power');
-    if (pw) {
-      pw.mat.emissive.setHex(st.on ? 0x5e1408 : 0x000000);
-      pw.mat.color.setHex(st.on ? 0xc0392b : 0x7a2b22);
-    }
+    if (pw) pw.mat.emissive.setHex(st.on ? 0x3a2a08 : 0x000000);
     if (this.monLedMat) {
       this.monLedMat.color.setHex(st.on ? 0x3ad98c : 0x1a2228);
       this.monLedMat.emissive.setHex(st.on ? 0x1f8a5a : 0x000000);
@@ -58548,40 +58613,18 @@ class Bench {
       rec.ledMat.emissive.setHex(on
         ? (rec.mode === 'up' ? 0xffb340 : rec.mode === 'balance' ? 0x3ad98c : 0x5aa8ff)
         : 0x000000);
-      rec.ledMat.color.setHex(on ? 0xf2f7fa : 0x182026);
+      rec.ledMat.color.setHex(on ? 0xf2f7fa : 0x2c343a);
     }
-    // 旋钮指针：−150° → +150°
+    // 旋钮指针（绕 y 转）
     if (this.knobTurn) {
-      this.knobTurn.rotation.z = -(-150 + (st.Vset / INSTR.Vmax) * 300) * D2R;
+      this.knobTurn.rotation.y = -(-150 + (st.Vset / INSTR.Vmax) * 300) * D2R;
     }
-    // 数码窗
-    this._paintDisp(this.dispU, String(Math.round(st.V || 0)).padStart(3, ' '), 'U');
-    this._paintDisp(this.dispT, (st.tShow || 0).toFixed(2).padStart(5, ' '), 't');
-  }
-
-  _paintDisp(disp, txt, tag) {
-    const { cv, ctx: c, tex } = disp;
-    if (disp._last === txt && disp._tag === tag) return;
-    disp._last = txt;
-    disp._tag = tag;
-    c.fillStyle = '#04100d';
-    c.fillRect(0, 0, cv.width, cv.height);
-    c.strokeStyle = 'rgba(60,150,120,0.35)';
-    c.lineWidth = 2;
-    c.strokeRect(2, 2, cv.width - 4, cv.height - 4);
-    c.shadowColor = '#2fe8b0';
-    c.shadowBlur = 12;
-    c.fillStyle = '#84ffd8';
-    c.font = '700 54px ui-monospace, Consolas, monospace';
-    c.textAlign = 'right';
-    c.textBaseline = 'middle';
-    c.fillText(txt, cv.width - 12, cv.height / 2 + 2);
-    c.shadowBlur = 0;
-    c.fillStyle = 'rgba(120,220,190,0.55)';
-    c.font = '600 16px ui-monospace, Consolas, monospace';
-    c.textAlign = 'left';
-    c.fillText(tag, 9, 16);
-    tex.needsUpdate = true;
+    // 水准泡：气泡随调平左右移动
+    if (this.bubble) {
+      const lv = Math.max(-3, Math.min(3, st.level || 0));
+      this.bubble.position.x = this.bubbleBase.x + lv * 0.0042;
+      this.bubbleMat.color.setHex(Math.abs(lv) <= 0.3 ? 0x4ee08a : 0xe0b84e);
+    }
   }
 
   // ══════════════════════════════════════════ 交互
@@ -58606,7 +58649,6 @@ class Bench {
 
     el.addEventListener('pointermove', (e) => {
       if (!down) {
-        // 悬停在可点物体上时换手型
         const hit = this._raycast(e);
         el.style.cursor = hit ? (hit.kind === 'knob' ? 'ns-resize' : 'pointer') : 'grab';
         return;
@@ -58620,7 +58662,7 @@ class Bench {
       }
     });
 
-    const end = (e) => {
+    const end = () => {
       if (!down) return;
       if (down.knob) {
         this.controls.enabled = true;
@@ -58707,7 +58749,8 @@ class Bench {
     this.hemi.intensity = S.hemi;
     this.key.intensity = S.key;
     this.fill.intensity = S.rim;
-    this.spill.intensity = light ? 0.16 : 0.55;
+    this.spill.intensity = light ? 0.14 : 0.34;
+    if (this.conShellMat) this.conShellMat.color.setHex(light ? 0xa9b4bc : 0xc4ccd1);
     this._makeGrid();
     this._paintFace();
   }
@@ -59316,7 +59359,8 @@ function resetDrop() {
 function recordOne() {
   const sel = selected();
   if (!sel) { flash('先选一颗油滴', 'off'); return; }
-  if (state.mode !== 'balance') { flash('记录时要在「平衡」档', 'off'); return; }
+  // ★ 不强制"平衡档"：学生测完下落时间常停在「下降」档，
+  //   只要电压调准了、也有下落时间，就该记上（档位只影响能否读数，不影响记录）
   const dv = state.Vset - sel.ref.Vbal;
   if (Math.abs(dv) > 3) {
     flash(`油滴还没平衡（差 ${dv > 0 ? '+' : ''}${dv.toFixed(0)} V），先把电压调准`, 'off', 2600);
@@ -59330,7 +59374,8 @@ function recordOne() {
   const VMeas = Math.round(state.Vset);
   records.push({ id: sel.ref.id, V: VMeas, t: tMeas });
   world.timer = { armed: false, running: false, t0: 0, t: NaN, done: false };
-  flash(`已记录：油滴 #${sel.ref.id}，U = ${VMeas} V，t = ${tMeas.toFixed(2)} s`);
+  state.lastRec = { id: sel.ref.id, V: VMeas, t: tMeas, n: records.length };
+  flash(`✓ 已记录：油滴 #${sel.ref.id}，U = ${VMeas} V，t = ${tMeas.toFixed(2)} s（共 ${records.length} 次）`, 'ok', 4200);
   renderAll();
 }
 
@@ -59369,7 +59414,7 @@ function renderAll() {
   const tm = world.timer;
   const tShow = tm.running ? world.t - tm.t0 : (tm.done ? tm.t : 0);
   bench.render({
-    on: state.on, mode: state.mode, Vset: state.Vset, V: appliedVoltage(),
+    on: state.on, mode: state.mode, Vset: state.Vset, V: appliedVoltage(), level: state.level,
     tShow, sprayed: state.sprayed, focus: state.focus,
     nDrops: world.drops.filter((d) => !d.noise).length,
     hint: nextHint(),
@@ -59446,6 +59491,10 @@ function renderControls() {
   setT('rd-t2', Number.isFinite(rt) ? rt.toFixed(2) : '—');
   setT('rd-q', Number.isFinite(q) ? (q * 1e19).toFixed(2) : '—');
   setT('rd-n', Number.isFinite(q) ? String(Math.max(1, Math.round(q / INSTR.E))) : '—');
+  // 刚记下的这一条（记录后立刻能看见，不用去右栏翻）
+  const lr = state.lastRec;
+  setT('rd-last', lr ? `#${lr.id} · ${lr.V} V · ${lr.t.toFixed(2)} s` : '还没有记录');
+  setT('rec-count', String(records.length));
 }
 
 function renderTables() {
