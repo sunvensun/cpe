@@ -638,7 +638,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 }
 @media (max-width: 1080px) {
   body { overflow: auto; }
+  /* ★ 单列时舞台要排第一：DOM 里左栏在前，不给 order 的话 3D 场景会被挤成一条 */
   .layout { grid-template-columns: 1fr; grid-template-rows: 64vh auto auto; }
+  .stage-wrap { order: -1; min-height: 64vh; }
+  .stage3d { min-height: 64vh; }
   .panel-left, .panel-right { border: none; border-top: 1px solid var(--line); }
   .panel-body { overflow: visible; }
   .viewport-wrap { min-height: 64vh; }
