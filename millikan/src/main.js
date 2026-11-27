@@ -1,7 +1,7 @@
 /**
  * 密立根油滴实验（教材 实验 5.6）—— 主控制器
  *
- *   01 调平与喷油：调平 → 合电源 → 喷油 → 调焦 → 在监视器里选一颗油滴
+ *   01 调平与喷油：调平 → 合电源 → 喷油 → 调焦 → 在显示器屏幕上选一颗油滴
  *   02 平衡与测量：平衡档转电压让油滴停住 → 提升到 0 线以上 → 下降 + 计时 → 确认记录
  *   03 数据处理：q = (4/3)πa³ρgd/U，q/e 取整得 n，e_i = q/n，求 ē ± σ
  *
@@ -13,7 +13,7 @@ import {
   INSTR, DROPS, NOISE_DROPS, driftSpeed, fallSpeed, chargeFrom, radiusFromTime,
   reverseCheck, clamp,
 } from './core/millikan.js';
-import { Bench2D, FOV } from './scene/bench2d.js';
+import { Bench, FOV } from './scene/bench.js';
 import { MiniChart } from './ui/chart.js';
 import { applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 
@@ -52,9 +52,8 @@ const chart = new MiniChart($('[data-chart="main"]'), {
   yTickFormat: (v) => v.toFixed(1),
 });
 
-const bench = new Bench2D({
-  mount: $('[data-bench]'),
-  monitor: $('[data-mon]'),
+const bench = new Bench({
+  mount: $('[data-stage]'),
   on: {
     power: () => setPower(!state.on),
     mode: (m) => setMode(m),
@@ -64,7 +63,7 @@ const bench = new Bench2D({
     },
     reset: () => resetDrop(),
     record: () => recordOne(),
-    data: () => { setTab('data'); flash(`已记录 ${records.length} 次测量`, 'ok'); },
+    spray: () => doSpray(),
     knob: (v) => { state.Vset = v; renderAll(); },
     pick: (u, v) => pickAt(u, v),
   },
@@ -260,13 +259,13 @@ function renderAll() {
   renderChart();
 }
 
-/** 操作台上那句提示 */
+/** 场景底部那句操作提示 */
 function nextHint() {
   const sel = selected();
   if (!state.on) return '合上电源';
   if (!state.sprayed) return '喷入油雾';
   if (Math.abs(state.focus - FOCUS_BEST) > 8) return '转调焦手轮，让油滴变成清晰的亮点';
-  if (!sel) return '在监视器里点一颗油滴';
+  if (!sel) return '在显示器屏幕上点一颗油滴';
   if (state.mode === 'balance') {
     const dv = state.Vset - sel.ref.Vbal;
     if (Math.abs(dv) > 1.5) return dv < 0 ? '电压偏低 —— 往右转旋钮' : '电压偏高 —— 往左转旋钮';
@@ -302,12 +301,18 @@ function renderControls() {
   setT('st-power', state.on ? '已接通' : '断开');
   setT('st-level', (state.level >= 0 ? '+' : '') + state.level.toFixed(1));
   setT('st-level2', (state.level >= 0 ? '+' : '') + state.level.toFixed(1));
-  setT('st-count', String(world.drops.filter((d) => !d.noise).length));
+  const nReal = world.drops.filter((d) => !d.noise).length;
+  setT('st-count', String(nReal));
+  setT('st-count2', String(nReal));
   setT('st-pick', sel ? `#${sel.ref.id}` : '—');
+  setT('st-pick2', sel ? `#${sel.ref.id}` : '—');
   setT('st-focus', String(Math.round(state.focus)));
   setT('rec-count', String(records.length));
-  renderLog();
-  // 操作台下方的读数条：优先显示刚测完的这一次，否则显示该油滴最近一条记录
+  // 操作提示（3D 场景底部那条）与屏幕上的一句提醒
+  const hint = nextHint();
+  $$('[data-hint]').forEach((el) => { el.textContent = hint; });
+  showTip(sel ? `已选 #${sel.ref.id}：${hint}` : '在显示器屏幕上点一下，可以选中油滴');
+  // 底部读数条：优先显示刚测完的这一次，否则显示该油滴最近一条记录
   let rv = sel ? state.Vset : NaN;
   let rt = Number.isFinite(tm.t) ? tm.t : NaN;
   if (!Number.isFinite(rt) && sel) {
@@ -319,25 +324,6 @@ function renderControls() {
   setT('rd-t2', Number.isFinite(rt) ? rt.toFixed(2) : '—');
   setT('rd-q', Number.isFinite(q) ? (q * 1e19).toFixed(2) : '—');
   setT('rd-n', Number.isFinite(q) ? String(Math.max(1, Math.round(q / INSTR.E))) : '—');
-}
-
-/** 操作台下方的"测量记录"小列表（最近 8 条） */
-function renderLog() {
-  const box = $('[data-log]');
-  if (!box) return;
-  setT('log-count', `${records.length} 次`);
-  if (!records.length) {
-    box.innerHTML = '<div class="bl-empty">还没有记录 —— 测完一次按操作台上的「确认」</div>';
-    return;
-  }
-  box.innerHTML = records.slice(-8).reverse().map((r) => {
-    const q = chargeFrom(r.V, r.t);
-    return `<div class="bl-row">
-      <b>#${r.id}</b>
-      <span class="mono">${r.V} V · ${r.t.toFixed(2)} s</span>
-      <span class="mono">q ${(q * 1e19).toFixed(2)}</span>
-    </div>`;
-  }).join('');
 }
 
 function renderTables() {
@@ -403,7 +389,7 @@ function renderJudges() {
 
   const sel = selected();
   setJudge('pick', sel ? `已选第 <b>${sel.ref.id}</b> 颗 ✓<span class="j-sub">到 02 页调平衡电压</span>`
-    : '在监视器里点一颗油滴', sel ? 'ok' : 'bad');
+    : '在显示器屏幕上点一颗油滴', sel ? 'ok' : 'bad');
   setJudge('pick2', sel ? `当前第 <b>${sel.ref.id}</b> 颗` : '先在 01 页选一颗油滴', sel ? 'ok' : 'bad');
 
   if (!state.on) setJudge('bal', '主机没通电');
@@ -424,7 +410,7 @@ function renderJudges() {
   else setJudge('timer', '点「开始计时」，越过 6 线自动停止', 'bad');
 
   const okBal = sel && state.mode === 'balance' && Math.abs(state.Vset - sel.ref.Vbal) <= 3;
-  setJudge('rec', okBal && tm.done ? '可以记录 ✓<span class="j-sub">按操作台上的「确认」</span>'
+  setJudge('rec', okBal && tm.done ? '可以记录 ✓<span class="j-sub">按主机上的「确认」</span>'
     : (!tm.done ? '还没有有效的下落时间' : '先把平衡电压调准（±3 V 内）'),
     okBal && tm.done ? 'ok' : '');
 
@@ -503,6 +489,7 @@ function setTab(name) {
 function applyTheme(name) {
   applyTokens(name);
   document.documentElement.dataset.theme = name;
+  bench.applyTheme(name);
   renderAll();
   chart.refresh();
   const btn = $('[data-toggle-theme]');
@@ -542,12 +529,11 @@ function bindControls() {
     state.Vset = clamp(Math.round(state.Vset + Number(b.dataset.vnudge)), 0, INSTR.Vmax);
     renderAll();
   }));
-  $$('[data-action="spray"]').forEach((b) => b.addEventListener('click', () => {
-    if (!state.on) { flash('先合上电源', 'off'); return; }
-    if (Math.abs(state.level) > 0.3) { flash('先把水准泡调平，否则油滴会斜着飘', 'off', 2800); return; }
-    spawnDrops();
-    renderAll();
-    flash('喷油完成：视场里出现一批油滴，先调焦');
+  $$('[data-action="spray"]').forEach((b) => b.addEventListener('click', () => doSpray()));
+  // 3D 机位切换
+  $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
+    $$('[data-view]').forEach((x) => x.classList.toggle('is-on', x === b));
+    bench.setView(b.dataset.view);
   }));
   $$('[data-action="clearall"]').forEach((b) => b.addEventListener('click', clearAll));
   $$('[data-exp]').forEach((b) => b.addEventListener('click', () => setExp(b.dataset.exp)));
@@ -560,6 +546,26 @@ function bindControls() {
     applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   });
   window.addEventListener('resize', () => renderAll());
+}
+
+/** 场景底部那句提示：出现 2.6 s 后淡出，别一直压着仪器 */
+let tipTimer = 0;
+function showTip(txt) {
+  const el = $('[data-stage-tip]');
+  if (!el) return;
+  if (el.textContent !== txt) el.textContent = txt;
+  el.style.opacity = '1';
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+}
+
+/** 喷油：左栏按钮与 3D 主机上的「喷油」都走这里 */
+function doSpray() {
+  if (!state.on) { flash('先合上电源', 'off'); return; }
+  if (Math.abs(state.level) > 0.3) { flash('先把水准泡调平，否则油滴会斜着飘', 'off', 2800); return; }
+  spawnDrops();
+  renderAll();
+  flash('喷油完成：显示器视场里出现一批油滴，先调焦');
 }
 
 function setPower(on) {
@@ -581,20 +587,17 @@ function loop(now) {
   last = now;
   if (dt > 0.2) dt = 0.2;
   if (state.on) stepPhysics(dt);
+  // 屏幕上的 OSD 每帧跟一次：电压随档位变（提升档 +250 V）、时间在走
+  const tm = world.timer;
+  const tShow = tm.running ? world.t - tm.t0 : (tm.done ? tm.t : 0);
   bench.draw({
+    on: state.on, mode: state.mode, Vset: state.Vset, V: appliedVoltage(),
     sprayed: state.sprayed, focus: state.focus,
-    V: state.V,
-    tShow: world.timer.running ? world.t - world.timer.t0 : (world.timer.done ? world.timer.t : 0),
-  }, { drops: world.drops, sel: selected() }, dt);
-  // OSD 每帧跟一次：电压随档位变（提升档 +250 V），时间在走
-  const osdV = document.querySelector('[data-osd="V"]');
-  if (osdV) osdV.textContent = 'V' + String(Math.round(appliedVoltage())).padStart(3, '0');
-  if (world.timer.running) {
-    const tt = world.t - world.timer.t0;
-    setT('rd-t', tt.toFixed(2));
-    const osd = document.querySelector('[data-osd="t"]');
-    if (osd) osd.textContent = 't' + tt.toFixed(1);
-  }
+    nDrops: world.drops.filter((d) => !d.noise).length,
+    tShow,
+  }, { drops: world.drops, sel: selected() });
+  bench.frame(dt);
+  if (tm.running) setT('rd-t', tShow.toFixed(2));
 }
 
 function boot() {
@@ -611,7 +614,7 @@ window.__mil = {
   get state() { return state; },
   get world() { return world; },
   get records() { return records; },
-  bench, setExp, setTab, applyTheme, setPower, setMode, armTimer, recordOne, resetDrop, clearAll,
+  bench, setExp, setTab, setView: (v) => bench.setView(v), applyTheme, setPower, setMode, armTimer, recordOne, resetDrop, clearAll, doSpray,
   spawnDrops, dropStats, resultStats, chargeFrom, driftSpeed, INSTR, DROPS, FOV,
   quickStart() {
     state.level = 0; state.on = true; state.focus = FOCUS_BEST;

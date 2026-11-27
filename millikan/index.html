@@ -98,7 +98,7 @@
 
         <section class="ctrl-group">
           <div class="group-title">④ 选一颗油滴</div>
-          <div class="judge" data-judge="pick">在监视器里点一颗油滴</div>
+          <div class="judge" data-judge="pick">在显示器屏幕上点一颗油滴</div>
           <p class="note">
             选<b>平衡电压 200 V 以上、下落 1.2 mm 用 5~20 s</b> 的油滴：太大带电多、落得快，
             太小布朗运动明显。
@@ -136,7 +136,7 @@
             <button class="btn btn-ghost" data-vnudge="5">+ 5</button>
           </div>
           <div class="judge" data-judge="bal">先选一颗油滴</div>
-          <p class="note">也可以直接拖动操作台上的<b>电压调节</b>旋钮，滚轮 ±1 V。</p>
+          <p class="note">也可以直接拖动主机右侧的<b>电压调节</b>旋钮（上下拖 1.6 V/px），滚轮 ±1 V。</p>
         </section>
 
         <section class="ctrl-group">
@@ -144,10 +144,10 @@
           <div class="readout">
             <span>下落时间</span><b class="mono" data-t="rd-t">0.00</b><i>s</i>
           </div>
-          <div class="judge" data-judge="timer">在操作台上点「计时 / 暂停」</div>
+          <div class="judge" data-judge="timer">在主机上点「计时」</div>
           <div class="judge" data-judge="rec">平衡电压与下落时间都有效才能记录</div>
           <p class="note">
-            操作台上的 <b>提升 / 平衡 / 下降</b> 切换档位，<b>确认</b> 记录这一次测量；
+            主机上的 <b>提升 / 平衡 / 下降</b> 切换档位，<b>确认</b> 记录这一次测量；
             同一颗油滴测 3 次，每次重新调平衡电压。
           </p>
         </section>
@@ -175,40 +175,40 @@
     </div>
   </aside>
 
-  <!-- ═════════════════ 2D 实验台 ═════════════════ -->
-  <section class="stage-wrap stage2d">
+  <!-- ═════════════════ 三维实验台 ═════════════════ -->
+  <section class="stage-wrap stage3d">
 
-    <!-- 监视器 -->
-    <div class="mon2d">
-      <canvas data-mon></canvas>
-      <div class="mon2d-osd">
-        <div class="osd-v" data-osd="V">V000</div>
-        <div class="osd-t" data-osd="t">t0.0</div>
-        <div class="osd-n" data-osd="n">N006</div>
-      </div>
-      <div class="mon2d-mode" data-mon-mode>● 未开机</div>
-      <div class="mon2d-tip" data-mon-tip>点「喷油」后，视场里出现油滴</div>
+    <!-- three.js 画布 -->
+    <div class="stage3d-view" data-stage></div>
+
+    <!-- 左上角状态 -->
+    <div class="stage3d-hud">
+      <span>视场油滴 <b data-t="st-count2">0</b> 颗</span>
+      <span>已选 <b data-t="st-pick2">—</b></span>
     </div>
 
-    <!-- 实验操作台 -->
-    <div class="bench2d">
-      <div class="bench-face" data-bench></div>
+    <!-- 右上角机位 -->
+    <div class="view-chips" data-views>
+      <button class="chip is-on" data-view="iso">整体</button>
+      <button class="chip" data-view="screen">显示器</button>
+      <button class="chip" data-view="panel">主机面板</button>
+    </div>
+
+    <!-- 屏幕上的提示 -->
+    <div class="stage3d-tip" data-stage-tip>点显示器屏幕可以选中油滴</div>
+
+    <!-- 底部读数 + 提示条 -->
+    <div class="stage3d-foot">
       <div class="bench-readout">
         <span>U<b data-t="rd-V">—</b><i>V</i></span>
         <span>t<b data-t="rd-t2">—</b><i>s</i></span>
         <span>q<b data-t="rd-q">—</b><i>×10⁻¹⁹C</i></span>
         <span>n<b data-t="rd-n">—</b></span>
       </div>
-      <div class="bench-log">
-        <div class="bl-head"><span>测量记录</span><span class="bl-count" data-t="log-count">0 次</span></div>
-        <div class="bl-body" data-log></div>
-      </div>
-      <div class="bench-foot">
-        <div class="bench-hint"><span class="bh-label">操作提示</span><span data-hint>合上电源</span></div>
-        <button class="btn-data" data-act="data">
-          <span class="bd-icon">☰</span><span>数据记录</span><span class="bd-count" data-t="rec-count">0</span>
-        </button>
-      </div>
+      <div class="bench-hint"><span class="bh-label">操作提示</span><span data-hint>合上电源</span></div>
+      <button class="btn-data" data-act="data">
+        <span class="bd-icon">☰</span><span>数据记录</span><span class="bd-count" data-t="rec-count">0</span>
+      </button>
     </div>
   </section>
 
@@ -236,7 +236,7 @@
               </tbody>
             </table>
             <p class="mnote">
-              顺序：调平 → 合电源 → 喷油 → 调焦 → 在监视器里点一颗油滴。
+              顺序：调平 → 合电源 → 喷油 → 调焦 → 在显示器屏幕上点一颗油滴。
             </p>
           </section>
 
@@ -405,8 +405,8 @@
     <p class="sub">让带电油滴在极板间平衡，测平衡电压与匀速下落时间，求出油滴电荷与基本电荷 e</p>
     <ol class="help-steps">
       <li><b>调平与喷油</b><span>—— 把水准泡调到中心 ±0.3 格，合上电源，喷一次油，
-        调焦到油滴成为清晰的亮点，然后在监视器里点一颗下落 1.2 mm 用 5~20 s 的油滴。</span></li>
-      <li><b>平衡与测量</b><span>—— 在操作台上按「平衡」，转电压旋钮让油滴停住（判据会告诉你偏高还是偏低）；
+        调焦到油滴成为清晰的亮点，然后在显示器屏幕上点一颗下落 1.2 mm 用 5~20 s 的油滴。</span></li>
+      <li><b>平衡与测量</b><span>—— 在主机上按「平衡」，转电压旋钮让油滴停住（判据会告诉你偏高还是偏低）；
         按「提升」把它提到 0 线以上，再按「下降」并点「计时 / 暂停」—— 过 0 线自动开始、过 6 线自动停止。
         记下 V 和 t，按「确认」记录；同一颗油滴测 3 次。</span></li>
       <li><b>数据处理</b><span>—— 每颗油滴的 q 由 q = (4/3)πa³ρgd/U 算出；
@@ -419,6 +419,14 @@
   </div>
 </div>
 
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
