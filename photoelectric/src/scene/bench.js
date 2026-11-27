@@ -450,21 +450,57 @@ export class PhotoBench {
     edge.position.y = y0 + H / 2;
     g.add(edge);
 
-    // 左板上的石英窗（φ30）
-    const winRing = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0026, 8, 30), this._metal(0xa8b4be, 0.32));
-    winRing.rotation.y = Math.PI / 2;
-    winRing.position.set(-W / 2 - 0.001, AX, 0);
-    g.add(winRing);
+    // ★ 通光筒：左壁的孔上接一段短圆筒伸出来，筒口再扣一个可翻开的盖子。
+    //   调零时盖上（暗），测量时翻开 —— 就是教材里"取下遮光盖"那件事。
+    const TUBE_L = 0.026, TUBE_R = 0.0165;
+    const winTubeMat = this._metal(0x5d6a74, 0.45);
+    const winTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(TUBE_R, TUBE_R, TUBE_L, 30, 1, true), winTubeMat
+    );
+    winTube.rotation.z = Math.PI / 2;
+    winTube.position.set(-W / 2 - TUBE_L / 2, AX, 0);
+    winTube.material.side = THREE.DoubleSide;
+    g.add(winTube);
+    // 筒口的加强环
+    for (const sx of [0, -TUBE_L]) {
+      const rr = new THREE.Mesh(new THREE.TorusGeometry(TUBE_R, 0.0018, 8, 30), this._metal(0x9aa7b2, 0.35));
+      rr.rotation.y = Math.PI / 2;
+      rr.position.set(-W / 2 - sx, AX, 0);
+      g.add(rr);
+    }
+    // 石英窗（贴在筒里面，几乎全透）
     const winGlass = new THREE.Mesh(
-      new THREE.CircleGeometry(0.0155, 28),
+      new THREE.CircleGeometry(TUBE_R - 0.0015, 28),
       new THREE.MeshPhysicalMaterial({
         color: 0x9fc8d8, roughness: 0.05, metalness: 0,
-        transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false,
+        transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false,
       })
     );
     winGlass.rotation.y = Math.PI / 2;
-    winGlass.position.set(-W / 2 - 0.0035, AX, 0);
+    winGlass.position.set(-W / 2 - TUBE_L + 0.004, AX, 0);
     g.add(winGlass);
+
+    // ── 筒口的翻盖：铰链在筒口上沿，翻开时绕 z 轴转 −115°
+    const hinge = new THREE.Group();
+    hinge.position.set(-W / 2 - TUBE_L - 0.002, AX + TUBE_R, 0);
+    g.add(hinge);
+    this.lightCover = hinge;
+    this.lightCoverClosed = 0;
+    const capDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(TUBE_R + 0.004, TUBE_R + 0.004, 0.004, 30),
+      this._metal(0x39434c, 0.55)
+    );
+    capDisc.rotation.z = Math.PI / 2;
+    capDisc.position.set(0, -(TUBE_R + 0.002), 0);
+    hinge.add(capDisc);
+    const capRing = new THREE.Mesh(new THREE.TorusGeometry(TUBE_R + 0.004, 0.0016, 8, 30), this._metal(0x9aa7b2, 0.35));
+    capRing.rotation.y = Math.PI / 2;
+    capRing.position.set(-0.002, -(TUBE_R + 0.002), 0);
+    hinge.add(capRing);
+    // 盖上的小把手
+    const capKnob = this._cyl(0.0035, 0.006, this._plastic(0x2b333a, 0.6), 'x', 14);
+    capKnob.position.set(-0.006, -(TUBE_R + 0.002), 0);
+    hinge.add(capKnob);
 
     // ── 光电管（玻璃壳 + 半圆柱阴极 + 中心阳极）
     const tube = new THREE.Group();
@@ -522,6 +558,32 @@ export class PhotoBench {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 12, 10), anodeMat);
     ball.position.y = 0.028;
     tube.add(ball);
+    // ★ 电子发射特效：光照到阴极上时，从阴极内壁飞向中心阳极的小光点。
+    //   数量按亮度、亮度按电流 —— 截止电压以下 I < 0，一个点都不发。
+    {
+      const N = 54;
+      const arr = new Float32Array(N * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+      this.elecMat = new THREE.PointsMaterial({
+        color: 0xbfefff, size: 0.0018, transparent: true, opacity: 0,
+        // ★ depthTest: false —— 阴极是半圆柱、开口朝 −x，默认机位在 +x 侧，
+        //   粒子会被阴极的凸面整个挡住，一个点都看不见。电子流是教学重点，
+        //   这里让它压在管壳之上画。
+        depthTest: false, depthWrite: false,
+        blending: THREE.AdditiveBlending, sizeAttenuation: true,
+      });
+      this.elecPts = new THREE.Points(geo, this.elecMat);
+      this.elecPts.frustumCulled = false;
+      tube.add(this.elecPts);
+      this.elecData = Array.from({ length: N }, () => ({
+        th: Math.random() * Math.PI,
+        y: (Math.random() - 0.5) * 0.034,
+        t: Math.random(),
+        v: 1.6 + Math.random() * 1.4,
+      }));
+    }
+
     // 阳极引线（从上盖引出）
     const lead = this._cyl(0.0007, 0.016, anodeMat, 'y', 8);
     lead.position.y = 0.044;
@@ -544,20 +606,37 @@ export class PhotoBench {
       tube.add(p);
     }
 
-    // 暗盒前面（+z）右侧的两只接线柱：K（红）/ A（灰）
-    const terminals = [];
-    for (let i = 0; i < 2; i++) {
-      const zz = D / 2 + 0.012;
-      const body = this._cyl(0.0040, 0.010, this._metal(0xc2ccd4, 0.3), 'z', 16);
-      body.position.set(W / 2 - 0.016 - i * 0.024, y0 + 0.030, zz);
+    // ★ 接线从**底座右侧面**出来（教材图 5-1 就是这样）：
+    //   电流走一只同轴插座（BNC），电压走红/黑两只接线柱。
+    const baseR = (W + 0.03) / 2;               // 底座右面（相对暗盒中心）
+    const termY = 0.026;
+    const termZ = [0.030, 0.000, -0.030];        // 同轴 / 红 / 黑
+    this.cellTerm = [];
+    // 同轴插座（测阳极电流 I_a）
+    {
+      const body = this._cyl(0.0090, 0.016, this._metal(0xc2ccd4, 0.30), 'x', 26);
+      body.position.set(baseR + 0.008, termY, termZ[0]);
       g.add(body);
-      const collar = this._cyl(0.0056, 0.006, this._plastic(i === 0 ? 0x8a2b22 : 0x2b333a, 0.58), 'z', 16);
-      collar.position.set(W / 2 - 0.016 - i * 0.024, y0 + 0.030, zz + 0.007);
-      g.add(collar);
-      terminals.push(new THREE.Vector3(
-        LX.cell + W / 2 - 0.016 - i * 0.024, y0 + 0.030, zz + 0.010));
+      const bay = new THREE.Mesh(new THREE.TorusGeometry(0.0082, 0.0015, 8, 26), this._metal(0xb2bec8, 0.3));
+      bay.rotation.y = Math.PI / 2;
+      bay.position.set(baseR + 0.0155, termY, termZ[0]);
+      g.add(bay);
+      const pin = this._cyl(0.0016, 0.006, this._metal(0xd2dae1, 0.26), 'x', 12);
+      pin.position.set(baseR + 0.014, termY, termZ[0]);
+      g.add(pin);
+      this.cellTerm.push(new THREE.Vector3(LX.cell + baseR + 0.017, termY, termZ[0]));
     }
-    this.cellTerm = terminals;
+    // 红 / 黑接线柱（给阳极电压）
+    for (let i = 1; i <= 2; i++) {
+      const body = this._cyl(0.0042, 0.012, this._metal(0xc2ccd4, 0.3), 'x', 16);
+      body.position.set(baseR + 0.006, termY, termZ[i]);
+      g.add(body);
+      const collar = this._cyl(0.0058, 0.006, this._plastic(i === 1 ? 0x8a2b22 : 0x241715, 0.58), 'x', 16);
+      collar.position.set(baseR + 0.013, termY, termZ[i]);
+      g.add(collar);
+      this.cellTerm.push(new THREE.Vector3(LX.cell + baseR + 0.016, termY, termZ[i]));
+    }
+    this._label('同轴 · 测 I', LX.cell + baseR + 0.020, termY + 0.020, termZ[0], 0.0042, 0x8fb4c8);
 
     this._label('光电管暗盒（透视）', LX.cell, y0 + H + 0.020, 0, 0.0066, 0xa8c6d8);
   }
@@ -630,12 +709,20 @@ export class PhotoBench {
     this._label('电压调节', LX.box + 0.085, BOX.h * 0.34 - 0.042, 0.115, 0.0050, 0x8fb4c8);
 
     // ── 电源开关（右侧竖排）
-    const swBase = this._box(0.020, 0.030, 0.008, this._plastic(0x161d23, 0.7));
-    swBase.position.set(0.150, BOX.h * 0.40, fz + 0.005);
-    g.add(swBase);
-    this.swLever = this._box(0.012, 0.020, 0.010, this._plastic(0x53ffc4, 0.5));
-    this.swLever.position.set(0.150, BOX.h * 0.40, fz + 0.012);
-    g.add(this.swLever);
+    // ★ 电源按钮：圆形自锁按钮。断开是深灰，按下**变红**并发光（不再是绿方块）
+    const swWell = this._cyl(0.0090, 0.006, this._plastic(0x0b1015, 0.9), 'z', 28);
+    swWell.position.set(0.150, BOX.h * 0.40, fz + 0.004);
+    g.add(swWell);
+    const swRing = new THREE.Mesh(new THREE.TorusGeometry(0.0092, 0.0016, 8, 28), this._metal(0x6f7c87, 0.45));
+    swRing.position.set(0.150, BOX.h * 0.40, fz + 0.0075);
+    g.add(swRing);
+    this.swMat = new THREE.MeshStandardMaterial({
+      color: 0x333c44, roughness: 0.42, metalness: 0.3, emissive: 0x000000,
+    });
+    this.swBtn = this._cyl(0.0070, 0.010, this.swMat, 'z', 28);
+    this.swBtn.position.set(0.150, BOX.h * 0.40, fz + 0.0105);
+    g.add(this.swBtn);
+    this.swLever = null;
     this.swPick = new THREE.Mesh(
       new THREE.BoxGeometry(0.030, 0.044, 0.020),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
@@ -647,14 +734,19 @@ export class PhotoBench {
     this._label('电源', LX.box + 0.150, BOX.h * 0.40 - 0.030, 0.112, 0.0046, 0x8fb4c8);
 
     // ── 接线柱：电流输入（红/黑）+ 电压输出（红/黑）
-    const posts = [
-      { x: -0.128, color: 0x8a2b22, label: '电流输入' },
-      { x: -0.104, color: 0x241715, label: '' },
-      { x: 0.020, color: 0x8a2b22, label: '电压输出' },
-      { x: 0.044, color: 0x241715, label: '' },
-    ];
+    // 电流输入：同轴插座（BNC）；电压输出：红 / 黑两只柱
     this.boxTerm = [];
-    for (const p of posts) {
+    {
+      const bx = -0.120;
+      const body = this._cyl(0.0092, 0.016, this._metal(0xc2ccd4, 0.30), 'z', 26);
+      body.position.set(bx, BOX.h * 0.13, fz + 0.010);
+      g.add(body);
+      const bay = new THREE.Mesh(new THREE.TorusGeometry(0.0084, 0.0015, 8, 26), this._metal(0xb2bec8, 0.3));
+      bay.position.set(bx, BOX.h * 0.13, fz + 0.019);
+      g.add(bay);
+      this.boxTerm.push(new THREE.Vector3(LX.box + bx, BOX.h * 0.13, 0.01 + fz + 0.020));
+    }
+    for (const p of [{ x: 0.006, color: 0x8a2b22 }, { x: 0.030, color: 0x241715 }]) {
       const body = this._cyl(0.0042, 0.012, this._metal(0xc2ccd4, 0.3), 'z', 16);
       body.position.set(p.x, BOX.h * 0.13, fz + 0.008);
       g.add(body);
@@ -663,8 +755,8 @@ export class PhotoBench {
       g.add(collar);
       this.boxTerm.push(new THREE.Vector3(LX.box + p.x, BOX.h * 0.13, 0.01 + fz + 0.019));
     }
-    this._label('电流输入', LX.box - 0.116, BOX.h * 0.13 - 0.024, 0.118, 0.0046, 0x8fb4c8);
-    this._label('电压输出', LX.box + 0.032, BOX.h * 0.13 - 0.024, 0.118, 0.0046, 0x8fb4c8);
+    this._label('电流输入（同轴）', LX.box - 0.120, BOX.h * 0.13 - 0.026, 0.118, 0.0044, 0x8fb4c8);
+    this._label('电压输出', LX.box + 0.018, BOX.h * 0.13 - 0.026, 0.118, 0.0044, 0x8fb4c8);
 
     this._label('普朗克常数测试仪', LX.box, BOX.h + 0.016, 0.01, 0.0072, 0xa8c6d8);
     this._paintScreens();
@@ -743,34 +835,51 @@ export class PhotoBench {
     const mk = (pts, r, color) => {
       const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.35);
       const m = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 80, r, 8, false),
+        new THREE.TubeGeometry(curve, 96, r, 10, false),
         new THREE.MeshStandardMaterial({ color, roughness: 0.86, metalness: 0.04 })
       );
       m.castShadow = true;
       this.scene.add(m);
       return m;
     };
-    // 暗盒两只接线柱（K 红在左、A 黑在右）→ 主机 电流输入 / 电压输出
-    const k = this.cellTerm[0], a = this.cellTerm[1];
-    const pIn = this.boxTerm[0], pOut = this.boxTerm[2];
-    this.cableK = mk([
-      k.clone(),
-      k.clone().add(new THREE.Vector3(0, 0, 0.012)),
-      new THREE.Vector3(-0.036, 0.040, 0.150),
-      new THREE.Vector3(0.030, 0.020, 0.176),
-      new THREE.Vector3(0.110, 0.024, 0.170),
-      new THREE.Vector3(pIn.x, pIn.y - 0.004, 0.150),
-      pIn.clone(),
+    // ★ 三根线都从**暗盒底座右侧面**出来：
+    //   同轴（测 I_a）→ 主机的同轴插座；红 / 黑（加 U_AK）→ 主机的电压输出两只柱。
+    const coax = this.cellTerm[0], red = this.cellTerm[1], blk = this.cellTerm[2];
+    const bncIn = this.boxTerm[0], pRed = this.boxTerm[1], pBlk = this.boxTerm[2];
+
+    // 同轴：粗一圈，两条端头各有一段黑色护套
+    this.cableCoax = mk([
+      coax.clone(),
+      new THREE.Vector3(0.040, 0.014, 0.060),
+      new THREE.Vector3(0.090, 0.011, 0.100),
+      new THREE.Vector3(0.120, 0.012, 0.118),
+      bncIn.clone(),
+    ], 0.0042, 0x222a31);
+
+    this.cableRed = mk([
+      red.clone(),
+      new THREE.Vector3(0.070, 0.014, 0.055),
+      new THREE.Vector3(0.150, 0.011, 0.095),
+      new THREE.Vector3(0.220, 0.012, 0.115),
+      pRed.clone(),
     ], 0.0022, 0x8d2b22);
-    this.cableA = mk([
-      a.clone(),
-      a.clone().add(new THREE.Vector3(0, 0, 0.012)),
-      new THREE.Vector3(-0.052, 0.034, 0.142),
-      new THREE.Vector3(0.010, 0.030, 0.166),
-      new THREE.Vector3(0.090, 0.030, 0.188),
-      new THREE.Vector3(pOut.x, pOut.y - 0.006, 0.166),
-      pOut.clone(),
+
+    this.cableBlack = mk([
+      blk.clone(),
+      new THREE.Vector3(0.080, 0.014, 0.020),
+      new THREE.Vector3(0.170, 0.011, 0.070),
+      new THREE.Vector3(0.240, 0.012, 0.105),
+      pBlk.clone(),
     ], 0.0022, 0x222a31);
+
+    // 同轴插头：两端各套一只护套，看得出是"插在插座上"的
+    for (const [p, dir] of [[coax, 1], [bncIn, -1]]) {
+      const boot = this._cyl(0.0055, 0.014, this._plastic(0x1b2228, 0.6),
+        Math.abs(dir) === 1 && Math.abs(p.z - 0.125) < 0.01 ? 'z' : 'x', 16);
+      boot.position.copy(p);
+      boot.position.z += dir * 0.006;
+      this.scene.add(boot);
+    }
   }
 
   // ═══════════════════════════════════════════ 拾取
@@ -845,6 +954,9 @@ export class PhotoBench {
     // 阴极镀层被光照亮
     if (this.cathGlowMat) this.cathGlowMat.opacity = lit ? 0.45 * k : 0;
 
+    // 电子流：只有正电流（越过截止电压）才发射
+    this._photo = (lit && st.I > 0) ? clamp(st.I / 2e-10, 0, 1) : 0;
+
     // 滤色片盖：选中哪只就套到光阑外面（缓动在 animate 里跑）
     this._capIdx = st.nm == null ? -1 : INSTR.filters.findIndex((q) => Math.abs(q.nm - st.nm) < 1e-6);
 
@@ -859,11 +971,13 @@ export class PhotoBench {
       const t = clamp((st.U + 2) / 32, 0, 1);
       this.voltKnob.group.rotation.y = (-150 + 300 * t) * D2R;
     }
-    // 电源拨杆：断电时朝下、通电朝上
-    if (this.swLever) {
-      this.swLever.position.y = BOX.h * 0.40 + (st.on ? 0.005 : -0.005);
-      this.swLever.material.color.setHex(st.on ? 0x53ffc4 : 0x2c3a44);
+    // 电源按钮：按下变红并发光
+    if (this.swMat) {
+      this.swMat.color.setHex(st.on ? 0xbe3a2a : 0x333c44);
+      this.swMat.emissive.setHex(st.on ? 0x5e1408 : 0x000000);
     }
+    // 通光筒的盖子：见光时翻开（−115°），遮光时盖回去
+    this._coverOpen = lit;
 
     this._paintScreens();
   }
@@ -979,6 +1093,34 @@ export class PhotoBench {
         // 立起来只在最后 1/3 做（平着飞，扣上去时才转正）
         const er = Math.max(0, (e - 0.6) / 0.4);
         c.group.rotation.z = c.homeRot + (c.mountRot - c.homeRot) * (er * er * (3 - 2 * er));
+      }
+    }
+    // 通光筒盖子翻开 / 盖上
+    if (this.lightCover) {
+      const target = this._coverOpen ? -2.0 : 0;
+      this.lightCover.rotation.z += (target - this.lightCover.rotation.z) * 0.16;
+    }
+    // 电子流推进
+    if (this.elecPts && this.elecMat) {
+      const target = this._photo || 0;
+      this.elecMat.opacity += (target * 0.95 - this.elecMat.opacity) * 0.12;
+      if (this.elecMat.opacity > 0.01) {
+        const arr = this.elecPts.geometry.attributes.position.array;
+        const R = 0.0140;
+        for (let i = 0; i < this.elecData.length; i++) {
+          const d = this.elecData[i];
+          d.t += (1 / 60) * d.v;
+          if (d.t >= 1) {
+            d.t -= 1;
+            d.th = Math.random() * Math.PI;
+            d.y = (Math.random() - 0.5) * 0.034;
+          }
+          const r = 0.0015 + (R - 0.0015) * (1 - d.t);
+          arr[i * 3] = r * Math.sin(d.th);
+          arr[i * 3 + 1] = 0.004 + d.y;
+          arr[i * 3 + 2] = r * Math.cos(d.th);
+        }
+        this.elecPts.geometry.attributes.position.needsUpdate = true;
       }
     }
     // 光柱轻微呼吸
