@@ -34,9 +34,8 @@
 
   <nav class="exp-switch" data-exp-switch>
     <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>预热与调零</button>
-    <button class="exp-btn" data-exp="cutoff"><span class="num">02</span>截止电压</button>
+    <button class="exp-btn" data-exp="cutoff"><span class="num">02</span>截止电压与 h</button>
     <button class="exp-btn" data-exp="iv"><span class="num">03</span>伏安特性</button>
-    <button class="exp-btn" data-exp="planck"><span class="num">04</span>普朗克常量</button>
   </nav>
 
   <div class="topbar-right">
@@ -119,13 +118,16 @@
         <section class="ctrl-group">
           <div class="group-title">① 滤光片</div>
           <div class="seg-meter filt-bar" data-seg="filter" role="radiogroup" aria-label="滤光片">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="404.7"><i class="fdot" style="background:#6d5cf5"></i>405</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="435.8"><i class="fdot" style="background:#3f7cf5"></i>436</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="546.1"><i class="fdot" style="background:#4fd06a"></i>546</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="577"><i class="fdot" style="background:#e8c14a"></i>577</button>
           </div>
-          <div class="judge" data-judge="lam">I_f…</div>
+          <div class="judge" data-judge="lam">还没装滤光片</div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="unfilter">取下滤光片</button>
+          </div>
         </section>
 
         <section class="ctrl-group">
@@ -159,6 +161,19 @@
             <button class="btn btn-ghost" data-action="clearall">清空全部</button>
           </div>
         </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">④ 结果：h = eK</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>斜率 K</td><td class="mono"><b data-t="res-K">—</b> V·s</td></tr>
+              <tr><td>相关系数 R²</td><td class="mono"><b data-t="res-r2">—</b></td></tr>
+              <tr><td>普朗克常量 h</td><td class="mono"><b data-t="res-h">—</b> J·s</td></tr>
+              <tr><td>与 6.626×10⁻³⁴ 比</td><td class="mono"><b data-t="res-err">—</b> %</td></tr>
+              <tr><td>红限波长 λ₀</td><td class="mono"><b data-t="res-lam0">—</b> nm</td></tr>
+            </tbody>
+          </table>
+        </section>
       </div>
 
       <!-- ───────── 03 伏安特性 ───────── -->
@@ -166,10 +181,11 @@
         <section class="ctrl-group">
           <div class="group-title">① 滤光片</div>
           <div class="seg-meter filt-bar" data-seg="filter2" role="radiogroup" aria-label="滤光片">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="404.7"><i class="fdot" style="background:#6d5cf5"></i>405</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="546.1"><i class="fdot" style="background:#4fd06a"></i>546</button>
           </div>
+          <div class="judge" data-judge="lam2">还没装滤光片</div>
         </section>
 
         <section class="ctrl-group">
@@ -193,26 +209,6 @@
             <button class="btn btn-ghost" data-action="cleargroup">清空本组</button>
             <button class="btn btn-ghost" data-action="clearall">清空全部</button>
           </div>
-        </section>
-      </div>
-
-      <!-- ───────── 04 普朗克常量 ───────── -->
-      <div class="exp-pane" data-exp-pane="planck">
-        <section class="ctrl-group">
-          <div class="group-title">最后一步</div>
-          <p class="note" style="margin-top:0">
-            把 5 个 (ν, U<sub>S</sub>) 点画成直线，斜率 <b>K = h/e</b>，于是
-            <b>h = eK</b>。
-          </p>
-          <table class="dtable compact">
-            <tbody>
-              <tr><td>斜率 K</td><td class="mono"><b data-t="res-K">—</b> V·s</td></tr>
-              <tr><td>相关系数 R²</td><td class="mono"><b data-t="res-r2">—</b></td></tr>
-              <tr><td>普朗克常量 h</td><td class="mono"><b data-t="res-h">—</b> J·s</td></tr>
-              <tr><td>与 6.626×10⁻³⁴ 比</td><td class="mono"><b data-t="res-err">—</b> %</td></tr>
-              <tr><td>红限波长 λ₀</td><td class="mono"><b data-t="res-lam0">—</b> nm</td></tr>
-            </tbody>
-          </table>
         </section>
       </div>
 
@@ -330,26 +326,7 @@
               再往右走到电流为 0 的那个点（教材里的 A 点）已经比 U<sub>S</sub> 大了一点。
             </p>
           </section>
-        </div>
 
-        <!-- 03 -->
-        <div class="exp-pane" data-exp-pane="iv">
-          <section class="card">
-            <h3>表 2 伏安特性 <span class="badge" data-t="t2-badge">0 / 3</span></h3>
-            <div class="scroll-table">
-              <table class="dtable compact multi4-table">
-                <thead><tr><th>λ/nm</th><th>点数</th><th>平台电流/pA</th><th>饱和电流/pA</th></tr></thead>
-                <tbody data-rows="t2"></tbody>
-              </table>
-            </div>
-            <p class="mnote">
-              "平台电流"是负压区的平均值（−20~−35 pA），"饱和电流"是 U = 30 V 的读数。
-            </p>
-          </section>
-        </div>
-
-        <!-- 04 -->
-        <div class="exp-pane" data-exp-pane="planck">
           <section class="card">
             <h3>结果</h3>
             <table class="dtable compact">
@@ -375,11 +352,34 @@
             </p>
           </section>
         </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="iv">
+          <section class="card">
+            <h3>表 2 伏安特性 <span class="badge" data-t="t2-badge">0 / 3</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact multi4-table">
+                <thead><tr><th>λ/nm</th><th>点数</th><th>平台电流/pA</th><th>饱和电流/pA</th></tr></thead>
+                <tbody data-rows="t2"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              "平台电流"是负压区的平均值（−20~−35 pA），"饱和电流"是 U = 30 V 的读数。
+            </p>
+          </section>
+        </div>
+
       </div>
 
       <div class="tab-pane" data-pane="curve">
         <section class="card">
-          <h3><span data-chart-title>I – U</span></h3>
+          <div class="chart-head">
+            <h3><span data-chart-title>I – U</span></h3>
+            <div class="chart-switch" data-chart-switch hidden>
+              <button class="chip is-on" data-chart-mode="iv">I–U 曲线</button>
+              <button class="chip" data-chart-mode="planck">U<sub>S</sub>–ν 直线</button>
+            </div>
+          </div>
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
@@ -480,14 +480,14 @@
   <div class="help-card">
     <div class="help-eyebrow">实验 · 光电效应</div>
     <h2>光电效应法测量普朗克常量 · 实验说明</h2>
-    <p class="sub">用五条汞灯谱线测出光电管的截止电压，由 U<sub>S</sub>–ν 直线的斜率求普朗克常量</p>
+    <p class="sub">汞灯经光阑与滤色片照到光电管，由 U<sub>S</sub>–ν 直线的斜率求普朗克常量</p>
     <ol class="help-steps">
       <li><b>预热与调零</b><span>—— 合上电源、预热 4 s（真实 20~25 min）；
         量程打到 10⁻¹³ A，转调零旋钮把暗电流压到 000.0。</span></li>
-      <li><b>截止电压</b><span>—— 换五片滤光片（365/405/436/546/577 nm），
-        在 −2~0 V 细调电压，找到电流开始上翘的<b>拐点</b>，记下 U<sub>S</sub>。</span></li>
+      <li><b>截止电压与 h</b><span>—— 把五片滤色片轮流套到灯口的光阑上（365/405/436/546/577 nm），
+        在 −2~0 V 细调电压，找到电流开始上翘的<b>拐点</b>，记下 U<sub>S</sub>；
+        测完五个点后切到「U<sub>S</sub>–ν 直线」，斜率 K = h/e，h = eK。</span></li>
       <li><b>伏安特性</b><span>—— 三条谱线各扫 37 个电压点，看负压区的平台和正压区的饱和。</span></li>
-      <li><b>普朗克常量</b><span>—— 作 U<sub>S</sub>–ν 直线，斜率 K = h/e，h = eK，与 6.626×10⁻³⁴ J·s 比较。</span></li>
     </ol>
     <div class="help-foot">
       <span>模型：锑铯光阴极 W<sub>S</sub> = 1.90 eV · 暗电流 3 pA · 光阑 4 mm · 电流表 3½ 位 · 预热按 4 s 演示</span>

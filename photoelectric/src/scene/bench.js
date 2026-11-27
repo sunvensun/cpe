@@ -37,7 +37,7 @@ export class PhotoBench {
     this._initScene();
     this._buildTable();
     this._buildLamp();
-    this._buildWheel();
+    this._buildAperture();
     this._buildCell();
     this._buildConsole();
     this._buildBeam();
@@ -198,6 +198,20 @@ export class PhotoBench {
     );
     skirt.position.y = -0.04;
     this.scene.add(skirt);
+
+    // 光学导轨：把汞灯、光阑、暗盒串在一根导轨上（不挡光轴，只在台面上）
+    const rail = this._box(0.52, 0.008, 0.052, this._metal(0x2b333a, 0.62));
+    rail.position.set(-0.27, 0.004, 0);
+    this.scene.add(rail);
+    const railLip = this._box(0.52, 0.003, 0.006, this._metal(0x4d5a64, 0.5));
+    railLip.position.set(-0.27, 0.0095, 0.026);
+    this.scene.add(railLip);
+    // 每 10 cm 一道刻度
+    for (let i = 0; i <= 5; i++) {
+      const t = this._box(0.0012, 0.002, 0.010, this._plastic(0x6f7c87, 0.5));
+      t.position.set(-0.50 + i * 0.10, 0.0092, -0.020);
+      this.scene.add(t);
+    }
   }
 
   // ═══════════════════════════════════════════ 汞灯
@@ -287,97 +301,82 @@ export class PhotoBench {
     this._label('汞灯', LX.lamp, 0.055 + 0.135 + 0.030, 0, 0.0072, 0xa8c6d8);
   }
 
-  // ═══════════════════════════════════════════ 光阑 + 滤光片轮
-  _buildWheel() {
-    // ── 光阑：φ70 的环，中间 φ12 通孔，立在后侧支架上
-    const gI = new THREE.Group();
-    gI.position.set(LX.iris, 0, 0);
-    this.scene.add(gI);
-    // ★ 中间必须是真通孔：用 Ring（双面）+ 薄外筒，不能用实心圆盘 ——
-    //   实心盘会把光柱挡断，看上去光阑"把光吃掉了"。
-    const irisMat = this._metal(0x2f3941, 0.55);
-    irisMat.side = THREE.DoubleSide;
-    for (const sx of [-0.002, 0.002]) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.006, 0.035, 40), irisMat);
-      ring.rotation.y = Math.PI / 2;
-      ring.position.set(sx, AX, 0);
-      gI.add(ring);
+  // ═══════════════════════════════════════════ 光阑盖 + 五片滤色片盖
+  /**
+   * ★ 按用户要求改的装法（原来是"光阑支架 + 转动滤光片轮"）：
+   *   · 光阑是一只**带 φ12 通孔的圆盖**，直接扣在汞灯出光口上；
+   *   · 五片滤色片做成**五只不同颜色的盖子**，平时平放在灯座前面的台面上，
+   *     选中哪只就把它**套到光阑外面**（默认一只都不装）。
+   */
+  _buildAperture() {
+    const g = new THREE.Group();
+    g.position.set(LX.lamp + 0.058, AX, 0);
+    this.scene.add(g);
+    this.aperture = g;
+
+    const mat = this._metal(0x39434c, 0.5);
+    mat.side = THREE.DoubleSide;
+    const R = 0.031, r = 0.006, T = 0.005;
+
+    // 前后两个环形面 + 外筒 + 孔内壁 —— 中间是真的通的
+    for (const sx of [-T / 2, T / 2]) {
+      const face = new THREE.Mesh(new THREE.RingGeometry(r, R, 44), mat);
+      face.rotation.y = Math.PI / 2;
+      face.position.x = sx;
+      g.add(face);
     }
-    const barrel = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.035, 0.004, 40, 1, true), irisMat
-    );
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(R, R, T, 44, 1, true), mat);
     barrel.rotation.z = Math.PI / 2;
-    barrel.position.set(0, AX, 0);
-    gI.add(barrel);
-    const bore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.006, 0.006, 0.004, 24, 1, true), irisMat
-    );
+    g.add(barrel);
+    const bore = new THREE.Mesh(new THREE.CylinderGeometry(r, r, T + 0.001, 28, 1, true), mat);
     bore.rotation.z = Math.PI / 2;
-    bore.position.set(0, AX, 0);
-    gI.add(bore);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.0018, 8, 40), this._metal(0x8b98a3, 0.35));
+    g.add(bore);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0016, 8, 44), this._metal(0xa8b4be, 0.35));
     rim.rotation.y = Math.PI / 2;
-    rim.position.set(0.002, AX, 0);
-    gI.add(rim);
-    // 支架：立柱在 z = −0.055（不在光轴上），横臂探到光轴
-    const post = this._cyl(0.0045, AX - 0.002, this._metal(0x59656f, 0.5), 'y', 14);
-    post.position.set(0, (AX - 0.002) / 2, -0.055);
-    gI.add(post);
-    const foot = this._cyl(0.018, 0.006, this._metal(0x3a444d, 0.6), 'y', 24);
-    foot.position.set(0, 0.003, -0.055);
-    gI.add(foot);
-    const arm = this._cyl(0.0030, 0.058, this._metal(0x59656f, 0.5), 'z', 12);
-    arm.position.set(0, AX, -0.028);
-    gI.add(arm);
-    this._label('光阑 4 mm', LX.iris, 0.055, 0.012, 0.0060, 0x8fb4c8);
-
-    // ── 滤光片轮：转盘绕 x 轴转，圆周上五片
-    const gW = new THREE.Group();
-    gW.position.set(LX.wheel, AX - 0.034, 0);     // 盘心比光轴低 R
-    this.scene.add(gW);
-    this.wheel = gW;
-
-    const disc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.049, 0.049, 0.004, 44),
-      this._plastic(0x2a333b, 0.66)
-    );
-    disc.rotation.z = Math.PI / 2;
-    gW.add(disc);
-    const rimW = new THREE.Mesh(new THREE.TorusGeometry(0.049, 0.0014, 8, 48), this._metal(0x6f7c87, 0.4));
-    rimW.rotation.y = Math.PI / 2;
-    gW.add(rimW);
-    // 五个滤光片座（孔）
-    this.filters = [];
-    for (let i = 0; i < 5; i++) {
-      const a = i * 72 * D2R;
-      const y = Math.cos(a) * 0.034;
-      const z = Math.sin(a) * 0.034;
-      const f = INSTR.filters[i];
-      const seat = new THREE.Mesh(
-        new THREE.TorusGeometry(0.016, 0.0020, 8, 26),
-        this._metal(0x8b98a3, 0.4)
-      );
-      seat.position.set(0, y, z);
-      seat.rotation.y = Math.PI / 2;
-      gW.add(seat);
-      // 玻璃片：颜色随滤光片
-      const glass = new THREE.Mesh(
-        new THREE.CircleGeometry(0.0152, 26),
-        new THREE.MeshBasicMaterial({ color: f.tint, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
-      );
-      glass.position.set(0.002, y, z);
-      glass.rotation.y = Math.PI / 2;
-      gW.add(glass);
-      this.filters.push({ glass, seat, idx: i });
+    rim.position.x = -T / 2;
+    g.add(rim);
+    // 三只卡爪：看得出是"扣"在灯口上的
+    for (let i = 0; i < 3; i++) {
+      const a = i * 120 * D2R;
+      const claw = this._box(0.006, 0.004, 0.006, this._metal(0x6f7c87, 0.4));
+      claw.position.set(T / 2 + 0.002, Math.sin(a) * (R - 0.004), Math.cos(a) * (R - 0.004));
+      g.add(claw);
     }
-    // 中心轴 + 立柱（后侧）
-    const hub = this._cyl(0.008, 0.016, this._metal(0x6f7c87, 0.4), 'x', 18);
-    hub.position.set(0, 0, 0);
-    gW.add(hub);
-    const postW = this._cyl(0.0045, AX - 0.034, this._metal(0x59656f, 0.5), 'y', 14);
-    postW.position.set(0, -(AX - 0.034) / 2, -0.012);
-    gW.add(postW);
-    this._label('滤光片', LX.wheel, AX + 0.062, 0, 0.0062, 0x8fb4c8);
+    this._label('光阑 4 mm', LX.lamp + 0.058, AX + 0.046, 0, 0.0056, 0x8fb4c8);
+
+    // ── 五片滤色片盖
+    this.filterCaps = [];
+    for (let i = 0; i < 5; i++) {
+      const f = INSTR.filters[i];
+      const cap = new THREE.Group();
+      // 平放在灯座前面的台面上，沿 x 排开
+      const home = new THREE.Vector3(LX.lamp - 0.116 + i * 0.058, 0.012, 0.106);
+      cap.position.copy(home);
+      this.scene.add(cap);
+
+      const glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.026, 0.026, 0.0035, 34),
+        new THREE.MeshStandardMaterial({
+          color: f.tint, roughness: 0.30, metalness: 0.05,
+          transparent: true, opacity: 0.88,
+        })
+      );
+      cap.add(glass);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0028, 8, 34), this._plastic(f.tint, 0.55));
+      ring.rotation.x = Math.PI / 2;
+      cap.add(ring);
+      // 侧边的小提手（表示它是"拿来拿去"的盖子）
+      const tab = this._box(0.010, 0.004, 0.006, this._plastic(0x2b333a, 0.6));
+      tab.position.set(0.031, 0, 0);
+      cap.add(tab);
+
+      this.filterCaps.push({
+        group: cap, idx: i, t: 0,
+        home, homeRot: 0,                       // 平放
+        mount: new THREE.Vector3(LX.lamp + 0.0625, AX, 0),
+        mountRot: Math.PI / 2,                  // 立起来、轴沿 x
+      });
+    }
   }
 
   // ═══════════════════════════════════════════ 光电管暗盒
@@ -773,7 +772,8 @@ export class PhotoBench {
     const k = st.on ? clamp(st.warm, 0, 1) : 0;
     this._glow = k;
     const f = filterOf(st.nm);
-    const tint = new THREE.Color(f.tint);
+    // 没装滤光片 → 汞灯的白光（各谱线混在一起）
+    const tint = f ? new THREE.Color(f.tint) : new THREE.Color(0xdfe8ff);
     this.lampMat.color.set(0x241a3a).lerp(new THREE.Color(0xd8ccff), 0.25 + 0.75 * k);
     this.coreMat.opacity = 0.85 * k;
     this.coreMat.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.55);
@@ -785,9 +785,12 @@ export class PhotoBench {
 
     // 光柱：紫外（365 nm）在可见光里很弱，透明度更低；遮光盖盖着时整条光柱都不画
     const lit = s.lit !== false;
-    const uv = st.nm < 400;
+    const uv = st.nm != null && st.nm < 400;      // 365 nm 是紫外，肉眼几乎看不见
+    const bare = st.nm == null;                   // 没装滤光片：五条谱线一起出来
     const light = theme.name === 'light';
-    const beamA = k * (light ? (uv ? 0.11 : 0.30) : (uv ? 0.06 : 0.14));
+    const beamA = k * (bare
+      ? (light ? 0.34 : 0.17)
+      : (light ? (uv ? 0.11 : 0.30) : (uv ? 0.06 : 0.14)));
     this._beamA = beamA;
     this.beamMat.color.copy(tint);
     this.beamMat.opacity = beamA;
@@ -799,21 +802,8 @@ export class PhotoBench {
     // 阴极镀层被光照亮
     if (this.cathGlowMat) this.cathGlowMat.opacity = lit ? 0.45 * k : 0;
 
-    // 滤光片轮：让当前波长那片转到顶部（光轴）位置
-    const idx = INSTR.filters.findIndex((q) => Math.abs(q.nm - st.nm) < 1e-6);
-    if (idx >= 0) {
-      this.wheelTarget = -idx * 72 * D2R;
-      this._wheelIdx = idx;
-    }
-    if (this.wheel) {
-      if (this.wheelTarget === undefined) this.wheelTarget = 0;
-      // ★ 缓动放在 animate 里（renderAll 只在状态变化时调用，放在这里根本转不到位）
-      // 只有转到光轴上那一片是"在用"的，其余压暗
-      for (const f of this.filters) {
-        const on = f.idx === this._wheelIdx;
-        f.glass.material.opacity = on ? 0.80 : 0.16;
-      }
-    }
+    // 滤色片盖：选中哪只就套到光阑外面（缓动在 animate 里跑）
+    this._capIdx = st.nm == null ? -1 : INSTR.filters.findIndex((q) => Math.abs(q.nm - st.nm) < 1e-6);
 
     // 旋钮角度
     if (this.rangeKnob) {
@@ -893,7 +883,7 @@ export class PhotoBench {
   setView(name) {
     const V = {
       iso: { p: [0.52, 0.40, 0.82], t: [-0.02, 0.10, 0.0] },
-      bench: { p: [-0.10, 0.28, 0.38], t: [-0.14, 0.13, 0.0] },
+      bench: { p: [0.12, 0.31, 0.54], t: [-0.14, 0.11, 0.0] },
       tube: { p: [-0.020, 0.178, 0.138], t: [-0.083, 0.132, 0.0] },
     }[name];
     if (!V) return;
@@ -928,9 +918,17 @@ export class PhotoBench {
       this.controls.target.lerpVectors(a.tFrom, a.tTo, e);
       if (k >= 1) this.camAnim = null;
     }
-    // 滤光片轮缓动到当前波长
-    if (this.wheel && this.wheelTarget !== undefined) {
-      this.wheel.rotation.x += (this.wheelTarget - this.wheel.rotation.x) * 0.25;
+    // 滤色片盖：选中的那只飞到光阑外面，其余回自己的位子
+    if (this.filterCaps) {
+      for (const c of this.filterCaps) {
+        const want = c.idx === this._capIdx ? 1 : 0;
+        c.t += (want - c.t) * 0.18;
+        if (Math.abs(want - c.t) < 0.002) c.t = want;
+        const e = c.t * c.t * (3 - 2 * c.t);      // smoothstep
+        c.group.position.lerpVectors(c.home, c.mount, e);
+        c.group.position.y += Math.sin(Math.PI * e) * 0.045;   // 抬起来再扣上去
+        c.group.rotation.z = c.homeRot + (c.mountRot - c.homeRot) * e;
+      }
     }
     // 光柱轻微呼吸
     if (this._glow > 0.01 && this.beamMat) {

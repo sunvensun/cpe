@@ -5,12 +5,11 @@
  *
  * 四个子实验（教材 实验 5.1）
  *   01 预热与调零：合电源 → 预热 → 量程 10⁻¹³ → 调零到 000.0
- *   02 截止电压：五片滤光片，−2~0 V 细调找拐点 → 表 1
+ *   02 截止电压与 h：五片滤色片，−2~0 V 细调找拐点 → 表 1 → U_S–ν 直线 → h = eK
  *   03 伏安特性：三条谱线 × 37 个电压点 → 三条 I–U 曲线
- *   04 普朗克常量：U_S–ν 直线 → K = h/e → h = eK
  */
 import {
-  INSTR, filterOf, UsOf, nuOf, photocurrent, readCurrent, formatCurrent,
+  INSTR, filterOf, lamLabel, UsOf, nuOf, photocurrent, readCurrent, formatCurrent,
   fitLine, hFromSlope, relErr, lambda0, clamp, sci, H_PLANCK, HC_EV_NM, C_LIGHT,
 } from './core/photoelec.js';
 import { PhotoBench } from './scene/bench.js';
@@ -26,7 +25,8 @@ const NM_IV = [365, 404.7, 546.1];
 const state = {
   exp: 'setup',
   U: -1.50,            // 阳极电压（V）
-  nm: 365,             // 当前滤光片
+  nm: null,            // 当前滤光片；null = 没装（五条谱线一起照）
+  chartMode: 'iv',     // 02 页的曲线页：'iv' | 'planck'
   rangeExp: 13,        // 电流量程指数（10⁻¹³）
   zero: 0,             // 调零偏移（pA）
   warm: 0,
@@ -43,9 +43,8 @@ for (const nm of NM_IV) rec.iv[nm] = {};
 
 const EXP_META = {
   setup: { title: '实验 01 · 预热与调零', ctrl: '预热与调零', view: 'iso' },
-  cutoff: { title: '实验 02 · 截止电压', ctrl: '截止电压测量', view: 'bench' },
+  cutoff: { title: '实验 02 · 截止电压与 h', ctrl: '截止电压测量', view: 'bench' },
   iv: { title: '实验 03 · 伏安特性', ctrl: '伏安特性曲线', view: 'bench' },
-  planck: { title: '实验 04 · 普朗克常量', ctrl: '数据处理', view: 'iso' },
 };
 
 // ═══════════════════════════════════════════ DOM
@@ -66,7 +65,7 @@ const chart = new MiniChart($('[data-chart="main"]'), {
 const rangeNow = () => 10 ** -state.rangeExp;
 const rangeLabel = () => `10${String(-state.rangeExp).replace(/-/g, '⁻').replace(/[0-9]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c])}`;
 
-/** 真值电流（A）：01/04 页遮光盖盖着（只有暗电流），02/03 页才开盖见光 */
+/** 真值电流（A）：01 页遮光盖盖着（只有暗电流），02/03 页才开盖见光 */
 function trueCurrent(U = state.U, nm = state.nm) {
   const lit = state.exp === 'cutoff' || state.exp === 'iv';
   return photocurrent(U, nm, { zero: state.zero * 1e-12, lit });
@@ -122,7 +121,7 @@ function renderReadout() {
   setT('rd-U2', state.U.toFixed(1));
   setT('rd-I', state.on ? (IuA >= 0 ? '+' : '') + IuA.toFixed(1) + ' pA' : '——');
   setT('rd-range', rangeLabel());
-  setT('rd-lam', filterOf(state.nm).label);
+  setT('rd-lam', lamLabel(state.nm));
   setT('rd-warm', `${Math.round(state.warm * 100)} %`);
   setT('rd-zero', state.zero.toFixed(1));
   setT('rd-st', !state.on ? '断电' : state.heating ? '预热中' : (state.warm >= 1 ? '就绪' : '未预热'));
@@ -243,20 +242,31 @@ function renderJudges() {
   // 截止电压
   const nUs = cutoffRows().filter((r) => Number.isFinite(r.Us)).length;
   setJudge('cut', nUs >= 5
-    ? '五个波长都测了 ✓<span class="j-sub">去 04 作 U_S–ν 直线</span>'
+    ? '五个波长都测了 ✓<span class="j-sub">切到曲线页看 U<sub>S</sub>–ν 直线</span>'
     : `已记录 <b>${nUs}</b> / 5 个波长<span class="j-sub">还差 ${5 - nUs} 个</span>`,
     nUs >= 5 ? 'ok' : '');
 
   // 当前滤光片
-  setJudge('lam', `当前 ${filterOf(state.nm).label}<span class="j-sub">在 −2 ~ 0 V 之间细调，找电流开始上翘的位置</span>`);
+  if (state.nm == null) {
+    setJudge('lam', '还没装滤光片<span class="j-sub">五条谱线一起照，测不出单一波长的截止电压</span>', 'bad');
+  } else {
+    setJudge('lam', `当前 ${lamLabel(state.nm)}<span class="j-sub">在 −2 ~ 0 V 之间细调，找电流开始上翘的位置</span>`);
+  }
+  if (state.nm == null) {
+    setJudge('lam2', '还没装滤光片<span class="j-sub">先在上面选一片</span>', 'bad');
+  } else {
+    setJudge('lam2', `当前 ${lamLabel(state.nm)}`);
+  }
 
   // 伏安特性
-  const d = rec.iv[state.nm] || {};
+  const d = state.nm == null ? {} : (rec.iv[state.nm] || {});
   const ni = Object.keys(d).length;
-  setJudge('iv', ni >= INSTR.ivList.length
-    ? `${filterOf(state.nm).label} 这一组测完了 ✓<span class="j-sub">换一片滤光片继续</span>`
-    : `已测 <b>${ni}</b> / ${INSTR.ivList.length} 个点`,
-    ni >= INSTR.ivList.length ? 'ok' : '');
+  setJudge('iv', state.nm == null
+    ? '还没装滤光片<span class="j-sub">先选一片再扫</span>'
+    : (ni >= INSTR.ivList.length
+      ? `${lamLabel(state.nm)} 这一组测完了 ✓<span class="j-sub">换一片滤光片继续</span>`
+      : `已测 <b>${ni}</b> / ${INSTR.ivList.length} 个点`),
+    state.nm != null && ni >= INSTR.ivList.length ? 'ok' : (state.nm == null ? 'bad' : ''));
 }
 
 function setJudge(key, html, kind = '') {
@@ -285,10 +295,10 @@ function renderChart() {
   const title = $('[data-chart-title]');
   const howto = $('[data-chart-howto]');
 
-  // ── 04：U_S – ν
-  if (state.exp === 'planck') {
+  // ── 02 页切到 U_S–ν
+  if (state.exp === 'cutoff' && state.chartMode === 'planck') {
     setLegend([]);
-    if (title) title.textContent = 'U_S – ν（求斜率 K = h/e）';
+    if (title) title.textContent = 'U_S – ν 直线';
     chart.opts.xLabel = 'ν  (×10¹⁴ Hz)';
     chart.opts.yLabel = 'U_S / V';
     chart.opts.xTickFormat = (v) => v.toFixed(1);
@@ -360,7 +370,7 @@ function renderChart() {
   for (let U = -2; U <= 0.0001; U += 0.02) {
     pts.push({ x: Math.round(U * 100) / 100, y: trueCurrent(U, nm) * 1e12 });
   }
-  if (title) title.textContent = `I – U_AK（${filterOf(nm).label}，−2 ~ 0 V）`;
+  if (title) title.textContent = `I – U_AK（${lamLabel(nm)}）`;
   chart.opts.xLabel = 'U_AK / V';
   chart.opts.yLabel = 'I / pA';
   chart.opts.xTickFormat = (v) => v.toFixed(1);
@@ -374,7 +384,10 @@ function renderChart() {
   chart.setVLines([{ x: state.U, color: 'amber', label: `U = ${state.U.toFixed(2)} V` }]);
   setLegend([]);
   if (note) {
-    note.innerHTML = '曲线从那条平台开始上翘的位置就是截止电压，把游标停在拐点上再按「记录截止电压」。'
+    note.innerHTML = (nm == null
+      ? '这是<b>没装滤光片</b>的情形：五条谱线一起照，曲线的拐点被能量最高的 365 nm 卡住，'
+        + '测出来还是 1.50 V —— 所以要换滤光片逐个波长测。'
+      : '曲线从那条平台开始上翘的位置就是截止电压，把游标停在拐点上再按「记录截止电压」。')
       + `当前读数 <b>${(trueCurrent() * 1e12).toFixed(1)} pA</b>。`;
   }
   if (howto) howto.innerHTML = '负压区那条压在 −30 pA 左右的平线是<b>阳极反向光电流 + 暗电流</b>；'
@@ -392,7 +405,10 @@ function setExp(name) {
   if (ct) ct.textContent = EXP_META[name].ctrl;
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = EXP_META[name].title;
-  setTab(name === 'planck' || name === 'iv' ? 'curve' : (name === 'cutoff' ? 'curve' : 'data'));
+  setTab(name === 'iv' || name === 'cutoff' ? 'curve' : 'data');
+  // 曲线页的 I–U / U_S–ν 切换只在 02 页出现
+  const sw = $('[data-chart-switch]');
+  if (sw) sw.hidden = name !== 'cutoff';
   setView(EXP_META[name].view);
   // 01 页调零要把电压归零；02 页只到 0 V，切过去夹一下；03 页从 0 起扫
   if (name === 'setup' || name === 'iv') state.U = 0;
@@ -446,6 +462,11 @@ function startHeat() {
 /** 记录截止电压：U_S 取 |U| */
 function recordCutoff() {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return; }
+  if (state.nm == null) {
+    flash('没装滤光片：五条谱线一起照，测不出单一波长的截止电压', 'off', 3000);
+    setJudge('lam', '还没装滤光片<span class="j-sub">先选一片再测</span>', 'bad');
+    return;
+  }
   if (state.U > -0.02) {
     flash('电压要往负方向调：截止电压是阳极相对阴极为负的地方', 'off');
     return;
@@ -467,6 +488,7 @@ function recordCutoff() {
 /** 伏安特性：读一点 */
 function readPoint(quiet = false) {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return false; }
+  if (state.nm == null) { flash('先装一片滤光片', 'off'); return false; }
   const nm = state.nm;
   const U = Math.round(state.U * 10) / 10;
   const I = meterReading(U, nm);
@@ -488,7 +510,7 @@ function clearAll() {
 function clearGroup() {
   rec.iv[state.nm] = {};
   renderAll();
-  flash(`已清空 ${filterOf(state.nm).label} 这一组`);
+  flash(`已清空 ${lamLabel(state.nm)} 这一组`);
 }
 
 // ═══════════════════════════════════════════ 提示条
@@ -554,6 +576,19 @@ function bindControls() {
     renderAll();
   }));
 
+  $$('[data-action="unfilter"]').forEach((b) => b.addEventListener('click', () => {
+    state.nm = null;
+    state.I = state.on && state.warm >= 1 ? meterReading() : 0;
+    renderAll();
+    flash('已取下滤光片');
+  }));
+  // 02 页曲线页：I–U 局部曲线 / U_S–ν 直线
+  $$('[data-chart-mode]').forEach((b) => b.addEventListener('click', () => {
+    state.chartMode = b.dataset.chartMode;
+    $$('[data-chart-mode]').forEach((x) => x.classList.toggle('is-on', x.dataset.chartMode === state.chartMode));
+    renderAll();          // ★ 必须走 renderAll：renderChart 决定画哪张图，chart.refresh 只重绘画布
+  }));
+
   $$('[data-action="heat"]').forEach((b) => b.addEventListener('click', startHeat));
   $$('[data-action="power"]').forEach((b) => b.addEventListener('click', () => setPower(!state.on)));
   $$('[data-action="record"]').forEach((b) => b.addEventListener('click', recordCutoff));
@@ -573,6 +608,7 @@ function bindControls() {
 /** 把当前滤光片的 37 个点一次测完 */
 function scanGroup() {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return; }
+  if (state.nm == null) { flash('先装一片滤光片', 'off'); return; }
   const nm = state.nm;
   if (!rec.iv[nm]) rec.iv[nm] = {};
   for (const U of INSTR.ivList) {

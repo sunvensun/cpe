@@ -1222,6 +1222,12 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dtable.multi4-table th, .dtable.multi4-table td { width: 25%; text-align: center; }
 .dtable.multi4-table th { font-size: 8px; }
 
+/* 02 页曲线：I–U 局部曲线 / U_S–ν 直线 两张图切换 */
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.chart-switch { display: flex; gap: 5px; flex: 0 0 auto; }
+.chart-switch[hidden] { display: none; }
+.chart-switch .chip { font-size: 9px; padding: 3px 7px; }
+
 </style>
 </head>
 <body>
@@ -1243,9 +1249,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 
   <nav class="exp-switch" data-exp-switch>
     <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>预热与调零</button>
-    <button class="exp-btn" data-exp="cutoff"><span class="num">02</span>截止电压</button>
+    <button class="exp-btn" data-exp="cutoff"><span class="num">02</span>截止电压与 h</button>
     <button class="exp-btn" data-exp="iv"><span class="num">03</span>伏安特性</button>
-    <button class="exp-btn" data-exp="planck"><span class="num">04</span>普朗克常量</button>
   </nav>
 
   <div class="topbar-right">
@@ -1328,13 +1333,16 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">① 滤光片</div>
           <div class="seg-meter filt-bar" data-seg="filter" role="radiogroup" aria-label="滤光片">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="404.7"><i class="fdot" style="background:#6d5cf5"></i>405</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="435.8"><i class="fdot" style="background:#3f7cf5"></i>436</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="546.1"><i class="fdot" style="background:#4fd06a"></i>546</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="577"><i class="fdot" style="background:#e8c14a"></i>577</button>
           </div>
-          <div class="judge" data-judge="lam">I_f…</div>
+          <div class="judge" data-judge="lam">还没装滤光片</div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="unfilter">取下滤光片</button>
+          </div>
         </section>
 
         <section class="ctrl-group">
@@ -1368,6 +1376,19 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <button class="btn btn-ghost" data-action="clearall">清空全部</button>
           </div>
         </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">④ 结果：h = eK</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>斜率 K</td><td class="mono"><b data-t="res-K">—</b> V·s</td></tr>
+              <tr><td>相关系数 R²</td><td class="mono"><b data-t="res-r2">—</b></td></tr>
+              <tr><td>普朗克常量 h</td><td class="mono"><b data-t="res-h">—</b> J·s</td></tr>
+              <tr><td>与 6.626×10⁻³⁴ 比</td><td class="mono"><b data-t="res-err">—</b> %</td></tr>
+              <tr><td>红限波长 λ₀</td><td class="mono"><b data-t="res-lam0">—</b> nm</td></tr>
+            </tbody>
+          </table>
+        </section>
       </div>
 
       <!-- ───────── 03 伏安特性 ───────── -->
@@ -1375,10 +1396,11 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">① 滤光片</div>
           <div class="seg-meter filt-bar" data-seg="filter2" role="radiogroup" aria-label="滤光片">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-filter="365"><i class="fdot" style="background:#9b6cf0"></i>365</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="404.7"><i class="fdot" style="background:#6d5cf5"></i>405</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-filter="546.1"><i class="fdot" style="background:#4fd06a"></i>546</button>
           </div>
+          <div class="judge" data-judge="lam2">还没装滤光片</div>
         </section>
 
         <section class="ctrl-group">
@@ -1402,26 +1424,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <button class="btn btn-ghost" data-action="cleargroup">清空本组</button>
             <button class="btn btn-ghost" data-action="clearall">清空全部</button>
           </div>
-        </section>
-      </div>
-
-      <!-- ───────── 04 普朗克常量 ───────── -->
-      <div class="exp-pane" data-exp-pane="planck">
-        <section class="ctrl-group">
-          <div class="group-title">最后一步</div>
-          <p class="note" style="margin-top:0">
-            把 5 个 (ν, U<sub>S</sub>) 点画成直线，斜率 <b>K = h/e</b>，于是
-            <b>h = eK</b>。
-          </p>
-          <table class="dtable compact">
-            <tbody>
-              <tr><td>斜率 K</td><td class="mono"><b data-t="res-K">—</b> V·s</td></tr>
-              <tr><td>相关系数 R²</td><td class="mono"><b data-t="res-r2">—</b></td></tr>
-              <tr><td>普朗克常量 h</td><td class="mono"><b data-t="res-h">—</b> J·s</td></tr>
-              <tr><td>与 6.626×10⁻³⁴ 比</td><td class="mono"><b data-t="res-err">—</b> %</td></tr>
-              <tr><td>红限波长 λ₀</td><td class="mono"><b data-t="res-lam0">—</b> nm</td></tr>
-            </tbody>
-          </table>
         </section>
       </div>
 
@@ -1539,26 +1541,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               再往右走到电流为 0 的那个点（教材里的 A 点）已经比 U<sub>S</sub> 大了一点。
             </p>
           </section>
-        </div>
 
-        <!-- 03 -->
-        <div class="exp-pane" data-exp-pane="iv">
-          <section class="card">
-            <h3>表 2 伏安特性 <span class="badge" data-t="t2-badge">0 / 3</span></h3>
-            <div class="scroll-table">
-              <table class="dtable compact multi4-table">
-                <thead><tr><th>λ/nm</th><th>点数</th><th>平台电流/pA</th><th>饱和电流/pA</th></tr></thead>
-                <tbody data-rows="t2"></tbody>
-              </table>
-            </div>
-            <p class="mnote">
-              "平台电流"是负压区的平均值（−20~−35 pA），"饱和电流"是 U = 30 V 的读数。
-            </p>
-          </section>
-        </div>
-
-        <!-- 04 -->
-        <div class="exp-pane" data-exp-pane="planck">
           <section class="card">
             <h3>结果</h3>
             <table class="dtable compact">
@@ -1584,11 +1567,34 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             </p>
           </section>
         </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="iv">
+          <section class="card">
+            <h3>表 2 伏安特性 <span class="badge" data-t="t2-badge">0 / 3</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact multi4-table">
+                <thead><tr><th>λ/nm</th><th>点数</th><th>平台电流/pA</th><th>饱和电流/pA</th></tr></thead>
+                <tbody data-rows="t2"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              "平台电流"是负压区的平均值（−20~−35 pA），"饱和电流"是 U = 30 V 的读数。
+            </p>
+          </section>
+        </div>
+
       </div>
 
       <div class="tab-pane" data-pane="curve">
         <section class="card">
-          <h3><span data-chart-title>I – U</span></h3>
+          <div class="chart-head">
+            <h3><span data-chart-title>I – U</span></h3>
+            <div class="chart-switch" data-chart-switch hidden>
+              <button class="chip is-on" data-chart-mode="iv">I–U 曲线</button>
+              <button class="chip" data-chart-mode="planck">U<sub>S</sub>–ν 直线</button>
+            </div>
+          </div>
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
@@ -1689,14 +1695,14 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   <div class="help-card">
     <div class="help-eyebrow">实验 · 光电效应</div>
     <h2>光电效应法测量普朗克常量 · 实验说明</h2>
-    <p class="sub">用五条汞灯谱线测出光电管的截止电压，由 U<sub>S</sub>–ν 直线的斜率求普朗克常量</p>
+    <p class="sub">汞灯经光阑与滤色片照到光电管，由 U<sub>S</sub>–ν 直线的斜率求普朗克常量</p>
     <ol class="help-steps">
       <li><b>预热与调零</b><span>—— 合上电源、预热 4 s（真实 20~25 min）；
         量程打到 10⁻¹³ A，转调零旋钮把暗电流压到 000.0。</span></li>
-      <li><b>截止电压</b><span>—— 换五片滤光片（365/405/436/546/577 nm），
-        在 −2~0 V 细调电压，找到电流开始上翘的<b>拐点</b>，记下 U<sub>S</sub>。</span></li>
+      <li><b>截止电压与 h</b><span>—— 把五片滤色片轮流套到灯口的光阑上（365/405/436/546/577 nm），
+        在 −2~0 V 细调电压，找到电流开始上翘的<b>拐点</b>，记下 U<sub>S</sub>；
+        测完五个点后切到「U<sub>S</sub>–ν 直线」，斜率 K = h/e，h = eK。</span></li>
       <li><b>伏安特性</b><span>—— 三条谱线各扫 37 个电压点，看负压区的平台和正压区的饱和。</span></li>
-      <li><b>普朗克常量</b><span>—— 作 U<sub>S</sub>–ν 直线，斜率 K = h/e，h = eK，与 6.626×10⁻³⁴ J·s 比较。</span></li>
     </ol>
     <div class="help-foot">
       <span>模型：锑铯光阴极 W<sub>S</sub> = 1.90 eV · 暗电流 3 pA · 光阑 4 mm · 电流表 3½ 位 · 预热按 4 s 演示</span>
@@ -57487,8 +57493,11 @@ const INSTR = {
   warmSec: 4,
 };
 
-/** 某波长的滤光片 */
-const filterOf = (nm) => INSTR.filters.find((f) => f.nm === nm) || INSTR.filters[0];
+/** 某波长的滤光片；nm = null（没装滤光片）时返回 null */
+const filterOf = (nm) => (nm == null ? null : (INSTR.filters.find((f) => f.nm === nm) || INSTR.filters[0]));
+
+/** 标签：给界面用，"—"表示没装 */
+const lamLabel = (nm) => (nm == null ? '未装滤光片' : filterOf(nm).label);
 
 /** 光子能量（eV） */
 const photonEnergy = (nm) => HC_EV_NM / nm;
@@ -57496,11 +57505,19 @@ const photonEnergy = (nm) => HC_EV_NM / nm;
 /** 入射光频率（Hz） */
 const nuOf = (nm) => C_LIGHT / (nm * 1e-9);
 
-/** 理论截止电压 U_S（V）—— 学生要测的就是它 */
-const UsOf = (nm) => photonEnergy(nm) - INSTR.Ws;
+/**
+ * 理论截止电压 U_S（V）—— 学生要测的就是它。
+ * nm = null（没装滤光片）：五条谱线一起照，截止电压由能量最高的 365 nm 决定。
+ */
+const UsOf = (nm) => (nm == null
+  ? photonEnergy(Math.min(...INSTR.filters.map((f) => f.nm))) - INSTR.Ws
+  : photonEnergy(nm) - INSTR.Ws);
 
 /** 饱和光电流（A） */
 const IsOf = (nm, gain = 1) => {
+  if (nm == null) {
+    return INSTR.filters.reduce((a, f) => a + INSTR.Is0 * f.rel * f.sens * gain, 0);
+  }
   const f = filterOf(nm);
   return INSTR.Is0 * f.rel * f.sens * gain;
 };
@@ -57515,6 +57532,15 @@ const IsOf = (nm, gain = 1) => {
  * @param {object} opt { gain 光强倍率, zero 调零偏移(A) }
  */
 function photocurrent(U, nm, opt = {}) {
+  // ★ 没装滤光片：五条汞灯谱线一起照在阴极上，电流是各条谱线之和
+  //   （截止电压仍由能量最高的 365 nm 决定 —— 这正是"必须用滤光片"的理由）
+  if (nm == null) {
+    let sum = INSTR.Idark0 * (0.55 + INSTR.kLeak * U) + (opt.zero ?? 0);
+    if (opt.lit !== false) {
+      for (const f of INSTR.filters) sum += photocurrent(U, f.nm, { ...opt, zero: 0 });
+    }
+    return sum;
+  }
   const Us = UsOf(nm);
   const Is = IsOf(nm, opt.gain ?? 1);
   const x = U + Us;                        // 超过（负向）截止电压的部分
@@ -57591,7 +57617,7 @@ function sci(v, d = 3) {
   return `${m.toFixed(d)}×10${sup}`;
 }
 
-return { H_PLANCK: H_PLANCK, E_CHARGE: E_CHARGE, C_LIGHT: C_LIGHT, H_OVER_E: H_OVER_E, HC_EV_NM: HC_EV_NM, INSTR: INSTR, filterOf: filterOf, photonEnergy: photonEnergy, nuOf: nuOf, UsOf: UsOf, IsOf: IsOf, photocurrent: photocurrent, readCurrent: readCurrent, formatCurrent: formatCurrent, fitLine: fitLine, hFromSlope: hFromSlope, relErr: relErr, lambda0: lambda0, clamp: clamp, mean: mean, sci: sci };
+return { H_PLANCK: H_PLANCK, E_CHARGE: E_CHARGE, C_LIGHT: C_LIGHT, H_OVER_E: H_OVER_E, HC_EV_NM: HC_EV_NM, INSTR: INSTR, filterOf: filterOf, lamLabel: lamLabel, photonEnergy: photonEnergy, nuOf: nuOf, UsOf: UsOf, IsOf: IsOf, photocurrent: photocurrent, readCurrent: readCurrent, formatCurrent: formatCurrent, fitLine: fitLine, hFromSlope: hFromSlope, relErr: relErr, lambda0: lambda0, clamp: clamp, mean: mean, sci: sci };
 })();
 
 // ────────── src/ui/theme.js ──────────
@@ -57765,7 +57791,7 @@ class PhotoBench {
     this._initScene();
     this._buildTable();
     this._buildLamp();
-    this._buildWheel();
+    this._buildAperture();
     this._buildCell();
     this._buildConsole();
     this._buildBeam();
@@ -57926,6 +57952,20 @@ class PhotoBench {
     );
     skirt.position.y = -0.04;
     this.scene.add(skirt);
+
+    // 光学导轨：把汞灯、光阑、暗盒串在一根导轨上（不挡光轴，只在台面上）
+    const rail = this._box(0.52, 0.008, 0.052, this._metal(0x2b333a, 0.62));
+    rail.position.set(-0.27, 0.004, 0);
+    this.scene.add(rail);
+    const railLip = this._box(0.52, 0.003, 0.006, this._metal(0x4d5a64, 0.5));
+    railLip.position.set(-0.27, 0.0095, 0.026);
+    this.scene.add(railLip);
+    // 每 10 cm 一道刻度
+    for (let i = 0; i <= 5; i++) {
+      const t = this._box(0.0012, 0.002, 0.010, this._plastic(0x6f7c87, 0.5));
+      t.position.set(-0.50 + i * 0.10, 0.0092, -0.020);
+      this.scene.add(t);
+    }
   }
 
   // ═══════════════════════════════════════════ 汞灯
@@ -58015,97 +58055,82 @@ class PhotoBench {
     this._label('汞灯', LX.lamp, 0.055 + 0.135 + 0.030, 0, 0.0072, 0xa8c6d8);
   }
 
-  // ═══════════════════════════════════════════ 光阑 + 滤光片轮
-  _buildWheel() {
-    // ── 光阑：φ70 的环，中间 φ12 通孔，立在后侧支架上
-    const gI = new THREE.Group();
-    gI.position.set(LX.iris, 0, 0);
-    this.scene.add(gI);
-    // ★ 中间必须是真通孔：用 Ring（双面）+ 薄外筒，不能用实心圆盘 ——
-    //   实心盘会把光柱挡断，看上去光阑"把光吃掉了"。
-    const irisMat = this._metal(0x2f3941, 0.55);
-    irisMat.side = THREE.DoubleSide;
-    for (const sx of [-0.002, 0.002]) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.006, 0.035, 40), irisMat);
-      ring.rotation.y = Math.PI / 2;
-      ring.position.set(sx, AX, 0);
-      gI.add(ring);
+  // ═══════════════════════════════════════════ 光阑盖 + 五片滤色片盖
+  /**
+   * ★ 按用户要求改的装法（原来是"光阑支架 + 转动滤光片轮"）：
+   *   · 光阑是一只**带 φ12 通孔的圆盖**，直接扣在汞灯出光口上；
+   *   · 五片滤色片做成**五只不同颜色的盖子**，平时平放在灯座前面的台面上，
+   *     选中哪只就把它**套到光阑外面**（默认一只都不装）。
+   */
+  _buildAperture() {
+    const g = new THREE.Group();
+    g.position.set(LX.lamp + 0.058, AX, 0);
+    this.scene.add(g);
+    this.aperture = g;
+
+    const mat = this._metal(0x39434c, 0.5);
+    mat.side = THREE.DoubleSide;
+    const R = 0.031, r = 0.006, T = 0.005;
+
+    // 前后两个环形面 + 外筒 + 孔内壁 —— 中间是真的通的
+    for (const sx of [-T / 2, T / 2]) {
+      const face = new THREE.Mesh(new THREE.RingGeometry(r, R, 44), mat);
+      face.rotation.y = Math.PI / 2;
+      face.position.x = sx;
+      g.add(face);
     }
-    const barrel = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.035, 0.004, 40, 1, true), irisMat
-    );
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(R, R, T, 44, 1, true), mat);
     barrel.rotation.z = Math.PI / 2;
-    barrel.position.set(0, AX, 0);
-    gI.add(barrel);
-    const bore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.006, 0.006, 0.004, 24, 1, true), irisMat
-    );
+    g.add(barrel);
+    const bore = new THREE.Mesh(new THREE.CylinderGeometry(r, r, T + 0.001, 28, 1, true), mat);
     bore.rotation.z = Math.PI / 2;
-    bore.position.set(0, AX, 0);
-    gI.add(bore);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.0018, 8, 40), this._metal(0x8b98a3, 0.35));
+    g.add(bore);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0016, 8, 44), this._metal(0xa8b4be, 0.35));
     rim.rotation.y = Math.PI / 2;
-    rim.position.set(0.002, AX, 0);
-    gI.add(rim);
-    // 支架：立柱在 z = −0.055（不在光轴上），横臂探到光轴
-    const post = this._cyl(0.0045, AX - 0.002, this._metal(0x59656f, 0.5), 'y', 14);
-    post.position.set(0, (AX - 0.002) / 2, -0.055);
-    gI.add(post);
-    const foot = this._cyl(0.018, 0.006, this._metal(0x3a444d, 0.6), 'y', 24);
-    foot.position.set(0, 0.003, -0.055);
-    gI.add(foot);
-    const arm = this._cyl(0.0030, 0.058, this._metal(0x59656f, 0.5), 'z', 12);
-    arm.position.set(0, AX, -0.028);
-    gI.add(arm);
-    this._label('光阑 4 mm', LX.iris, 0.055, 0.012, 0.0060, 0x8fb4c8);
-
-    // ── 滤光片轮：转盘绕 x 轴转，圆周上五片
-    const gW = new THREE.Group();
-    gW.position.set(LX.wheel, AX - 0.034, 0);     // 盘心比光轴低 R
-    this.scene.add(gW);
-    this.wheel = gW;
-
-    const disc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.049, 0.049, 0.004, 44),
-      this._plastic(0x2a333b, 0.66)
-    );
-    disc.rotation.z = Math.PI / 2;
-    gW.add(disc);
-    const rimW = new THREE.Mesh(new THREE.TorusGeometry(0.049, 0.0014, 8, 48), this._metal(0x6f7c87, 0.4));
-    rimW.rotation.y = Math.PI / 2;
-    gW.add(rimW);
-    // 五个滤光片座（孔）
-    this.filters = [];
-    for (let i = 0; i < 5; i++) {
-      const a = i * 72 * D2R;
-      const y = Math.cos(a) * 0.034;
-      const z = Math.sin(a) * 0.034;
-      const f = INSTR.filters[i];
-      const seat = new THREE.Mesh(
-        new THREE.TorusGeometry(0.016, 0.0020, 8, 26),
-        this._metal(0x8b98a3, 0.4)
-      );
-      seat.position.set(0, y, z);
-      seat.rotation.y = Math.PI / 2;
-      gW.add(seat);
-      // 玻璃片：颜色随滤光片
-      const glass = new THREE.Mesh(
-        new THREE.CircleGeometry(0.0152, 26),
-        new THREE.MeshBasicMaterial({ color: f.tint, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
-      );
-      glass.position.set(0.002, y, z);
-      glass.rotation.y = Math.PI / 2;
-      gW.add(glass);
-      this.filters.push({ glass, seat, idx: i });
+    rim.position.x = -T / 2;
+    g.add(rim);
+    // 三只卡爪：看得出是"扣"在灯口上的
+    for (let i = 0; i < 3; i++) {
+      const a = i * 120 * D2R;
+      const claw = this._box(0.006, 0.004, 0.006, this._metal(0x6f7c87, 0.4));
+      claw.position.set(T / 2 + 0.002, Math.sin(a) * (R - 0.004), Math.cos(a) * (R - 0.004));
+      g.add(claw);
     }
-    // 中心轴 + 立柱（后侧）
-    const hub = this._cyl(0.008, 0.016, this._metal(0x6f7c87, 0.4), 'x', 18);
-    hub.position.set(0, 0, 0);
-    gW.add(hub);
-    const postW = this._cyl(0.0045, AX - 0.034, this._metal(0x59656f, 0.5), 'y', 14);
-    postW.position.set(0, -(AX - 0.034) / 2, -0.012);
-    gW.add(postW);
-    this._label('滤光片', LX.wheel, AX + 0.062, 0, 0.0062, 0x8fb4c8);
+    this._label('光阑 4 mm', LX.lamp + 0.058, AX + 0.046, 0, 0.0056, 0x8fb4c8);
+
+    // ── 五片滤色片盖
+    this.filterCaps = [];
+    for (let i = 0; i < 5; i++) {
+      const f = INSTR.filters[i];
+      const cap = new THREE.Group();
+      // 平放在灯座前面的台面上，沿 x 排开
+      const home = new THREE.Vector3(LX.lamp - 0.116 + i * 0.058, 0.012, 0.106);
+      cap.position.copy(home);
+      this.scene.add(cap);
+
+      const glass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.026, 0.026, 0.0035, 34),
+        new THREE.MeshStandardMaterial({
+          color: f.tint, roughness: 0.30, metalness: 0.05,
+          transparent: true, opacity: 0.88,
+        })
+      );
+      cap.add(glass);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0028, 8, 34), this._plastic(f.tint, 0.55));
+      ring.rotation.x = Math.PI / 2;
+      cap.add(ring);
+      // 侧边的小提手（表示它是"拿来拿去"的盖子）
+      const tab = this._box(0.010, 0.004, 0.006, this._plastic(0x2b333a, 0.6));
+      tab.position.set(0.031, 0, 0);
+      cap.add(tab);
+
+      this.filterCaps.push({
+        group: cap, idx: i, t: 0,
+        home, homeRot: 0,                       // 平放
+        mount: new THREE.Vector3(LX.lamp + 0.0625, AX, 0),
+        mountRot: Math.PI / 2,                  // 立起来、轴沿 x
+      });
+    }
   }
 
   // ═══════════════════════════════════════════ 光电管暗盒
@@ -58501,7 +58526,8 @@ class PhotoBench {
     const k = st.on ? clamp(st.warm, 0, 1) : 0;
     this._glow = k;
     const f = filterOf(st.nm);
-    const tint = new THREE.Color(f.tint);
+    // 没装滤光片 → 汞灯的白光（各谱线混在一起）
+    const tint = f ? new THREE.Color(f.tint) : new THREE.Color(0xdfe8ff);
     this.lampMat.color.set(0x241a3a).lerp(new THREE.Color(0xd8ccff), 0.25 + 0.75 * k);
     this.coreMat.opacity = 0.85 * k;
     this.coreMat.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.55);
@@ -58513,9 +58539,12 @@ class PhotoBench {
 
     // 光柱：紫外（365 nm）在可见光里很弱，透明度更低；遮光盖盖着时整条光柱都不画
     const lit = s.lit !== false;
-    const uv = st.nm < 400;
+    const uv = st.nm != null && st.nm < 400;      // 365 nm 是紫外，肉眼几乎看不见
+    const bare = st.nm == null;                   // 没装滤光片：五条谱线一起出来
     const light = theme.name === 'light';
-    const beamA = k * (light ? (uv ? 0.11 : 0.30) : (uv ? 0.06 : 0.14));
+    const beamA = k * (bare
+      ? (light ? 0.34 : 0.17)
+      : (light ? (uv ? 0.11 : 0.30) : (uv ? 0.06 : 0.14)));
     this._beamA = beamA;
     this.beamMat.color.copy(tint);
     this.beamMat.opacity = beamA;
@@ -58527,21 +58556,8 @@ class PhotoBench {
     // 阴极镀层被光照亮
     if (this.cathGlowMat) this.cathGlowMat.opacity = lit ? 0.45 * k : 0;
 
-    // 滤光片轮：让当前波长那片转到顶部（光轴）位置
-    const idx = INSTR.filters.findIndex((q) => Math.abs(q.nm - st.nm) < 1e-6);
-    if (idx >= 0) {
-      this.wheelTarget = -idx * 72 * D2R;
-      this._wheelIdx = idx;
-    }
-    if (this.wheel) {
-      if (this.wheelTarget === undefined) this.wheelTarget = 0;
-      // ★ 缓动放在 animate 里（renderAll 只在状态变化时调用，放在这里根本转不到位）
-      // 只有转到光轴上那一片是"在用"的，其余压暗
-      for (const f of this.filters) {
-        const on = f.idx === this._wheelIdx;
-        f.glass.material.opacity = on ? 0.80 : 0.16;
-      }
-    }
+    // 滤色片盖：选中哪只就套到光阑外面（缓动在 animate 里跑）
+    this._capIdx = st.nm == null ? -1 : INSTR.filters.findIndex((q) => Math.abs(q.nm - st.nm) < 1e-6);
 
     // 旋钮角度
     if (this.rangeKnob) {
@@ -58621,7 +58637,7 @@ class PhotoBench {
   setView(name) {
     const V = {
       iso: { p: [0.52, 0.40, 0.82], t: [-0.02, 0.10, 0.0] },
-      bench: { p: [-0.10, 0.28, 0.38], t: [-0.14, 0.13, 0.0] },
+      bench: { p: [0.12, 0.31, 0.54], t: [-0.14, 0.11, 0.0] },
       tube: { p: [-0.020, 0.178, 0.138], t: [-0.083, 0.132, 0.0] },
     }[name];
     if (!V) return;
@@ -58656,9 +58672,17 @@ class PhotoBench {
       this.controls.target.lerpVectors(a.tFrom, a.tTo, e);
       if (k >= 1) this.camAnim = null;
     }
-    // 滤光片轮缓动到当前波长
-    if (this.wheel && this.wheelTarget !== undefined) {
-      this.wheel.rotation.x += (this.wheelTarget - this.wheel.rotation.x) * 0.25;
+    // 滤色片盖：选中的那只飞到光阑外面，其余回自己的位子
+    if (this.filterCaps) {
+      for (const c of this.filterCaps) {
+        const want = c.idx === this._capIdx ? 1 : 0;
+        c.t += (want - c.t) * 0.18;
+        if (Math.abs(want - c.t) < 0.002) c.t = want;
+        const e = c.t * c.t * (3 - 2 * c.t);      // smoothstep
+        c.group.position.lerpVectors(c.home, c.mount, e);
+        c.group.position.y += Math.sin(Math.PI * e) * 0.045;   // 抬起来再扣上去
+        c.group.rotation.z = c.homeRot + (c.mountRot - c.homeRot) * e;
+      }
     }
     // 光柱轻微呼吸
     if (this._glow > 0.01 && this.beamMat) {
@@ -59076,11 +59100,10 @@ var __m_main = (function () {
  *
  * 四个子实验（教材 实验 5.1）
  *   01 预热与调零：合电源 → 预热 → 量程 10⁻¹³ → 调零到 000.0
- *   02 截止电压：五片滤光片，−2~0 V 细调找拐点 → 表 1
+ *   02 截止电压与 h：五片滤色片，−2~0 V 细调找拐点 → 表 1 → U_S–ν 直线 → h = eK
  *   03 伏安特性：三条谱线 × 37 个电压点 → 三条 I–U 曲线
- *   04 普朗克常量：U_S–ν 直线 → K = h/e → h = eK
  */
-const { INSTR, filterOf, UsOf, nuOf, photocurrent, readCurrent, formatCurrent,
+const { INSTR, filterOf, lamLabel, UsOf, nuOf, photocurrent, readCurrent, formatCurrent,
   fitLine, hFromSlope, relErr, lambda0, clamp, sci, H_PLANCK, HC_EV_NM, C_LIGHT, } = __m_core_photoelec;
 const { PhotoBench } = __m_scene_bench;
 const { MiniChart } = __m_ui_chart;
@@ -59095,7 +59118,8 @@ const NM_IV = [365, 404.7, 546.1];
 const state = {
   exp: 'setup',
   U: -1.50,            // 阳极电压（V）
-  nm: 365,             // 当前滤光片
+  nm: null,            // 当前滤光片；null = 没装（五条谱线一起照）
+  chartMode: 'iv',     // 02 页的曲线页：'iv' | 'planck'
   rangeExp: 13,        // 电流量程指数（10⁻¹³）
   zero: 0,             // 调零偏移（pA）
   warm: 0,
@@ -59112,9 +59136,8 @@ for (const nm of NM_IV) rec.iv[nm] = {};
 
 const EXP_META = {
   setup: { title: '实验 01 · 预热与调零', ctrl: '预热与调零', view: 'iso' },
-  cutoff: { title: '实验 02 · 截止电压', ctrl: '截止电压测量', view: 'bench' },
+  cutoff: { title: '实验 02 · 截止电压与 h', ctrl: '截止电压测量', view: 'bench' },
   iv: { title: '实验 03 · 伏安特性', ctrl: '伏安特性曲线', view: 'bench' },
-  planck: { title: '实验 04 · 普朗克常量', ctrl: '数据处理', view: 'iso' },
 };
 
 // ═══════════════════════════════════════════ DOM
@@ -59135,7 +59158,7 @@ const chart = new MiniChart($('[data-chart="main"]'), {
 const rangeNow = () => 10 ** -state.rangeExp;
 const rangeLabel = () => `10${String(-state.rangeExp).replace(/-/g, '⁻').replace(/[0-9]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c])}`;
 
-/** 真值电流（A）：01/04 页遮光盖盖着（只有暗电流），02/03 页才开盖见光 */
+/** 真值电流（A）：01 页遮光盖盖着（只有暗电流），02/03 页才开盖见光 */
 function trueCurrent(U = state.U, nm = state.nm) {
   const lit = state.exp === 'cutoff' || state.exp === 'iv';
   return photocurrent(U, nm, { zero: state.zero * 1e-12, lit });
@@ -59191,7 +59214,7 @@ function renderReadout() {
   setT('rd-U2', state.U.toFixed(1));
   setT('rd-I', state.on ? (IuA >= 0 ? '+' : '') + IuA.toFixed(1) + ' pA' : '——');
   setT('rd-range', rangeLabel());
-  setT('rd-lam', filterOf(state.nm).label);
+  setT('rd-lam', lamLabel(state.nm));
   setT('rd-warm', `${Math.round(state.warm * 100)} %`);
   setT('rd-zero', state.zero.toFixed(1));
   setT('rd-st', !state.on ? '断电' : state.heating ? '预热中' : (state.warm >= 1 ? '就绪' : '未预热'));
@@ -59312,20 +59335,31 @@ function renderJudges() {
   // 截止电压
   const nUs = cutoffRows().filter((r) => Number.isFinite(r.Us)).length;
   setJudge('cut', nUs >= 5
-    ? '五个波长都测了 ✓<span class="j-sub">去 04 作 U_S–ν 直线</span>'
+    ? '五个波长都测了 ✓<span class="j-sub">切到曲线页看 U<sub>S</sub>–ν 直线</span>'
     : `已记录 <b>${nUs}</b> / 5 个波长<span class="j-sub">还差 ${5 - nUs} 个</span>`,
     nUs >= 5 ? 'ok' : '');
 
   // 当前滤光片
-  setJudge('lam', `当前 ${filterOf(state.nm).label}<span class="j-sub">在 −2 ~ 0 V 之间细调，找电流开始上翘的位置</span>`);
+  if (state.nm == null) {
+    setJudge('lam', '还没装滤光片<span class="j-sub">五条谱线一起照，测不出单一波长的截止电压</span>', 'bad');
+  } else {
+    setJudge('lam', `当前 ${lamLabel(state.nm)}<span class="j-sub">在 −2 ~ 0 V 之间细调，找电流开始上翘的位置</span>`);
+  }
+  if (state.nm == null) {
+    setJudge('lam2', '还没装滤光片<span class="j-sub">先在上面选一片</span>', 'bad');
+  } else {
+    setJudge('lam2', `当前 ${lamLabel(state.nm)}`);
+  }
 
   // 伏安特性
-  const d = rec.iv[state.nm] || {};
+  const d = state.nm == null ? {} : (rec.iv[state.nm] || {});
   const ni = Object.keys(d).length;
-  setJudge('iv', ni >= INSTR.ivList.length
-    ? `${filterOf(state.nm).label} 这一组测完了 ✓<span class="j-sub">换一片滤光片继续</span>`
-    : `已测 <b>${ni}</b> / ${INSTR.ivList.length} 个点`,
-    ni >= INSTR.ivList.length ? 'ok' : '');
+  setJudge('iv', state.nm == null
+    ? '还没装滤光片<span class="j-sub">先选一片再扫</span>'
+    : (ni >= INSTR.ivList.length
+      ? `${lamLabel(state.nm)} 这一组测完了 ✓<span class="j-sub">换一片滤光片继续</span>`
+      : `已测 <b>${ni}</b> / ${INSTR.ivList.length} 个点`),
+    state.nm != null && ni >= INSTR.ivList.length ? 'ok' : (state.nm == null ? 'bad' : ''));
 }
 
 function setJudge(key, html, kind = '') {
@@ -59354,10 +59388,10 @@ function renderChart() {
   const title = $('[data-chart-title]');
   const howto = $('[data-chart-howto]');
 
-  // ── 04：U_S – ν
-  if (state.exp === 'planck') {
+  // ── 02 页切到 U_S–ν
+  if (state.exp === 'cutoff' && state.chartMode === 'planck') {
     setLegend([]);
-    if (title) title.textContent = 'U_S – ν（求斜率 K = h/e）';
+    if (title) title.textContent = 'U_S – ν 直线';
     chart.opts.xLabel = 'ν  (×10¹⁴ Hz)';
     chart.opts.yLabel = 'U_S / V';
     chart.opts.xTickFormat = (v) => v.toFixed(1);
@@ -59429,7 +59463,7 @@ function renderChart() {
   for (let U = -2; U <= 0.0001; U += 0.02) {
     pts.push({ x: Math.round(U * 100) / 100, y: trueCurrent(U, nm) * 1e12 });
   }
-  if (title) title.textContent = `I – U_AK（${filterOf(nm).label}，−2 ~ 0 V）`;
+  if (title) title.textContent = `I – U_AK（${lamLabel(nm)}）`;
   chart.opts.xLabel = 'U_AK / V';
   chart.opts.yLabel = 'I / pA';
   chart.opts.xTickFormat = (v) => v.toFixed(1);
@@ -59443,7 +59477,10 @@ function renderChart() {
   chart.setVLines([{ x: state.U, color: 'amber', label: `U = ${state.U.toFixed(2)} V` }]);
   setLegend([]);
   if (note) {
-    note.innerHTML = '曲线从那条平台开始上翘的位置就是截止电压，把游标停在拐点上再按「记录截止电压」。'
+    note.innerHTML = (nm == null
+      ? '这是<b>没装滤光片</b>的情形：五条谱线一起照，曲线的拐点被能量最高的 365 nm 卡住，'
+        + '测出来还是 1.50 V —— 所以要换滤光片逐个波长测。'
+      : '曲线从那条平台开始上翘的位置就是截止电压，把游标停在拐点上再按「记录截止电压」。')
       + `当前读数 <b>${(trueCurrent() * 1e12).toFixed(1)} pA</b>。`;
   }
   if (howto) howto.innerHTML = '负压区那条压在 −30 pA 左右的平线是<b>阳极反向光电流 + 暗电流</b>；'
@@ -59461,7 +59498,10 @@ function setExp(name) {
   if (ct) ct.textContent = EXP_META[name].ctrl;
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = EXP_META[name].title;
-  setTab(name === 'planck' || name === 'iv' ? 'curve' : (name === 'cutoff' ? 'curve' : 'data'));
+  setTab(name === 'iv' || name === 'cutoff' ? 'curve' : 'data');
+  // 曲线页的 I–U / U_S–ν 切换只在 02 页出现
+  const sw = $('[data-chart-switch]');
+  if (sw) sw.hidden = name !== 'cutoff';
   setView(EXP_META[name].view);
   // 01 页调零要把电压归零；02 页只到 0 V，切过去夹一下；03 页从 0 起扫
   if (name === 'setup' || name === 'iv') state.U = 0;
@@ -59515,6 +59555,11 @@ function startHeat() {
 /** 记录截止电压：U_S 取 |U| */
 function recordCutoff() {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return; }
+  if (state.nm == null) {
+    flash('没装滤光片：五条谱线一起照，测不出单一波长的截止电压', 'off', 3000);
+    setJudge('lam', '还没装滤光片<span class="j-sub">先选一片再测</span>', 'bad');
+    return;
+  }
   if (state.U > -0.02) {
     flash('电压要往负方向调：截止电压是阳极相对阴极为负的地方', 'off');
     return;
@@ -59536,6 +59581,7 @@ function recordCutoff() {
 /** 伏安特性：读一点 */
 function readPoint(quiet = false) {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return false; }
+  if (state.nm == null) { flash('先装一片滤光片', 'off'); return false; }
   const nm = state.nm;
   const U = Math.round(state.U * 10) / 10;
   const I = meterReading(U, nm);
@@ -59557,7 +59603,7 @@ function clearAll() {
 function clearGroup() {
   rec.iv[state.nm] = {};
   renderAll();
-  flash(`已清空 ${filterOf(state.nm).label} 这一组`);
+  flash(`已清空 ${lamLabel(state.nm)} 这一组`);
 }
 
 // ═══════════════════════════════════════════ 提示条
@@ -59623,6 +59669,19 @@ function bindControls() {
     renderAll();
   }));
 
+  $$('[data-action="unfilter"]').forEach((b) => b.addEventListener('click', () => {
+    state.nm = null;
+    state.I = state.on && state.warm >= 1 ? meterReading() : 0;
+    renderAll();
+    flash('已取下滤光片');
+  }));
+  // 02 页曲线页：I–U 局部曲线 / U_S–ν 直线
+  $$('[data-chart-mode]').forEach((b) => b.addEventListener('click', () => {
+    state.chartMode = b.dataset.chartMode;
+    $$('[data-chart-mode]').forEach((x) => x.classList.toggle('is-on', x.dataset.chartMode === state.chartMode));
+    renderAll();          // ★ 必须走 renderAll：renderChart 决定画哪张图，chart.refresh 只重绘画布
+  }));
+
   $$('[data-action="heat"]').forEach((b) => b.addEventListener('click', startHeat));
   $$('[data-action="power"]').forEach((b) => b.addEventListener('click', () => setPower(!state.on)));
   $$('[data-action="record"]').forEach((b) => b.addEventListener('click', recordCutoff));
@@ -59642,6 +59701,7 @@ function bindControls() {
 /** 把当前滤光片的 37 个点一次测完 */
 function scanGroup() {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return; }
+  if (state.nm == null) { flash('先装一片滤光片', 'off'); return; }
   const nm = state.nm;
   if (!rec.iv[nm]) rec.iv[nm] = {};
   for (const U of INSTR.ivList) {

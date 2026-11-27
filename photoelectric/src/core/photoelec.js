@@ -79,8 +79,11 @@ export const INSTR = {
   warmSec: 4,
 };
 
-/** 某波长的滤光片 */
-export const filterOf = (nm) => INSTR.filters.find((f) => f.nm === nm) || INSTR.filters[0];
+/** 某波长的滤光片；nm = null（没装滤光片）时返回 null */
+export const filterOf = (nm) => (nm == null ? null : (INSTR.filters.find((f) => f.nm === nm) || INSTR.filters[0]));
+
+/** 标签：给界面用，"—"表示没装 */
+export const lamLabel = (nm) => (nm == null ? '未装滤光片' : filterOf(nm).label);
 
 /** 光子能量（eV） */
 export const photonEnergy = (nm) => HC_EV_NM / nm;
@@ -88,11 +91,19 @@ export const photonEnergy = (nm) => HC_EV_NM / nm;
 /** 入射光频率（Hz） */
 export const nuOf = (nm) => C_LIGHT / (nm * 1e-9);
 
-/** 理论截止电压 U_S（V）—— 学生要测的就是它 */
-export const UsOf = (nm) => photonEnergy(nm) - INSTR.Ws;
+/**
+ * 理论截止电压 U_S（V）—— 学生要测的就是它。
+ * nm = null（没装滤光片）：五条谱线一起照，截止电压由能量最高的 365 nm 决定。
+ */
+export const UsOf = (nm) => (nm == null
+  ? photonEnergy(Math.min(...INSTR.filters.map((f) => f.nm))) - INSTR.Ws
+  : photonEnergy(nm) - INSTR.Ws);
 
 /** 饱和光电流（A） */
 export const IsOf = (nm, gain = 1) => {
+  if (nm == null) {
+    return INSTR.filters.reduce((a, f) => a + INSTR.Is0 * f.rel * f.sens * gain, 0);
+  }
   const f = filterOf(nm);
   return INSTR.Is0 * f.rel * f.sens * gain;
 };
@@ -107,6 +118,15 @@ export const IsOf = (nm, gain = 1) => {
  * @param {object} opt { gain 光强倍率, zero 调零偏移(A) }
  */
 export function photocurrent(U, nm, opt = {}) {
+  // ★ 没装滤光片：五条汞灯谱线一起照在阴极上，电流是各条谱线之和
+  //   （截止电压仍由能量最高的 365 nm 决定 —— 这正是"必须用滤光片"的理由）
+  if (nm == null) {
+    let sum = INSTR.Idark0 * (0.55 + INSTR.kLeak * U) + (opt.zero ?? 0);
+    if (opt.lit !== false) {
+      for (const f of INSTR.filters) sum += photocurrent(U, f.nm, { ...opt, zero: 0 });
+    }
+    return sum;
+  }
   const Us = UsOf(nm);
   const Is = IsOf(nm, opt.gain ?? 1);
   const x = U + Us;                        // 超过（负向）截止电压的部分

@@ -1212,3 +1212,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dtable.multi4-table { table-layout: fixed; }
 .dtable.multi4-table th, .dtable.multi4-table td { width: 25%; text-align: center; }
 .dtable.multi4-table th { font-size: 8px; }
+
+/* 02 页曲线：I–U 局部曲线 / U_S–ν 直线 两张图切换 */
+.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.chart-switch { display: flex; gap: 5px; flex: 0 0 auto; }
+.chart-switch[hidden] { display: none; }
+.chart-switch .chip { font-size: 9px; padding: 3px 7px; }
