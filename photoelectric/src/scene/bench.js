@@ -160,20 +160,25 @@ export class PhotoBench {
     return m;
   }
   _label(text, x, y, z, capH = 0.008, color = 0xcfe0ea) {
+    // ★ canvas 宽度按文字实测宽度给：写死 256 px 时「光电管暗盒（透视）」这种长标签
+    //   会被裁成半截（只画出前 6 个字）。
+    const F = 40, H = 64;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.font = `700 ${F}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
+    const tw = Math.ceil(probe.measureText(text).width) + 28;
     const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 64;
+    cv.width = Math.max(64, tw); cv.height = H;
     const c = cv.getContext('2d');
-    c.clearRect(0, 0, 256, 64);
-    c.font = '700 40px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
+    c.font = `700 ${F}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = '#' + new THREE.Color(color).getHexString();
-    c.fillText(text, 128, 34);
+    c.fillText(text, cv.width / 2, 34);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    const k = capH * (64 / 40);
-    sp.scale.set(k * 4, k, 1);
+    const k = capH * (H / F);
+    sp.scale.set(k * (cv.width / F), k, 1);
     sp.position.set(x, y, z);
     this.scene.add(sp);
     return sp;
@@ -298,6 +303,23 @@ export class PhotoBench {
     cover.position.set(0, 0.055 + 0.135 + 0.003, 0);
     g.add(cover);
 
+    // ★ 灯箱两侧开百叶窗缝：透过缝隙能看见里面的灯光，一眼判断"灯开没开"
+    this.slotMat = new THREE.MeshBasicMaterial({ color: 0x241a3a, transparent: true, opacity: 0.9 });
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const y = 0.078 + i * 0.023;
+        // 凹槽（深色，做出"缝"的厚度）
+        const slot = this._box(0.066, 0.011, 0.003, this._plastic(0x0a0f13, 0.95));
+        slot.position.set(0, y, sz * 0.0500);
+        g.add(slot);
+        // 缝里的光
+        const lit = new THREE.Mesh(new THREE.PlaneGeometry(0.058, 0.0055), this.slotMat);
+        lit.position.set(0, y, sz * 0.0518);
+        if (sz < 0) lit.rotation.y = Math.PI;
+        g.add(lit);
+      }
+    }
+
     this._label('汞灯', LX.lamp, 0.055 + 0.135 + 0.030, 0, 0.0072, 0xa8c6d8);
   }
 
@@ -342,7 +364,7 @@ export class PhotoBench {
       claw.position.set(T / 2 + 0.002, Math.sin(a) * (R - 0.004), Math.cos(a) * (R - 0.004));
       g.add(claw);
     }
-    this._label('光阑 4 mm', LX.lamp + 0.058, AX + 0.046, 0, 0.0056, 0x8fb4c8);
+    this._label('光阑 φ12', LX.lamp + 0.080, AX - 0.046, 0.030, 0.0048, 0x8fb4c8);
 
     // ── 五片滤色片盖
     this.filterCaps = [];
@@ -373,7 +395,7 @@ export class PhotoBench {
       this.filterCaps.push({
         group: cap, idx: i, t: 0,
         home, homeRot: 0,                       // 平放
-        mount: new THREE.Vector3(LX.lamp + 0.0625, AX, 0),
+        mount: new THREE.Vector3(LX.lamp + 0.0685, AX, 0),
         mountRot: Math.PI / 2,                  // 立起来、轴沿 x
       });
     }
@@ -392,10 +414,24 @@ export class PhotoBench {
     const foot = this._box(W + 0.03, y0, D + 0.03, this._metal(0x2b333a, 0.62));
     foot.position.y = y0 / 2;
     g.add(foot);
-    // 左板（迎光面，带窗口）
-    const left = this._box(0.006, H, D, this._metal(0x333d46, 0.5));
-    left.position.set(-W / 2, y0 + H / 2, 0);
-    g.add(left);
+    // ★ 左板（迎光面）：必须是真的带孔板 —— 原来是一整块实心板 + 一个画上去的"窗",
+    //   半透明光柱穿不过去，看上去光在盒壁外面就断了。
+    //   这里用四块拼成"回"字，中间留 24×24 的通孔，再用 φ30 的窗环把方角盖住。
+    const plateMat = this._metal(0x333d46, 0.5);
+    const HW = 0.024, HH = 0.024;           // 通孔尺寸
+    const yTop = y0 + H, yBot = y0;
+    const cyc = AX;
+    const segTop = this._box(0.006, yTop - (cyc + HH / 2), D, plateMat);
+    segTop.position.set(-W / 2, (yTop + cyc + HH / 2) / 2, 0);
+    g.add(segTop);
+    const segBot = this._box(0.006, (cyc - HH / 2) - yBot, D, plateMat);
+    segBot.position.set(-W / 2, (yBot + cyc - HH / 2) / 2, 0);
+    g.add(segBot);
+    for (const sz of [-1, 1]) {
+      const segSide = this._box(0.006, HH, (D - HW) / 2, plateMat);
+      segSide.position.set(-W / 2, cyc, sz * (HW + (D - HW) / 4));
+      g.add(segSide);
+    }
     // 右板 / 顶板 / 后板
     const right = this._box(0.006, H, D, this._metal(0x333d46, 0.5));
     right.position.set(W / 2, y0 + H / 2, 0);
@@ -415,7 +451,7 @@ export class PhotoBench {
     g.add(edge);
 
     // 左板上的石英窗（φ30）
-    const winRing = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0022, 8, 30), this._metal(0xa8b4be, 0.32));
+    const winRing = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0026, 8, 30), this._metal(0xa8b4be, 0.32));
     winRing.rotation.y = Math.PI / 2;
     winRing.position.set(-W / 2 - 0.001, AX, 0);
     g.add(winRing);
@@ -423,7 +459,7 @@ export class PhotoBench {
       new THREE.CircleGeometry(0.0155, 28),
       new THREE.MeshPhysicalMaterial({
         color: 0x9fc8d8, roughness: 0.05, metalness: 0,
-        transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false,
+        transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false,
       })
     );
     winGlass.rotation.y = Math.PI / 2;
@@ -523,7 +559,7 @@ export class PhotoBench {
     }
     this.cellTerm = terminals;
 
-    this._label('光电管', LX.cell, y0 + H + 0.020, 0, 0.0072, 0xa8c6d8);
+    this._label('光电管暗盒（透视）', LX.cell, y0 + H + 0.020, 0, 0.0066, 0xa8c6d8);
   }
 
   // ═══════════════════════════════════════════ 测试仪主机
@@ -673,8 +709,8 @@ export class PhotoBench {
     this.beamMat = mat();
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 1, 12, 1, true), this.beamMat);
     this.beam.rotation.z = Math.PI / 2;
-    this.beam.position.set(0.5 * (LX.lamp + 0.055 + LX.cell - 0.0575), AX, 0);
-    this.beam.scale.set(1, (LX.cell - 0.0575) - (LX.lamp + 0.055), 1);
+    this.beam.position.set(0.5 * (LX.lamp + 0.055 + LX.cell - 0.008), AX, 0);
+    this.beam.scale.set(1, (LX.cell - 0.008) - (LX.lamp + 0.055), 1);
     this.scene.add(this.beam);
 
     // 窗口处的光斑
@@ -684,7 +720,7 @@ export class PhotoBench {
     });
     this.spot = new THREE.Sprite(this.spotMat);
     this.spot.scale.set(0.030, 0.030, 1);
-    this.spot.position.set(LX.cell - 0.0575, AX, 0);
+    this.spot.position.set(LX.cell - 0.010, AX, 0);
     this.scene.add(this.spot);
   }
 
@@ -771,13 +807,20 @@ export class PhotoBench {
     // 汞灯：通电就亮，预热过程中由暗到亮
     const k = st.on ? clamp(st.warm, 0, 1) : 0;
     this._glow = k;
-    const f = filterOf(st.nm);
+    // ★ 光柱用"已经扣好的"那片（nmActive）；刚点下、还在飞的盖子不算
+    const active = st.nmActive === undefined ? st.nm : st.nmActive;
+    const f = filterOf(active);
     // 没装滤光片 → 汞灯的白光（各谱线混在一起）
     const tint = f ? new THREE.Color(f.tint) : new THREE.Color(0xdfe8ff);
     this.lampMat.color.set(0x241a3a).lerp(new THREE.Color(0xd8ccff), 0.25 + 0.75 * k);
     this.coreMat.opacity = 0.85 * k;
     this.coreMat.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.55);
     if (this.lampGlowMat) this.lampGlowMat.opacity = 0.55 * k;
+    // 百叶缝：断电全黑，通电后跟着灯管颜色亮起来（预热过程中逐渐变亮）
+    if (this.slotMat) {
+      const dark = new THREE.Color(0x141a22);
+      this.slotMat.color.copy(dark).lerp(new THREE.Color(0x8c84c4), 0.20 + 0.80 * k);
+    }
     if (this.lampLight) {
       this.lampLight.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.4);
       this.lampLight.intensity = 0.55 * k;
@@ -785,8 +828,8 @@ export class PhotoBench {
 
     // 光柱：紫外（365 nm）在可见光里很弱，透明度更低；遮光盖盖着时整条光柱都不画
     const lit = s.lit !== false;
-    const uv = st.nm != null && st.nm < 400;      // 365 nm 是紫外，肉眼几乎看不见
-    const bare = st.nm == null;                   // 没装滤光片：五条谱线一起出来
+    const uv = active != null && active < 400;    // 365 nm 是紫外，肉眼几乎看不见
+    const bare = active == null;                  // 没装滤光片：五条谱线一起出来
     const light = theme.name === 'light';
     const beamA = k * (bare
       ? (light ? 0.34 : 0.17)
@@ -925,9 +968,17 @@ export class PhotoBench {
         c.t += (want - c.t) * 0.18;
         if (Math.abs(want - c.t) < 0.002) c.t = want;
         const e = c.t * c.t * (3 - 2 * c.t);      // smoothstep
-        c.group.position.lerpVectors(c.home, c.mount, e);
-        c.group.position.y += Math.sin(Math.PI * e) * 0.045;   // 抬起来再扣上去
-        c.group.rotation.z = c.homeRot + (c.mountRot - c.homeRot) * e;
+        // ★ 三段路径：先垂直抬起 → 从灯箱**上方**平移 → 再扣下来。
+        //   直接 home→mount 直线插值会斜插进灯箱，看起来像"从后面塞进去"。
+        const lift = new THREE.Vector3(c.home.x, 0.248, c.home.z);
+        const over = new THREE.Vector3(c.mount.x, 0.248, 0.055);
+        const pos = c.group.position;
+        if (e < 0.34) pos.lerpVectors(c.home, lift, e / 0.34);
+        else if (e < 0.72) pos.lerpVectors(lift, over, (e - 0.34) / 0.38);
+        else pos.lerpVectors(over, c.mount, (e - 0.72) / 0.28);
+        // 立起来只在最后 1/3 做（平着飞，扣上去时才转正）
+        const er = Math.max(0, (e - 0.6) / 0.4);
+        c.group.rotation.z = c.homeRot + (c.mountRot - c.homeRot) * (er * er * (3 - 2 * er));
       }
     }
     // 光柱轻微呼吸

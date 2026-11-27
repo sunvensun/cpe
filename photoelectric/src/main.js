@@ -25,7 +25,8 @@ const NM_IV = [365, 404.7, 546.1];
 const state = {
   exp: 'setup',
   U: -1.50,            // 阳极电压（V）
-  nm: null,            // 当前滤光片；null = 没装（五条谱线一起照）
+  nm: null,            // 操作者选中的滤光片（null = 取下）
+  nmActive: null,      // 真正扣到位、开始起作用的那片（动画完成后才追上 nm）
   chartMode: 'iv',     // 02 页的曲线页：'iv' | 'planck'
   rangeExp: 13,        // 电流量程指数（10⁻¹³）
   zero: 0,             // 调零偏移（pA）
@@ -66,13 +67,13 @@ const rangeNow = () => 10 ** -state.rangeExp;
 const rangeLabel = () => `10${String(-state.rangeExp).replace(/-/g, '⁻').replace(/[0-9]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c])}`;
 
 /** 真值电流（A）：01 页遮光盖盖着（只有暗电流），02/03 页才开盖见光 */
-function trueCurrent(U = state.U, nm = state.nm) {
+function trueCurrent(U = state.U, nm = state.nmActive) {
   const lit = state.exp === 'cutoff' || state.exp === 'iv';
   return photocurrent(U, nm, { zero: state.zero * 1e-12, lit });
 }
 
 /** 仪表读数（A）：加噪声 + 按量程量化 */
-function meterReading(U = state.U, nm = state.nm) {
+function meterReading(U = state.U, nm = state.nmActive) {
   return readCurrent(trueCurrent(U, nm), rangeNow());
 }
 
@@ -109,7 +110,7 @@ function renderAll() {
   renderJudges();
   renderChart();
   bench.update({
-    U: state.U, nm: state.nm, I: state.I, range: rangeNow(),
+    U: state.U, nm: state.nm, nmActive: state.nmActive, I: state.I, range: rangeNow(),
     warm: state.warm, heating: state.heating, on: state.on, zero: state.zero,
     lit: state.exp === 'cutoff' || state.exp === 'iv',
   });
@@ -121,7 +122,7 @@ function renderReadout() {
   setT('rd-U2', state.U.toFixed(1));
   setT('rd-I', state.on ? (IuA >= 0 ? '+' : '') + IuA.toFixed(1) + ' pA' : '——');
   setT('rd-range', rangeLabel());
-  setT('rd-lam', lamLabel(state.nm));
+  setT('rd-lam', lamLabel(state.nmActive));
   setT('rd-warm', `${Math.round(state.warm * 100)} %`);
   setT('rd-zero', state.zero.toFixed(1));
   setT('rd-st', !state.on ? '断电' : state.heating ? '预热中' : (state.warm >= 1 ? '就绪' : '未预热'));
@@ -345,8 +346,8 @@ function renderChart() {
     chart.opts.yLabel = 'I / pA';
     chart.opts.xTickFormat = (v) => v.toFixed(0);
     chart.opts.yTickFormat = (v) => v.toFixed(0);
-    chart.opts.xZero = true;
-    chart.opts.xTicks = null;
+    chart.opts.xZero = false;            // ★ 数据从 −2 V 起，夹到 0 会把负压区裁掉
+    chart.opts.xTicks = [-2, 0, 6, 12, 18, 24, 30];
     chart.opts.color = first.color;
     chart.setVLines([]);
     chart.setPoints(first.pts);
@@ -365,10 +366,12 @@ function renderChart() {
   }
 
   // ── 02：实时 I–U（−2 ~ 0 V）
-  const nm = state.nm;
+  const nm = state.nmActive;
   const pts = [];
-  for (let U = -2; U <= 0.0001; U += 0.02) {
-    pts.push({ x: Math.round(U * 100) / 100, y: trueCurrent(U, nm) * 1e12 });
+  // ★ 步长 0.006 V：w = 0.18 V 的台阶只跨 30 个采样点，用 0.02 会画成折线锯齿
+  for (let i = 0; i <= 334; i++) {
+    const U = -2 + i * 0.006;
+    pts.push({ x: Math.round(U * 1000) / 1000, y: trueCurrent(U, nm) * 1e12 });
   }
   if (title) title.textContent = `I – U_AK（${lamLabel(nm)}）`;
   chart.opts.xLabel = 'U_AK / V';
@@ -437,6 +440,24 @@ function setView(name) {
   });
 }
 
+/**
+ * 选中一片滤色片。★ 盖子是"飞过去扣上"的，光柱颜色和电流都要等它扣到位才变 ——
+ * 所以 nm（选中的）立刻改，nmActive（起作用的）延到动画结束再追上来。
+ */
+let capTimer = null;
+function chooseFilter(nm) {
+  state.nm = nm;
+  if (nm != null && !rec.iv[nm]) rec.iv[nm] = {};
+  renderAll();
+  clearTimeout(capTimer);
+  capTimer = setTimeout(() => {
+    state.nmActive = nm;
+    state.I = state.on && state.warm >= 1 ? meterReading() : 0;
+    renderAll();
+    flash(nm == null ? '已取下滤光片' : `已装上 ${lamLabel(nm)} 滤色片`);
+  }, 520);
+}
+
 function setPower(on) {
   state.on = on;
   state.heating = false;
@@ -462,7 +483,8 @@ function startHeat() {
 /** 记录截止电压：U_S 取 |U| */
 function recordCutoff() {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return; }
-  if (state.nm == null) {
+  if (state.nmActive !== state.nm) { flash('滤色片还在装，稍等一下', 'off', 1500); return; }
+  if (state.nmActive == null) {
     flash('没装滤光片：五条谱线一起照，测不出单一波长的截止电压', 'off', 3000);
     setJudge('lam', '还没装滤光片<span class="j-sub">先选一片再测</span>', 'bad');
     return;
@@ -488,7 +510,8 @@ function recordCutoff() {
 /** 伏安特性：读一点 */
 function readPoint(quiet = false) {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return false; }
-  if (state.nm == null) { flash('先装一片滤光片', 'off'); return false; }
+  if (state.nmActive !== state.nm) { flash('滤色片还在装，稍等一下', 'off', 1500); return false; }
+  if (state.nmActive == null) { flash('先装一片滤光片', 'off'); return false; }
   const nm = state.nm;
   const U = Math.round(state.U * 10) / 10;
   const I = meterReading(U, nm);
@@ -556,6 +579,13 @@ function bindControls() {
     state.I = state.on && state.warm >= 1 ? meterReading() : 0;
     renderAll();
   }));
+  // 调零 ± 精调（滑杆在 ±8 pA 上每像素 ~0.06 pA，够不着 0.05 的精度）
+  $$('[data-znudge]').forEach((b) => b.addEventListener('click', () => {
+    state.zero = Math.round((state.zero + Number(b.dataset.znudge)) * 100) / 100;
+    state.zero = clamp(state.zero, -8, 8);
+    state.I = state.on && state.warm >= 1 ? meterReading() : 0;
+    renderAll();
+  }));
   // 调零
   $$('[data-slider="zero"]').forEach((el) => el.addEventListener('input', () => {
     state.zero = Math.round(parseFloat(el.value) * 10) / 10;
@@ -570,18 +600,10 @@ function bindControls() {
   }));
   // 滤光片（两组 DOM）
   $$('[data-filter]').forEach((b) => b.addEventListener('click', () => {
-    state.nm = Number(b.dataset.filter);
-    if (!rec.iv[state.nm]) rec.iv[state.nm] = {};
-    state.I = state.on && state.warm >= 1 ? meterReading() : 0;
-    renderAll();
+    chooseFilter(Number(b.dataset.filter));
   }));
 
-  $$('[data-action="unfilter"]').forEach((b) => b.addEventListener('click', () => {
-    state.nm = null;
-    state.I = state.on && state.warm >= 1 ? meterReading() : 0;
-    renderAll();
-    flash('已取下滤光片');
-  }));
+  $$('[data-action="unfilter"]').forEach((b) => b.addEventListener('click', () => chooseFilter(null)));
   // 02 页曲线页：I–U 局部曲线 / U_S–ν 直线
   $$('[data-chart-mode]').forEach((b) => b.addEventListener('click', () => {
     state.chartMode = b.dataset.chartMode;
@@ -608,7 +630,8 @@ function bindControls() {
 /** 把当前滤光片的 37 个点一次测完 */
 function scanGroup() {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return; }
-  if (state.nm == null) { flash('先装一片滤光片', 'off'); return; }
+  if (state.nmActive !== state.nm) { flash('滤色片还在装，稍等一下', 'off', 1500); return; }
+  if (state.nmActive == null) { flash('先装一片滤光片', 'off'); return; }
   const nm = state.nm;
   if (!rec.iv[nm]) rec.iv[nm] = {};
   for (const U of INSTR.ivList) {

@@ -126,8 +126,10 @@ export class MiniChart {
     const yMin = Math.min(...ys), yMax = Math.max(...ys);
     const xPad = (xMax - xMin) * 0.08 || 1;
     const yPad = (yMax - yMin) * 0.14 || 1;
-    // ★ xZero：物理量从 0 起（电压/角度），留白只给右端，否则坐标轴会多出一截负轴
-    this.opts.xMin = this.opts.xZero ? 0 : xMin - xPad;
+    // ★ xZero：物理量从 0 起（电压/角度），留白只给右端，否则坐标轴会多出一截负轴。
+    //   ★★ 但数据本身就有负值时**不能**夹到 0 —— 光电管的 I–U 曲线从 −2 V 起，
+    //   夹成 0 会把整段负压区（平台 + 拐点）裁到框外面去，图上只剩一条竖直的线。
+    this.opts.xMin = (this.opts.xZero && xMin >= 0) ? 0 : xMin - xPad;
     this.opts.xMax = xMax + xPad;
     // ★ yMin 不能一律夹到 0：lg(I/T²) 这类负数数据会被拉成"0 到 −11"的空图
     this.opts.yMin = yMin >= 0 ? Math.max(0, yMin - yPad) : yMin - yPad;

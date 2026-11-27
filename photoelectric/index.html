@@ -103,11 +103,17 @@
               <span class="ctrl-name">调零旋钮</span>
               <span class="ctrl-val"><b data-val="zero">0.0</b> pA</span>
             </label>
-            <input type="range" class="slider-cyan" data-slider="zero" min="-30" max="30" step="0.1" value="0" />
+            <input type="range" class="slider-cyan" data-slider="zero" min="-8" max="8" step="0.05" value="0" />
+          </div>
+          <div class="btn-row nudge-row">
+            <button class="btn btn-ghost" data-znudge="-0.5">− 0.5</button>
+            <button class="btn btn-ghost" data-znudge="-0.05">− 0.05</button>
+            <button class="btn btn-ghost" data-znudge="0.05">+ 0.05</button>
+            <button class="btn btn-ghost" data-znudge="0.5">+ 0.5</button>
           </div>
           <p class="note">
-            盖上遮光盖、无光照时有暗电流。转调零旋钮把显示拧到 <b>000.0</b>；
-            换量程或重新开机后都要重调。
+            盖上遮光盖、无光照时有暗电流（约 3.3 pA）。滑杆粗调、<b>± 0.05</b> 精调，
+            把显示拧到 <b>000.0</b>；换量程或重新开机后都要重调。
           </p>
           <div class="judge" data-judge="zero">还没调零</div>
         </section>
@@ -287,7 +293,11 @@
               </tbody>
             </table>
             <p class="mnote">
-              汞灯五条谱线直接用滤光片选出：365 / 405 / 436 / 546 / 577 nm。
+              汞灯五条谱线直接用滤色片选出：365 / 405 / 436 / 546 / 577 nm。
+            </p>
+            <p class="mnote">
+              三维里的光电管暗盒做成<b>透视</b>（侧板敞开），实际装置是一只不透光的暗盒 ——
+              光只能从左壁那个 <b>φ30 石英窗</b>进来，打在半圆柱光阴极的内壁上。
             </p>
           </section>
 
