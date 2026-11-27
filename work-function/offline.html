@@ -57898,12 +57898,18 @@ class WorkBench {
       g.add(this.glowSprite);
     }
 
-    // 灯丝两端的引线
+    // ★ 管芯的针脚：4 根（阴极 2 根 + 阳极 1 根 + 支撑 1 根），从管座顶面穿进玻璃、
+    //   一直顶到下云母片底面 —— 云母片靠它们架在管座上。
+    //   原来只画了灯丝两端的 2 根引线，看着像"两脚"管，和四脚管座对不上。
     const leadMat = this._metal(0x8d9aa5, 0.4);
-    for (const sx of [-1, 1]) {
-      const lead = this._cyl(0.0009, 0.030, leadMat, 'y', 8);
-      lead.position.set(sx * 0.0028, BASE_H + 0.012, 0);
-      g.add(lead);
+    const PIN_R = 0.0064;                       // 针脚所在圆的半径
+    const PIN_Y0 = BASE_H - 0.0015;             // 0.0285（埋进管座里）
+    const PIN_Y1 = BASE_H + 0.0295;             // 0.0595（穿过下云母片 3 mm，不留缝）
+    for (const deg of [45, 135, 225, 315]) {
+      const a = deg * Math.PI / 180;
+      const pin = this._cyl(0.0010, PIN_Y1 - PIN_Y0, leadMat, 'y', 8);
+      pin.position.set(Math.cos(a) * PIN_R, (PIN_Y0 + PIN_Y1) / 2, Math.sin(a) * PIN_R);
+      g.add(pin);
     }
 
     // 灯丝的点光源（越热越亮，照亮阳极内壁）
@@ -58043,23 +58049,38 @@ class WorkBench {
     const tip = BOX.z + BOX.d / 2 + 0.018;                // 插头插到底的 z
     const pxF = BOX.x + TERM.x;                           // 两只灯丝接线柱的 x
     const pxB = BOX.x + TERM.bnc;                         // 同轴插座的 x
-    // 线头的插头（香蕉插头）：金属插脚插进底座插座，外面一段绝缘握柄
-    const plug = (zz, color, r) => {
-      const pin = this._cyl(0.0030, 0.009, this._metal(0xd2dae1, 0.26), 'x', 14);
-      pin.position.set(PX + 0.0565, JACK.y, -0.02 + zz);     // 0.052~0.061，插进插座 5 mm
+    // ★ 香蕉插头：金属插脚（插进底座的插座）→ 绝缘握柄 → 锥形尾护套收到线径。
+    //   以前握柄后面直接接裸线：握柄 φ10.4、同轴线 φ8.8，线又是斜着出去的，
+    //   接头处留下一个斜切口 + 台阶，近看就是"同轴线断在插头后面"。
+    //   现在加一段护套，线从握柄里面 5 mm 处起笔、沿插头轴线走 10 mm 再弯，接头看不出来。
+    const plug = (zz, color, r, cr) => {
+      const z0 = -0.02 + zz;
+      // 插脚与插座的金属筒等径（φ7.2）、并且压进筒里 0.5 mm —— 中间不会出现一道黑缝
+      const pin = this._cyl(0.0036, 0.011, this._metal(0xd2dae1, 0.26), 'x', 16);
+      pin.position.set(PX + 0.0570, JACK.y, z0);             // 0.0515~0.0625
       this.scene.add(pin);
-      const grip = this._cyl(r, 0.007, this._plastic(color, 0.5), 'x', 16);
-      grip.position.set(PX + 0.0645, JACK.y, -0.02 + zz);    // 0.061~0.068
+      const grip = this._cyl(r, 0.009, this._plastic(color, 0.5), 'x', 18);
+      grip.position.set(PX + 0.0670, JACK.y, z0);            // 0.0625~0.0715
       this.scene.add(grip);
+      const boot = new THREE.Mesh(
+        new THREE.CylinderGeometry(cr * 1.08, r, 0.008, 16),
+        this._plastic(color, 0.66)
+      );
+      boot.castShadow = true;
+      boot.rotation.z = -Math.PI / 2;                        // 局部 +y 转到 +x → 细端朝外
+      boot.position.set(PX + 0.0750, JACK.y, z0);            // 0.071~0.079，压进握柄 0.5 mm
+      this.scene.add(boot);
     };
-    plug(JACK.z[0], 0x2b333a, 0.0052);   // 同轴（粗）
-    plug(JACK.z[1], 0x2b333a, 0.0036);   // 黑（细）
-    plug(JACK.z[2], 0x8d2b22, 0.0036);   // 红（细）
+    plug(JACK.z[0], 0x2b333a, 0.0052, 0.0044);   // 同轴（粗）
+    plug(JACK.z[1], 0x2b333a, 0.0036, 0.0021);   // 黑（细）
+    plug(JACK.z[2], 0x8d2b22, 0.0036, 0.0021);   // 红（细）
 
     // ★ 三根线各占一条"车道"，从插座到主机全程不交叉：
     //   同轴（后）→ 黑（中）→ 红（前），起点 z 与终点 z 同序。
+    //   每根线的第 2 个控制点沿插头轴线（x 方向）外推，线是"从插头里直着出来"的。
     this.cableCoax = mk([
-      new THREE.Vector3(PX + JACK.x, JACK.y, -0.02 + JACK.z[0]),
+      new THREE.Vector3(PX + 0.0720, JACK.y, -0.02 + JACK.z[0]),
+      new THREE.Vector3(PX + 0.0880, JACK.y, -0.02 + JACK.z[0]),
       new THREE.Vector3(-0.120, 0.0085, -0.068),
       new THREE.Vector3(-0.120, 0.0085, -0.062),
       new THREE.Vector3(-0.050, 0.0044, -0.052),
@@ -58072,7 +58093,8 @@ class WorkBench {
     ], 0.0044, 0x222a31);
 
     this.cableF2 = mk([
-      new THREE.Vector3(PX + JACK.x, JACK.y, -0.02 + JACK.z[1]),
+      new THREE.Vector3(PX + 0.0720, JACK.y, -0.02 + JACK.z[1]),
+      new THREE.Vector3(PX + 0.0880, JACK.y, -0.02 + JACK.z[1]),
       new THREE.Vector3(-0.118, 0.0085, -0.034),
       new THREE.Vector3(-0.045, 0.0044, 0.012),
       new THREE.Vector3(0.030, 0.0044, 0.072),
@@ -58084,7 +58106,8 @@ class WorkBench {
     ], 0.0021, 0x2b333a);
 
     this.cableF1 = mk([
-      new THREE.Vector3(PX + JACK.x, JACK.y, -0.02 + JACK.z[2]),
+      new THREE.Vector3(PX + 0.0720, JACK.y, -0.02 + JACK.z[2]),
+      new THREE.Vector3(PX + 0.0880, JACK.y, -0.02 + JACK.z[2]),
       new THREE.Vector3(-0.112, 0.0085, 0.014),
       new THREE.Vector3(-0.035, 0.0044, 0.070),
       new THREE.Vector3(0.040, 0.0044, 0.128),
