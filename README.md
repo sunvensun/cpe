@@ -1,6 +1,6 @@
 # 大学物理虚拟仿真实验
 
-**19 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
+**20 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
@@ -16,6 +16,8 @@
 ![金属钨的逸出功](docs/shot-workfunc.png)
 
 ![扭摆法测转动惯量](docs/shot-torsion.png)
+
+![光电效应法测普朗克常量](docs/shot-photoelectric.png)
 
 ---
 
@@ -45,6 +47,7 @@
 | [`nmr-textbook/`](nmr-textbook/) | 核磁共振 · 扫场法 | 50 Hz 正弦扫场，Y-T 双峰判据，测扫场幅度与线宽 | 教材 实验七 |
 | [`omr/`](omr/) | 光磁共振 · 光抽运 | 地磁补偿、磁共振信号、扫电流拟合 g 因子 | — |
 | [`omr-reverse/`](omr-reverse/) | 光磁共振 · 正反场法 | 三角波扫场，87/85 双峰，两张表分别求 g_F 与水平场 | — |
+| [`photoelectric/`](photoelectric/) | 光电效应法测量普朗克常量 | 五条汞灯谱线（365~577 nm）+ 滤光片；找 I–U 曲线拐点定截止电压，U<sub>S</sub>–ν 直线斜率求 h；三条伏安特性曲线 | 教材 实验 5.1 |
 | [`polarization/`](polarization/) | 偏振光的研究 | 马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振 | — |
 | [`sound-speed/`](sound-speed/) | 声速的测量 | 驻波法（共振干涉）与相位法，双踪示波器配合 | — |
 | [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` | 教材 实验 3.4.1 |
@@ -77,7 +80,7 @@ node build-offline.mjs      # 生成 offline.html（内联全部 JS/CSS）
 
 ## 四、部署
 
-仓库根目录就是一个实验索引页（`index.html`），19 个实验是它的子目录，
+仓库根目录就是一个实验索引页（`index.html`），20 个实验是它的子目录，
 所以**把整个仓库传到服务器上任意子目录就能用** —— 本站就是这么部署的：
 
 ```
