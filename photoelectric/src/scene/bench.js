@@ -136,6 +136,8 @@ export class PhotoBench {
       this.spotMat.needsUpdate = true;
     }
     this._paintScreens();
+    // 标签贴图的字色跟主题走（浅色主题下浅青字在白底上几乎看不见）
+    if (this._labels) for (const rec of this._labels) this._paintLabel(rec);
   }
 
   // ═══════════════════════════════════════════ 材质小工具
@@ -168,12 +170,6 @@ export class PhotoBench {
     const tw = Math.ceil(probe.measureText(text).width) + 28;
     const cv = document.createElement('canvas');
     cv.width = Math.max(64, tw); cv.height = H;
-    const c = cv.getContext('2d');
-    c.font = `700 ${F}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillStyle = '#' + new THREE.Color(color).getHexString();
-    c.fillText(text, cv.width / 2, 34);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
@@ -181,7 +177,27 @@ export class PhotoBench {
     sp.scale.set(k * (cv.width / F), k, 1);
     sp.position.set(x, y, z);
     this.scene.add(sp);
+    // ★ 标签是 canvas 贴图，颜色烘死在像素里 —— 换主题必须重画，
+    //   否则浅色主题下浅青的字压在白底上等于没有。
+    (this._labels || (this._labels = [])).push({ sp, text, capH, color, F });
+    this._paintLabel(this._labels[this._labels.length - 1]);
     return sp;
+  }
+
+  /** 按当前主题重画一枚标签 */
+  _paintLabel(rec) {
+    const cv = rec.sp.material.map.image;
+    const c = cv.getContext('2d');
+    const light = theme.name === 'light';
+    const col = new THREE.Color(rec.color);
+    if (light) col.lerp(new THREE.Color(0x0b2230), 0.80);   // 浅底 → 压成深蓝灰
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.font = `700 ${rec.F}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#' + col.getHexString();
+    c.fillText(rec.text, cv.width / 2, 34);
+    rec.sp.material.map.needsUpdate = true;
   }
   /** 精细刻线（旋钮、标尺） */
   _tickMat(color = 0x9fb0bd) {
@@ -433,6 +449,24 @@ export class PhotoBench {
       plate.receiveShadow = true;
       g.add(plate);
     }
+
+    // 右板 / 顶板 / 后板（前面朝观察者敞开，方便看管芯）
+    const right = this._box(0.006, H, D, this._metal(0x333d46, 0.5));
+    right.position.set(W / 2, y0 + H / 2, 0);
+    g.add(right);
+    const top = this._box(W, 0.006, D, this._metal(0x333d46, 0.5));
+    top.position.set(0, y0 + H, 0);
+    g.add(top);
+    const back = this._box(W, H, 0.006, this._metal(0x2c353d, 0.55));
+    back.position.set(0, y0 + H / 2, -D / 2);
+    g.add(back);
+    // 棱边
+    const edge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.008, H + 0.008, D + 0.008)),
+      new THREE.LineBasicMaterial({ color: 0x0d141a, transparent: true, opacity: 0.55 })
+    );
+    edge.position.y = y0 + H / 2;
+    g.add(edge);
 
     // ★ 通光筒：从圆孔里伸出来一段短圆筒，筒口扣一只可翻开的盖子。
     const winTubeMat = this._metal(0x5d6a74, 0.45);

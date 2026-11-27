@@ -432,8 +432,19 @@ function setTab(name) {
 function setView(name) {
   bench.setView(name);
   $$('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === name));
+  // ★ 实时读数浮窗：默认展开（02/03 页正在读数，折起来等于没有）。
+  //   只有切到「光电管」特写时自动折起（那里浮窗会压住管体）；
+  //   用户自己折过之后，切视角不再强行展开。
   const inset = $('[data-inset]');
-  if (inset) inset.classList.toggle('is-folded', name !== 'iso');
+  if (inset) {
+    if (name === 'tube') inset.classList.add('is-folded');
+    else if (!insetFoldedByUser) inset.classList.remove('is-folded');
+  }
+  syncFoldIcons();
+}
+
+/** 把折/展箭头跟当前状态对齐 */
+function syncFoldIcons() {
   $$('[data-fold]').forEach((b) => {
     const box = b.closest('.tp-inset');
     b.textContent = box?.classList.contains('is-folded') ? '▸' : '▾';
@@ -445,6 +456,8 @@ function setView(name) {
  * 所以 nm（选中的）立刻改，nmActive（起作用的）延到动画结束再追上来。
  */
 let capTimer = null;
+/** 用户手动折过实时读数浮窗吗（折过就不再被切视角自动展开） */
+let insetFoldedByUser = false;
 function chooseFilter(nm) {
   state.nm = nm;
   if (nm != null && !rec.iv[nm]) rec.iv[nm] = {};
@@ -609,6 +622,16 @@ function bindControls() {
     state.chartMode = b.dataset.chartMode;
     $$('[data-chart-mode]').forEach((x) => x.classList.toggle('is-on', x.dataset.chartMode === state.chartMode));
     renderAll();          // ★ 必须走 renderAll：renderChart 决定画哪张图，chart.refresh 只重绘画布
+  }));
+
+  // ★ 实时读数浮窗的折叠按钮原来只改了箭头、没有 click 逻辑 ——
+  //   浮窗在 02/03 页被自动折起后就再也打不开了（按钮点了没反应）。
+  $$('[data-fold]').forEach((b) => b.addEventListener('click', () => {
+    const box = b.closest('.tp-inset');
+    if (!box) return;
+    const folded = box.classList.toggle('is-folded');
+    insetFoldedByUser = folded;
+    syncFoldIcons();
   }));
 
   $$('[data-action="heat"]').forEach((b) => b.addEventListener('click', startHeat));
