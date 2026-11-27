@@ -259,6 +259,42 @@ function renderAll() {
   renderResults();
   renderJudges();
   renderChart();
+  updateStageOverlay();
+}
+
+/** 悬浮件：喷油按钮跟着喷雾器走；显示器特写时露出操作条 */
+function updateStageOverlay() {
+  const btn = $('[data-float="spray"]');
+  if (btn) {
+    const w = bench.sprayAnchor();
+    const r = bench.canvas.getBoundingClientRect();
+    if (w && r.width) {
+      const v = w.clone().project(bench.camera);
+      btn.style.left = `${(v.x * 0.5 + 0.5) * r.width}px`;
+      btn.style.top = `${(-v.y * 0.5 + 0.5) * r.height}px`;
+      btn.hidden = bench.spraying;
+    } else {
+      btn.hidden = true;
+    }
+  }
+  const acts = $('[data-stage-actions]');
+  if (acts) acts.hidden = bench.viewName !== 'screen';
+  // 显示器特写时把浮窗收起来：它会压住底部那排操作按钮
+  const inset = $('[data-inset]');
+  if (inset) {
+    const fold = bench.viewName === 'screen';
+    if (inset.classList.contains('is-folded') !== fold) {
+      inset.classList.toggle('is-folded', fold);
+      const f = $('[data-fold]');
+      if (f) f.textContent = fold ? '▸' : '▾';
+    }
+  }
+  // 操作条上的档位高亮
+  $$('[data-sa]').forEach((b) => {
+    const k = b.dataset.sa;
+    const on = (k === 'up' || k === 'balance' || k === 'down') ? state.mode === k : false;
+    b.classList.toggle('is-on', on);
+  });
 }
 
 /** 场景底部那句操作提示 */
@@ -536,6 +572,25 @@ function bindControls() {
     renderAll();
   }));
   $$('[data-action="spray"]').forEach((b) => b.addEventListener('click', () => doSpray()));
+  // 悬浮在喷雾器旁边的「喷油」
+  $$('[data-float="spray"]').forEach((b) => b.addEventListener('click', () => doSpray()));
+  // 显示器特写时的悬浮操作条
+  $$('[data-sa]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.sa;
+    if (k === 'timer') {
+      if (world.timer.running) { world.timer.running = false; world.timer.armed = false; renderAll(); }
+      else armTimer();
+    } else if (k === 'record') recordOne();
+    else if (k === 'reset') resetDrop();
+    else setMode(k);
+  }));
+  // 浮窗折叠
+  $$('[data-fold]').forEach((b) => b.addEventListener('click', () => {
+    const box = b.closest('.tp-inset');
+    if (!box) return;
+    box.classList.toggle('is-folded');
+    b.textContent = box.classList.contains('is-folded') ? '▸' : '▾';
+  }));
   // 3D 机位切换
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-view]').forEach((x) => x.classList.toggle('is-on', x === b));
@@ -566,12 +621,23 @@ function showTip(txt) {
 }
 
 /** 喷油：左栏按钮与 3D 主机上的「喷油」都走这里 */
+let sprayTimer = 0;
 function doSpray() {
   if (!state.on) { flash('先合上电源', 'off'); return; }
   if (Math.abs(state.level) > 0.3) { flash('先把水准泡调平，否则油滴会斜着飘', 'off', 2800); return; }
-  spawnDrops();
-  renderAll();
-  flash('喷油完成：显示器视场里出现一批油滴，先调焦');
+  if (bench.spraying) return;
+  // ★ 喷雾器先飞过去对准孔口，约 0.9 s 后才在视场里出现油滴
+  if (!bench.playSpray()) return;
+  const btn = $('[data-float="spray"]');
+  if (btn) btn.classList.add('is-busy');
+  flash('喷雾器正在移到油滴盒的喷孔处…', 'off', 2200);
+  clearTimeout(sprayTimer);
+  sprayTimer = setTimeout(() => {
+    spawnDrops();
+    renderAll();
+    if (btn) btn.classList.remove('is-busy');
+    flash('喷油完成：显示器视场里出现一批油滴，先调焦', 'ok', 2800);
+  }, 900);
 }
 
 function setPower(on) {
@@ -586,6 +652,7 @@ function setPower(on) {
 
 // ═══════════════════════════════════════════ 主循环
 let last = 0;
+let btnTick = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if (!last) last = now;
@@ -604,6 +671,8 @@ function loop(now) {
   }, { drops: world.drops, sel: selected() });
   bench.frame(dt);
   if (tm.running) setT('rd-t', tShow.toFixed(2));
+  // 悬浮喷油按钮跟着相机/喷雾器走（每帧，很便宜）
+  if (btnTick++ % 2 === 0) updateStageOverlay();
 }
 
 function boot() {

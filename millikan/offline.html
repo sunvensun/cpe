@@ -886,6 +886,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   box-shadow: 0 8px 28px rgba(20, 40, 60, 0.18);
 }
 .lcd-inset.is-folded .inset-body, .tp-inset.is-folded .inset-body { display: none; }
+/* 折叠后收成一条窄标签，别压住底部的悬浮操作条 */
+.tp-inset.is-folded { width: auto; }
+.tp-inset.is-folded .inset-head { border-bottom: none; gap: 10px; }
 .inset-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 7px 10px; border-bottom: 1px solid var(--line-soft);
@@ -1310,7 +1313,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 /* ══════════════════════════════════════════════════════════════
    密立根油滴 · 三维实验台（左显示器 / 右主机）
    ══════════════════════════════════════════════════════════════ */
-.stage3d { display: flex; flex-direction: column; min-height: 0; }
+.stage3d { position: relative; display: flex; flex-direction: column; min-height: 0; }
 
 .stage3d-view { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .stage3d-view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
@@ -1319,7 +1322,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 /* 左上：视场状态 */
 .stage3d-hud {
   position: absolute; left: 12px; top: 12px; display: flex; gap: 8px;
-  pointer-events: none;
+  pointer-events: none; z-index: 4;
 }
 .stage3d-hud span {
   padding: 4px 9px; border-radius: 6px; font-size: 9.5px; letter-spacing: 0.4px;
@@ -1330,7 +1333,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .stage3d-hud b { color: var(--cyan); font-family: var(--font-mono); font-weight: 600; }
 
 /* 右上：机位 */
-.view-chips { position: absolute; right: 12px; top: 12px; display: flex; gap: 5px; }
+.view-chips { position: absolute; right: 12px; top: 12px; display: flex; gap: 5px; z-index: 4; }
 .view-chips .chip {
   font-size: 9px; padding: 4px 8px; border-radius: 6px; cursor: pointer;
   color: var(--txt-2); background: rgba(8, 15, 21, 0.66);
@@ -1339,51 +1342,77 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .view-chips .chip.is-on { color: var(--cyan); border-color: var(--cyan-dim); background: var(--cyan-dim); }
 [data-theme="light"] .view-chips .chip { background: rgba(255, 255, 255, 0.78); }
 
-/* 提示（屏幕外的操作提示，会淡出） */
-.stage3d-tip {
-  position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%);
-  padding: 5px 12px; border-radius: 20px; font-size: 10px; white-space: nowrap;
-  color: var(--txt-1); background: rgba(8, 15, 21, 0.72);
-  border: 1px solid var(--line); pointer-events: none;
-  transition: opacity 0.4s;
+/* ── 悬浮「喷油」：跟着喷雾器走，不是实体按钮 ── */
+.float-spray {
+  position: absolute; left: 0; top: 0; margin-left: -28px; margin-top: -14px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px 5px 8px; border-radius: 16px; cursor: pointer;
+  font-size: 10px; letter-spacing: 0.6px; white-space: nowrap;
+  color: #0b1a20; background: linear-gradient(180deg, #ffe9a8, #f3c85c);
+  border: 1px solid #c99a2a;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(243, 200, 92, 0.16);
+  transition: box-shadow 0.2s;
+  z-index: 6;
 }
-[data-theme="light"] .stage3d-tip { background: rgba(255, 255, 255, 0.85); }
+.float-spray .fs-ico { font-size: 11px; }
+.float-spray:hover { box-shadow: 0 3px 16px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(243, 200, 92, 0.28); }
+.float-spray:active { filter: brightness(0.92); }
+.float-spray.is-busy { opacity: 0.55; pointer-events: none; }
+.float-spray[hidden] { display: none; }
 
-/* 底部：读数 + 提示 + 数据按钮 */
-.stage3d-foot {
-  flex: 0 0 auto; display: flex; gap: 8px; align-items: stretch;
-  padding: 8px 10px 10px;
+/* ── 显示器特写时的悬浮操作条 ── */
+.stage-actions {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  display: flex; gap: 6px; padding: 6px; border-radius: 10px;
+  background: rgba(9, 17, 23, 0.86); border: 1px solid var(--line);
+  backdrop-filter: blur(10px); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+  z-index: 6;
 }
-.bench-readout {
-  flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, auto); gap: 12px;
-  padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line-soft);
-  background: var(--bg-2); font-size: 9px; color: var(--txt-2);
+.stage-actions[hidden] { display: none; }
+[data-theme="light"] .stage-actions {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 26px rgba(20, 40, 60, 0.18);
 }
-.bench-readout span { display: flex; align-items: baseline; gap: 3px; }
-.bench-readout b { font-family: var(--font-mono); font-size: 13px; color: var(--cyan); font-weight: 600; }
-.bench-readout i { font-style: normal; font-size: 8px; }
-.bench-readout .rd-last { border-left: 1px solid var(--line-soft); padding-left: 12px; }
-.bench-readout .rd-last b { font-size: 11px; color: var(--amber); }
-
-.bench-hint {
-  flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0;
-  padding: 0 11px; border-radius: 8px; border: 1px solid var(--line-soft);
-  background: var(--bg-2); font-size: 10.5px; color: var(--txt-1);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.bh-label { font-size: 9px; letter-spacing: 0.8px; color: var(--txt-2); flex: 0 0 auto; }
-
-.btn-data {
-  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
-  padding: 0 12px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--bg-2); color: var(--txt-0);
+.sa-btn {
+  padding: 6px 12px; border-radius: 7px; cursor: pointer;
   font-size: 10.5px; letter-spacing: 0.4px;
+  color: var(--txt-1); background: var(--bg-2); border: 1px solid var(--line);
 }
-.btn-data:hover { border-color: var(--cyan-dim); color: var(--cyan); }
-.bd-icon { font-size: 12px; opacity: 0.8; }
-.bd-count {
-  min-width: 16px; text-align: center; padding: 0 4px; border-radius: 8px;
-  background: var(--cyan-dim); color: var(--cyan); font-size: 9px; font-family: var(--font-mono);
+.sa-btn:hover { border-color: var(--cyan-dim); color: var(--cyan); }
+.sa-btn.is-primary { color: #0b1a20; background: linear-gradient(180deg, #ffe9a8, #f3c85c); border-color: #c99a2a; }
+.sa-btn.is-on { color: var(--cyan); border-color: var(--cyan-dim); background: var(--cyan-dim); }
+
+/* ── 左下实时读数浮窗（与其他实验同一套） ── */
+.tp-inset {
+  position: absolute; left: 13px; bottom: 13px; width: 226px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: rgba(9, 17, 23, 0.9); backdrop-filter: blur(10px);
+  overflow: hidden; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  z-index: 3;
+}
+[data-theme="light"] .tp-inset {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 28px rgba(20, 40, 60, 0.18);
+}
+.tp-inset.is-folded .inset-body { display: none; }
+/* 折叠后收成一条窄标签，别压住底部的悬浮操作条 */
+.tp-inset.is-folded { width: auto; }
+.tp-inset.is-folded .inset-head { border-bottom: none; gap: 10px; }
+.inset-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px; border-bottom: 1px solid var(--line-soft);
+  font-size: 9.5px; letter-spacing: 0.9px; color: var(--txt-2);
+}
+.inset-fold {
+  background: none; border: none; color: var(--txt-2);
+  cursor: pointer; font-size: 11px; padding: 0 2px; line-height: 1;
+}
+.tp-inset .inset-body { padding: 6px 8px 7px; }
+.tp-inset .dtable td { padding: 2px 3px; font-size: 10px; }
+.tp-inset .dtable td:last-child { text-align: right; }
+.inset-hint {
+  margin: 5px 0 0; padding-top: 5px; border-top: 1px dashed var(--line-soft);
+  font-size: 9.5px; line-height: 1.45; color: var(--amber);
 }
 
 /* 水准泡（左栏 01 页） */
@@ -1597,23 +1626,42 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <button class="chip" data-view="panel">主机面板</button>
     </div>
 
-    <!-- 屏幕上的提示 -->
-    <div class="stage3d-tip" data-stage-tip>点显示器屏幕可以选中油滴</div>
+    <!-- 悬浮：喷油（跟着喷雾器走，不是实体按钮） -->
+    <button class="float-spray" data-float="spray" title="点一下，喷雾器会移到油滴盒喷孔处喷油">
+      <span class="fs-ico">✦</span><span>喷油</span>
+    </button>
 
-    <!-- 底部读数 + 提示条 -->
-    <div class="stage3d-foot">
-      <div class="bench-readout">
-        <span>U<b data-t="rd-V">—</b><i>V</i></span>
-        <span>t<b data-t="rd-t2">—</b><i>s</i></span>
-        <span>q<b data-t="rd-q">—</b><i>×10⁻¹⁹C</i></span>
-        <span>n<b data-t="rd-n">—</b></span>
-        <span class="rd-last">最近记录 <b data-t="rd-last">还没有记录</b></span>
-      </div>
-      <div class="bench-hint"><span class="bh-label">操作提示</span><span data-hint>合上电源</span></div>
-      <button class="btn-data" data-act="data">
-        <span class="bd-icon">☰</span><span>数据记录</span><span class="bd-count" data-t="rec-count">0</span>
-      </button>
+    <!-- 显示器特写时代替 3D 按钮的悬浮操作条 -->
+    <div class="stage-actions" data-stage-actions hidden>
+      <button class="sa-btn" data-sa="up">提升</button>
+      <button class="sa-btn" data-sa="balance">平衡</button>
+      <button class="sa-btn" data-sa="down">下降</button>
+      <button class="sa-btn" data-sa="timer">计时</button>
+      <button class="sa-btn" data-sa="reset">复位</button>
+      <button class="sa-btn is-primary" data-sa="record">确认</button>
     </div>
+
+    <!-- 左下：实时读数浮窗（与其他实验同一套 tp-inset） -->
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>极板电压</td><td class="mono"><b data-t="rd-V">0</b> <i>V</i></td></tr>
+            <tr><td>下落时间</td><td class="mono"><b data-t="rd-t2">—</b> <i>s</i></td></tr>
+            <tr><td>油滴电荷</td><td class="mono"><b data-t="rd-q">—</b> <i>×10⁻¹⁹C</i></td></tr>
+            <tr><td>电荷数 n</td><td class="mono"><b data-t="rd-n">—</b></td></tr>
+            <tr><td>最近记录</td><td class="mono"><b data-t="rd-last">还没有记录</b></td></tr>
+            <tr><td>记录次数</td><td class="mono"><b data-t="rec-count">0</b> 次</td></tr>
+          </tbody>
+        </table>
+        <p class="inset-hint"><span data-hint>合上电源</span></p>
+      </div>
+    </div>
+
   </section>
 
   <!-- ═════════════════ 右栏 ═════════════════ -->
@@ -57840,7 +57888,7 @@ const FOV = { top: -0.4, bottom: 1.6 };
 /** 两台设备的摆放（米，相对台面中心） */
 const LAY = {
   mon: { x: -0.385, z: -0.055, ry: 0.34 },
-  con: { x: 0.125, z: 0.015, ry: -0.08 },
+  con: { x: 0.108, z: 0.015, ry: -0.08 },
 };
 
 /** 台座尺寸 */
@@ -57851,14 +57899,13 @@ const BOX = { w: 0.520, d: 0.400, h: 0.095, foot: 0.012 };
  * act = 'mode' 时用 mode 区分档位
  */
 const BTNS = [
-  { act: 'power', x: -0.205, z: 0.078, label: '电源' },
-  { act: 'spray', x: -0.153, z: 0.078, label: '喷油' },
-  { act: 'mode', mode: 'up', x: -0.101, z: 0.078, label: '提升' },
-  { act: 'mode', mode: 'balance', x: -0.049, z: 0.078, label: '平衡' },
-  { act: 'mode', mode: 'down', x: 0.003, z: 0.078, label: '下降' },
-  { act: 'timer', x: 0.055, z: 0.078, label: '计时' },
-  { act: 'record', x: 0.107, z: 0.078, label: '确认' },
-  { act: 'reset', x: 0.159, z: 0.078, label: '复位' },
+  { act: 'power', x: -0.195, z: 0.078, label: '电源' },
+  { act: 'mode', mode: 'up', x: -0.135, z: 0.078, label: '提升' },
+  { act: 'mode', mode: 'balance', x: -0.075, z: 0.078, label: '平衡' },
+  { act: 'mode', mode: 'down', x: -0.015, z: 0.078, label: '下降' },
+  { act: 'timer', x: 0.045, z: 0.078, label: '计时' },
+  { act: 'record', x: 0.105, z: 0.078, label: '确认' },
+  { act: 'reset', x: 0.165, z: 0.078, label: '复位' },
 ];
 
 const BTN_R = 0.0115;
@@ -57866,8 +57913,8 @@ const KNOB = { x: 0.208, z: 0.088, r: 0.024 };
 
 /** 三个机位 */
 const VIEWS = {
-  iso: { p: [0.292, 0.548, 1.430], t: [-0.100, 0.150, 0.005] },
-  screen: { p: [-0.196, 0.300, 0.478], t: [-0.382, 0.276, -0.047] },
+  iso: { p: [0.310, 0.590, 1.600], t: [-0.035, 0.152, 0.005] },
+  screen: { p: [-0.164, 0.470, 0.556], t: [-0.376, 0.238, -0.045] },
   panel: { p: [0.135, 0.520, 0.930], t: [0.100, 0.098, 0.020] },
 };
 
@@ -57916,6 +57963,9 @@ class Bench {
     this._V = 0;
     this._st = {};
     this.camAnim = null;
+    this.sprayPhase = null;
+    this.sprayT = 0;
+    this._buildPuffs();
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
@@ -58028,7 +58078,7 @@ class Bench {
     this.grid = g;
   }
 
-  // ══════════════════════════════════════════ 显示器（薄液晶）
+  // ══════════════════════════════════════════ 显示器（薄液晶，上仰 20°）
   _buildMonitor() {
     const g = new THREE.Group();
     g.position.set(LAY.mon.x, 0, LAY.mon.z);
@@ -58040,60 +58090,63 @@ class Bench {
     const backMat = this._plastic(0x2a3138, 0.62);
     const darkMat = this._plastic(0x11161a, 0.55);
 
-    // ── 底座 + 立柱（矩形底座，前面薄）
-    const base = this._box(0.196, 0.011, 0.132, this._plastic(0x1b2126, 0.48));
-    base.position.set(0, 0.0055, 0.012);
+    // ── 底座 + 立柱（矮立柱，屏幕就压在它上面）
+    const base = this._box(0.208, 0.011, 0.146, this._plastic(0x1b2126, 0.48));
+    base.position.set(0, 0.0055, 0.030);
     g.add(base);
-    const gloss = this._box(0.190, 0.0016, 0.126, this._metal(0x6d787f, 0.30));
-    gloss.position.set(0, 0.0118, 0.012);
+    const gloss = this._box(0.202, 0.0016, 0.140, this._metal(0x6d787f, 0.30));
+    gloss.position.set(0, 0.0118, 0.030);
     g.add(gloss);
-    const neck = this._box(0.054, 0.140, 0.022, backMat);
-    neck.position.set(0, 0.080, -0.006);
+    const neck = this._box(0.058, 0.080, 0.022, backMat);
+    neck.position.set(0, 0.048, 0.004);
     g.add(neck);
-    const joint = this._box(0.070, 0.030, 0.034, darkMat);
-    joint.position.set(0, 0.150, -0.008);
-    g.add(joint);
 
-    // ── 屏幕主体（薄！整机约 16 mm 厚）
-    const W = 0.318, H = 0.228, T = 0.016;
-    const bodyY = 0.276;
+    // ── 屏幕：整组上仰 20°（局部 +z 法线抬到上方）
+    const tilt = new THREE.Group();
+    tilt.position.set(0, 0.090, 0.004);
+    tilt.rotation.x = -20 * D2R;
+    g.add(tilt);
+    this.monTilt = tilt;
+
+    const W = 0.372, H = 0.262, T = 0.015;
+    const bodyY = 0.128;                    // 相对 tilt 原点
     const shell = this._box(W, H, T, frameMat);
     shell.position.set(0, bodyY, 0);
-    g.add(shell);
+    tilt.add(shell);
     this._edges(shell, 0x05080a, 0.45);
 
     // 背壳鼓包（薄薄一层，别做成 CRT 大屁股）
-    const hump = this._box(0.132, 0.104, 0.024, backMat);
-    hump.position.set(0, bodyY - 0.008, -T / 2 - 0.012);
-    g.add(hump);
+    const hump = this._box(0.150, 0.112, 0.022, backMat);
+    hump.position.set(0, bodyY - 0.010, -T / 2 - 0.011);
+    tilt.add(hump);
     for (let i = 0; i < 4; i++) {
-      const slot = this._box(0.090, 0.0035, 0.003, this._plastic(0x12171b, 0.85));
-      slot.position.set(0, bodyY + 0.014 - i * 0.010, -T / 2 - 0.0245);
-      g.add(slot);
+      const slot = this._box(0.100, 0.0032, 0.003, this._plastic(0x12171b, 0.85));
+      slot.position.set(0, bodyY + 0.016 - i * 0.011, -T / 2 - 0.0225);
+      tilt.add(slot);
     }
 
     // ── 屏幕（CanvasTexture，每帧重画）
-    const SW = 0.292, SH = 0.202;
+    const SW = 0.344, SH = 0.239;
     const cv = document.createElement('canvas');
-    cv.width = 640;
-    cv.height = 443;
+    cv.width = 688;
+    cv.height = 478;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearFilter;
     tex.generateMipmaps = false;
     const screenMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), screenMat);
-    screen.position.set(0, bodyY + 0.004, T / 2 + 0.0012);
+    screen.position.set(0, bodyY, T / 2 + 0.0012);
     screen.userData.pick = 'screen';
-    g.add(screen);
+    tilt.add(screen);
     this.screenMesh = screen;
     this.picks.push(screen);
     this.scr = { cv, ctx: cv.getContext('2d'), tex, w: SW, h: SH };
 
-    // 屏幕下沿的细亮线（液晶的窄边框）
+    // 屏幕下沿细亮线
     const lip = this._box(SW + 0.010, 0.0016, 0.002, this._metal(0x8e9aa6, 0.28));
     lip.position.set(0, bodyY - SH / 2 - 0.004, T / 2 + 0.0016);
-    g.add(lip);
+    tilt.add(lip);
 
     // 铭牌
     const bcv = document.createElement('canvas');
@@ -58102,17 +58155,17 @@ class Bench {
     this.monBrand = { cv: bcv, tex: new THREE.CanvasTexture(bcv) };
     this.monBrand.tex.colorSpace = THREE.SRGBColorSpace;
     const brand = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.150, 0.0164),
+      new THREE.PlaneGeometry(0.160, 0.0175),
       new THREE.MeshBasicMaterial({ map: this.monBrand.tex, transparent: true, toneMapped: false })
     );
-    brand.position.set(0, bodyY - H / 2 + 0.016, T / 2 + 0.0018);
-    g.add(brand);
+    brand.position.set(0, bodyY - H / 2 + 0.017, T / 2 + 0.0018);
+    tilt.add(brand);
 
     // 电源指示灯
     this.monLedMat = new THREE.MeshStandardMaterial({ color: 0x1a2228, emissive: 0x000000, roughness: 0.4 });
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 12, 10), this.monLedMat);
-    led.position.set(W / 2 - 0.020, bodyY - H / 2 + 0.010, T / 2 + 0.0022);
-    g.add(led);
+    led.position.set(W / 2 - 0.022, bodyY - H / 2 + 0.011, T / 2 + 0.0022);
+    tilt.add(led);
 
     this._paintBrand();
   }
@@ -58234,6 +58287,8 @@ class Bench {
     const g = new THREE.Group();
     g.position.set(x, top, z);
     parent.add(g);
+    this.nebGroup = g;
+    this.nebHome = new THREE.Vector3(x, top, z);
 
     const foot = this._cyl(0.030, 0.010, this._plastic(0x1d2226, 0.7), 'y', 26);
     foot.position.y = 0.005;
@@ -58282,6 +58337,19 @@ class Bench {
     pick.userData.act = 'spray';
     g.add(pick);
     this.picks.push(pick);
+
+    // 喷口锚点（弯管末端）—— 喷油粒子从这里出发
+    this.nebNozzle = new THREE.Object3D();
+    this.nebNozzle.position.set(0.020, 0.118, 0.040);
+    g.add(this.nebNozzle);
+
+    // 飞到油滴盒右侧、喷嘴朝左的姿势（相对台座坐标）
+    // ★ 横躺 + 瓶口朝 −x：先绕 z 转 −90°（瓶身躺下、口朝 +x），再绕 y 转 180°（口朝 −x），
+    //   弯管末端正好落在油滴盒右侧的喷孔上。
+    this.nebAir = {
+      pos: new THREE.Vector3(0.374, top + 0.068, -0.058),
+      rot: new THREE.Euler(0, Math.PI, -Math.PI / 2),
+    };
   }
 
   /** 测量显微镜：黑目镜 + 青镜筒 + 银物镜，横躺在台面上 */
@@ -58367,6 +58435,34 @@ class Bench {
     const knob = this._cyl(0.008, 0.012, this._plastic(0x22282d, 0.6), 'y', 16);
     knob.position.y = 0.098;
     g.add(knob);
+
+    // ★ 右侧面开一个喷油圆孔（φ15）：一个环 + 短筒 + 孔口加强圈
+    const HR = 0.0092, HOLE_Y = 0.048;
+    const ringMat = this._metal(0x9aa5ad, 0.34);
+    this.holeMat = new THREE.MeshStandardMaterial({
+      color: 0x9aa5ad, roughness: 0.34, metalness: 0.55, emissive: 0x000000,
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(HR - 0.0012, HR + 0.0055, 28), this.holeMat);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(0.0452, HOLE_Y, 0);
+    ring.material.side = THREE.DoubleSide;
+    g.add(ring);
+    const bore = new THREE.Mesh(
+      new THREE.CylinderGeometry(HR, HR, 0.016, 20, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x0a0e12, roughness: 0.92, metalness: 0.08, side: THREE.DoubleSide })
+    );
+    bore.rotation.z = Math.PI / 2;
+    bore.position.set(0.049, HOLE_Y, 0);
+    g.add(bore);
+    const holeRim = new THREE.Mesh(new THREE.TorusGeometry(HR + 0.0014, 0.0018, 8, 24), this.holeMat);
+    holeRim.rotation.y = Math.PI / 2;
+    holeRim.position.set(0.0565, HOLE_Y, 0);
+    g.add(holeRim);
+
+    // 孔口锚点（喷油粒子往这里飞）
+    this.holeAnchor = new THREE.Object3D();
+    this.holeAnchor.position.set(0.058, HOLE_Y, 0);
+    g.add(this.holeAnchor);
   }
 
   /** 一个可点的米黄圆钮 */
@@ -58435,11 +58531,142 @@ class Bench {
       c.fillText(txt, ux(x), uz(z));
     };
 
-    text('密立根油滴实验仪', -0.078, -0.058, 42, red);
+    text('密立根油滴实验仪', -0.082, -0.070, 42, red);
     for (const b of BTNS) text(b.label, b.x, b.z + 0.030, 24, red);
     text('电压调节', KNOB.x, KNOB.z - 0.044, 24, red);
 
     tex.needsUpdate = true;
+  }
+
+  // ══════════════════════════════════════════ 喷油动画
+  /** 油雾粒子：从喷雾器喷口飞向油滴盒的孔 */
+  _buildPuffs() {
+    // ★ PointsMaterial 不给 map 时画的是**方块**；用 canvas 画一个径向渐变的圆点
+    const cv = document.createElement('canvas');
+    cv.width = 64;
+    cv.height = 64;
+    const cc = cv.getContext('2d');
+    const rg = cc.createRadialGradient(32, 32, 0, 32, 32, 31);
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(0.30, 'rgba(255,242,205,0.85)');
+    rg.addColorStop(0.65, 'rgba(255,214,120,0.35)');
+    rg.addColorStop(1, 'rgba(255,200,90,0)');
+    cc.fillStyle = rg;
+    cc.beginPath();
+    cc.arc(32, 32, 31, 0, Math.PI * 2);
+    cc.fill();
+    const puffTex = new THREE.CanvasTexture(cv);
+    puffTex.colorSpace = THREE.SRGBColorSpace;
+
+    const N = 56;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const mat = new THREE.PointsMaterial({
+      color: 0xffd98a, size: 0.0088, map: puffTex, transparent: true, opacity: 0,
+      // ★ depthTest:false —— 粒子从喷口射进油滴盒，全程贴着半透明的筒壁，
+      //   开着深度测试几乎全被挡住（只喷 2 cm，看着像没喷）。
+      depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+    });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false;
+    pts.visible = false;
+    this.scene.add(pts);
+    this.puffPts = pts;
+    this.puffGeo = geo;
+    this.puffMat = mat;
+    this.puffData = Array.from({ length: N }, () => ({
+      delay: Math.random() * 0.30,
+      jy: (Math.random() - 0.5) * 1.0,
+      jz: (Math.random() - 0.5) * 1.0,
+      spread: 0.5 + Math.random() * 0.8,
+    }));
+  }
+
+  /**
+   * 放一次喷油动画：喷雾器抬起 → 飞到油滴盒右侧、喷嘴朝左 → 喷出油雾 → 飞回原位。
+   * 返回 false 表示正在播（不重复触发）。
+   */
+  playSpray() {
+    if (this.sprayPhase) return false;
+    this.sprayPhase = 'run';
+    this.sprayT = 0;
+    return true;
+  }
+
+  get spraying() {
+    return !!this.sprayPhase;
+  }
+
+  /** 喷雾器的世界坐标（给悬浮按钮定位用） */
+  sprayAnchor() {
+    if (!this.nebGroup) return null;
+    const v = new THREE.Vector3();
+    this.nebGroup.getWorldPosition(v);
+    v.y += 0.108;
+    return v;
+  }
+
+  /** 一帧：推进喷油动画 */
+  _stepSpray(dt) {
+    if (!this.sprayPhase || !this.nebGroup) return;
+    this.sprayT += dt;
+    const T = this.sprayT;
+    const T_OUT = 0.95, T_PUFF = 1.85, T_BACK = 0.95;
+    const total = T_OUT + T_PUFF + T_BACK;
+    const ease = (x) => x * x * (3 - 2 * x);
+    const g = this.nebGroup;
+
+    if (T >= total) {
+      this.sprayPhase = null;
+      this.sprayT = 0;
+      g.position.copy(this.nebHome);
+      g.rotation.set(0, 0, 0);
+      this.puffMat.opacity = 0;
+      this.puffPts.visible = false;
+      if (this.holeMat) this.holeMat.emissive.setHex(0x000000);
+      return;
+    }
+
+    let k;
+    if (T < T_OUT) k = ease(T / T_OUT);
+    else if (T < T_OUT + T_PUFF) k = 1;
+    else k = 1 - ease((T - T_OUT - T_PUFF) / T_BACK);
+
+    g.position.lerpVectors(this.nebHome, this.nebAir.pos, k);
+    g.position.y += Math.sin(Math.PI * k) * 0.035;      // 抬起弧线
+    g.rotation.set(
+      this.nebAir.rot.x * k,
+      this.nebAir.rot.y * k,
+      this.nebAir.rot.z * k
+    );
+
+    // 粒子：喷口 → 孔口
+    const puffing = T > T_OUT * 0.82 && T < T_OUT + T_PUFF * 0.95;
+    if (puffing) {
+      const from = this.nebNozzle.getWorldPosition(new THREE.Vector3());
+      const hole = this.holeAnchor.getWorldPosition(new THREE.Vector3());
+      // 喷出方向：喷口 → 孔口，再往孔内延伸 6 cm（穿过孔进油滴盒）
+      const dir = new THREE.Vector3().subVectors(hole, from).normalize();
+      const arr = this.puffGeo.attributes.position.array;
+      for (let i = 0; i < this.puffData.length; i++) {
+        const d = this.puffData[i];
+        const u = Math.max(0, Math.min(1, (T - T_OUT * 0.82 - d.delay) / 0.62));
+        const e = u * u * (3 - 2 * u);
+        const dist = 0.004 + 0.062 * e;
+        const spread = Math.sin(Math.PI * u) * 0.012 * d.spread;
+        arr[i * 3] = from.x + dir.x * dist + d.jy * spread;
+        arr[i * 3 + 1] = from.y + (hole.y - from.y) * e + d.jy * spread;
+        arr[i * 3 + 2] = from.z + (hole.z - from.z) * e + d.jz * spread;
+      }
+      this.puffGeo.attributes.position.needsUpdate = true;
+      this.puffPts.visible = true;
+      this.puffMat.opacity = 1;
+      if (this.holeMat) this.holeMat.emissive.setHex(0x3a2404);
+    } else {
+      this.puffMat.opacity = 0;
+      this.puffPts.visible = false;
+      if (this.holeMat) this.holeMat.emissive.setHex(0x000000);
+    }
   }
 
   // ══════════════════════════════════════════ 连线
@@ -58765,6 +58992,7 @@ class Bench {
 
   /** 每帧 */
   frame(dt) {
+    this._stepSpray(dt);
     this._stepCam(dt);
     if (!this.camAnim) this.controls.update();
     this.renderer.render(this.scene, this.camera);
@@ -59424,6 +59652,42 @@ function renderAll() {
   renderResults();
   renderJudges();
   renderChart();
+  updateStageOverlay();
+}
+
+/** 悬浮件：喷油按钮跟着喷雾器走；显示器特写时露出操作条 */
+function updateStageOverlay() {
+  const btn = $('[data-float="spray"]');
+  if (btn) {
+    const w = bench.sprayAnchor();
+    const r = bench.canvas.getBoundingClientRect();
+    if (w && r.width) {
+      const v = w.clone().project(bench.camera);
+      btn.style.left = `${(v.x * 0.5 + 0.5) * r.width}px`;
+      btn.style.top = `${(-v.y * 0.5 + 0.5) * r.height}px`;
+      btn.hidden = bench.spraying;
+    } else {
+      btn.hidden = true;
+    }
+  }
+  const acts = $('[data-stage-actions]');
+  if (acts) acts.hidden = bench.viewName !== 'screen';
+  // 显示器特写时把浮窗收起来：它会压住底部那排操作按钮
+  const inset = $('[data-inset]');
+  if (inset) {
+    const fold = bench.viewName === 'screen';
+    if (inset.classList.contains('is-folded') !== fold) {
+      inset.classList.toggle('is-folded', fold);
+      const f = $('[data-fold]');
+      if (f) f.textContent = fold ? '▸' : '▾';
+    }
+  }
+  // 操作条上的档位高亮
+  $$('[data-sa]').forEach((b) => {
+    const k = b.dataset.sa;
+    const on = (k === 'up' || k === 'balance' || k === 'down') ? state.mode === k : false;
+    b.classList.toggle('is-on', on);
+  });
 }
 
 /** 场景底部那句操作提示 */
@@ -59701,6 +59965,25 @@ function bindControls() {
     renderAll();
   }));
   $$('[data-action="spray"]').forEach((b) => b.addEventListener('click', () => doSpray()));
+  // 悬浮在喷雾器旁边的「喷油」
+  $$('[data-float="spray"]').forEach((b) => b.addEventListener('click', () => doSpray()));
+  // 显示器特写时的悬浮操作条
+  $$('[data-sa]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.sa;
+    if (k === 'timer') {
+      if (world.timer.running) { world.timer.running = false; world.timer.armed = false; renderAll(); }
+      else armTimer();
+    } else if (k === 'record') recordOne();
+    else if (k === 'reset') resetDrop();
+    else setMode(k);
+  }));
+  // 浮窗折叠
+  $$('[data-fold]').forEach((b) => b.addEventListener('click', () => {
+    const box = b.closest('.tp-inset');
+    if (!box) return;
+    box.classList.toggle('is-folded');
+    b.textContent = box.classList.contains('is-folded') ? '▸' : '▾';
+  }));
   // 3D 机位切换
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-view]').forEach((x) => x.classList.toggle('is-on', x === b));
@@ -59731,12 +60014,23 @@ function showTip(txt) {
 }
 
 /** 喷油：左栏按钮与 3D 主机上的「喷油」都走这里 */
+let sprayTimer = 0;
 function doSpray() {
   if (!state.on) { flash('先合上电源', 'off'); return; }
   if (Math.abs(state.level) > 0.3) { flash('先把水准泡调平，否则油滴会斜着飘', 'off', 2800); return; }
-  spawnDrops();
-  renderAll();
-  flash('喷油完成：显示器视场里出现一批油滴，先调焦');
+  if (bench.spraying) return;
+  // ★ 喷雾器先飞过去对准孔口，约 0.9 s 后才在视场里出现油滴
+  if (!bench.playSpray()) return;
+  const btn = $('[data-float="spray"]');
+  if (btn) btn.classList.add('is-busy');
+  flash('喷雾器正在移到油滴盒的喷孔处…', 'off', 2200);
+  clearTimeout(sprayTimer);
+  sprayTimer = setTimeout(() => {
+    spawnDrops();
+    renderAll();
+    if (btn) btn.classList.remove('is-busy');
+    flash('喷油完成：显示器视场里出现一批油滴，先调焦', 'ok', 2800);
+  }, 900);
 }
 
 function setPower(on) {
@@ -59751,6 +60045,7 @@ function setPower(on) {
 
 // ═══════════════════════════════════════════ 主循环
 let last = 0;
+let btnTick = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   if (!last) last = now;
@@ -59769,6 +60064,8 @@ function loop(now) {
   }, { drops: world.drops, sel: selected() });
   bench.frame(dt);
   if (tm.running) setT('rd-t', tShow.toFixed(2));
+  // 悬浮喷油按钮跟着相机/喷雾器走（每帧，很便宜）
+  if (btnTick++ % 2 === 0) updateStageOverlay();
 }
 
 function boot() {

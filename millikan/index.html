@@ -194,23 +194,42 @@
       <button class="chip" data-view="panel">主机面板</button>
     </div>
 
-    <!-- 屏幕上的提示 -->
-    <div class="stage3d-tip" data-stage-tip>点显示器屏幕可以选中油滴</div>
+    <!-- 悬浮：喷油（跟着喷雾器走，不是实体按钮） -->
+    <button class="float-spray" data-float="spray" title="点一下，喷雾器会移到油滴盒喷孔处喷油">
+      <span class="fs-ico">✦</span><span>喷油</span>
+    </button>
 
-    <!-- 底部读数 + 提示条 -->
-    <div class="stage3d-foot">
-      <div class="bench-readout">
-        <span>U<b data-t="rd-V">—</b><i>V</i></span>
-        <span>t<b data-t="rd-t2">—</b><i>s</i></span>
-        <span>q<b data-t="rd-q">—</b><i>×10⁻¹⁹C</i></span>
-        <span>n<b data-t="rd-n">—</b></span>
-        <span class="rd-last">最近记录 <b data-t="rd-last">还没有记录</b></span>
-      </div>
-      <div class="bench-hint"><span class="bh-label">操作提示</span><span data-hint>合上电源</span></div>
-      <button class="btn-data" data-act="data">
-        <span class="bd-icon">☰</span><span>数据记录</span><span class="bd-count" data-t="rec-count">0</span>
-      </button>
+    <!-- 显示器特写时代替 3D 按钮的悬浮操作条 -->
+    <div class="stage-actions" data-stage-actions hidden>
+      <button class="sa-btn" data-sa="up">提升</button>
+      <button class="sa-btn" data-sa="balance">平衡</button>
+      <button class="sa-btn" data-sa="down">下降</button>
+      <button class="sa-btn" data-sa="timer">计时</button>
+      <button class="sa-btn" data-sa="reset">复位</button>
+      <button class="sa-btn is-primary" data-sa="record">确认</button>
     </div>
+
+    <!-- 左下：实时读数浮窗（与其他实验同一套 tp-inset） -->
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>极板电压</td><td class="mono"><b data-t="rd-V">0</b> <i>V</i></td></tr>
+            <tr><td>下落时间</td><td class="mono"><b data-t="rd-t2">—</b> <i>s</i></td></tr>
+            <tr><td>油滴电荷</td><td class="mono"><b data-t="rd-q">—</b> <i>×10⁻¹⁹C</i></td></tr>
+            <tr><td>电荷数 n</td><td class="mono"><b data-t="rd-n">—</b></td></tr>
+            <tr><td>最近记录</td><td class="mono"><b data-t="rd-last">还没有记录</b></td></tr>
+            <tr><td>记录次数</td><td class="mono"><b data-t="rec-count">0</b> 次</td></tr>
+          </tbody>
+        </table>
+        <p class="inset-hint"><span data-hint>合上电源</span></p>
+      </div>
+    </div>
+
   </section>
 
   <!-- ═════════════════ 右栏 ═════════════════ -->
