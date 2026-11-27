@@ -1,6 +1,6 @@
 # 大学物理虚拟仿真实验
 
-**20 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
+**21 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
@@ -18,6 +18,8 @@
 ![扭摆法测转动惯量](docs/shot-torsion.png)
 
 ![光电效应法测普朗克常量](docs/shot-photoelectric.png)
+
+![密立根油滴实验](docs/shot-millikan.png)
 
 ---
 
@@ -48,6 +50,7 @@
 | [`omr/`](omr/) | 光磁共振 · 光抽运 | 地磁补偿、磁共振信号、扫电流拟合 g 因子 | — |
 | [`omr-reverse/`](omr-reverse/) | 光磁共振 · 正反场法 | 三角波扫场，87/85 双峰，两张表分别求 g_F 与水平场 | — |
 | [`photoelectric/`](photoelectric/) | 光电效应法测量普朗克常量 | 五条汞灯谱线（365~577 nm）+ 滤光片；找 I–U 曲线拐点定截止电压，U<sub>S</sub>–ν 直线斜率求 h；三条伏安特性曲线 | 教材 实验 5.1 |
+| [`millikan/`](millikan/) | 密立根油滴实验 | MOD-9G 油滴盒 + 显微镜 + 分划板监视器；平衡电压 + 匀速下落时间 → q；q/e 取整逆向验证基本电荷 e | 教材 实验 5.6 |
 | [`polarization/`](polarization/) | 偏振光的研究 | 马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振 | — |
 | [`sound-speed/`](sound-speed/) | 声速的测量 | 驻波法（共振干涉）与相位法，双踪示波器配合 | — |
 | [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` | 教材 实验 3.4.1 |

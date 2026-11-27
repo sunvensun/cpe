@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>密立根油滴实验 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='13' r='4' fill='%23ffd166'/%3E%3Cpath d='M4 20h24M4 25h24' stroke='%2335d6ff' stroke-width='1.2'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="12" r="4" fill="currentColor" opacity="0.9"/>
+        <path d="M4 20h24M4 25h24" stroke="currentColor" stroke-width="1.3" opacity="0.6"/>
+        <path d="M16 20v5" stroke="currentColor" stroke-width="1.2" opacity="0.45"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>密立根油滴实验</h1>
+      <p>Millikan Oil-Drop · 静态平衡法 · 基本电荷 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>调平与喷油</button>
+    <button class="exp-btn" data-exp="measure"><span class="num">02</span>平衡与测量</button>
+    <button class="exp-btn" data-exp="analysis"><span class="num">03</span>数据处理</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>调平与喷油</span>
+      <span class="panel-tag">MOD-9G</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ───────── 01 调平与喷油 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="setup">
+        <section class="ctrl-group">
+          <div class="group-title">电源</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="power">合上电源</button>
+          </div>
+          <div class="judge" data-judge="power">主机断电</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">① 调平（水准泡）</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">调平螺丝</span>
+              <span class="ctrl-val"><b data-val="level">+2.4</b> 格</span>
+            </label>
+            <input type="range" class="slider-cyan" data-slider="level" min="-3" max="3" step="0.1" value="2.4" />
+          </div>
+          <div class="btn-row nudge-row">
+            <button class="btn btn-ghost" data-lnudge="-0.5">− 0.5</button>
+            <button class="btn btn-ghost" data-lnudge="-0.1">− 0.1</button>
+            <button class="btn btn-ghost" data-lnudge="0.1">+ 0.1</button>
+            <button class="btn btn-ghost" data-lnudge="0.5">+ 0.5</button>
+          </div>
+          <div class="judge" data-judge="level">气泡偏右 2.4 格</div>
+          <p class="note">极板不水平，油滴会斜着飘、电场也不均匀 —— 先把气泡调到中心 <b>±0.3 格</b>。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 喷油</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="spray">喷 油</button>
+          </div>
+          <div class="judge" data-judge="spray">视场里还没有油滴</div>
+          <p class="note">喷一次即可。油雾从油雾孔落进极板间隙，视场里出现一批油滴。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 调焦</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">调焦手轮</span>
+              <span class="ctrl-val"><b data-val="focus">18</b> %</span>
+            </label>
+            <input type="range" class="slider-cyan" data-slider="focus" min="0" max="100" step="1" value="18" />
+          </div>
+          <div class="judge" data-judge="focus">视场模糊：油滴是一团光斑</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">④ 选一颗油滴</div>
+          <div class="judge" data-judge="pick">在左下监视器里点一颗油滴</div>
+          <p class="note">
+            选 <b>平衡电压 200 V 以上、下落 1.2 mm 用 5~20 s</b> 的油滴：
+            太大会带很多电荷、落得太快；太小布朗运动明显。
+          </p>
+        </section>
+      </div>
+
+      <!-- ───────── 02 平衡与测量 ───────── -->
+      <div class="exp-pane" data-exp-pane="measure">
+        <section class="ctrl-group">
+          <div class="group-title">① 功能档位</div>
+          <div class="seg-meter mode-bar" data-seg="mode" role="radiogroup" aria-label="功能档位">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-mode="up">提升</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mode="balance">平衡</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-mode="down">下降</button>
+          </div>
+          <div class="judge" data-judge="mode">平衡档：极板加平衡电压</div>
+          <p class="note">「提升」在平衡电压上自动加 250 V；「下降」把极板电压归零，油滴匀速下落。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 平衡电压</div>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">U</span>
+              <span class="ctrl-val"><b data-val="V">0</b> V</span>
+            </label>
+            <input type="range" class="slider-amber" data-slider="V" min="0" max="500" step="1" value="0" />
+          </div>
+          <div class="btn-row nudge-row">
+            <button class="btn btn-ghost" data-vnudge="-5">− 5</button>
+            <button class="btn btn-ghost" data-vnudge="-1">− 1</button>
+            <button class="btn btn-ghost" data-vnudge="1">+ 1</button>
+            <button class="btn btn-ghost" data-vnudge="5">+ 5</button>
+          </div>
+          <div class="judge" data-judge="bal">先选一颗油滴</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 计时</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="timer">开始计时</button>
+            <button class="btn btn-ghost" data-action="reset">复位油滴</button>
+          </div>
+          <div class="readout">
+            <span>下落时间</span><b class="mono" data-t="rd-t">0.00</b><i>s</i>
+          </div>
+          <div class="judge" data-judge="timer">计时未开始</div>
+          <p class="note">
+            计时从油滴越过分划板 <b>0 线</b>自动开始、越过 <b>6 线</b>自动停止（对应 l = 1.2 mm）。
+            先把它提到 0 线以上，再切「下降」。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">④ 记录</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录这次测量</button>
+          </div>
+          <div class="judge" data-judge="rec">平衡电压与下落时间都有效才能记录</div>
+          <p class="note">同一颗油滴测 3 次（每次重新调平衡电压），一颗测完换下一颗。</p>
+        </section>
+      </div>
+
+      <!-- ───────── 03 数据处理 ───────── -->
+      <div class="exp-pane" data-exp-pane="analysis">
+        <section class="ctrl-group">
+          <div class="group-title">逆向验证法</div>
+          <p class="note">
+            用公认值 e = 1.602×10⁻¹⁹ C 遍除每颗油滴的 q，四舍五入取整得 n，再用 q/n 回算 e<sub>i</sub>。
+            最后对所有 e<sub>i</sub> 求平均与标准偏差。
+          </p>
+          <div class="judge" data-judge="ana">还没有数据</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">数据管理</div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="clearall">清空全部数据</button>
+          </div>
+          <p class="note">数据页的「表 1」是逐次测量，「表 2」是每颗油滴的 q、n、e<sub>i</sub>。</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 调平与喷油</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="bench">试验台</button>
+      <button class="chip" data-view="cell">油滴盒</button>
+    </div>
+
+    <!-- 监视器：分划板 + 油滴 -->
+    <div class="monitor" data-monitor>
+      <div class="mon-head">
+        <span>监视器 · 分划板</span>
+        <span class="mon-mode" data-t="mon-mode">平衡</span>
+      </div>
+      <canvas data-reticle width="320" height="264"></canvas>
+      <div class="mon-foot">
+        <span>U <b class="mono" data-t="mon-V">000</b> V</span>
+        <span>t <b class="mono" data-t="mon-t">0.00</b> s</span>
+        <span class="mon-pick" data-t="mon-pick">未选油滴</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <div class="tab-pane is-active" data-pane="data">
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="setup">
+          <section class="card">
+            <h3>仪器状态</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>电源</td><td><b data-t="st-power">断开</b></td></tr>
+                <tr><td>水准泡</td><td class="mono"><b data-t="st-level">+2.4</b> 格</td></tr>
+                <tr><td>视场油滴</td><td class="mono"><b data-t="st-count">0</b> 颗</td></tr>
+                <tr><td>已选油滴</td><td><b data-t="st-pick">—</b></td></tr>
+                <tr><td>调焦</td><td class="mono"><b data-t="st-focus">18</b> %</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              顺序：调平 → 合电源 → 喷油 → 调焦 → 选一颗油滴（在监视器里点它）。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>仪器参数</h3>
+            <table class="dtable compact param-table">
+              <thead><tr><th>项目</th><th>数值</th></tr></thead>
+              <tbody>
+                <tr><td>油的密度 ρ</td><td class="mono">981 kg·m⁻³</td></tr>
+                <tr><td>重力加速度 g</td><td class="mono">9.80 m·s⁻²</td></tr>
+                <tr><td>空气粘滞系数 η</td><td class="mono">1.83×10⁻⁵ Pa·s</td></tr>
+                <tr><td>下落距离 l</td><td class="mono">1.200 mm</td></tr>
+                <tr><td>极板间距 d</td><td class="mono">5.00 mm</td></tr>
+                <tr><td>修正常数 b</td><td class="mono">8.22×10⁻³ m·Pa</td></tr>
+                <tr><td>大气压强 p</td><td class="mono">1.013×10⁵ Pa</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              l 是分划板 0 线到 6 线（每格 0.2 mm，共 1.2 mm）。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="measure">
+          <section class="card">
+            <h3>表 1 逐次测量 <span class="badge" data-t="t1-badge">0 次</span></h3>
+            <div class="scroll-table tall">
+              <table class="dtable compact mtable">
+                <thead><tr><th>油滴</th><th>#</th><th>V / V</th><th>t / s</th></tr></thead>
+                <tbody data-rows="t1"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              同一颗油滴测 3 次，每次重新调平衡电压；6 颗油滴都测完后到 03 页看结果。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>当前油滴</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>编号</td><td><b data-t="cur-id">—</b></td></tr>
+                <tr><td>平衡电压</td><td class="mono"><b data-t="cur-V">—</b> V</td></tr>
+                <tr><td>下落时间</td><td class="mono"><b data-t="cur-t">—</b> s</td></tr>
+                <tr><td>档位</td><td><b data-t="cur-mode">平衡</b></td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="analysis">
+          <section class="card">
+            <h3>表 2 每颗油滴 <span class="badge" data-t="t2-badge">0 / 6</span></h3>
+            <div class="scroll-table tall">
+              <table class="dtable compact qtable">
+                <thead>
+                  <tr><th>油滴</th><th>V̄/V</th><th>t̄/s</th><th>q/10⁻¹⁹C</th><th>q/e</th><th>n</th><th>e<sub>i</sub></th></tr>
+                </thead>
+                <tbody data-rows="t2"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>结果</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>测量颗数</td><td class="mono"><b data-t="res-n">—</b></td></tr>
+                <tr><td>平均基本电荷 ē</td><td class="mono"><b data-t="res-e">—</b> ×10⁻¹⁹ C</td></tr>
+                <tr><td>标准偏差 σ</td><td class="mono"><b data-t="res-s">—</b> ×10⁻¹⁹ C</td></tr>
+                <tr><td>与公认值比</td><td class="mono"><b data-t="res-err">—</b> %</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote" data-concl>
+              把 6 颗油滴都测完，这里给出 e 的平均值与标准偏差。
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3><span data-chart-title>q – n 直线</span></h3>
+          <div class="chart-box"><canvas data-chart="main"></canvas></div>
+          <p class="mnote" data-chart-note>
+            每颗油滴的电荷 q 落在 n·e 上：点应当排在一条过原点的直线上，斜率就是 e。
+          </p>
+        </section>
+        <section class="card prose">
+          <h3>怎么读这张图</h3>
+          <p data-chart-howto>
+            横轴 n 是用公认值 e 除出来、四舍五入得到的整数；纵轴是实测电荷。
+            点越贴近过原点的直线，说明电荷的"量子化"越清楚。
+          </p>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="theory">
+        <section class="card prose">
+          <h3>实验目的</h3>
+          <p>1. 通过测量带电油滴在重力场与静电场中的运动，验证电荷的不连续性，并测定基本电荷 e。</p>
+          <p>2. 练习仪器的调整、油滴的选择与跟踪、数据的处理。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>静态平衡法</h3>
+          <p>
+            油滴在极板间受到三个力：重力 m g、电场力 q E = q U / d、空气阻力。
+            加上电压让油滴<b>静止</b>，电场力与重力平衡：
+          </p>
+          <p class="inline-eq">q U / d = (4/3)π a³ ρ g</p>
+          <p>撤去电压，油滴匀速下落，斯托克斯阻力与重力平衡：</p>
+          <p class="inline-eq">6π η a v<sub>g</sub> = (4/3)π a³ ρ g</p>
+          <p>于是油滴半径与下落速度的关系是：</p>
+          <p class="inline-eq">a = √( 9 η v<sub>g</sub> / (2 ρ g) )</p>
+          <p>
+            油滴很小，直径可以和空气分子的平均自由程相比，空气不能再当作连续介质。
+            令修正因子 <b>κ = 1 + b/(p a)</b>，粘滞系数改为 η/κ，于是
+          </p>
+          <p class="inline-eq">a = √( 9 η v<sub>g</sub> / (2 ρ g κ) )</p>
+          <p>代入平衡条件，并用 v<sub>g</sub> = l / t<sub>g</sub>，得到测量公式：</p>
+          <p class="inline-eq">q = (4/3)π a³ ρ g d / U</p>
+          <p class="note">
+            这就是教材的 (5-42)：只要测出<b>平衡电压 U</b> 和<b>下落时间 t<sub>g</sub></b>，就能算出 q。
+            修正项里还含 a，但它在修正项中，用不加修正的半径迭代一两次即足够。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>逆向验证法</h3>
+          <p>
+            测出 n 颗油滴的电荷 q₁…qₙ 后，用公认值 e = 1.602×10⁻¹⁹ C 遍除，得到 q/e；
+            <b>四舍五入取整</b>得倍数 N，再用 q/N 回算 e<sub>i</sub>。
+          </p>
+          <p>最后对 e<sub>i</sub> 求平均、求标准偏差，写成 e = ē ± σ，并与公认值比较。</p>
+          <p class="note">
+            如果所有 q 都是同一个基本电荷的整数倍，e<sub>i</sub> 就会彼此接近 —— 这正是"电荷量子化"的证据。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>1. 喷油前先调平，否则油滴斜向漂移、电场不均匀。</p>
+          <p>2. 平衡电压要在 200 V 以上选油滴：太大带电多、落得快；太小布朗运动明显。</p>
+          <p>3. 计时必须取分划板中央一段，避开上极板小孔附近的气流与下极板边缘。</p>
+          <p>4. 同一颗油滴多次测量时要重新调平衡电压 —— 油滴的电荷会因摩擦而缓慢变化。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>思考题</h3>
+          <p>1. 选择被测油滴时，希望它带的电荷多还是少？为什么？</p>
+          <p>2. 测量下落时间时，如何保证油滴在做匀速运动？</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<!-- 开屏说明 -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card">
+    <div class="help-eyebrow">实验 · 密立根油滴</div>
+    <h2>密立根油滴实验 · 实验说明</h2>
+    <p class="sub">让带电油滴在极板间平衡，测平衡电压与匀速下落时间，求出油滴电荷与基本电荷 e</p>
+    <ol class="help-steps">
+      <li><b>调平与喷油</b><span>—— 把水准泡调到中心 ±0.3 格，合上电源，喷一次油，
+        调焦到油滴成为清晰的亮点，然后在监视器里选一颗下落 1.2 mm 用 5~20 s 的油滴。</span></li>
+      <li><b>平衡与测量</b><span>—— 在「平衡」档调电压让油滴停住（判据会告诉你偏高还是偏低）；
+        切「提升」把它提到 0 线以上，再切「下降」并开始计时 —— 过 0 线自动开始、过 6 线自动停止。
+        记下 V 和 t，同一颗油滴测 3 次。</span></li>
+      <li><b>数据处理</b><span>—— 每颗油滴的 q 由 q = (4/3)π a³ ρ g d / U 算出；
+        q/e 四舍五入取整得 n，再回算 e<sub>i</sub>；对 6 颗油滴求 ē ± σ，与 1.602×10⁻¹⁹ C 比较。</span></li>
+    </ol>
+    <div class="help-foot">
+      <span>模型：ρ 981 kg/m³ · η 1.83×10⁻⁵ Pa·s · d 5.00 mm · l 1.200 mm · 分划板 0.2 mm/格</span>
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
