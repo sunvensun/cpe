@@ -153,13 +153,12 @@ function buildOrbit() {
 
 // ══════════════════════════════ 组装
 const modules = collectModules(ENTRY);
+// ★ 纯 2D 项目没有 vendor/three：存在才内联，不存在就跳过
+const hasThree = fs.existsSync(THREE_BUILD) && fs.existsSync(ORBIT);
 const bundle = [
   '/* 本文件由 build-offline.mjs 自动生成，请勿手工修改。',
   '   要改代码请改 src/ 下的 ES 模块，然后重新运行 node build-offline.mjs */',
-  buildThree(),
-  'var __THREE__ = window.THREE;',
-  buildOrbit(),
-  'var __ORBIT__ = window.THREE;',
+  ...(hasThree ? [buildThree(), 'var __THREE__ = window.THREE;', buildOrbit(), 'var __ORBIT__ = window.THREE;'] : []),
   ...modules.map(transformModule),
 ].join('\n\n');
 
