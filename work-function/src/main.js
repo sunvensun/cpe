@@ -82,7 +82,7 @@ function richard() {
   return out;
 }
 
-/** 表 2：I_f、T、I₀、1/T、lg(I₀/T²)（I₀ 用 A） */
+/** 表 2：I_f、T、I（零场电流）、1/T、lg(I/T²)（I 用 A） */
 function table2() {
   return richard().filter((r) => Number.isFinite(r.I0) && r.I0 > 0).map((r) => {
     const T = TofIf(r.If);
@@ -91,7 +91,7 @@ function table2() {
   });
 }
 
-/** lg(I₀/T²) – 1/T 的直线 */
+/** lg(I/T²) – 1/T 的直线 */
 function workFit() {
   const rows = table2();
   if (rows.length < 2) return { rows, slope: NaN, intercept: NaN, r2: NaN, phi: NaN, W: NaN, err: NaN };
@@ -205,8 +205,10 @@ function renderResults() {
   setT('res-err', Number.isFinite(w.err) ? w.err.toFixed(2) : '—');
   const con = $('[data-concl]');
   if (con) {
+    // 负号统一用 U+2212（正文里 ASCII "-" 和 "−" 混排会很显眼）
+    const kStr = w.slope.toFixed(1).replace('-', '−');
     con.innerHTML = Number.isFinite(w.phi)
-      ? `φ = ${w.slope.toFixed(1)} / (−5.04×10³) = <b>${w.phi.toFixed(3)} V</b>，
+      ? `φ = −k/5.04×10³ = −(${kStr})/5.04×10³ = <b>${w.phi.toFixed(3)} V</b>，
          W = eφ = <b>${w.W.toFixed(3)} eV</b>，与公认值 4.540 eV 相差 ${w.err.toFixed(2)} %。`
       : '把 01 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。';
   }
@@ -275,13 +277,14 @@ function renderChart() {
   const howto = $('[data-chart-howto]');
   const yFmt1 = (v) => v.toFixed(1);
 
-  // ── 04：lg(I₀/T²) – 1/T
+  // ── 04：lg(I/T²) – 1/T
   if (state.exp === 'work') {
     setLegend([]);
-    if (title) title.textContent = 'lg(I₀/T²) – 1/T（理查逊直线）';
+    // 纵轴统一用教材的 I（就是外推得到的零场电流），别和 02 页的"零场电流 I"混成两个符号
+    if (title) title.textContent = 'lg(I/T²) – 1/T（理查逊直线）';
     const w = workFit();
     chart.opts.xLabel = '1/T  (×10⁻⁴ K⁻¹)';
-    chart.opts.yLabel = 'lg(I₀/T²)';
+    chart.opts.yLabel = 'lg(I/T²)';
     chart.opts.xTickFormat = (v) => v.toFixed(2);
     chart.opts.yTickFormat = (v) => v.toFixed(2);
     chart.opts.xZero = false;
@@ -317,7 +320,7 @@ function renderChart() {
   if (state.exp === 'richard') {
     const diffs = INSTR.UaList.map(Math.sqrt);
     if (title) title.textContent = 'lg I_a – √U_a（五条直线）';
-    chart.opts.xLabel = '√U_a  (V^1/2)';
+    chart.opts.xLabel = '√U_a  (V^½)';
     chart.opts.yLabel = 'lg(I_a/µA)';
     chart.opts.xTickFormat = (v) => v.toFixed(0);
     chart.opts.yTickFormat = (v) => v.toFixed(2);

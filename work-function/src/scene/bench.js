@@ -595,7 +595,9 @@ export class WorkBench {
 
     line('IF', d.If.toFixed(3), 'A', 44);
     line('UA', String(d.Ua), 'V', 96);
-    line('IA', (d.Ia * 1e6).toFixed(3), 'µA', 158, true);
+    // ★ 电流表分辨率 0.01 µA（INSTR.resI = 1e-8 A），屏上只能写 2 位小数。
+    //   原来写 toFixed(3) → 末位恒为 0，看着像能读到 1 nA，和"0.01 µA"对不上。
+    line('IA', (d.Ia * 1e6).toFixed(2), 'µA', 158, true);
 
     // 预热进度条
     const bx = 18, by = H - 34, bw = W - 120, bh = 12;

@@ -1432,6 +1432,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <p class="mnote">
               加速场 E<sub>a</sub> = U<sub>a</sub>/(r₁·ln(r₂/r₁))。间隙越小，同样的阳极电压下表面场越强、肖脱基效应越明显。
             </p>
+            <p class="mnote">
+              表里是<b>参与计算的真实尺寸</b>。三维里为了看得见，钨丝与阳极管都放粗了
+              （真实间隙比 r₂/r₁ = 40，模型里约 9），读数与拟合一律用上表的数值。
+            </p>
           </section>
 
           <section class="card prose">
@@ -1528,8 +1532,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <b>W = E<sub>b</sub> − E<sub>F</sub></b>，这个能量就是<b>逸出功</b>（单位 eV）。
           </p>
           <p>
-            把钨丝加热到 1700~1900 K，一部分电子的动能超过势垒，就从表面发射出来 —— 热电子发射。
-            零场（阳极不加电压）时的发射电流密度满足<b>里查逊—杜什曼公式</b>：
+            把钨丝加热到约 1760~1900 K，一部分电子的动能超过势垒，就从表面发射出来 —— 热电子发射。
+            零场（阳极不加电压）时的发射电流满足<b>里查逊—杜什曼公式</b>
+            （把逸出功写成 <b>eφ</b>，φ 叫<b>逸出电位</b>，单位 V）：
           </p>
           <p class="inline-eq">I = A·S·T²·exp(−eφ/kT)</p>
           <p>
@@ -1537,7 +1542,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </p>
           <p class="inline-eq">lg(I/T²) = lg(AS) − 5.04×10³·φ/T</p>
           <p class="note">
-            lg I/T² 与 1/T 成线性，斜率就能给出 φ —— 这就是<b>里查逊直线法</b>。
+            lg(I/T²) 与 1/T 成线性，斜率就能给出 φ —— 这就是<b>里查逊直线法</b>。
             常数 5.04×10³ 来自 e/(2.303k) = 5040 K/V。
           </p>
         </section>
@@ -1549,8 +1554,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             所以加一个加速场 E<sub>a</sub>，但 E<sub>a</sub> 又会<b>压低势垒</b>（肖脱基效应），
             使测到的 I<sub>a</sub> 比零场电流 I 大：
           </p>
-          <p class="inline-eq">lg I<sub>a</sub> = lg I + 0.439·√(U<sub>a</sub>/(r₁ln(r₂/r₁))) / (2.30·T)</p>
+          <p class="inline-eq">lg I<sub>a</sub> = lg I + 0.191·√E<sub>a</sub> / T</p>
           <p>
+            其中 E<sub>a</sub> = U<sub>a</sub>/(r₁ln(r₂/r₁)) 是阴极表面的加速场（V/m），
+            0.191 = 0.439/2.303 是把 ln 换成 lg 之后的系数。
             对固定的 T，lg I<sub>a</sub> 与 <b>√U<sub>a</sub></b> 成线性。测 6 个电压、连成直线、
             <b>外推到 U<sub>a</sub> = 0</b>，截距才是 lg I。这一步不做，逸出功会偏小约 0.6 %。
           </p>
@@ -57306,8 +57313,8 @@ var __m_core_workfunc = (function () {
  *   理想二极管：共轴圆柱，钨丝做阴极（加热），圆筒做阳极
  *   零场热电子发射：I = A·S·T²·exp(−eφ/kT)              …（3）
  *   取对数：      lg(I/T²) = lg(AS) − 5.04×10³·φ/T      …（4）   （φ 以 V 计）
- *   肖脱基效应：  I_a = I·exp(0.439·√E_a / T)，E_a = U_a/(r1·ln(r2/r1))
- *                lg I_a = lg I + 0.439/(2.30·T)·√(U_a/(r1·ln(r2/r1)))   …（6）
+ *   肖脱基效应：  I_a = I·exp(0.439·√E_a / T)，E_a = U_a/(r1·ln(r2/r1))      （E_a 单位 V/m）
+ *                lg I_a = lg I + 0.191·√E_a / T          （0.191 = 0.439/2.303，ln → lg）  …（6）
  *
  *   第一步：固定灯丝电流 I_f（→ 温度 T），测 6 个阳极电压下的 I_a。
  *           作 lg I_a – √U_a 直线，外推到 U_a = 0 得截距 lg I —— 零场电流。
@@ -57337,12 +57344,8 @@ const INSTR = {
   UaList: [25, 36, 49, 64, 81, 100],
   UaDef: 25,
 
-  /** 预热（模型里的秒数；动画另有 4× 加速） */
-  warmSec: 3.0,
-  /** 电流表分辨率（A）：0.01 µA */
+  /** 电流表分辨率（A）：0.01 µA —— 屏显与浮窗都写到这一位为止 */
   resI: 1e-8,
-  /** 单个读数至少要有这么多电流才"读得准"（A） */
-  minI: 1e-7,
 };
 
 // ═══════════════════════════════════════════════════ 派生量
@@ -58155,7 +58158,9 @@ class WorkBench {
 
     line('IF', d.If.toFixed(3), 'A', 44);
     line('UA', String(d.Ua), 'V', 96);
-    line('IA', (d.Ia * 1e6).toFixed(3), 'µA', 158, true);
+    // ★ 电流表分辨率 0.01 µA（INSTR.resI = 1e-8 A），屏上只能写 2 位小数。
+    //   原来写 toFixed(3) → 末位恒为 0，看着像能读到 1 nA，和"0.01 µA"对不上。
+    line('IA', (d.Ia * 1e6).toFixed(2), 'µA', 158, true);
 
     // 预热进度条
     const bx = 18, by = H - 34, bw = W - 120, bh = 12;
@@ -58771,7 +58776,7 @@ function richard() {
   return out;
 }
 
-/** 表 2：I_f、T、I₀、1/T、lg(I₀/T²)（I₀ 用 A） */
+/** 表 2：I_f、T、I（零场电流）、1/T、lg(I/T²)（I 用 A） */
 function table2() {
   return richard().filter((r) => Number.isFinite(r.I0) && r.I0 > 0).map((r) => {
     const T = TofIf(r.If);
@@ -58780,7 +58785,7 @@ function table2() {
   });
 }
 
-/** lg(I₀/T²) – 1/T 的直线 */
+/** lg(I/T²) – 1/T 的直线 */
 function workFit() {
   const rows = table2();
   if (rows.length < 2) return { rows, slope: NaN, intercept: NaN, r2: NaN, phi: NaN, W: NaN, err: NaN };
@@ -58894,8 +58899,10 @@ function renderResults() {
   setT('res-err', Number.isFinite(w.err) ? w.err.toFixed(2) : '—');
   const con = $('[data-concl]');
   if (con) {
+    // 负号统一用 U+2212（正文里 ASCII "-" 和 "−" 混排会很显眼）
+    const kStr = w.slope.toFixed(1).replace('-', '−');
     con.innerHTML = Number.isFinite(w.phi)
-      ? `φ = ${w.slope.toFixed(1)} / (−5.04×10³) = <b>${w.phi.toFixed(3)} V</b>，
+      ? `φ = −k/5.04×10³ = −(${kStr})/5.04×10³ = <b>${w.phi.toFixed(3)} V</b>，
          W = eφ = <b>${w.W.toFixed(3)} eV</b>，与公认值 4.540 eV 相差 ${w.err.toFixed(2)} %。`
       : '把 01 的 30 个数据点测完，这里会自动算出斜率、逸出电位与逸出功。';
   }
@@ -58964,13 +58971,14 @@ function renderChart() {
   const howto = $('[data-chart-howto]');
   const yFmt1 = (v) => v.toFixed(1);
 
-  // ── 04：lg(I₀/T²) – 1/T
+  // ── 04：lg(I/T²) – 1/T
   if (state.exp === 'work') {
     setLegend([]);
-    if (title) title.textContent = 'lg(I₀/T²) – 1/T（理查逊直线）';
+    // 纵轴统一用教材的 I（就是外推得到的零场电流），别和 02 页的"零场电流 I"混成两个符号
+    if (title) title.textContent = 'lg(I/T²) – 1/T（理查逊直线）';
     const w = workFit();
     chart.opts.xLabel = '1/T  (×10⁻⁴ K⁻¹)';
-    chart.opts.yLabel = 'lg(I₀/T²)';
+    chart.opts.yLabel = 'lg(I/T²)';
     chart.opts.xTickFormat = (v) => v.toFixed(2);
     chart.opts.yTickFormat = (v) => v.toFixed(2);
     chart.opts.xZero = false;
@@ -59006,7 +59014,7 @@ function renderChart() {
   if (state.exp === 'richard') {
     const diffs = INSTR.UaList.map(Math.sqrt);
     if (title) title.textContent = 'lg I_a – √U_a（五条直线）';
-    chart.opts.xLabel = '√U_a  (V^1/2)';
+    chart.opts.xLabel = '√U_a  (V^½)';
     chart.opts.yLabel = 'lg(I_a/µA)';
     chart.opts.xTickFormat = (v) => v.toFixed(0);
     chart.opts.yTickFormat = (v) => v.toFixed(2);
