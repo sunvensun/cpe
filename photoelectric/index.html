@@ -58,6 +58,19 @@
     </div>
     <div class="panel-body">
 
+      <!-- 遮光盖：手动开合，三个子实验共用（也可以直接点 3D 里筒口那只盖子） -->
+      <section class="ctrl-group cover-group">
+        <div class="group-title">遮光盖（光电管暗盒通光筒）</div>
+        <div class="cover-row">
+          <span class="cover-state" data-t="cover-state">已盖上</span>
+          <button class="btn btn-ghost" data-action="cover">打开遮光盖</button>
+        </div>
+        <p class="note">
+          调零要<b>盖上</b>（只有暗电流）；测截止电压、伏安特性要<b>打开</b>。
+          3D 里筒口那只盖子也能直接点。
+        </p>
+      </section>
+
       <!-- ───────── 01 预热与调零 ───────── -->
       <div class="exp-pane is-active" data-exp-pane="setup">
         <section class="ctrl-group">
@@ -377,27 +390,42 @@
               "平台电流"是负压区的平均值（−20~−35 pA），"饱和电流"是 U = 30 V 的读数。
             </p>
           </section>
+
+          <section class="card">
+            <h3>表 3 全部测点 <span class="badge" data-t="t3-badge">0 点</span></h3>
+            <div class="scroll-table tall">
+              <table class="dtable compact iv-table">
+                <thead><tr><th>U<sub>AK</sub>/V</th><th>365</th><th>405</th><th>546</th></tr></thead>
+                <tbody data-rows="t3"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              手动「读数」和「自动扫完这一组」记的点都在这张表里，单位 pA。
+              教材取点：−2~2 V 每 0.5 V 一点、2 V 以上每 1 V 一点，一条曲线 37 个点。
+            </p>
+          </section>
         </div>
 
       </div>
 
       <div class="tab-pane" data-pane="curve">
-        <section class="card">
-          <div class="chart-head">
-            <h3><span data-chart-title>I – U</span></h3>
-            <div class="chart-switch" data-chart-switch hidden>
-              <button class="chip is-on" data-chart-mode="iv">I–U 曲线</button>
-              <button class="chip" data-chart-mode="planck">U<sub>S</sub>–ν 直线</button>
-            </div>
-          </div>
+        <section class="card" data-curve-card="iv">
+          <h3><span data-chart-title>I – U</span></h3>
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
             还没有数据：先在 02 里选滤光片、调电压找拐点。
           </p>
         </section>
+        <section class="card" data-curve-card="planck">
+          <h3><span>U<sub>S</sub> – ν 直线</span></h3>
+          <div class="chart-box sm"><canvas data-chart="planck"></canvas></div>
+          <p class="mnote" data-chart-note2>
+            五个截止电压都测出来，这里就是那条直线，斜率 K = h/e。
+          </p>
+        </section>
         <section class="card prose">
-          <h3>怎么读这张图</h3>
+          <h3>怎么读这两张图</h3>
           <p data-chart-howto>
             负压区那条几乎水平的线是阳极反向电流 + 暗电流；曲线开始上翘的地方就是截止电压。
           </p>
@@ -493,11 +521,14 @@
     <p class="sub">汞灯经光阑与滤色片照到光电管，由 U<sub>S</sub>–ν 直线的斜率求普朗克常量</p>
     <ol class="help-steps">
       <li><b>预热与调零</b><span>—— 合上电源、预热 4 s（真实 20~25 min）；
+        <b>遮光盖保持盖上</b>（左栏顶部可以开合，也能直接点 3D 里筒口那只盖子）；
         量程打到 10⁻¹³ A，转调零旋钮把暗电流压到 000.0。</span></li>
-      <li><b>截止电压与 h</b><span>—— 把五片滤色片轮流套到灯口的光阑上（365/405/436/546/577 nm），
-        在 −2~0 V 细调电压，找到电流开始上翘的<b>拐点</b>，记下 U<sub>S</sub>；
-        测完五个点后切到「U<sub>S</sub>–ν 直线」，斜率 K = h/e，h = eK。</span></li>
-      <li><b>伏安特性</b><span>—— 三条谱线各扫 37 个电压点，看负压区的平台和正压区的饱和。</span></li>
+      <li><b>截止电压与 h</b><span>—— <b>先打开遮光盖</b>，把五片滤色片轮流套到灯口的光阑上
+        （365/405/436/546/577 nm），在 −2~0 V 细调电压，找到电流开始上翘的<b>拐点</b>，
+        记下 U<sub>S</sub>。五个点测完，曲线页下半部分的 U<sub>S</sub>–ν 直线自动出来，
+        斜率 K = h/e，h = eK。</span></li>
+      <li><b>伏安特性</b><span>—— 三条谱线各扫 37 个电压点（−2~2 V 每 0.5 V、2 V 以上每 1 V），
+        看负压区的平台和正压区的饱和；全部测点在数据页的「表 3」里逐点列出。</span></li>
     </ol>
     <div class="help-foot">
       <span>模型：锑铯光阴极 W<sub>S</sub> = 1.90 eV · 暗电流 3 pA · 光阑 4 mm · 电流表 3½ 位 · 预热按 4 s 演示</span>

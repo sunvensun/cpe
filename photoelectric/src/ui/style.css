@@ -1213,8 +1213,26 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dtable.multi4-table th, .dtable.multi4-table td { width: 25%; text-align: center; }
 .dtable.multi4-table th { font-size: 8px; }
 
-/* 02 页曲线：I–U 局部曲线 / U_S–ν 直线 两张图切换 */
-.chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.chart-switch { display: flex; gap: 5px; flex: 0 0 auto; }
-.chart-switch[hidden] { display: none; }
-.chart-switch .chip { font-size: 9px; padding: 3px 7px; }
+/* 02 页曲线：I–U 与 U_S–ν 两张图同屏，不切换 */
+.chart-box.sm { height: 168px; }
+
+/* 遮光盖：常驻在左栏顶部（三个子实验共用） */
+.cover-group { border-top: none; }
+.cover-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cover-state {
+  font-size: 10px; letter-spacing: 0.6px; color: var(--txt-2);
+  padding: 3px 8px; border-radius: 5px; border: 1px solid var(--line-soft);
+}
+.cover-state.is-open { color: var(--amber); border-color: var(--amber-dim, rgba(220,160,60,0.4)); }
+
+/* 表 3：全部测点（37 行 × 4 列） */
+.scroll-table.tall { max-height: 340px; }
+.dtable.iv-table { table-layout: fixed; width: 100%; }
+.dtable.iv-table th,
+.dtable.iv-table td,
+.dtable.iv-table thead th:last-child,
+.dtable.iv-table td:last-child {
+  width: 25%; padding: 2px 3px; font-size: 10px; text-align: center;
+}
+.dtable.iv-table tbody tr.is-cur td { background: rgba(220, 160, 60, 0.10); }
+.dtable.iv-table tbody tr td:first-child { color: var(--txt-1); }

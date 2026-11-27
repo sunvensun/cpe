@@ -517,6 +517,16 @@ export class PhotoBench {
     const capKnob = this._cyl(0.0035, 0.006, this._plastic(0x2b333a, 0.6), 'x', 14);
     capKnob.position.set(-0.006, -(TUBE_R + 0.002), 0);
     hinge.add(capKnob);
+    // ★ 可点：盖子本身和盖下面一小段筒口都能点（拾取盒不写颜色，只用于拾取）
+    const coverPick = new THREE.Mesh(
+      new THREE.CylinderGeometry(TUBE_R + 0.006, TUBE_R + 0.006, 0.014, 16),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+    );
+    coverPick.rotation.z = Math.PI / 2;
+    coverPick.position.set(-0.004, -(TUBE_R + 0.002), 0);
+    coverPick.userData.pick = 'cover';
+    hinge.add(coverPick);
+    this.coverPick = coverPick;
 
     // ── 光电管（玻璃壳 + 半圆柱阴极 + 中心阳极）
     const tube = new THREE.Group();
@@ -753,6 +763,7 @@ export class PhotoBench {
     this.swPick.userData.pick = 'power';
     g.add(this.swPick);
     this.picks = [this.swPick];
+    if (this.coverPick) this.picks.push(this.coverPick);
     this._label('电源', LX.box + 0.150, BOX.h * 0.40 - 0.030, 0.112, 0.0046, 0x8fb4c8);
 
     // ── 接线柱：电流输入（红/黑）+ 电压输出（红/黑）
@@ -963,7 +974,8 @@ export class PhotoBench {
     }
 
     // 光柱：紫外（365 nm）在可见光里很弱，透明度更低；遮光盖盖着时整条光柱都不画
-    const lit = s.lit !== false;
+    // ★ 光电管有没有光，只看**遮光盖开没开**（手动件，不再跟实验页联动）
+    const lit = !!st.cover;
     const uv = active != null && active < 400;    // 365 nm 是紫外，肉眼几乎看不见
     const bare = active == null;                  // 没装滤光片：五条谱线一起出来
     const light = theme.name === 'light';
@@ -1004,7 +1016,7 @@ export class PhotoBench {
       this.swMat.emissive.setHex(st.on ? 0x5e1408 : 0x000000);
     }
     // 通光筒的盖子：见光时翻开（−115°），遮光时盖回去
-    this._coverOpen = lit;
+    this._coverOpen = !!st.cover;
 
     this._paintScreens();
   }

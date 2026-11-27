@@ -27,7 +27,7 @@ const state = {
   U: -1.50,            // 阳极电压（V）
   nm: null,            // 操作者选中的滤光片（null = 取下）
   nmActive: null,      // 真正扣到位、开始起作用的那片（动画完成后才追上 nm）
-  chartMode: 'iv',     // 02 页的曲线页：'iv' | 'planck'
+  coverOpen: false,     // 暗盒通光筒的遮光盖：手动开合，默认盖着
   rangeExp: 13,        // 电流量程指数（10⁻¹³）
   zero: 0,             // 调零偏移（pA）
   warm: 0,
@@ -61,15 +61,21 @@ const chart = new MiniChart($('[data-chart="main"]'), {
   xTickFormat: (v) => v.toFixed(1),
   yTickFormat: (v) => v.toFixed(0),
 });
+// 第二张图（U_S–ν）：与 I–U 同屏显示，不再靠按钮切换
+const chart2 = new MiniChart($('[data-chart="planck"]'), {
+  xLabel: 'ν  (×10¹⁴ Hz)', yLabel: 'U_S / V', color: 'amber',
+  autoScale: true, xZero: false,
+  xTickFormat: (v) => v.toFixed(1),
+  yTickFormat: (v) => v.toFixed(1),
+});
 
 // ═══════════════════════════════════════════ 派生
 const rangeNow = () => 10 ** -state.rangeExp;
 const rangeLabel = () => `10${String(-state.rangeExp).replace(/-/g, '⁻').replace(/[0-9]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c])}`;
 
-/** 真值电流（A）：01 页遮光盖盖着（只有暗电流），02/03 页才开盖见光 */
+/** 真值电流（A）：只有**打开遮光盖**时光才照到光电管，否则只剩暗电流 */
 function trueCurrent(U = state.U, nm = state.nmActive) {
-  const lit = state.exp === 'cutoff' || state.exp === 'iv';
-  return photocurrent(U, nm, { zero: state.zero * 1e-12, lit });
+  return photocurrent(U, nm, { zero: state.zero * 1e-12, lit: state.coverOpen });
 }
 
 /** 仪表读数（A）：加噪声 + 按量程量化 */
@@ -112,7 +118,7 @@ function renderAll() {
   bench.update({
     U: state.U, nm: state.nm, nmActive: state.nmActive, I: state.I, range: rangeNow(),
     warm: state.warm, heating: state.heating, on: state.on, zero: state.zero,
-    lit: state.exp === 'cutoff' || state.exp === 'iv',
+    cover: state.coverOpen,
   });
 }
 
@@ -156,6 +162,23 @@ function renderControls() {
     b.textContent = state.on ? '断开电源' : '合上电源';
     b.classList.toggle('is-on', state.on);
   });
+  // 遮光盖：手动开合
+  $$('[data-action="cover"]').forEach((b) => {
+    b.textContent = state.coverOpen ? '盖上遮光盖' : '打开遮光盖';
+    b.classList.toggle('is-on', state.coverOpen);
+  });
+  $$('[data-t="cover-state"]').forEach((el) => {
+    el.textContent = state.coverOpen ? '已打开 · 有光' : '已盖上 · 遮光';
+    el.classList.toggle('is-open', state.coverOpen);
+  });
+}
+
+/** 遮光盖开合（手动件）：物理、光柱、电子流、判据全跟着它走 */
+function setCover(open) {
+  state.coverOpen = open;
+  state.I = state.on && state.warm >= 1 ? meterReading() : 0;
+  renderAll();
+  flash(open ? '遮光盖已打开：光进入暗盒' : '遮光盖已盖上：只剩暗电流');
 }
 
 function renderTables() {
@@ -192,6 +215,26 @@ function renderTables() {
     }).join('');
   }
   setT('t2-badge', `${NM_IV.filter((nm) => Object.keys(rec.iv[nm] || {}).length >= INSTR.ivList.length).length} / 3`);
+
+  // ── 表 3：全部测点（电压行 × 三个波长）
+  const t3 = $('[data-rows="t3"]');
+  if (t3) {
+    // 行 = 教材取点 ∪ 手动读到的点（手动可能落在 0.1 V 的格子上）
+    const set = new Set(INSTR.ivList);
+    for (const nm of NM_IV) for (const u of Object.keys(rec.iv[nm] || {})) set.add(Number(u));
+    const us = [...set].sort((a, b) => a - b);
+    t3.innerHTML = us.map((u) => {
+      const cells = NM_IV.map((nm) => {
+        const v = rec.iv[nm] ? rec.iv[nm][u] : undefined;
+        return `<td class="mono">${Number.isFinite(v) ? (v * 1e12).toFixed(1) : '—'}</td>`;
+      }).join('');
+      const cur = Math.abs(u - Math.round(state.U * 10) / 10) < 0.05 ? ' class="is-cur"' : '';
+      return `<tr${cur}><td class="mono">${u.toFixed(1)}</td>${cells}</tr>`;
+    }).join('');
+  }
+  const nTot = NM_IV.reduce((a, nm) => a + Object.keys(rec.iv[nm] || {}).length, 0);
+  const nFull = NM_IV.filter((nm) => Object.keys(rec.iv[nm] || {}).length >= INSTR.ivList.length).length;
+  setT('t3-badge', `${nTot} 点 · ${nFull} / 3 组`);
 }
 
 function renderResults() {
@@ -220,7 +263,9 @@ function renderJudges() {
   else setJudge('ready', '还没预热：先点「开始预热」', 'bad');
 
   // 调零：显示值 = I / 量程，3½ 位最小位是 0.1 个量程单位
-  if (state.rangeExp !== 13) {
+  if (state.coverOpen) {
+    setJudge('zero', '遮光盖还开着<span class="j-sub">光电流会盖住暗电流，先把盖子合上</span>', 'bad');
+  } else if (state.rangeExp !== 13) {
     setJudge('zero', '调零要把量程打到 <b>10⁻¹³ A</b> 档', 'bad');
   } else if (!state.on) {
     setJudge('zero', '主机没通电');
@@ -250,6 +295,8 @@ function renderJudges() {
   // 当前滤光片
   if (state.nm == null) {
     setJudge('lam', '还没装滤光片<span class="j-sub">五条谱线一起照，测不出单一波长的截止电压</span>', 'bad');
+  } else if (!state.coverOpen) {
+    setJudge('lam', `当前 ${lamLabel(state.nm)}<span class="j-sub">先打开遮光盖，才看得到光电流</span>`, 'bad');
   } else {
     setJudge('lam', `当前 ${lamLabel(state.nm)}<span class="j-sub">在 −2 ~ 0 V 之间细调，找电流开始上翘的位置</span>`);
   }
@@ -264,6 +311,8 @@ function renderJudges() {
   const ni = Object.keys(d).length;
   setJudge('iv', state.nm == null
     ? '还没装滤光片<span class="j-sub">先选一片再扫</span>'
+    : !state.coverOpen
+      ? '遮光盖盖着<span class="j-sub">打开盖子才有光电流</span>'
     : (ni >= INSTR.ivList.length
       ? `${lamLabel(state.nm)} 这一组测完了 ✓<span class="j-sub">换一片滤光片继续</span>`
       : `已测 <b>${ni}</b> / ${INSTR.ivList.length} 个点`),
@@ -296,42 +345,10 @@ function renderChart() {
   const title = $('[data-chart-title]');
   const howto = $('[data-chart-howto]');
 
-  // ── 02 页切到 U_S–ν
-  if (state.exp === 'cutoff' && state.chartMode === 'planck') {
-    setLegend([]);
-    if (title) title.textContent = 'U_S – ν 直线';
-    chart.opts.xLabel = 'ν  (×10¹⁴ Hz)';
-    chart.opts.yLabel = 'U_S / V';
-    chart.opts.xTickFormat = (v) => v.toFixed(1);
-    chart.opts.yTickFormat = (v) => v.toFixed(1);
-    chart.opts.xZero = false;
-    chart.opts.xTicks = [5, 6, 7, 8];
-    chart.opts.color = 'amber';
-    const p = planckFit();
-    chart.setVLines([]);
-    chart.setPoints(p.rows.map((r) => ({ x: r.nu, y: r.Us })));
-    if (Number.isFinite(p.K) && p.rows.length >= 2) {
-      const xs = p.rows.map((r) => r.nu);
-      const x1 = Math.min(...xs) - 0.15, x2 = Math.max(...xs) + 0.15;
-      chart.setExtraSeries([{
-        points: [
-          { x: x1, y: p.b + p.K * x1 * 1e14 },
-          { x: x2, y: p.b + p.K * x2 * 1e14 },
-        ],
-        color: 'cyan', dash: [8, 5], width: 2.2,
-      }]);
-    } else {
-      chart.setExtraSeries([]);
-    }
-    if (note) {
-      note.innerHTML = Number.isFinite(p.K)
-        ? `斜率 K = ${sci(p.K, 4)} V·s → h = eK = <b>${sci(p.h, 3)} J·s</b>，与公认值差 ${p.err.toFixed(2)} %。`
-        : '把 02 里 5 个截止电压测完，这里就是最后一条直线。';
-    }
-    if (howto) howto.innerHTML = '横轴用<b>频率 ν</b>（不是波长）：波长越短，ν 越大、U_S 越大，点越靠右上。'
-      + '五个点应当落在一条直线上，<b>斜率就是 h/e</b>。';
-    return;
-  }
+  // 第二张图只在 02 页出现
+  const card2 = $('[data-curve-card="planck"]');
+  if (card2) card2.hidden = state.exp !== 'cutoff';
+  const note2 = $('[data-chart-note2]');
 
   // ── 03：三条实测伏安特性
   if (state.exp === 'iv') {
@@ -363,6 +380,31 @@ function renderChart() {
     if (howto) howto.innerHTML = '负压区那条几乎水平的线 = <b>阳极反向光电流 + 暗电流</b>；'
       + '曲线开始上翘的地方就是截止电压。正压区饱和电流的大小反映<b>光强 × 光谱灵敏度</b>。';
     return;
+  }
+
+  // ── 02：U_S–ν（第二张图，与 I–U 同屏）
+  if (state.exp === 'cutoff') {
+    const p = planckFit();
+    chart2.opts.xTicks = [5, 6, 7, 8];
+    chart2.setPoints(p.rows.map((r) => ({ x: r.nu, y: r.Us })));
+    if (Number.isFinite(p.K) && p.rows.length >= 2) {
+      const xs = p.rows.map((r) => r.nu);
+      const x1 = Math.min(...xs) - 0.15, x2 = Math.max(...xs) + 0.15;
+      chart2.setExtraSeries([{
+        points: [
+          { x: x1, y: p.b + p.K * x1 * 1e14 },
+          { x: x2, y: p.b + p.K * x2 * 1e14 },
+        ],
+        color: 'cyan', dash: [8, 5], width: 2.2,
+      }]);
+    } else {
+      chart2.setExtraSeries([]);
+    }
+    if (note2) {
+      note2.innerHTML = Number.isFinite(p.K)
+        ? `K = ${sci(p.K, 4)} V·s → h = eK = <b>${sci(p.h, 3)} J·s</b>，与公认值差 ${p.err.toFixed(2)} %。`
+        : '把 5 个截止电压测完，这里就是那条直线（斜率 K = h/e）。';
+    }
   }
 
   // ── 02：实时 I–U（−2 ~ 0 V）
@@ -409,9 +451,6 @@ function setExp(name) {
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = EXP_META[name].title;
   setTab(name === 'iv' || name === 'cutoff' ? 'curve' : 'data');
-  // 曲线页的 I–U / U_S–ν 切换只在 02 页出现
-  const sw = $('[data-chart-switch]');
-  if (sw) sw.hidden = name !== 'cutoff';
   setView(EXP_META[name].view);
   // 01 页调零要把电压归零；02 页只到 0 V，切过去夹一下；03 页从 0 起扫
   if (name === 'setup' || name === 'iv') state.U = 0;
@@ -426,7 +465,7 @@ function setExp(name) {
 function setTab(name) {
   $$('[data-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === name));
   $$('[data-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.pane === name));
-  if (name === 'curve') chart.refresh();
+  if (name === 'curve') { chart.refresh(); chart2.refresh(); }
 }
 
 function setView(name) {
@@ -502,6 +541,11 @@ function recordCutoff() {
     setJudge('lam', '还没装滤光片<span class="j-sub">先选一片再测</span>', 'bad');
     return;
   }
+  if (!state.coverOpen) {
+    flash('遮光盖还盖着：先打开盖子，光才照得到光电管', 'off', 2600);
+    setJudge('lam', '遮光盖盖着<span class="j-sub">先打开它再找拐点</span>', 'bad');
+    return;
+  }
   if (state.U > -0.02) {
     flash('电压要往负方向调：截止电压是阳极相对阴极为负的地方', 'off');
     return;
@@ -525,6 +569,7 @@ function readPoint(quiet = false) {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return false; }
   if (state.nmActive !== state.nm) { flash('滤色片还在装，稍等一下', 'off', 1500); return false; }
   if (state.nmActive == null) { flash('先装一片滤光片', 'off'); return false; }
+  if (!state.coverOpen) { flash('遮光盖还盖着：先打开盖子', 'off', 2400); return false; }
   const nm = state.nm;
   const U = Math.round(state.U * 10) / 10;
   const I = meterReading(U, nm);
@@ -571,6 +616,7 @@ function applyTheme(name) {
   bench.applyTheme();
   renderAll();
   chart.refresh();
+  chart2.refresh();
   const btn = $('[data-toggle-theme]');
   if (btn) btn.textContent = name === 'light' ? '深色主题' : '浅色主题';
   saveTheme(name);
@@ -618,11 +664,6 @@ function bindControls() {
 
   $$('[data-action="unfilter"]').forEach((b) => b.addEventListener('click', () => chooseFilter(null)));
   // 02 页曲线页：I–U 局部曲线 / U_S–ν 直线
-  $$('[data-chart-mode]').forEach((b) => b.addEventListener('click', () => {
-    state.chartMode = b.dataset.chartMode;
-    $$('[data-chart-mode]').forEach((x) => x.classList.toggle('is-on', x.dataset.chartMode === state.chartMode));
-    renderAll();          // ★ 必须走 renderAll：renderChart 决定画哪张图，chart.refresh 只重绘画布
-  }));
 
   // ★ 实时读数浮窗的折叠按钮原来只改了箭头、没有 click 逻辑 ——
   //   浮窗在 02/03 页被自动折起后就再也打不开了（按钮点了没反应）。
@@ -633,6 +674,13 @@ function bindControls() {
     insetFoldedByUser = folded;
     syncFoldIcons();
   }));
+
+  $$('[data-action="cover"]').forEach((b) => b.addEventListener('click', () => setCover(!state.coverOpen)));
+  // 3D 里点筒口的盖子，或点主机的电源钮
+  bench.onPower = (id) => {
+    if (id === 'cover') setCover(!state.coverOpen);
+    else if (id === 'power') setPower(!state.on);
+  };
 
   $$('[data-action="heat"]').forEach((b) => b.addEventListener('click', startHeat));
   $$('[data-action="power"]').forEach((b) => b.addEventListener('click', () => setPower(!state.on)));
@@ -655,6 +703,7 @@ function scanGroup() {
   if (!state.on || state.warm < 1) { flash('先通电并预热到温', 'off'); return; }
   if (state.nmActive !== state.nm) { flash('滤色片还在装，稍等一下', 'off', 1500); return; }
   if (state.nmActive == null) { flash('先装一片滤光片', 'off'); return; }
+  if (!state.coverOpen) { flash('遮光盖还盖着：先打开盖子', 'off', 2400); return; }
   const nm = state.nm;
   if (!rec.iv[nm]) rec.iv[nm] = {};
   for (const U of INSTR.ivList) {
@@ -712,7 +761,7 @@ window.__pe = {
   get rec() { return rec; },
   get bench() { return bench; },
   recompute: renderAll,
-  setExp, setTab, setView, applyTheme, setPower, startHeat, recordCutoff,
+  setExp, setTab, setView, applyTheme, setPower, startHeat, recordCutoff, setCover,
   readPoint, scanGroup, clearGroup, clearAll, planckFit, cutoffRows,
   INSTR, UsOf, nuOf, photocurrent, trueCurrent, meterReading, formatCurrent,
   /** 测试用：立刻到温 */
