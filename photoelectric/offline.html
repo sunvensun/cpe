@@ -57782,7 +57782,7 @@ const { INSTR, filterOf, formatCurrent, clamp } = __m_core_photoelec;
 const { theme } = __m_ui_theme;
 
 const AX = 0.13;                          // 光轴高度
-const LX = { lamp: -0.40, iris: -0.245, wheel: -0.205, cell: -0.085, box: 0.26 };
+const LX = { lamp: -0.37, iris: -0.215, wheel: -0.175, cell: -0.055, box: 0.29 };
 const BOX = { w: 0.32, h: 0.17, d: 0.19 };
 const D2R = Math.PI / 180;
 
@@ -57827,7 +57827,7 @@ class PhotoBench {
     const h = this.canvas.clientHeight || 620;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(38, w / h, 0.01, 60);
-    this.camera.position.set(0.52, 0.40, 0.82);
+    this.camera.position.set(0.55, 0.40, 0.82);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -57835,7 +57835,7 @@ class PhotoBench {
     this.controls.minDistance = 0.18;
     this.controls.maxDistance = 5;
     this.controls.maxPolarAngle = Math.PI * 0.495;
-    this.controls.target.set(-0.02, 0.10, 0.0);
+    this.controls.target.set(0.01, 0.10, 0.0);
 
     const S = theme.scene;
     this.hemi = new THREE.HemisphereLight(0xbfd8e8, 0x101820, S.hemi);
@@ -57970,15 +57970,15 @@ class PhotoBench {
 
     // 光学导轨：把汞灯、光阑、暗盒串在一根导轨上（不挡光轴，只在台面上）
     const rail = this._box(0.52, 0.008, 0.052, this._metal(0x2b333a, 0.62));
-    rail.position.set(-0.27, 0.004, 0);
+    rail.position.set(-0.24, 0.004, 0);
     this.scene.add(rail);
     const railLip = this._box(0.52, 0.003, 0.006, this._metal(0x4d5a64, 0.5));
-    railLip.position.set(-0.27, 0.0095, 0.026);
+    railLip.position.set(-0.24, 0.0095, 0.026);
     this.scene.add(railLip);
     // 每 10 cm 一道刻度
     for (let i = 0; i <= 5; i++) {
       const t = this._box(0.0012, 0.002, 0.010, this._plastic(0x6f7c87, 0.5));
-      t.position.set(-0.50 + i * 0.10, 0.0092, -0.020);
+      t.position.set(-0.47 + i * 0.10, 0.0092, -0.020);
       this.scene.add(t);
     }
   }
@@ -58136,7 +58136,7 @@ class PhotoBench {
       const f = INSTR.filters[i];
       const cap = new THREE.Group();
       // 平放在灯座前面的台面上，沿 x 排开
-      const home = new THREE.Vector3(LX.lamp - 0.116 + i * 0.058, 0.012, 0.106);
+      const home = new THREE.Vector3(LX.lamp - 0.104 + i * 0.056, 0.012, 0.106);
       cap.position.copy(home);
       this.scene.add(cap);
 
@@ -58178,63 +58178,45 @@ class PhotoBench {
     const foot = this._box(W + 0.03, y0, D + 0.03, this._metal(0x2b333a, 0.62));
     foot.position.y = y0 / 2;
     g.add(foot);
-    // ★ 左板（迎光面）：必须是真的带孔板 —— 原来是一整块实心板 + 一个画上去的"窗",
-    //   半透明光柱穿不过去，看上去光在盒壁外面就断了。
-    //   这里用四块拼成"回"字，中间留 24×24 的通孔，再用 φ30 的窗环把方角盖住。
-    const plateMat = this._metal(0x333d46, 0.5);
-    const HW = 0.024, HH = 0.024;           // 通孔尺寸
-    const yTop = y0 + H, yBot = y0;
-    const cyc = AX;
-    const segTop = this._box(0.006, yTop - (cyc + HH / 2), D, plateMat);
-    segTop.position.set(-W / 2, (yTop + cyc + HH / 2) / 2, 0);
-    g.add(segTop);
-    const segBot = this._box(0.006, (cyc - HH / 2) - yBot, D, plateMat);
-    segBot.position.set(-W / 2, (yBot + cyc - HH / 2) / 2, 0);
-    g.add(segBot);
-    for (const sz of [-1, 1]) {
-      const segSide = this._box(0.006, HH, (D - HW) / 2, plateMat);
-      segSide.position.set(-W / 2, cyc, sz * (HW + (D - HW) / 4));
-      g.add(segSide);
-    }
-    // 右板 / 顶板 / 后板
-    const right = this._box(0.006, H, D, this._metal(0x333d46, 0.5));
-    right.position.set(W / 2, y0 + H / 2, 0);
-    g.add(right);
-    const top = this._box(W, 0.006, D, this._metal(0x333d46, 0.5));
-    top.position.set(0, y0 + H, 0);
-    g.add(top);
-    const back = this._box(W, H, 0.006, this._metal(0x2c353d, 0.55));
-    back.position.set(0, y0 + H / 2, -D / 2);
-    g.add(back);
-    // 棱边
-    const edge = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 0.008, H + 0.008, D + 0.008)),
-      new THREE.LineBasicMaterial({ color: 0x0d141a, transparent: true, opacity: 0.55 })
-    );
-    edge.position.y = y0 + H / 2;
-    g.add(edge);
-
-    // ★ 通光筒：左壁的孔上接一段短圆筒伸出来，筒口再扣一个可翻开的盖子。
-    //   调零时盖上（暗），测量时翻开 —— 就是教材里"取下遮光盖"那件事。
+    // ★ 左板（迎光面）：一整块板，中间挖一个**圆孔**（Shape + hole 挤出）。
+    //   原来是四块拼"回"字，从里面看是个方孔，跟外面的圆筒对不上。
     const TUBE_L = 0.026, TUBE_R = 0.0165;
+    {
+      const shape = new THREE.Shape();
+      const hw = D / 2, hh = H / 2;
+      shape.moveTo(-hw, -hh); shape.lineTo(hw, -hh); shape.lineTo(hw, hh); shape.lineTo(-hw, hh);
+      shape.closePath();
+      const hole = new THREE.Path();
+      hole.absarc(0, AX - (y0 + H / 2), TUBE_R, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.006, bevelEnabled: false, curveSegments: 32 });
+      const plate = new THREE.Mesh(geo, this._metal(0x333d46, 0.5));
+      plate.rotation.y = Math.PI / 2;
+      plate.position.set(-W / 2 - 0.006, y0 + H / 2, 0);
+      plate.castShadow = true;
+      plate.receiveShadow = true;
+      g.add(plate);
+    }
+
+    // ★ 通光筒：从圆孔里伸出来一段短圆筒，筒口扣一只可翻开的盖子。
     const winTubeMat = this._metal(0x5d6a74, 0.45);
+    winTubeMat.side = THREE.DoubleSide;
     const winTube = new THREE.Mesh(
       new THREE.CylinderGeometry(TUBE_R, TUBE_R, TUBE_L, 30, 1, true), winTubeMat
     );
     winTube.rotation.z = Math.PI / 2;
     winTube.position.set(-W / 2 - TUBE_L / 2, AX, 0);
-    winTube.material.side = THREE.DoubleSide;
     g.add(winTube);
-    // 筒口的加强环
-    for (const sx of [0, -TUBE_L]) {
+    // 只加筒**口**的加强环；盒壁那圈不加（从里面看会多出一个莫名其妙的环）
+    {
       const rr = new THREE.Mesh(new THREE.TorusGeometry(TUBE_R, 0.0018, 8, 30), this._metal(0x9aa7b2, 0.35));
       rr.rotation.y = Math.PI / 2;
-      rr.position.set(-W / 2 - sx, AX, 0);
+      rr.position.set(-W / 2 - TUBE_L, AX, 0);
       g.add(rr);
     }
     // 石英窗（贴在筒里面，几乎全透）
     const winGlass = new THREE.Mesh(
-      new THREE.CircleGeometry(TUBE_R - 0.0015, 28),
+      new THREE.CircleGeometry(TUBE_R - 0.0012, 28),
       new THREE.MeshPhysicalMaterial({
         color: 0x9fc8d8, roughness: 0.05, metalness: 0,
         transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false,
@@ -58290,8 +58272,11 @@ class PhotoBench {
     tube.add(stem);
 
     // 阴极：半圆柱面（开口朝 −x，迎着入射光）
+    // ★ 光阴极在真实光电管里是**半透明薄膜**（光穿过膜、电子从内表面发射），
+    //   所以这里是半透的：内部的电子流能透出来，但不会"穿过"暗盒外壁。
     const cathMat = new THREE.MeshStandardMaterial({
       color: 0xb9c4cd, roughness: 0.42, metalness: 0.5, side: THREE.DoubleSide,
+      transparent: true, opacity: 0.55, depthWrite: false,
     });
     // ★ 开口要朝着入射光（−x 方向）：曲面落在 +x 半圈 → theta 从 0 扫 π。
     //   写 π/2~3π/2 是 −z 半圈，光只能打在阴极的背面（凸面），照不到内壁。
@@ -58306,6 +58291,9 @@ class PhotoBench {
     // 阴极内壁的"镀层"亮面（受光时更亮）
     this.cathGlowMat = new THREE.MeshBasicMaterial({
       color: 0x7fa8c4, transparent: true, opacity: 0.0, side: THREE.DoubleSide,
+      // ★ depthWrite 必须关掉：opacity 0 的透明材质默认仍会写深度，
+      //   它贴在阴极内壁、正好挡在粒子前面，电子流就被这道看不见的墙吃了。
+      depthWrite: false,
     });
     const cathIn = new THREE.Mesh(
       new THREE.CylinderGeometry(0.0140, 0.0140, 0.042, 26, 1, true, 0, Math.PI),
@@ -58331,14 +58319,14 @@ class PhotoBench {
       geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
       this.elecMat = new THREE.PointsMaterial({
         color: 0xbfefff, size: 0.0018, transparent: true, opacity: 0,
-        // ★ depthTest: false —— 阴极是半圆柱、开口朝 −x，默认机位在 +x 侧，
-        //   粒子会被阴极的凸面整个挡住，一个点都看不见。电子流是教学重点，
-        //   这里让它压在管壳之上画。
-        depthTest: false, depthWrite: false,
+        // ★ 深度测试要开着：关掉的话粒子会"穿墙"，隔着暗盒外壁也看得见。
+        //   半圆柱阴极做成半透明且不写深度，粒子从它后面透出来是正常的。
+        depthTest: true, depthWrite: false,
         blending: THREE.AdditiveBlending, sizeAttenuation: true,
       });
       this.elecPts = new THREE.Points(geo, this.elecMat);
       this.elecPts.frustumCulled = false;
+      this.elecPts.renderOrder = 3;
       tube.add(this.elecPts);
       this.elecData = Array.from({ length: N }, () => ({
         th: Math.random() * Math.PI,
@@ -58611,28 +58599,33 @@ class PhotoBench {
     const coax = this.cellTerm[0], red = this.cellTerm[1], blk = this.cellTerm[2];
     const bncIn = this.boxTerm[0], pRed = this.boxTerm[1], pBlk = this.boxTerm[2];
 
-    // 同轴：粗一圈，两条端头各有一段黑色护套
+    // ★ 三条线都必须走在主机**前面**（z > 前面板 0.105）——
+    //   原来直接斜着过去，中段 x 已经进了箱体范围而 z 还在里面 → 穿模。
+    // 同轴：粗一圈
     this.cableCoax = mk([
       coax.clone(),
-      new THREE.Vector3(0.040, 0.014, 0.060),
-      new THREE.Vector3(0.090, 0.011, 0.100),
-      new THREE.Vector3(0.120, 0.012, 0.118),
+      new THREE.Vector3(0.050, 0.020, 0.090),
+      new THREE.Vector3(0.070, 0.012, 0.150),
+      new THREE.Vector3(0.120, 0.011, 0.178),
+      new THREE.Vector3(0.158, 0.014, 0.176),
       bncIn.clone(),
     ], 0.0042, 0x222a31);
 
     this.cableRed = mk([
       red.clone(),
-      new THREE.Vector3(0.070, 0.014, 0.055),
-      new THREE.Vector3(0.150, 0.011, 0.095),
-      new THREE.Vector3(0.220, 0.012, 0.115),
+      new THREE.Vector3(0.055, 0.020, 0.085),
+      new THREE.Vector3(0.090, 0.012, 0.155),
+      new THREE.Vector3(0.180, 0.011, 0.182),
+      new THREE.Vector3(0.280, 0.014, 0.178),
       pRed.clone(),
     ], 0.0022, 0x8d2b22);
 
     this.cableBlack = mk([
       blk.clone(),
-      new THREE.Vector3(0.080, 0.014, 0.020),
-      new THREE.Vector3(0.170, 0.011, 0.070),
-      new THREE.Vector3(0.240, 0.012, 0.105),
+      new THREE.Vector3(0.060, 0.020, 0.060),
+      new THREE.Vector3(0.100, 0.012, 0.140),
+      new THREE.Vector3(0.200, 0.011, 0.186),
+      new THREE.Vector3(0.300, 0.014, 0.180),
       pBlk.clone(),
     ], 0.0022, 0x222a31);
 
@@ -58803,9 +58796,9 @@ class PhotoBench {
   // ═══════════════════════════════════════════ 视角
   setView(name) {
     const V = {
-      iso: { p: [0.52, 0.40, 0.82], t: [-0.02, 0.10, 0.0] },
-      bench: { p: [0.12, 0.31, 0.54], t: [-0.14, 0.11, 0.0] },
-      tube: { p: [-0.020, 0.178, 0.138], t: [-0.083, 0.132, 0.0] },
+      iso: { p: [0.55, 0.40, 0.82], t: [0.01, 0.10, 0.0] },
+      bench: { p: [0.15, 0.31, 0.54], t: [-0.11, 0.11, 0.0] },
+      tube: { p: [0.012, 0.178, 0.138], t: [-0.053, 0.132, 0.0] },
     }[name];
     if (!V) return;
     this.camAnim = {
