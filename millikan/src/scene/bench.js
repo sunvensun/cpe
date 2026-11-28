@@ -10,8 +10,9 @@
  *   右：油滴仪台座 —— 台面上集成：
  *       喷雾器（玻璃瓶 + 弯管）、测量显微镜（黑目镜 + 青镜筒 + 银物镜）、
  *       油滴盒（深色透明圆筒）、水准泡，前沿一排黄色按钮
- *       （电源 / 喷油 / 提升 / 平衡 / 下降 / 计时 / 确认 / 复位），
- *       右侧一只黑色电压调节旋钮。台面丝印红字。
+ *       （电源 / 提升 / 平衡 / 下降 / 计时 / 确认 / 复位），台面前沿正中一颗红色电源指示灯，
+ *       右侧一只黑色电压调节旋钮。台面左前沿丝印红字「密立根油滴实验仪」。
+ *       调焦手轮转动时，显微镜镜筒沿光轴左右微调。
  *
  * ★ 屏幕是 CanvasTexture，每帧重画；按钮是隐形拾取柱（colorWrite:false）。
  * ★ 实物不跟主题：台座、显示器、按钮在深浅主题下都不变，变的只有台面/地面/背景。
@@ -40,18 +41,24 @@ const BOX = { w: 0.520, d: 0.400, h: 0.095, foot: 0.012 };
  * 台面上的按钮（台面局部坐标：x 左右、z 前后，y 用台面高度）
  * act = 'mode' 时用 mode 区分档位
  */
+// ★ 间距 0.050（原来 0.060）：7 个按钮往里收，给右侧「电压调节」旋钮腾出空当
+const BTN_DX = 0.050, BTN_Z = 0.078, BTN_X0 = -0.153;
 const BTNS = [
-  { act: 'power', x: -0.195, z: 0.078, label: '电源' },
-  { act: 'mode', mode: 'up', x: -0.135, z: 0.078, label: '提升' },
-  { act: 'mode', mode: 'balance', x: -0.075, z: 0.078, label: '平衡' },
-  { act: 'mode', mode: 'down', x: -0.015, z: 0.078, label: '下降' },
-  { act: 'timer', x: 0.045, z: 0.078, label: '计时' },
-  { act: 'record', x: 0.105, z: 0.078, label: '确认' },
-  { act: 'reset', x: 0.165, z: 0.078, label: '复位' },
+  { act: 'power', x: BTN_X0 + BTN_DX * 0, z: BTN_Z, label: '电源' },
+  { act: 'mode', mode: 'up', x: BTN_X0 + BTN_DX * 1, z: BTN_Z, label: '提升' },
+  { act: 'mode', mode: 'balance', x: BTN_X0 + BTN_DX * 2, z: BTN_Z, label: '平衡' },
+  { act: 'mode', mode: 'down', x: BTN_X0 + BTN_DX * 3, z: BTN_Z, label: '下降' },
+  { act: 'timer', x: BTN_X0 + BTN_DX * 4, z: BTN_Z, label: '计时' },
+  { act: 'record', x: BTN_X0 + BTN_DX * 5, z: BTN_Z, label: '确认' },
+  { act: 'reset', x: BTN_X0 + BTN_DX * 6, z: BTN_Z, label: '复位' },
 ];
 
-const BTN_R = 0.0115;
-const KNOB = { x: 0.208, z: 0.088, r: 0.024 };
+const BTN_R = 0.0105;
+const KNOB = { x: 0.206, z: 0.088, r: 0.024 };
+/** 电源指示灯（红色）：台面前沿正中、按钮排前面一点 */
+const PLED = { x: 0.026, z: 0.132 };
+/** 水准泡：挪到按钮排右侧（左前沿的字与指示灯都在左边） */
+const BUB = { x: 0.102, z: 0.014 };
 
 /** 三个机位 */
 const VIEWS = {
@@ -379,18 +386,18 @@ export class Bench {
     // ── 水准泡
     {
       const ring = this._cyl(0.023, 0.008, this._metal(0xb8c3cb, 0.3), 'y', 30);
-      ring.position.set(0.088, TOP + 0.004, 0.006);
+      ring.position.set(BUB.x, TOP + 0.004, BUB.z);
       g.add(ring);
       const glass = this._cyl(0.019, 0.006, new THREE.MeshStandardMaterial({
         color: 0xd9e6ea, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.55,
       }), 'y', 28);
-      glass.position.set(0.088, TOP + 0.0085, 0.006);
+      glass.position.set(BUB.x, TOP + 0.0085, BUB.z);
       g.add(glass);
       this.bubbleMat = new THREE.MeshBasicMaterial({ color: 0x4ee08a, transparent: true, opacity: 0.9 });
       this.bubble = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 12, 10), this.bubbleMat);
-      this.bubble.position.set(0.088, TOP + 0.0088, 0.006);
+      this.bubble.position.set(BUB.x, TOP + 0.0088, BUB.z);
       g.add(this.bubble);
-      this.bubbleBase = new THREE.Vector3(0.088, TOP + 0.0088, 0.006);
+      this.bubbleBase = new THREE.Vector3(BUB.x, TOP + 0.0088, BUB.z);
     }
 
     // ── 电压调节旋钮（黑）
@@ -420,6 +427,21 @@ export class Bench {
 
     // ── 按钮
     for (const b of BTNS) this.buttons.push(this._makeButton(g, b, TOP));
+
+    // ── 电源指示灯（台面前沿正中）：关灯时是暗红珠，开电源后亮红
+    {
+      const well = this._cyl(0.0068, 0.0035, this._plastic(0x8f9aa2, 0.65), 'y', 20);
+      well.position.set(PLED.x, TOP + 0.0017, PLED.z);
+      g.add(well);
+      this.pLedMat = new THREE.MeshStandardMaterial({
+        color: 0x5a1a14, roughness: 0.28, metalness: 0.10, emissive: 0x000000,
+      });
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0044, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), this.pLedMat);
+      bead.position.set(PLED.x, TOP + 0.0038, PLED.z);
+      bead.scale.y = 0.85;
+      g.add(bead);
+      this.pLed = bead;
+    }
 
     this._paintFace();
   }
@@ -485,20 +507,23 @@ export class Bench {
     this.nebNozzle.position.set(0.020, 0.118, 0.040);
     g.add(this.nebNozzle);
 
-    // 飞到油滴盒右侧、喷嘴朝左的姿势（相对台座坐标）
-    // ★ 横躺 + 瓶口朝 −x：先绕 z 转 −90°（瓶身躺下、口朝 +x），再绕 y 转 180°（口朝 −x），
-    //   弯管末端正好落在油滴盒右侧的喷孔上。
+    // ★ 飞到油滴盒右侧：**瓶身仍竖直**（不横躺），只把瓶口转向 −x 对准喷孔。
+    //   弯管末端在瓶口上方 (+y)，所以喷口要略高过喷孔，粒子再向下扎进孔里。
+    //   rot.y = −90° 时弯管朝 −x+z，正好横向抵住喷孔。
+    //   孔口在台座坐标 (0.232, 0.155)；弯管末端在瓶底上方 0.118 → 瓶底 y ≈ 0.037。
+    //   ★ 别贴太近：油滴盒 φ88，瓶中心离轴 < 88 mm 时瓶身会插进筒壁。
     this.nebAir = {
-      pos: new THREE.Vector3(0.374, top + 0.068, -0.058),
-      rot: new THREE.Euler(0, Math.PI, -Math.PI / 2),
+      pos: new THREE.Vector3(0.250, top + 0.038, -0.056),
+      rot: new THREE.Euler(0, -Math.PI / 2, 0),
     };
   }
 
-  /** 测量显微镜：黑目镜 + 青镜筒 + 银物镜，横躺在台面上 */
+  /** 测量显微镜：黑目镜 + 青镜筒 + 银物镜，横躺在台面上；调焦手轮可让镜筒左右微调 */
   _buildScope(parent, x, z, top) {
     const g = new THREE.Group();
     g.position.set(x, top, z);
     parent.add(g);
+    this.scopeGroup = g;
 
     const base = this._box(0.076, 0.012, 0.058, this._metal(0x9fa9b0, 0.38));
     base.position.y = 0.006;
@@ -514,21 +539,37 @@ export class Bench {
     eyeRing.position.set(-0.078, 0.062, 0);
     g.add(eyeRing);
 
+    // ── 可动部分：镜筒 + 物镜 + 托架，整组沿 x 平移（模拟调焦时镜筒伸缩）
+    const slide = new THREE.Group();
+    g.add(slide);
+    this.scopeSlide = slide;
+
     const tube = this._cyl(0.038, 0.092, this._plastic(0x1c6f68, 0.42), 'x', 30);
     tube.position.set(0.012, 0.064, 0);
-    g.add(tube);
+    slide.add(tube);
     const band = this._cyl(0.040, 0.010, this._plastic(0x14514c, 0.5), 'x', 30);
     band.position.set(-0.030, 0.064, 0);
-    g.add(band);
+    slide.add(band);
+
+    // 调焦手轮：青镜筒上方一只滚花圆盘（绕 x 轴自转）
+    const wheel = this._cyl(0.013, 0.007, this._metal(0xc8d2d8, 0.26), 'x', 24);
+    wheel.position.set(-0.006, 0.105, 0);
+    slide.add(wheel);
+    const wknurl = this._cyl(0.008, 0.0092, this._plastic(0x3a444b, 0.6), 'x', 20);
+    wknurl.position.set(-0.006, 0.105, 0);
+    slide.add(wknurl);
+    const wskirt = this._box(0.020, 0.006, 0.030, this._plastic(0x2b333a, 0.55));
+    wskirt.position.set(-0.006, 0.098, 0);
+    slide.add(wskirt);
 
     const obj = this._cyl(0.027, 0.034, this._metal(0xdae2e8, 0.24), 'x', 26);
     obj.position.set(0.074, 0.064, 0);
-    g.add(obj);
+    slide.add(obj);
     const lens = this._cyl(0.018, 0.006, new THREE.MeshStandardMaterial({
       color: 0x223038, roughness: 0.1, metalness: 0.2,
     }), 'x', 22);
     lens.position.set(0.092, 0.064, 0);
-    g.add(lens);
+    slide.add(lens);
 
     const cradle = new THREE.Mesh(
       new THREE.CylinderGeometry(0.020, 0.020, 0.026, 20, 1, false, 0, Math.PI),
@@ -537,6 +578,8 @@ export class Bench {
     cradle.rotation.z = Math.PI / 2;
     cradle.position.set(0.060, 0.030, 0);
     g.add(cradle);
+
+    this._scopeRange = 0.012;      // 镜筒左右微调量（±12 mm）
   }
 
   /** 油滴盒：深色透明圆筒 + 顶盖 */
@@ -673,9 +716,12 @@ export class Bench {
       c.fillText(txt, ux(x), uz(z));
     };
 
-    text('密立根油滴实验仪', -0.082, -0.070, 42, red);
-    for (const b of BTNS) text(b.label, b.x, b.z + 0.030, 24, red);
-    text('电压调节', KNOB.x, KNOB.z - 0.044, 24, red);
+    // ★ 型号字样从前沿正中挪到**左前沿**（显微镜在中央，横跨 x −0.19~0.11，会把字压住）
+    text('密立根油滴实验仪', -0.166, -0.062, 34, red);
+    for (const b of BTNS) text(b.label, b.x, b.z + 0.028, 21, red);
+    text('电压调节', KNOB.x, KNOB.z + 0.049, 21, red);
+    // 电源指示灯的字写在前方（z 更大），别压到「下降」的标签
+    text('电源', PLED.x, PLED.z + 0.019, 18, red);
 
     tex.needsUpdate = true;
   }
@@ -739,7 +785,7 @@ export class Bench {
     return !!this.sprayPhase;
   }
 
-  /** 喷雾器的世界坐标（给悬浮按钮定位用） */
+  /** 喷雾器的世界坐标（悬浮按钮定位用；按钮已去掉，留作调试） */
   sprayAnchor() {
     if (!this.nebGroup) return null;
     const v = new THREE.Vector3();
@@ -775,7 +821,7 @@ export class Bench {
     else k = 1 - ease((T - T_OUT - T_PUFF) / T_BACK);
 
     g.position.lerpVectors(this.nebHome, this.nebAir.pos, k);
-    g.position.y += Math.sin(Math.PI * k) * 0.035;      // 抬起弧线
+    g.position.y += Math.sin(Math.PI * k) * 0.026;      // 抬起弧线（别抬太高，瓶身始终竖直）
     g.rotation.set(
       this.nebAir.rot.x * k,
       this.nebAir.rot.y * k,
@@ -787,17 +833,18 @@ export class Bench {
     if (puffing) {
       const from = this.nebNozzle.getWorldPosition(new THREE.Vector3());
       const hole = this.holeAnchor.getWorldPosition(new THREE.Vector3());
-      // 喷出方向：喷口 → 孔口，再往孔内延伸 6 cm（穿过孔进油滴盒）
-      const dir = new THREE.Vector3().subVectors(hole, from).normalize();
+      // 喷出方向：喷口朝 −x（正对孔口），再往孔里延伸约 6 cm
+      const dir = new THREE.Vector3(hole.x - from.x, 0, 0).normalize();
       const arr = this.puffGeo.attributes.position.array;
       for (let i = 0; i < this.puffData.length; i++) {
         const d = this.puffData[i];
         const u = Math.max(0, Math.min(1, (T - T_OUT * 0.82 - d.delay) / 0.62));
         const e = u * u * (3 - 2 * u);
-        const dist = 0.004 + 0.062 * e;
-        const spread = Math.sin(Math.PI * u) * 0.012 * d.spread;
+        const dist = 0.004 + 0.058 * e;
+        const spread = Math.sin(Math.PI * u) * 0.011 * d.spread;
+        // 横向先扎到孔口、纵向再顺着孔口高度落下去（喷口在孔口上方）
         arr[i * 3] = from.x + dir.x * dist + d.jy * spread;
-        arr[i * 3 + 1] = from.y + (hole.y - from.y) * e + d.jy * spread;
+        arr[i * 3 + 1] = from.y + (hole.y + 0.004 - from.y) * e + d.jy * spread;
         arr[i * 3 + 2] = from.z + (hole.z - from.z) * e + d.jz * spread;
       }
       this.puffGeo.attributes.position.needsUpdate = true;
@@ -969,12 +1016,22 @@ export class Bench {
     this._st = st;
     this._V = st.Vset;
 
-    // 电源：按钮发暖光（按下）
+    // 电源：按钮发暖光（按下）+ 台面前沿的红指示灯亮起
     const pw = this.buttons.find((b) => b.act === 'power');
     if (pw) pw.mat.emissive.setHex(st.on ? 0x3a2a08 : 0x000000);
+    if (this.pLedMat) {
+      this.pLedMat.color.setHex(st.on ? 0xff3a26 : 0x5a1a14);
+      this.pLedMat.emissive.setHex(st.on ? 0xd41c0c : 0x000000);
+      this.pLedMat.emissiveIntensity = st.on ? 1.25 : 1;
+    }
     if (this.monLedMat) {
       this.monLedMat.color.setHex(st.on ? 0x3ad98c : 0x1a2228);
       this.monLedMat.emissive.setHex(st.on ? 0x1f8a5a : 0x000000);
+    }
+    // 调焦手轮：镜筒沿 x 左右微调（0 % 在最左、100 % 在最右）
+    if (this.scopeSlide) {
+      const f = Math.max(0, Math.min(100, Number(st.focus) || 0)) / 100;
+      this.scopeSlide.position.x = (f - 0.5) * 2 * this._scopeRange;
     }
     // 三档 LED
     for (const rec of this.leds) {

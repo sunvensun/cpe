@@ -68,12 +68,6 @@
             </label>
             <input type="range" class="slider-cyan" data-slider="level" min="-3" max="3" step="0.1" value="2.4" />
           </div>
-          <div class="btn-row nudge-row">
-            <button class="btn btn-ghost" data-lnudge="-0.5">− 0.5</button>
-            <button class="btn btn-ghost" data-lnudge="-0.1">− 0.1</button>
-            <button class="btn btn-ghost" data-lnudge="0.1">+ 0.1</button>
-            <button class="btn btn-ghost" data-lnudge="0.5">+ 0.5</button>
-          </div>
         </section>
 
         <section class="ctrl-group">
@@ -194,10 +188,15 @@
       <button class="chip" data-view="panel">主机面板</button>
     </div>
 
-    <!-- 悬浮：喷油（跟着喷雾器走，不是实体按钮） -->
-    <button class="float-spray" data-float="spray" title="点一下，喷雾器会移到油滴盒喷孔处喷油">
-      <span class="fs-ico">✦</span><span>喷油</span>
-    </button>
+    <!-- 悬浮：电源 / 喷油（跟着喷雾器走，喷油在右、电源在左） -->
+    <div class="float-neb" data-float-neb>
+      <button class="float-btn float-power" data-float="power" title="试验仪的电源开关">
+        <span class="fs-ico">⏻</span><span data-float-label="power">电源</span>
+      </button>
+      <button class="float-btn float-spray" data-float="spray" title="点一下，喷雾器会移到油滴盒喷孔处喷油">
+        <span class="fs-ico">✦</span><span>喷油</span>
+      </button>
+    </div>
 
     <!-- 显示器特写时代替 3D 按钮的悬浮操作条 -->
     <div class="stage-actions" data-stage-actions hidden>

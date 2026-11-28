@@ -1333,9 +1333,14 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .view-chips .chip.is-on { color: var(--cyan); border-color: var(--cyan-dim); background: var(--cyan-dim); }
 [data-theme="light"] .view-chips .chip { background: rgba(255, 255, 255, 0.78); }
 
-/* ── 悬浮「喷油」：跟着喷雾器走，不是实体按钮 ── */
-.float-spray {
-  position: absolute; left: 0; top: 0; margin-left: -28px; margin-top: -14px;
+/* ── 悬浮「电源 / 喷油」：跟着喷雾器走，电源在左、喷油在右 ── */
+.float-neb {
+  position: absolute; left: 0; top: 0; z-index: 6;
+  display: flex; align-items: center; gap: 6px;
+  transform: translate(-50%, -100%);
+}
+.float-neb[hidden] { display: none; }
+.float-btn {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 5px 11px 5px 8px; border-radius: 16px; cursor: pointer;
   font-size: 10px; letter-spacing: 0.6px; white-space: nowrap;
@@ -1343,13 +1348,26 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   border: 1px solid #c99a2a;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(243, 200, 92, 0.16);
   transition: box-shadow 0.2s;
-  z-index: 6;
 }
-.float-spray .fs-ico { font-size: 11px; }
-.float-spray:hover { box-shadow: 0 3px 16px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(243, 200, 92, 0.28); }
-.float-spray:active { filter: brightness(0.92); }
-.float-spray.is-busy { opacity: 0.55; pointer-events: none; }
-.float-spray[hidden] { display: none; }
+.float-btn .fs-ico { font-size: 11px; }
+.float-btn:hover { box-shadow: 0 3px 16px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(243, 200, 92, 0.28); }
+.float-btn:active { filter: brightness(0.92); }
+.float-btn.is-busy { opacity: 0.55; pointer-events: none; }
+
+/* 电源：关着是灰白钮，接通后变红 */
+.float-power {
+  color: #6c767d; background: linear-gradient(180deg, #f2f5f7, #d8dfe4);
+  border-color: #a8b3ba;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.42), 0 0 0 3px rgba(200, 212, 220, 0.14);
+}
+.float-power:hover { box-shadow: 0 3px 16px rgba(0, 0, 0, 0.48), 0 0 0 4px rgba(200, 212, 220, 0.24); }
+.float-power.is-on {
+  color: #fff3f0; background: linear-gradient(180deg, #ff6a55, #d92f1c);
+  border-color: #a51f10;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(217, 47, 28, 0.26),
+              0 0 14px rgba(255, 70, 45, 0.55);
+}
+.float-power.is-on:hover { box-shadow: 0 3px 18px rgba(0, 0, 0, 0.5), 0 0 0 4px rgba(217, 47, 28, 0.34), 0 0 16px rgba(255, 70, 45, 0.6); }
 
 /* ── 显示器特写时的悬浮操作条 ── */
 .stage-actions {
