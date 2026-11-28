@@ -45,7 +45,7 @@ export const VT = (K_B * 298.15) / Q_E;
  * 三种电池的参数。
  *   IscRef / VocRef：光强 = I_ref 时的短路电流、开路电压（由单二极管模型算出来的实测值）
  *   n / Rs / Rsh  ：理想因子、串联电阻 Ω、并联漏阻 Ω
- *   area          ：受光面积 m²（教材 50 mm × 50 mm）
+ *   area          ：受光面积 m²（40 mm × 40 mm，由自测数据的 η 反推）
  *   dark          ：暗特性用到的反向饱和电流倍数（不同工艺差一个量级很正常）
  */
 export const CELLS = {
@@ -55,13 +55,18 @@ export const CELLS = {
     full: '单晶硅太阳能电池',
     color: 0x27396b,
     frame: 0x9aa5ad,
-    IscRef: 0.960,       // 0.96 A @ 1000 W/m²（50×50 mm 硅片、效率 ~18 % 应有这个量级）
-    VocRef: 0.600,
-    n: 1.10,
-    Rs: 0.025,           // 串联电阻（接触 + 引线）→ FF ≈ 0.78，Rmp ≈ 0.55 Ω
-    Rsh: 300,
-    area: 0.050 * 0.050,
-    eff: 0.185,          // 标称效率（用来反推光强的量级，不直接参与计算）
+    // ★ 以下全是「自测数据」定标值（S418-2 太阳能电池特性实验-自测数据.xls，
+    //   30 cm 处约 160 W/m² 的碘钨灯下）：Voc 2.64 V、Isc 42~43 mA
+    // ★ 参考点 = 自测表 4-16 的 30 cm 行：I = 161 W·m⁻²、V_oc = 2.58 V、I_sc = 18.2 mA
+    //   （表 4-17 那组 I_sc = 42.4 mA 是 19 cm / 375 W·m⁻² 下测的，不是同一个光强）
+    IscRef: 0.0182,      // 18.2 mA @ 161 W·m⁻²
+    VocRef: 2.58,
+    n: 2.60,             // 与串阻一起把 375 W/m² 那组的 FF 定在 0.77（实测 0.763）
+    Rs: 7.0,             // Ω
+    Rsh: 5000,           // Ω
+    // ★ 40×40 mm：20 cm / 376 W·m⁻² 下 Pmax 86.6 mW → η = 86.6/(376×16) = 14.4 %（硅电池的合理量级）
+    area: 0.040 * 0.040,
+    eff: 0.150,
     note: '效率最高、工艺最成熟，实验室可达 24.7 %，量产 15 %',
   },
   poly: {
@@ -70,13 +75,12 @@ export const CELLS = {
     full: '多晶硅薄膜太阳能电池',
     color: 0x2c4372,
     frame: 0xc0a978,
-    IscRef: 0.750,       // 0.75 A（效率 ~13 %）
-    VocRef: 0.580,
-    n: 1.18,
-    Rs: 0.038,
-    Rsh: 220,
+    IscRef: 0.0177,      // 30 cm / 161 W·m⁻² 下的 17.7 mA
+    VocRef: 2.60,
+    n: 2.70,
+    Rs: 9.0,
+    Rsh: 4200,
     area: 0.050 * 0.050,
-    area2: [0.050, 0.050],
     eff: 0.150,
     note: '成本低于单晶，实验室 18 %，量产 10 %',
   },
@@ -86,11 +90,11 @@ export const CELLS = {
     full: '非晶硅薄膜太阳能电池',
     color: 0x453358,
     frame: 0x7d8a93,
-    IscRef: 0.290,       // 0.29 A（效率 ~7 %）
-    VocRef: 0.780,       // 非晶硅开路电压偏高
-    n: 1.55,
-    Rs: 0.120,
-    Rsh: 150,
+    IscRef: 0.00177,     // 30 cm / 161 W·m⁻² 下的 1.77 mA
+    VocRef: 2.85,        // 开路电压反而最高
+    n: 3.10,
+    Rs: 55,
+    Rsh: 2600,
     area: 0.050 * 0.050,
     eff: 0.070,
     note: '成本低、重量轻，效率偏低（约 7 %），有光致衰减',
@@ -100,19 +104,19 @@ export const CELLS = {
 /** 仪器常数 */
 export const INSTR = {
   lampW: 300,               // 碘钨灯功率 W
-  WarmSec: 5 * 60,          // 预热 5 min
-  Iref: 1000,               // 标称光强 W/m²
-  d0: 30,                   // 参考距离 cm（光强表刻度在此处 = I_ref）
+  WarmSec: 25,              // 预热 25 s（实物 5 min；虚拟实验里加速，够看清灯丝由暗转亮）
+  Iref: 161,                // 参考光强 W/m²（= d0=30 cm 处的实测值，光强探头）
+  d0: 30,                   // 参考距离 cm
   dMin: 15,                 // 导轨最近
   dMax: 60,                 // 导轨最远
   dStop: [15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
 
-  /** 电流表：2 档，3½ 位（本机是 2 A / 200 mA 两档，教材只写了 200 mA 档） */
-  curRange: [2.0, 0.200],    // 0~2 A / 0~200 mA
-  /** 电压表：20 V / 2 V */
+  /** 电流表：面板印的是 200 mA / 2 mA 两档 */
+  curRange: [0.200, 0.002],
+  /** 电压表：面板印的是 20 V / 2 V 两档 —— 组件 Voc 有 2.6 V，必须用 20 V 档 */
   volRange: [20, 2],
-  /** 光强表：5000 / 2000 W/m²（碘钨灯 15 cm 处约 5000，2000 档在近距离会溢出） */
-  irrRange: [5000, 2000],
+  /** 光强表：面板印的是 2000 / 200 W·m⁻² */
+  irrRange: [2000, 200],
 
   /** 电压源 0~8 V 连续可调（反向测量时接线互换，可读到 −7 V） */
   VsrcMax: 8.0,
@@ -243,35 +247,66 @@ export function loadPoint(cell, irradiance, R) {
 
 /**
  * 暗伏安特性：无光照时的 I–V。
- * ★ 暗态下并联漏阻 Rsh 不该主导反向段（真实电池反向漏电只有 μA 级，
- *   Rsh ≈ 900 Ω 会让 −1 V 出 1.1 mA，完全不像二极管）。所以暗特性单独用
- *   「暗态饱和电流 + 暗态串阻」两个参数，与光照模型解耦 —— 这也符合教材
- *   表 4-15 的量级（反向几 μA、正向 1 V 以上才进入 mA）。
+ *
+ * ★ 这里**不再硬套单指数**：把实测曲线（S418-2 自测数据·暗伏安特性页，18~25 点）作为真值表，
+ *   在相邻两点之间做**单调三次插值**（PCHIP），保证曲线平滑、单调、不会插出负斜率。
+ *   实测曲线在 2.4 V 之后明显上翘，单指数拟合的残差有 10 mA 量级，
+ *   教学上要求学生画出来的就是这条实测曲线，所以直接用它。
+ *
+ *   单位：V → A（实测表里是 mA）。超出采集范围时按端点线性外延（正向电流继续涨）。
  */
-export const DARK = {
-  mono: { I0: 2.2e-9, n: 1.9, Rs: 2.6, Rsh: 6e5 },
-  poly: { I0: 4.0e-9, n: 2.0, Rs: 3.2, Rsh: 5e5 },
-  amor: { I0: 1.4e-8, n: 2.4, Rs: 6.5, Rsh: 3e5 },
+const DARK_TABLE = {
+  mono: [[-7, -0.096], [-6, -0.077], [-5, -0.060], [-4, -0.045], [-3, -0.032], [-2, -0.021],
+    [-1, -0.012], [0, 0], [0.3, 0.006], [0.6, 0.020], [0.9, 0.050], [1.2, 0.118],
+    [1.5, 0.278], [1.8, 0.662], [2.1, 1.608], [2.4, 4.5], [2.7, 16.6], [3.0, 72.4]],
+  poly: [[-7, -0.242], [-6, -0.198], [-5, -0.147], [-4, -0.100], [-3, -0.074], [-2, -0.047],
+    [-1, -0.024], [0, 0], [0.3, 0.014], [0.6, 0.043], [0.9, 0.100], [1.2, 0.210],
+    [1.5, 0.422], [1.8, 0.862], [2.1, 1.895], [2.4, 5.0], [2.7, 17.7], [3.0, 68.7]],
+  amor: [[-7, -0.192], [-6, -0.100], [-5, -0.060], [-4, -0.025], [-3, -0.018], [-2, -0.012],
+    [-1, -0.006], [0, 0], [0.3, 0.002], [0.6, 0.003], [0.9, 0.005], [1.2, 0.007],
+    [1.5, 0.010], [1.8, 0.013], [2.1, 0.019], [2.4, 0.047], [2.7, 0.227], [3.0, 1.054],
+    [3.3, 3.4], [3.6, 7.3], [3.9, 12.6], [4.2, 19.5], [4.5, 27.9], [4.8, 38.2], [5.1, 50.8]],
 };
+
+/** 单调三次插值（Fritsch–Carlson），输入按 x 递增 */
+function pchip(xs, ys, x) {
+  const n = xs.length;
+  if (x <= xs[0]) {
+    const k = (ys[1] - ys[0]) / (xs[1] - xs[0]);
+    return ys[0] + k * (x - xs[0]);
+  }
+  if (x >= xs[n - 1]) {
+    const k = (ys[n - 1] - ys[n - 2]) / (xs[n - 1] - xs[n - 2]);
+    return ys[n - 1] + k * (x - xs[n - 1]);
+  }
+  let i = 0;
+  while (i < n - 2 && xs[i + 1] < x) i++;
+  const h = xs[i + 1] - xs[i];
+  const t = (x - xs[i]) / h;
+  const d0 = (ys[i + 1] - ys[i]) / h;
+  const dm = i > 0 ? (ys[i] - ys[i - 1]) / (xs[i] - xs[i - 1]) : d0;
+  const dp = i < n - 2 ? (ys[i + 2] - ys[i + 1]) / (xs[i + 2] - xs[i + 1]) : d0;
+  const m0 = (Math.sign(dm) + Math.sign(d0)) === 0 ? 0 : (2 * dm * d0) / (dm + d0);
+  const m1 = (Math.sign(d0) + Math.sign(dp)) === 0 ? 0 : (2 * d0 * dp) / (d0 + dp);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m0
+    + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m1;
+}
+
+const _darkCache = {};
+function darkCurve(cell) {
+  if (!_darkCache[cell.key]) {
+    const tbl = DARK_TABLE[cell.key] || DARK_TABLE.mono;
+    _darkCache[cell.key] = { xs: tbl.map((p) => p[0]), ys: tbl.map((p) => p[1]) };
+  }
+  return _darkCache[cell.key];
+}
 
 /** 暗电流（A），V 以「正向为正」 */
 export function darkCurrent(cell, V) {
-  const p = DARK[cell.key] || DARK.mono;
-  const nVt = p.n * VT;
-  const solve = (v) => {
-    let i = 0;
-    for (let k = 0; k < 80; k++) {
-      const x = (v - i * p.Rs) / nVt;
-      const ex = Math.exp(Math.min(60, x));
-      const f = p.I0 * (ex - 1) + (v - i * p.Rs) / p.Rsh - i;
-      const df = (-p.I0 * ex * p.Rs) / nVt - p.Rs / p.Rsh - 1;
-      const st = f / df;
-      i -= st;
-      if (Math.abs(st) < 1e-15) break;
-    }
-    return i;
-  };
-  return solve(V);
+  const { xs, ys } = darkCurve(cell);
+  return pchip(xs, ys, V) / 1000;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -279,13 +314,15 @@ export function darkCurrent(cell, V) {
  * ══════════════════════════════════════════════════════════════ */
 
 /** 灯到电池板的距离 d(cm)、倾斜角 θ(rad) → 光强 W/m² */
+/**
+ * 光强随距离的衰减 —— **直接按自测数据的拟合式**：
+ *   实测（光强探头，15~50 cm）：732 / 384 / 236 / 161 / 120 / 93 / 75 / 60 W/m²
+ *   拟合 I = 1.8505×10⁵ · d^(−2.06)    （指数 2.06，几乎就是平方反比）
+ * 这里归一化到 d = 30 cm 处为 I_ref = 160 W/m²，保留 d^−2.06 的形状。
+ */
 export function irradianceAt(d, theta = 0) {
-  const r = d / INSTR.d0;
-  const inv = 1 / (r * r);                        // 平方反比
-  const spread = 1 / Math.sqrt(1 + r * r);        // 光斑散开的修正（近处略降）
   const cos = Math.max(0.15, Math.cos(theta));    // 电池板倾斜的余弦修正
-  // 系数使 d = d0、θ = 0 时恰为 I_ref（1000 W/m²）
-  return INSTR.Iref * inv * spread * cos * (INSTR.d0 === 30 ? 1.4142136 : 1.4142136);
+  return INSTR.Iref * Math.pow(INSTR.d0 / Math.max(5, d), 2.06) * cos;
 }
 
 /** 距离读数 → 光强（不含角度） */

@@ -27,10 +27,12 @@ const state = {
   hooded: true,             // 遮光罩是否扣着
 
   mode: 'volt',             // 主机「测量转换」：volt | irr
+  irrWiring: 'voc',         // 02 页接线：voc（开路，接电压表）| isc（短路，接电流表）
+  irrDone: { voc: false, isc: false },  // 本次距离下两类读数是否都测过
   Vs: 0,                    // 电压源输出 0~8 V（连续可调）
-  irIdx: 0,                 // 光强量程下标
+  irIdx: 0,                 // 光强量程下标（0 = 2000 W/m²：15~25 cm 处会超过 200 档）
   crIdx: 0,                 // 电流量程下标（0 = 2 A 档，1 = 200 mA 档）
-  vrIdx: 1,                 // 电压量程下标（2 V 档测 Voc 更准；20 V 档测反向）
+  vrIdx: 0,                 // 电压量程下标（0 = 20 V 档；组件 Voc 有 2.6 V，2 V 档会溢出）
 
   dist: 30,                 // 电池板到灯的距离 cm
   Rbox: 10,                 // 电阻箱阻值 Ω
@@ -86,24 +88,30 @@ function measureIrr() {
 
 /* ══════════════════════════════════════════ 表头读数 */
 
+/** 电流表：量程 200 mA / 2 mA，表头按 mA 报数（3½ 位） */
+function curMeter(amps) {
+  const rangeMA = INSTR.curRange[state.crIdx] * 1000;
+  return meterRead(amps * 1000, rangeMA, rnd, 0.008);
+}
+
 /** 当前两个表头该显示什么 */
 function meterState() {
   const empty = { text: '---.-', value: 0, over: false };
   let curShow = empty;
   let volShow = empty;
   let volUnit = 'V';
-  let curRangeTxt = state.crIdx === 0 ? '2 A' : '200 mA';
+  let curRangeTxt = state.crIdx === 0 ? '200 mA' : '2 mA';
   let volRangeTxt = state.vrIdx === 0 ? '20 V' : '2 V';
 
   if (state.exp === 'dark') {
     // 暗特性：串了 50 Ω 保护电阻，电压表测电池端电压，电流表测回路电流
     const m = measureDark();
     volShow = meterRead(m.V, INSTR.volRange[state.vrIdx], rnd, 0.0015);
-    curShow = meterRead(m.I, INSTR.curRange[state.crIdx], rnd, 0.008);
+    curShow = curMeter(m.I);
   } else if (state.exp === 'irr') {
     if (state.mode === 'irr') {
       volUnit = 'W/m²';
-      volRangeTxt = state.irIdx === 0 ? '5000' : '2000';
+      volRangeTxt = state.irIdx === 0 ? '2000' : '200';
       volShow = meterRead(irradiance(), INSTR.irrRange[state.irIdx], rnd, 0.006);
       curShow = empty;
     } else {
@@ -114,21 +122,25 @@ function meterState() {
         curShow = empty;
       } else {
         volShow = empty;
-        curShow = meterRead(m.Isc, INSTR.curRange[state.crIdx], rnd, 0.008);
+        curShow = curMeter(m.Isc);
       }
     }
   } else {
     const m = measureLoad();
     volShow = meterRead(m.V, INSTR.volRange[state.vrIdx], rnd, 0.0025);
-    curShow = meterRead(m.I, INSTR.curRange[state.crIdx], rnd, 0.008);
+    curShow = curMeter(m.I);
   }
 
   return {
     curShow, volShow, volUnit, curRangeTxt, volRangeTxt,
+    curUnit: 'mA',
+    crIdx: state.crIdx,
+    vrIdx: state.vrIdx,
     mode: state.mode,
-    crTxt: state.crIdx === 0 ? '◀ 2A' : '◀ 200mA',
+    crTxt: state.crIdx === 0 ? '◀ 200mA' : '◀ 2mA',
     vrTxt: state.vrIdx === 0 ? '◀ 20V' : '◀ 2V',
-    lampOn: state.lampOn && warmDone(),
+    lampOn: state.lampOn,
+    lampP: state.lampOn ? Math.min(1, state.warm / INSTR.WarmSec) : 0,
     hooded: state.hooded,
     dist: state.dist,
     cell: state.cell,
@@ -188,8 +200,7 @@ function renderHead() {
   // 仪表读数（用同一份 meterState，保证屏幕数字与面板一致）
   const m = meterState();
   setText('[data-t="cur"]', m.curShow.text);
-  setText('[data-t="cur-unit"]', state.crIdx === 0 ? 'A' : 'mA');
-  // 顶栏芯片给的是"主机现在读数"，单位跟量程一致
+  // 顶栏芯片给的是"主机现在读数"，电流统一用 mA
   setText('[data-t="vol"]', m.volShow.text);
   setText('[data-t="vol-unit"]', m.volUnit);
   setText('[data-t="cur-range"]', m.curRangeTxt);
@@ -238,7 +249,7 @@ function renderPanes() {
   const jo = $('[data-judge="out"]');
   if (jo) {
     if (irradiance() <= 0) {
-      jo.textContent = '没有光照：先开光源（预热 5 min）并取下遮光罩';
+      jo.textContent = '当前无光照：先开光源（预热 25 s）并取下遮光罩，才能继续测';
       jo.className = 'judge is-bad';
     } else if (state.outRows.length >= 12) {
       jo.textContent = `已记录 ${state.outRows.length} 点，可以算 F·F 与 η`;
@@ -326,9 +337,10 @@ function outResult() {
   //   记录点永远选不到真正的开路（R=∞）与短路（R=0），
   //   拿端点读数当 V_oc / I_sc 会让 F·F 偏出教材区间（0.75~0.8）。
   const I = best.Irr ?? (irradiance() || INSTR.Iref);
-  const voc = openCircuit(cell(), I);
-  const isc = shortCircuit(cell(), I);
-  const pin = I * cell().area;
+  const cellRec = CELLS[best.cell] || cell();
+  const voc = openCircuit(cellRec, I);
+  const isc = shortCircuit(cellRec, I);
+  const pin = I * cellRec.area;
   return { irr: I,
     voc, isc, pmax: best.P, vmp: best.V, imp: best.I,
     rmp: best.V / Math.max(1e-9, best.I),
@@ -437,18 +449,20 @@ function setTab(name) {
 
 function setCell(key) {
   if (!CELLS[key]) return;
+  if (key === state.cell) return;
   state.cell = key;
+  // ★ 换了电池片，三张表的原始数据都作废（不同样品不能合在一个结果里）
   state.darkRows = [];
   state.irrRows = [];
   state.outRows = [];
-  flash(`已换上${CELLS[key].full}（换电池后表格清空）`, 'ok');
+  flash(`已换上${CELLS[key].full}（换电池后三张表清空）`, 'ok');
   renderAll();
 }
 
 function toggleLamp() {
   state.lampOn = !state.lampOn;
   state.warm = state.lampOn ? 0 : 0;
-  flash(state.lampOn ? '碘钨灯已点亮，需要预热 5 min 才稳定' : '光源已关闭', state.lampOn ? 'warn' : 'ok', 3200);
+  flash(state.lampOn ? '碘钨灯已点亮，需要预热 25 s（实物 5 min）才稳定' : '光源已关闭', state.lampOn ? 'warn' : 'ok', 3200);
   renderAll();
 }
 
@@ -459,7 +473,9 @@ function toggleHood() {
 }
 
 function setDist(d) {
-  state.dist = clamp(Math.round(d), INSTR.dMin, INSTR.dMax);
+  const nd = clamp(Math.round(d), INSTR.dMin, INSTR.dMax);
+  if (nd !== state.dist) state.irrDone = { voc: false, isc: false };   // 换距离 → 两类读数都要重测
+  state.dist = nd;
   renderAll();
 }
 
@@ -477,23 +493,32 @@ function record(type) {
     const imIrr = meterRead(I, INSTR.irrRange[state.irIdx], rnd, 0.006);
     if (imIrr.over) { flash(`光强超过 ${INSTR.irrRange[state.irIdx]} W/m² 量程，读数不可信`, 'bad', 3600); return; }
     // 电流表：短路电流可能超过量程
-    if (m.Isc > INSTR.curRange[state.crIdx] * 0.98) {
-      flash(`短路电流 ${(m.Isc * 1000).toFixed(0)} mA 超出电流表 ${INSTR.curRange[state.crIdx] * 1000} mA 档：先切到 2 A 档`, 'bad', 4000);
+    if (Math.abs(m.Isc) > INSTR.curRange[state.crIdx] * 0.98) {
+      flash(`短路电流 ${(m.Isc * 1000).toFixed(1)} mA 超出电流表 ${INSTR.curRange[state.crIdx] * 1000} mA 档：切到更大一档`, 'bad', 4000);
       return;
     }
     const iI = imIrr.value;
     const exists = state.irrRows.findIndex((r) => Math.abs(r.d - state.dist) < 0.6);
-    const row = { d: state.dist, I: iI, Voc: m.Voc, Isc: m.Isc };
+    // ★ 同一距离必须"开路电压 + 短路电流"都测过才算一条（教材表 4-16 一行两列）
+    state.irrDone[state.irrWiring] = true;
+    if (!state.irrDone.voc || !state.irrDone.isc) {
+      const need = !state.irrDone.voc ? '开路电压' : '短路电流';
+      flash(`同一距离要测两次：先测开路电压、再换线测短路电流。现在还缺「${need}」`, 'warn', 3600);
+      return;
+    }
+    const row = { d: state.dist, I: iI, Voc: m.Voc, Isc: m.Isc, cell: state.cell };
     if (exists >= 0) state.irrRows[exists] = row; else state.irrRows.push(row);
     state.irrRows.sort((a, b) => a.d - b.d);
+    state.irrDone = { voc: false, isc: false };
     flash(`d = ${state.dist} cm：I = ${iI.toFixed(0)} W/m²，V_oc = ${m.Voc.toFixed(4)} V，I_sc = ${(m.Isc * 1000).toFixed(2)} mA`, 'ok', 3600);
   } else {
     if (I <= 0) { flash('没有光照：先开光源并取下遮光罩', 'bad'); return; }
     const m = measureLoad();
     const vm = meterRead(m.V, INSTR.volRange[state.vrIdx], rnd, 0.0025);
-    const im = meterRead(m.I, INSTR.curRange[state.crIdx], rnd, 0.008);
+    const im = curMeter(m.I);
+    const imA = { ...im, value: im.value / 1000 };     // 换算回 A 供记录
     if (im.over) {
-      flash(`电流 ${(m.I * 1000).toFixed(0)} mA 超出电流表量程，读数不可信：换小电阻档或改接 200 mA 档`, 'bad', 4000);
+      flash(`电流 ${(m.I * 1000).toFixed(1)} mA 超出电流表量程，读数不可信：换到更大的电流档或加大负载电阻`, 'bad', 4000);
       return;
     }
     if (vm.over) {
@@ -501,11 +526,11 @@ function record(type) {
       return;
     }
     const v = vm.value;
-    const i = im.value;
+    const i = imA.value;
     // 电流表读的是流出电池的电流，记录时统一取绝对值
     // ★ 把记录时的光强一起存下来：数据处理必须用「记录时的条件」，
     //   否则事后改了距离，V_oc / I_sc / P_in 都会被当前状态污染（F·F 算出 2.6 就是这么来的）。
-    state.outRows.push({ R: state.Rbox, V: v, I: Math.abs(i), P: v * Math.abs(i), Irr: I });
+    state.outRows.push({ R: state.Rbox, V: v, I: Math.abs(i), P: v * Math.abs(i), Irr: I, dist: state.dist, cell: state.cell });
     state.outRows.sort((a, b) => b.R - a.R);
     flash(`已记录 R = ${state.Rbox} Ω：U = ${v.toFixed(4)} V，I = ${(i * 1000).toFixed(2)} mA`, 'ok');
   }
@@ -521,9 +546,9 @@ function clearRows() {
 }
 
 /* 电阻箱：对数滑杆 */
-// 滑杆 0~500 → 0.3~1000 Ω（对数刻度）
-const R_FROM_SLIDER = (v) => Math.round(Math.pow(10, (v / 500) * (Math.log10(1000) - Math.log10(0.3)) + Math.log10(0.3)) * 100) / 100;
-const SLIDER_FROM_R = (r) => ((Math.log10(Math.max(0.3, r)) - Math.log10(0.3)) / (Math.log10(1000) - Math.log10(0.3))) * 500;
+// 滑杆 0~1000 → 1~9999 Ω（对数刻度，低阻段才有足够分辨率）
+const R_FROM_SLIDER = (v) => Math.round(Math.pow(10, (v / 1000) * (Math.log10(9999) - Math.log10(1)))) ;
+const SLIDER_FROM_R = (r) => ((Math.log10(Math.max(1, r)) - Math.log10(1)) / (Math.log10(9999) - Math.log10(1))) * 1000;
 
 /** 电压源旋钮：拖拽/滚轮改 0~8 V */
 function nudgeVs(delta) {
@@ -532,12 +557,13 @@ function nudgeVs(delta) {
 }
 
 /** 电阻箱：按档位跳（1,2,3,5,8,10,15,20,30,50,80,100,150,200,300,500,800,1000,2000,5000,10000） */
-// 本机可变负载覆盖 0.3 ~ 1000 Ω 就够（最佳匹配负载只有零点几欧）
-const R_STEPS = [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.5, 2, 3, 5, 8, 10, 15, 20, 30, 50, 80, 100, 150, 200, 300, 500, 800, 1000];
-function nudgeR(dir) {
-  const i = R_STEPS.findIndex((v) => v >= state.Rbox);
-  const j = clamp((i < 0 ? R_STEPS.length - 1 : i) + dir, 0, R_STEPS.length - 1);
-  state.Rbox = R_STEPS[j];
+/**
+ * 电阻箱是 **4 个十进旋钮**（千/百/十/个位，0~9999 Ω）。
+ * 「上一档 / 下一档」按十进制的**下一个数**走：+1 Ω，跨 10 的整数倍时直接进位；
+ * 最佳匹配负载只有几十欧（单晶 53 Ω），所以用「细档」按钮 ±1 Ω、「粗档」按钮 ±100 Ω。
+ */
+function nudgeR(dir, step = 1) {
+  state.Rbox = clamp(Math.round((state.Rbox + dir * step) / step) * step, 1, 9999);
   renderAll();
 }
 
@@ -579,7 +605,7 @@ function loop(t) {
   // 预热
   if (state.lampOn && state.warm < INSTR.WarmSec) {
     state.warm = Math.min(INSTR.WarmSec, state.warm + dt);
-    if (state.warm >= INSTR.WarmSec) flash('光源已稳定（预热 5 min 完成）', 'ok', 3000);
+    if (state.warm >= INSTR.WarmSec) flash('光源已稳定（预热完成，实物需 5 min，这里加速到 25 s）', 'ok', 3200);
     renderHead();
     renderPanes();
     bench.render(meterState());
@@ -620,7 +646,7 @@ function bind() {
   if (rb) {
     rb.addEventListener('input', () => { state.Rbox = R_FROM_SLIDER(Number(rb.value)); renderAll(); });
   }
-  $$('[data-r]').forEach((b) => b.addEventListener('click', () => nudgeR(Number(b.dataset.r))));
+  $$('[data-r]').forEach((b) => b.addEventListener('click', () => nudgeR(Math.sign(Number(b.dataset.r)), Math.abs(Number(b.dataset.r)))));
 
   // 主机：测量转换 / 量程
   $$('[data-mode]').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; renderAll(); }));

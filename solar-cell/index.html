@@ -130,7 +130,7 @@
       <div class="exp-pane" data-exp-pane="irr">
         <section class="ctrl-group">
           <div class="group-title">① 光源与距离</div>
-          <p class="note">打开光源后要<b>预热 5 分钟</b>才稳定；预热的这段时间先扣着遮光罩，防止电池升温。</p>
+          <p class="note">打开光源后要<b>预热</b>才稳定（实物 5 分钟，这里加速到 25 秒）；预热这段时间先扣着遮光罩，防止电池升温。</p>
           <div class="ctrl">
             <label>
               <span class="ctrl-name">灯–板距离</span>
@@ -156,8 +156,8 @@
           <div class="ctrl">
             <label><span class="ctrl-name">光强量程</span></label>
             <div class="btn-row two">
-              <button class="btn btn-ghost" data-irange="0">5000 W/m²</button>
-              <button class="btn btn-ghost" data-irange="1">2000 W/m²</button>
+              <button class="btn btn-ghost" data-irange="0">2000 W/m²</button>
+              <button class="btn btn-ghost" data-irange="1">200 W/m²</button>
             </div>
           </div>
         </section>
@@ -199,12 +199,15 @@
               <span class="ctrl-name">负载电阻</span>
               <span class="ctrl-val"><b data-t="Rbox">10</b> Ω</span>
             </label>
-            <input type="range" class="slider-amber" data-slider="Rbox" min="0" max="500" step="1" value="100" />
+            <input type="range" class="slider-amber" data-slider="Rbox" min="0" max="1000" step="1" value="500" />
           </div>
-          <div class="btn-row two">
-            <button class="btn btn-ghost" data-r="-1">◀ 上一档</button>
-            <button class="btn btn-ghost" data-r="1">下一档 ▶</button>
+          <div class="btn-row four">
+            <button class="btn btn-ghost" data-r="-100">− 100 Ω</button>
+            <button class="btn btn-ghost" data-r="-1">− 1 Ω</button>
+            <button class="btn btn-ghost" data-r="1">+ 1 Ω</button>
+            <button class="btn btn-ghost" data-r="100">+ 100 Ω</button>
           </div>
+          <p class="note">四个旋钮分别对应千、百、十、个位，总阻值 = 各旋钮读数之和（0~9999 Ω）。</p>
           <div class="row-kv"><span>输出电压 U</span><span class="mono"><b data-t="out-v">—</b> V</span></div>
           <div class="row-kv"><span>输出电流 I</span><span class="mono"><b data-t="out-i">—</b> mA</span></div>
           <div class="row-kv"><span>输出功率 P</span><span class="mono"><b data-t="out-p">—</b> mW</span></div>
@@ -236,7 +239,7 @@
         <button class="view-btn" data-view="meter">主机</button>
       </div>
       <div class="chip-row">
-        <span class="chip">电流表 <b data-t="cur">---.-</b> <span data-t="cur-unit">A</span></span>
+        <span class="chip">电流表 <b data-t="cur">---.-</b> mA</span>
         <span class="chip">电压/光强 <b data-t="vol">---.-</b> <span data-t="vol-unit">V</span></span>
       </div>
     </div>
@@ -324,7 +327,7 @@
           <p class="formula">F·F = P<sub>max</sub> / (V<sub>oc</sub> · I<sub>sc</sub>)</p>
           <h3>转换效率</h3>
           <p class="formula">η<sub>s</sub> = P<sub>max</sub> / P<sub>in</sub>,　P<sub>in</sub> = I · S<sub>1</sub></p>
-          <p class="dim">硅光电池的 F·F 一般在 0.75~0.8；S<sub>1</sub> = 50 mm × 50 mm。</p>
+          <p class="dim">硅光电池的 F·F 一般在 0.75~0.8；本组件受光面积 S<sub>1</sub> = 40 mm × 40 mm。</p>
         </div>
       </div>
 
@@ -337,7 +340,7 @@
     <h2>太阳能电池特性实验 · 使用说明</h2>
     <ol>
       <li><b>01 暗伏安</b>：扣上遮光罩 → 用电压源从 0 逐点加到 3 V（每 0.3 V 一点）→ 反向加到 −7 V → 记点。</li>
-      <li><b>02 光强关系</b>：开光源预热 5 min → 光强探头测 I(d) → 换电池测 V<sub>oc</sub>、I<sub>sc</sub>。</li>
+      <li><b>02 光强关系</b>：开光源预热（约 25 s）→ 光强探头测 I(d) → 换电池测 V<sub>oc</sub>、I<sub>sc</sub>。</li>
       <li><b>03 输出特性</b>：固定距离，改变电阻箱 12~15 点 → 算 P<sub>max</sub>、F·F、η<sub>s</sub>。</li>
       <li>三种电池板（单晶 / 多晶 / 非晶）可点画面里的电池片直接更换。</li>
     </ol>

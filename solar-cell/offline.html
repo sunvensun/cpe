@@ -1704,7 +1704,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <div class="exp-pane" data-exp-pane="irr">
         <section class="ctrl-group">
           <div class="group-title">① 光源与距离</div>
-          <p class="note">打开光源后要<b>预热 5 分钟</b>才稳定；预热的这段时间先扣着遮光罩，防止电池升温。</p>
+          <p class="note">打开光源后要<b>预热</b>才稳定（实物 5 分钟，这里加速到 25 秒）；预热这段时间先扣着遮光罩，防止电池升温。</p>
           <div class="ctrl">
             <label>
               <span class="ctrl-name">灯–板距离</span>
@@ -1730,8 +1730,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <div class="ctrl">
             <label><span class="ctrl-name">光强量程</span></label>
             <div class="btn-row two">
-              <button class="btn btn-ghost" data-irange="0">5000 W/m²</button>
-              <button class="btn btn-ghost" data-irange="1">2000 W/m²</button>
+              <button class="btn btn-ghost" data-irange="0">2000 W/m²</button>
+              <button class="btn btn-ghost" data-irange="1">200 W/m²</button>
             </div>
           </div>
         </section>
@@ -1773,12 +1773,15 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <span class="ctrl-name">负载电阻</span>
               <span class="ctrl-val"><b data-t="Rbox">10</b> Ω</span>
             </label>
-            <input type="range" class="slider-amber" data-slider="Rbox" min="0" max="500" step="1" value="100" />
+            <input type="range" class="slider-amber" data-slider="Rbox" min="0" max="1000" step="1" value="500" />
           </div>
-          <div class="btn-row two">
-            <button class="btn btn-ghost" data-r="-1">◀ 上一档</button>
-            <button class="btn btn-ghost" data-r="1">下一档 ▶</button>
+          <div class="btn-row four">
+            <button class="btn btn-ghost" data-r="-100">− 100 Ω</button>
+            <button class="btn btn-ghost" data-r="-1">− 1 Ω</button>
+            <button class="btn btn-ghost" data-r="1">+ 1 Ω</button>
+            <button class="btn btn-ghost" data-r="100">+ 100 Ω</button>
           </div>
+          <p class="note">四个旋钮分别对应千、百、十、个位，总阻值 = 各旋钮读数之和（0~9999 Ω）。</p>
           <div class="row-kv"><span>输出电压 U</span><span class="mono"><b data-t="out-v">—</b> V</span></div>
           <div class="row-kv"><span>输出电流 I</span><span class="mono"><b data-t="out-i">—</b> mA</span></div>
           <div class="row-kv"><span>输出功率 P</span><span class="mono"><b data-t="out-p">—</b> mW</span></div>
@@ -1810,7 +1813,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <button class="view-btn" data-view="meter">主机</button>
       </div>
       <div class="chip-row">
-        <span class="chip">电流表 <b data-t="cur">---.-</b> <span data-t="cur-unit">A</span></span>
+        <span class="chip">电流表 <b data-t="cur">---.-</b> mA</span>
         <span class="chip">电压/光强 <b data-t="vol">---.-</b> <span data-t="vol-unit">V</span></span>
       </div>
     </div>
@@ -1898,7 +1901,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <p class="formula">F·F = P<sub>max</sub> / (V<sub>oc</sub> · I<sub>sc</sub>)</p>
           <h3>转换效率</h3>
           <p class="formula">η<sub>s</sub> = P<sub>max</sub> / P<sub>in</sub>,　P<sub>in</sub> = I · S<sub>1</sub></p>
-          <p class="dim">硅光电池的 F·F 一般在 0.75~0.8；S<sub>1</sub> = 50 mm × 50 mm。</p>
+          <p class="dim">硅光电池的 F·F 一般在 0.75~0.8；本组件受光面积 S<sub>1</sub> = 40 mm × 40 mm。</p>
         </div>
       </div>
 
@@ -1911,7 +1914,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     <h2>太阳能电池特性实验 · 使用说明</h2>
     <ol>
       <li><b>01 暗伏安</b>：扣上遮光罩 → 用电压源从 0 逐点加到 3 V（每 0.3 V 一点）→ 反向加到 −7 V → 记点。</li>
-      <li><b>02 光强关系</b>：开光源预热 5 min → 光强探头测 I(d) → 换电池测 V<sub>oc</sub>、I<sub>sc</sub>。</li>
+      <li><b>02 光强关系</b>：开光源预热（约 25 s）→ 光强探头测 I(d) → 换电池测 V<sub>oc</sub>、I<sub>sc</sub>。</li>
       <li><b>03 输出特性</b>：固定距离，改变电阻箱 12~15 点 → 算 P<sub>max</sub>、F·F、η<sub>s</sub>。</li>
       <li>三种电池板（单晶 / 多晶 / 非晶）可点画面里的电池片直接更换。</li>
     </ol>
@@ -57667,7 +57670,7 @@ const VT = (K_B * 298.15) / Q_E;
  * 三种电池的参数。
  *   IscRef / VocRef：光强 = I_ref 时的短路电流、开路电压（由单二极管模型算出来的实测值）
  *   n / Rs / Rsh  ：理想因子、串联电阻 Ω、并联漏阻 Ω
- *   area          ：受光面积 m²（教材 50 mm × 50 mm）
+ *   area          ：受光面积 m²（40 mm × 40 mm，由自测数据的 η 反推）
  *   dark          ：暗特性用到的反向饱和电流倍数（不同工艺差一个量级很正常）
  */
 const CELLS = {
@@ -57677,13 +57680,18 @@ const CELLS = {
     full: '单晶硅太阳能电池',
     color: 0x27396b,
     frame: 0x9aa5ad,
-    IscRef: 0.960,       // 0.96 A @ 1000 W/m²（50×50 mm 硅片、效率 ~18 % 应有这个量级）
-    VocRef: 0.600,
-    n: 1.10,
-    Rs: 0.025,           // 串联电阻（接触 + 引线）→ FF ≈ 0.78，Rmp ≈ 0.55 Ω
-    Rsh: 300,
-    area: 0.050 * 0.050,
-    eff: 0.185,          // 标称效率（用来反推光强的量级，不直接参与计算）
+    // ★ 以下全是「自测数据」定标值（S418-2 太阳能电池特性实验-自测数据.xls，
+    //   30 cm 处约 160 W/m² 的碘钨灯下）：Voc 2.64 V、Isc 42~43 mA
+    // ★ 参考点 = 自测表 4-16 的 30 cm 行：I = 161 W·m⁻²、V_oc = 2.58 V、I_sc = 18.2 mA
+    //   （表 4-17 那组 I_sc = 42.4 mA 是 19 cm / 375 W·m⁻² 下测的，不是同一个光强）
+    IscRef: 0.0182,      // 18.2 mA @ 161 W·m⁻²
+    VocRef: 2.58,
+    n: 2.60,             // 与串阻一起把 375 W/m² 那组的 FF 定在 0.77（实测 0.763）
+    Rs: 7.0,             // Ω
+    Rsh: 5000,           // Ω
+    // ★ 40×40 mm：20 cm / 376 W·m⁻² 下 Pmax 86.6 mW → η = 86.6/(376×16) = 14.4 %（硅电池的合理量级）
+    area: 0.040 * 0.040,
+    eff: 0.150,
     note: '效率最高、工艺最成熟，实验室可达 24.7 %，量产 15 %',
   },
   poly: {
@@ -57692,13 +57700,12 @@ const CELLS = {
     full: '多晶硅薄膜太阳能电池',
     color: 0x2c4372,
     frame: 0xc0a978,
-    IscRef: 0.750,       // 0.75 A（效率 ~13 %）
-    VocRef: 0.580,
-    n: 1.18,
-    Rs: 0.038,
-    Rsh: 220,
+    IscRef: 0.0177,      // 30 cm / 161 W·m⁻² 下的 17.7 mA
+    VocRef: 2.60,
+    n: 2.70,
+    Rs: 9.0,
+    Rsh: 4200,
     area: 0.050 * 0.050,
-    area2: [0.050, 0.050],
     eff: 0.150,
     note: '成本低于单晶，实验室 18 %，量产 10 %',
   },
@@ -57708,11 +57715,11 @@ const CELLS = {
     full: '非晶硅薄膜太阳能电池',
     color: 0x453358,
     frame: 0x7d8a93,
-    IscRef: 0.290,       // 0.29 A（效率 ~7 %）
-    VocRef: 0.780,       // 非晶硅开路电压偏高
-    n: 1.55,
-    Rs: 0.120,
-    Rsh: 150,
+    IscRef: 0.00177,     // 30 cm / 161 W·m⁻² 下的 1.77 mA
+    VocRef: 2.85,        // 开路电压反而最高
+    n: 3.10,
+    Rs: 55,
+    Rsh: 2600,
     area: 0.050 * 0.050,
     eff: 0.070,
     note: '成本低、重量轻，效率偏低（约 7 %），有光致衰减',
@@ -57722,19 +57729,19 @@ const CELLS = {
 /** 仪器常数 */
 const INSTR = {
   lampW: 300,               // 碘钨灯功率 W
-  WarmSec: 5 * 60,          // 预热 5 min
-  Iref: 1000,               // 标称光强 W/m²
-  d0: 30,                   // 参考距离 cm（光强表刻度在此处 = I_ref）
+  WarmSec: 25,              // 预热 25 s（实物 5 min；虚拟实验里加速，够看清灯丝由暗转亮）
+  Iref: 161,                // 参考光强 W/m²（= d0=30 cm 处的实测值，光强探头）
+  d0: 30,                   // 参考距离 cm
   dMin: 15,                 // 导轨最近
   dMax: 60,                 // 导轨最远
   dStop: [15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
 
-  /** 电流表：2 档，3½ 位（本机是 2 A / 200 mA 两档，教材只写了 200 mA 档） */
-  curRange: [2.0, 0.200],    // 0~2 A / 0~200 mA
-  /** 电压表：20 V / 2 V */
+  /** 电流表：面板印的是 200 mA / 2 mA 两档 */
+  curRange: [0.200, 0.002],
+  /** 电压表：面板印的是 20 V / 2 V 两档 —— 组件 Voc 有 2.6 V，必须用 20 V 档 */
   volRange: [20, 2],
-  /** 光强表：5000 / 2000 W/m²（碘钨灯 15 cm 处约 5000，2000 档在近距离会溢出） */
-  irrRange: [5000, 2000],
+  /** 光强表：面板印的是 2000 / 200 W·m⁻² */
+  irrRange: [2000, 200],
 
   /** 电压源 0~8 V 连续可调（反向测量时接线互换，可读到 −7 V） */
   VsrcMax: 8.0,
@@ -57865,35 +57872,66 @@ function loadPoint(cell, irradiance, R) {
 
 /**
  * 暗伏安特性：无光照时的 I–V。
- * ★ 暗态下并联漏阻 Rsh 不该主导反向段（真实电池反向漏电只有 μA 级，
- *   Rsh ≈ 900 Ω 会让 −1 V 出 1.1 mA，完全不像二极管）。所以暗特性单独用
- *   「暗态饱和电流 + 暗态串阻」两个参数，与光照模型解耦 —— 这也符合教材
- *   表 4-15 的量级（反向几 μA、正向 1 V 以上才进入 mA）。
+ *
+ * ★ 这里**不再硬套单指数**：把实测曲线（S418-2 自测数据·暗伏安特性页，18~25 点）作为真值表，
+ *   在相邻两点之间做**单调三次插值**（PCHIP），保证曲线平滑、单调、不会插出负斜率。
+ *   实测曲线在 2.4 V 之后明显上翘，单指数拟合的残差有 10 mA 量级，
+ *   教学上要求学生画出来的就是这条实测曲线，所以直接用它。
+ *
+ *   单位：V → A（实测表里是 mA）。超出采集范围时按端点线性外延（正向电流继续涨）。
  */
-const DARK = {
-  mono: { I0: 2.2e-9, n: 1.9, Rs: 2.6, Rsh: 6e5 },
-  poly: { I0: 4.0e-9, n: 2.0, Rs: 3.2, Rsh: 5e5 },
-  amor: { I0: 1.4e-8, n: 2.4, Rs: 6.5, Rsh: 3e5 },
+const DARK_TABLE = {
+  mono: [[-7, -0.096], [-6, -0.077], [-5, -0.060], [-4, -0.045], [-3, -0.032], [-2, -0.021],
+    [-1, -0.012], [0, 0], [0.3, 0.006], [0.6, 0.020], [0.9, 0.050], [1.2, 0.118],
+    [1.5, 0.278], [1.8, 0.662], [2.1, 1.608], [2.4, 4.5], [2.7, 16.6], [3.0, 72.4]],
+  poly: [[-7, -0.242], [-6, -0.198], [-5, -0.147], [-4, -0.100], [-3, -0.074], [-2, -0.047],
+    [-1, -0.024], [0, 0], [0.3, 0.014], [0.6, 0.043], [0.9, 0.100], [1.2, 0.210],
+    [1.5, 0.422], [1.8, 0.862], [2.1, 1.895], [2.4, 5.0], [2.7, 17.7], [3.0, 68.7]],
+  amor: [[-7, -0.192], [-6, -0.100], [-5, -0.060], [-4, -0.025], [-3, -0.018], [-2, -0.012],
+    [-1, -0.006], [0, 0], [0.3, 0.002], [0.6, 0.003], [0.9, 0.005], [1.2, 0.007],
+    [1.5, 0.010], [1.8, 0.013], [2.1, 0.019], [2.4, 0.047], [2.7, 0.227], [3.0, 1.054],
+    [3.3, 3.4], [3.6, 7.3], [3.9, 12.6], [4.2, 19.5], [4.5, 27.9], [4.8, 38.2], [5.1, 50.8]],
 };
+
+/** 单调三次插值（Fritsch–Carlson），输入按 x 递增 */
+function pchip(xs, ys, x) {
+  const n = xs.length;
+  if (x <= xs[0]) {
+    const k = (ys[1] - ys[0]) / (xs[1] - xs[0]);
+    return ys[0] + k * (x - xs[0]);
+  }
+  if (x >= xs[n - 1]) {
+    const k = (ys[n - 1] - ys[n - 2]) / (xs[n - 1] - xs[n - 2]);
+    return ys[n - 1] + k * (x - xs[n - 1]);
+  }
+  let i = 0;
+  while (i < n - 2 && xs[i + 1] < x) i++;
+  const h = xs[i + 1] - xs[i];
+  const t = (x - xs[i]) / h;
+  const d0 = (ys[i + 1] - ys[i]) / h;
+  const dm = i > 0 ? (ys[i] - ys[i - 1]) / (xs[i] - xs[i - 1]) : d0;
+  const dp = i < n - 2 ? (ys[i + 2] - ys[i + 1]) / (xs[i + 2] - xs[i + 1]) : d0;
+  const m0 = (Math.sign(dm) + Math.sign(d0)) === 0 ? 0 : (2 * dm * d0) / (dm + d0);
+  const m1 = (Math.sign(d0) + Math.sign(dp)) === 0 ? 0 : (2 * d0 * dp) / (d0 + dp);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m0
+    + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m1;
+}
+
+const _darkCache = {};
+function darkCurve(cell) {
+  if (!_darkCache[cell.key]) {
+    const tbl = DARK_TABLE[cell.key] || DARK_TABLE.mono;
+    _darkCache[cell.key] = { xs: tbl.map((p) => p[0]), ys: tbl.map((p) => p[1]) };
+  }
+  return _darkCache[cell.key];
+}
 
 /** 暗电流（A），V 以「正向为正」 */
 function darkCurrent(cell, V) {
-  const p = DARK[cell.key] || DARK.mono;
-  const nVt = p.n * VT;
-  const solve = (v) => {
-    let i = 0;
-    for (let k = 0; k < 80; k++) {
-      const x = (v - i * p.Rs) / nVt;
-      const ex = Math.exp(Math.min(60, x));
-      const f = p.I0 * (ex - 1) + (v - i * p.Rs) / p.Rsh - i;
-      const df = (-p.I0 * ex * p.Rs) / nVt - p.Rs / p.Rsh - 1;
-      const st = f / df;
-      i -= st;
-      if (Math.abs(st) < 1e-15) break;
-    }
-    return i;
-  };
-  return solve(V);
+  const { xs, ys } = darkCurve(cell);
+  return pchip(xs, ys, V) / 1000;
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -57901,13 +57939,15 @@ function darkCurrent(cell, V) {
  * ══════════════════════════════════════════════════════════════ */
 
 /** 灯到电池板的距离 d(cm)、倾斜角 θ(rad) → 光强 W/m² */
+/**
+ * 光强随距离的衰减 —— **直接按自测数据的拟合式**：
+ *   实测（光强探头，15~50 cm）：732 / 384 / 236 / 161 / 120 / 93 / 75 / 60 W/m²
+ *   拟合 I = 1.8505×10⁵ · d^(−2.06)    （指数 2.06，几乎就是平方反比）
+ * 这里归一化到 d = 30 cm 处为 I_ref = 160 W/m²，保留 d^−2.06 的形状。
+ */
 function irradianceAt(d, theta = 0) {
-  const r = d / INSTR.d0;
-  const inv = 1 / (r * r);                        // 平方反比
-  const spread = 1 / Math.sqrt(1 + r * r);        // 光斑散开的修正（近处略降）
   const cos = Math.max(0.15, Math.cos(theta));    // 电池板倾斜的余弦修正
-  // 系数使 d = d0、θ = 0 时恰为 I_ref（1000 W/m²）
-  return INSTR.Iref * inv * spread * cos * (INSTR.d0 === 30 ? 1.4142136 : 1.4142136);
+  return INSTR.Iref * Math.pow(INSTR.d0 / Math.max(5, d), 2.06) * cos;
 }
 
 /** 距离读数 → 光强（不含角度） */
@@ -57978,7 +58018,7 @@ function fitLine(xs, ys) {
   return { a, b, r2, n, mx, my };
 }
 
-return { VT: VT, CELLS: CELLS, INSTR: INSTR, satCurrent: satCurrent, solveIV: solveIV, photoCurrent: photoCurrent, shortCircuit: shortCircuit, openCircuit: openCircuit, sweep: sweep, loadPoint: loadPoint, DARK: DARK, darkCurrent: darkCurrent, irradianceAt: irradianceAt, irradianceAtDistance: irradianceAtDistance, digits: digits, meterRead: meterRead, fmt: fmt, pickRange: pickRange, fitLine: fitLine };
+return { VT: VT, CELLS: CELLS, INSTR: INSTR, satCurrent: satCurrent, solveIV: solveIV, photoCurrent: photoCurrent, shortCircuit: shortCircuit, openCircuit: openCircuit, sweep: sweep, loadPoint: loadPoint, darkCurrent: darkCurrent, irradianceAt: irradianceAt, irradianceAtDistance: irradianceAtDistance, digits: digits, meterRead: meterRead, fmt: fmt, pickRange: pickRange, fitLine: fitLine };
 })();
 
 // ────────── src/ui/theme.js ──────────
@@ -58124,7 +58164,7 @@ var __m_scene_bench = (function () {
  *       **滑动支架**带着电池板在导轨上滑，改变灯到电池的距离。
  *       支架底部有一圈锁紧螺钉，拧紧后距离固定。
  *   右：**电池板** —— 三种可换：单晶硅（深蓝）、多晶硅（蓝＋晶界）、非晶硅（紫褐薄膜），
- *       50 mm × 50 mm 受光面，背面有引线；不用时**遮光罩**扣在上面。
+ *       40 mm × 40 mm 受光面，**正面朝光源、背面接线**；不用时**遮光罩**从前面扣住。
  *   右后：**测试仪主机** —— ZKY-SAC-I 造型：上方电流表、下方电压/光强表，
  *       各配量程键；右下是「测量转换」「电压调节 0~8 V」「光强量程」三个旋钮，
  *       右缘四组红黑接线端子（电压输入 / 光强输入 / 电压源输出 / 电流输入）。
@@ -58503,10 +58543,15 @@ class Bench {
     g.add(boardFrame);
     this.boardFrame = boardFrame;
 
-    // 板托（在板后，不挡光）
-    const cradle = this._box(0.010, 0.108, 0.108, this._plastic(0x2b333a, 0.6));
-    cradle.position.set(-0.024, 0, 0);            // 在板的**背面**（rot.y=π 后落到世界 +x）
-    boardFrame.add(cradle);
+    // 板托：只在**背面**用两根细压条 + 一根短立柱固定（做成整块厚板会挡住背面接线）
+    for (const yy of [-0.046, 0.046]) {
+      const bar = this._box(0.005, 0.008, 0.046, this._plastic(0x2b333a, 0.6));
+      bar.position.set(-0.020, yy, 0);
+      boardFrame.add(bar);
+    }
+    const stem = this._box(0.005, 0.058, 0.012, this._plastic(0x2b333a, 0.6));
+    stem.position.set(-0.020, 0, 0);
+    boardFrame.add(stem);
 
     // 三种电池板：并排挂在板托上（一次只显示一块）
     for (const c of CARDS) {
@@ -58544,8 +58589,8 @@ class Bench {
   _makeCard(key) {
     const cell = CELLS[key];
     const g = new THREE.Group();
-    // ★ 真实板 50×50 mm 在这个台面上太小，整体放大 1.7 倍才好观察（README 会写明比例夸张）
-    g.scale.setScalar(1.7);
+    // ★ 真实板 40×40 mm 在这个台面上太小，整体放大 2.1 倍才好观察（README 会写明比例夸张）
+    g.scale.setScalar(2.1);
 
     const backMat = new THREE.MeshStandardMaterial({ color: 0x1b2024, roughness: 0.5, metalness: 0.3 });
     const back = this._box(0.006, 0.056, 0.056, backMat);
@@ -58600,24 +58645,29 @@ class Bench {
       }
     }
 
-    // 边框
-    const fr = new THREE.Mesh(
-      new THREE.BoxGeometry(0.009, 0.058, 0.058),
-      new THREE.MeshStandardMaterial({ color: cell.frame, roughness: 0.4, metalness: 0.5, wireframe: false, transparent: true, opacity: 0 })
-    );
-    g.add(fr);
-    const frameLine = new THREE.Mesh(
-      new THREE.BoxGeometry(0.0092, 0.058, 0.058),
-      new THREE.MeshBasicMaterial({ color: cell.frame, wireframe: true, transparent: true, opacity: 0.7 })
-    );
-    frameLine.raycast = () => {};
-    g.add(frameLine);
+    // 边框：只画一圈**细**金属包边（原来用 wireframe 的 Box 会看成一块玻璃罩）
+    const frameMat = new THREE.MeshStandardMaterial({ color: cell.frame, roughness: 0.42, metalness: 0.55 });
+    for (const [w, h, d, x, y, z] of [
+      [0.0072, 0.0022, 0.054, 0.0016, 0.0272, 0],    // 上
+      [0.0072, 0.0022, 0.054, 0.0016, -0.0272, 0],   // 下
+      [0.0072, 0.054, 0.0022, 0.0016, 0, 0.0272],    // 前
+      [0.0072, 0.054, 0.0022, 0.0016, 0, -0.0272],   // 后
+    ]) {
+      const bar = this._box(w, h, d, frameMat);
+      bar.position.set(x, y, z);
+      bar.raycast = () => {};
+      g.add(bar);
+    }
 
-    // 引线端子（板背两根）
-    for (const s of [-1, 1]) {
-      const t = this._cyl(0.0022, 0.010, this._metal(0xc9d3da, 0.3), 'x', 10);
-      t.position.set(-0.006, s * 0.018, -0.018);
+    // ★ 接线在**背面**（实机就是这样：受光面朝光源，两根引线从板背面接到主机）
+    for (const s2 of [-1, 1]) {
+      const t = this._cyl(0.0018, 0.020, this._metal(0xc9d3da, 0.28), 'x', 10);
+      t.position.set(-0.014, s2 * 0.021, 0);          // 板厚 −x 侧伸出
       g.add(t);
+      // 红 / 黑引出线的接头
+      const tip = this._cyl(0.0026, 0.008, this._plastic(s2 < 0 ? 0xd93a26 : 0x1a1e21, 0.45), 'x', 12);
+      tip.position.set(-0.026, s2 * 0.021, 0);
+      g.add(tip);
     }
 
     this._pick(g, 'card', { cellKey: key });
@@ -58683,30 +58733,49 @@ class Bench {
 
     // 三个旋钮：测量转换 / 电压调节 / 光强量程
     this.knobs = [];
+    // 位置按实机照片：测量转换是面板中偏右的小蓝钮；两个大旋钮在底部（左：光强量程，中：电压调节）
     const knobDefs = [
-      { act: 'mode', x: -0.075, y: 0.150, r: 0.016, label: 'measure' },
-      { act: 'volt', x: -0.010, y: 0.062, r: 0.021, label: 'volt' },
-      { act: 'irange', x: -0.075, y: 0.062, r: 0.016, label: 'irange' },
+      { act: 'mode', x: 0.006, y: 0.124, r: 0.0055, label: 'measure' },
+      { act: 'irange', x: -0.088, y: 0.012, r: 0.0165, label: 'irange' },
+      { act: 'volt', x: 0.004, y: 0.012, r: 0.0195, label: 'volt' },
     ];
     for (const k of knobDefs) {
       const kg = new THREE.Group();
       kg.position.set(k.x, k.y, HOST.d / 2 + 0.002);
       g.add(kg);
 
-      const shank = this._cyl(k.r, 0.014, this._plastic(0x2b333a, 0.5), 'z', 26);
-      shank.position.z = 0.007;
+      const isSmall = k.r < 0.008;
+      // 底座 + 键身：大旋钮是灰色、小按钮是蓝色（实机就是蓝钮）
+      const shankCol = isSmall ? 0x2f7fc4 : 0x8d979e;
+      const capCol = isSmall ? 0x2f7fc4 : 0x9aa4ab;
+      const shank = this._cyl(k.r, isSmall ? 0.008 : 0.010, this._plastic(shankCol, 0.45), 'z', 26);
+      shank.position.z = isSmall ? 0.004 : 0.005;
       kg.add(shank);
 
-      const cap = this._cyl(k.r * 0.72, 0.016, this._plastic(0x3a4248, 0.42), 'z', 26);
-      cap.position.z = 0.020;
+      const cap = this._cyl(k.r * (isSmall ? 0.92 : 0.80), isSmall ? 0.007 : 0.020, this._plastic(capCol, 0.40), 'z', 26);
+      cap.position.z = isSmall ? 0.009 : 0.018;
       kg.add(cap);
 
-      // 刻线（作为 cap 的子节点，跟着转）
+      // 大旋钮侧面防滑竖纹
+      if (!isSmall) {
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * Math.PI * 2;
+          const rib = new THREE.Mesh(
+            new THREE.BoxGeometry(0.0016, 0.0016, 0.018),
+            this._plastic(0x7b858c, 0.5)
+          );
+          rib.position.set(Math.cos(a) * k.r * 0.86, Math.sin(a) * k.r * 0.86, 0.018);
+          rib.raycast = () => {};
+          kg.add(rib);
+        }
+      }
+
+      // 指针刻线（作为 cap 的子节点，跟着转）
       const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.0018, k.r * 0.55),
-        new THREE.MeshBasicMaterial({ color: 0xdfe7ee })
+        new THREE.PlaneGeometry(isSmall ? 0.0012 : 0.0022, k.r * (isSmall ? 0.75 : 0.62)),
+        new THREE.MeshBasicMaterial({ color: isSmall ? 0xdfeefc : 0x2b3238 })
       );
-      mark.position.set(0, k.r * 0.30, 0.0105);
+      mark.position.set(0, k.r * (isSmall ? 0.30 : 0.30), isSmall ? 0.0135 : 0.0285);
       cap.add(mark);
 
       const hits = new THREE.Mesh(
@@ -58723,15 +58792,15 @@ class Bench {
 
     // 右缘四组端子（红 + 黑）
     const termDefs = [
-      { name: '电压输入', y: 0.205 },
-      { name: '光强输入', y: 0.160 },
-      { name: '电压源输出', y: 0.100 },
-      { name: '电流输入', y: 0.048 },
+      { name: '电流输入', y: 0.244 },
+      { name: '电压输入', y: 0.170 },
+      { name: '光强输入', y: 0.126 },
+      { name: '电压源输出', y: 0.036 },
     ];
     this.terms = [];
     for (const t of termDefs) {
       for (const [i, col] of [[0, 0xd93a26], [1, 0x1a1e21]]) {
-        const x = 0.112 + i * 0.030;
+        const x = 0.086 + i * 0.024;
         const ring = this._cyl(0.0092, 0.006, this._plastic(col, 0.45), 'z', 20);
         ring.position.set(x, t.y, HOST.d / 2 + 0.0035);
         g.add(ring);
@@ -58743,15 +58812,20 @@ class Bench {
     }
 
     // 量程按键（电流量程 / 电压量程）：小方块，可点
-    for (const [i, name] of [['0', 'crange'], ['1', 'vrange']]) {
-      const b = this._box(0.016, 0.010, 0.008, this._plastic(0x3b4a58, 0.5));
-      b.position.set(-0.132, i === '0' ? 0.212 : 0.152, HOST.d / 2 + 0.004);
+    for (const [name, yy] of [['crange', 0.244], ['vrange', 0.170]]) {
+      const b = this._cyl(0.0055, 0.008, this._plastic(0x2f7fc4, 0.42), 'z', 20);
+      b.position.set(-0.004, yy, HOST.d / 2 + 0.004);
       g.add(b);
       this._pick(b, 'range', { range: name });
     }
   }
 
   // ══════════════════════════════════════════ 可变负载（电阻箱）
+  /**
+   * 可变负载：**4 个旋钮的电阻箱**（实物就是这样：千位 / 百位 / 十位 / 个位各一个旋钮）
+   * 每个旋钮 0~9，总阻值 = 1000·a + 100·b + 10·c + d，量程 0~9999 Ω。
+   * 面板上印一行 4 位数字显示当前值。
+   */
   _buildRbox() {
     const g = new THREE.Group();
     g.position.set(RBOX.x, TABLE_Y, RBOX.z);
@@ -58764,43 +58838,94 @@ class Bench {
     g.add(body);
     this._edges(body, 0x39444c, 0.3);
 
-    const top = this._box(RBOX.w - 0.012, 0.006, RBOX.d - 0.012, this._plastic(0xc9d2d9, 0.6));
+    const top = this._box(RBOX.w - 0.010, 0.006, RBOX.d - 0.010, this._plastic(0xc9d2d9, 0.6));
     top.position.y = RBOX.h + 0.002;
     g.add(top);
 
-    // 顶部两只旋盘（粗调 / 细调）
+    // 顶面小面板（画 4 位数字）
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 160;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(RBOX.w - 0.016, 0.026),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+    face.rotation.x = -Math.PI / 2;
+    face.position.set(0, RBOX.h + 0.0055, RBOX.d / 2 - 0.022);
+    g.add(face);
+    this.rboxCv = cv;
+    this.rboxCtx = cv.getContext('2d');
+    this.rboxTex = tex;
+
+    // 4 个旋钮（从右到左：个、十、百、千 —— 实物从左到右是千→个）
     this.rDials = [];
-    for (const [i, nm] of [[0, 'coarse'], [1, 'fine']]) {
+    const names = ['k', 'h', 't', 'o'];      // 千 百 十 个
+    for (let i = 0; i < 4; i++) {
+      const x = -0.048 + i * 0.032;
       const kg = new THREE.Group();
-      kg.position.set(-0.028 + i * 0.056, RBOX.h + 0.006, 0);
-      kg.rotation.y = 0;
+      kg.position.set(x, RBOX.h + 0.006, -0.012);
       g.add(kg);
-      const cap = this._cyl(0.020, 0.016, this._plastic(0x2f3840, 0.42), 'y', 24);
-      cap.position.y = 0.008;
+      const cap = this._cyl(0.0125, 0.012, this._plastic(0x2f3840, 0.42), 'y', 22);
+      cap.position.y = 0.006;
       kg.add(cap);
+      // 指针
       const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.0020, 0.014),
+        new THREE.PlaneGeometry(0.0022, 0.0090),
         new THREE.MeshBasicMaterial({ color: 0xdfe7ee })
       );
       mark.rotation.x = -Math.PI / 2;
-      mark.position.set(0, 0.0165, 0.010);
+      mark.position.set(0, 0.0125, 0.0052);
       cap.add(mark);
+      // 刻度（0~9 一圈小点）
+      for (let d2 = 0; d2 < 10; d2++) {
+        const a2 = (d2 / 10) * Math.PI * 2;
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0011, 6),
+          new THREE.MeshBasicMaterial({ color: 0x55606a }));
+        dot.rotation.x = -Math.PI / 2;
+        dot.position.set(x + Math.cos(a2) * 0.0165, RBOX.h + 0.0055, -0.012 + Math.sin(a2) * 0.0165);
+        dot.raycast = () => {};
+        g.add(dot);
+      }
       const hits = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.026, 0.026, 0.030, 10),
+        new THREE.CylinderGeometry(0.017, 0.017, 0.024, 10),
         new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
       );
-      hits.position.y = 0.012;
+      hits.position.y = 0.008;
       kg.add(hits);
-      this._pick(hits, 'rdial', { dial: nm });
-      this.rDials.push({ name: nm, group: kg, cap });
+      this._pick(hits, 'rdial', { dial: names[i] });
+      this.rDials.push({ name: names[i], group: kg, cap });
     }
 
     // 接线柱
     for (const [i, col] of [[0, 0xd93a26], [1, 0x1a1e21]]) {
       const t = this._cyl(0.0046, 0.010, this._plastic(col, 0.45), 'y', 16);
-      t.position.set(-0.060 + i * 0.120, RBOX.h + 0.010, RBOX.d / 2 - 0.014);
+      t.position.set(-0.060 + i * 0.120, RBOX.h + 0.010, RBOX.d / 2 - 0.010);
       g.add(t);
     }
+  }
+
+  /** 电阻箱面板上的 4 位数字 */
+  _paintRbox(R) {
+    const c = this.rboxCtx;
+    const W = this.rboxCv.width;
+    const H = this.rboxCv.height;
+    c.fillStyle = '#20262a';
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#8b969e';
+    c.lineWidth = 4;
+    c.strokeRect(2, 2, W - 4, H - 4);
+    c.font = '600 84px ui-monospace, Consolas, monospace';
+    c.fillStyle = '#c8402e';
+    c.textAlign = 'right';
+    c.textBaseline = 'middle';
+    c.fillText(String(Math.round(R)).padStart(4, ' '), W - 24, H / 2 + 4);
+    c.font = '600 40px ui-monospace, Consolas, monospace';
+    c.fillStyle = '#7d8c97';
+    c.textAlign = 'left';
+    c.fillText('Ω', 20, H / 2 + 4);
+    this.rboxTex.needsUpdate = true;
   }
 
   // ══════════════════════════════════════════ 导线（几条贝塞尔曲线，纯装饰）
@@ -58824,100 +58949,155 @@ class Bench {
 
   /* ══════════════════════════════════════════ 面板绘制 */
 
+  /**
+   * 面板绘制（按实机照片：ZKY-SAC-I）
+   *   上区「电流表」：黑底数码窗 + 电流量程（200 mA / 2 mA 两个红点）+ 电流输入 ±
+   *   下区「电压/光强表」：数码窗 + 电压量程（20 V / 2 V）+ 测量转换（光强/电压两灯 + 蓝按钮）
+   *   下方：光强量程（200 W/m² / 2000 W/m²）旋钮 + 电压调节（0~8 V）旋钮
+   *   右缘：电压输入 ± / 光强输入 ± / 电压源输出 ±
+   *   ★ 实机是浅灰面板、黑色数码窗、蓝色小圆按钮、灰色大旋钮；不用红色数字（那是老版主机）
+   */
   _paintPanel(st) {
     const c = this.panelCtx;
     const W = this.panelCv.width;
     const H = this.panelCv.height;
-    const px = (x) => (0.5 + x / HOST.w) * W;         // 面板局部 x(m) → px
+    const px = (x) => (0.5 + x / HOST.w) * W;
     const py = (y) => (1 - y / HOST.h) * H;
-    const FONT = 'ui-monospace, Consolas, "Microsoft YaHei", monospace';
+    const L = (x0, y0, x1, y1) => [(x1 - x0) / HOST.w * W, (y1 - y0) / HOST.h * H];
+    const FONT = '"Segoe UI", "Microsoft YaHei", sans-serif';
+    const MONO = 'ui-monospace, Consolas, monospace';
 
-    const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#eef3f7');
-    g.addColorStop(1, '#dde5eb');
-    c.fillStyle = g;
+    // 面板底色：浅灰，两组各有一圈细描边（实机就是这样分的两栏）
+    c.fillStyle = '#eceef0';
     c.fillRect(0, 0, W, H);
-    c.strokeStyle = '#b3bfc8';
-    c.lineWidth = 4;
-    c.strokeRect(2, 2, W - 4, H - 4);
+    c.strokeStyle = '#c9ced3';
+    c.lineWidth = 2;
+    c.strokeRect(1, 1, W - 2, H - 2);
 
-    // ── 品牌条
-    c.fillStyle = '#2f6fa8';
-    c.fillRect(px(-0.165), py(0.252), (0.33 / HOST.w) * W, (0.024 / HOST.h) * H);
-    c.fillStyle = '#ffffff';
-    c.font = `700 26px ${FONT}`;
-    c.textAlign = 'left';
-    c.textBaseline = 'middle';
-    c.fillText('ZKY-SAC-I  太阳能电池特性实验仪', px(-0.155), py(0.240));
+    const band = (y0, y1) => {
+      c.strokeStyle = '#d5dade';
+      c.lineWidth = 2;
+      const [bw, bh] = L(-0.148, y0, 0.148, y1);
+      c.strokeRect(px(-0.148), py(y1), bw, bh);
+    };
+    band(0.212, 0.258);   // 电流表栏
+    band(0.004, 0.196);   // 电压/光强表栏
 
-    // ── 两块表头（7 段数码管）
-    const ledBox = (x0, y0, w, h, value, unit, sub) => {
+    // ── 数码窗
+    // ★ 窗口用"左上角 + 宽高"直接算，别用 py(底边)−H 那种写法（会把字画到窗口外面）
+    const ledBox = (x0, yTop, w, h, value) => {
+      const [Wp, Hp] = L(x0, yTop - h, x0 + w, yTop);   // 高度换算
       const X = px(x0);
-      const Y = py(y0);
-      const Wp = (w / HOST.w) * W;
-      const Hp = (h / HOST.h) * H;
-      c.fillStyle = '#0b1418';
-      c.fillRect(X, Y, Wp, Hp);
-      c.strokeStyle = '#8b969e';
+      const Y = py(yTop);                                // 顶边的 y 像素
+      const HH = Hp;
+      // 淡蓝外框
+      c.strokeStyle = '#a9c6d8';
       c.lineWidth = 3;
-      c.strokeRect(X, Y, Wp, Hp);
-      c.font = `700 ${Math.round(Hp * 0.62)}px ${FONT}`;
+      c.strokeRect(X - 3, Y - 3, Wp + 6, HH + 6);
+      // 黑色数码窗
+      c.fillStyle = '#20262a';
+      c.fillRect(X, Y, Wp, HH);
+      const cy = Y + HH * 0.54;
+      c.font = `600 ${Math.round(HH * 0.72)}px ${MONO}`;
       c.textAlign = 'right';
       c.textBaseline = 'middle';
-      c.fillStyle = value.over ? '#ff5a3c' : '#ff3b30';
-      c.fillText(value.text, X + Wp - Wp * 0.06, Y + Hp * 0.54);
-      c.font = `600 ${Math.round(Hp * 0.22)}px ${FONT}`;
-      c.textAlign = 'left';
-      c.fillStyle = '#7d8c97';
-      c.fillText(unit, X + Wp * 0.04, Y + Hp * 0.80);
-      if (sub) {
-        c.font = `600 ${Math.round(Hp * 0.20)}px ${FONT}`;
-        c.fillStyle = '#5f7078';
-        c.textAlign = 'left';
-        c.fillText(sub, X + Wp * 0.04, Y + Hp * 0.20);
-      }
+      // 未点亮的段影
+      c.fillStyle = 'rgba(255,255,255,0.05)';
+      c.fillText('8888.8', X + Wp - Wp * 0.04, cy);
+      // 读数
+      c.fillStyle = value.over ? '#ff6a4d' : '#c8402e';
+      c.fillText(value.text, X + Wp - Wp * 0.04, cy);
     };
+    ledBox(-0.142, 0.252, 0.132, 0.030, st.curShow);
+    ledBox(-0.142, 0.132, 0.132, 0.030, st.volShow);
 
-    ledBox(-0.160, 0.206, 0.150, 0.044, st.curShow, 'mA', st.curRangeTxt);
-    ledBox(-0.160, 0.146, 0.150, 0.044, st.volShow, st.volUnit, st.volRangeTxt);
+    // ── 标题文字（黑体，实机是宋体感更正式）
+    const txt = (s2, x, y, size, color = '#222', align = 'left', bold = false) => {
+      c.font = `${bold ? 700 : 500} ${size}px ${FONT}`;
+      c.fillStyle = color;
+      c.textAlign = align;
+      c.textBaseline = 'middle';
+      c.fillText(s2, x, y);
+    };
+    txt('电  流  表', px(-0.076), py(0.242), 19, '#1a1a1a', 'center', true);
+    txt('电 压 / 光 强 表', px(-0.060), py(0.194), 19, '#1a1a1a', 'center', true);
 
-    // ── 丝印小字
-    c.font = `600 15px ${FONT}`;
-    c.fillStyle = '#4c5b66';
-    c.textAlign = 'left';
-    const lab = (txt, x, y) => c.fillText(txt, px(x), py(y));
-    lab('电流表', -0.152, 0.226);
-    lab('电压/光强表', -0.152, 0.166);
-    lab('电流量程', -0.148, 0.212);
-    lab('电压量程', -0.148, 0.152);
-    lab('测量转换', -0.098, 0.128);
-    lab('电压调节', -0.030, 0.036);
-    lab('光强量程', -0.098, 0.036);
-    lab('0~8 V', -0.024, 0.026);
-
-    // 指示灯（测量转换的两个小圆：电压测量 / 光强测量）
-    const dot = (x, y, on) => {
+    // ── 量程 / 转换（蓝色小圆钮 + 红点指示）
+    const blueBtn = (x, y, r = 0.0055) => {
       c.beginPath();
-      c.arc(px(x), py(y), 5, 0, Math.PI * 2);
-      c.fillStyle = on ? '#ff3b30' : '#9aa8b2';
+      c.arc(px(x), py(y), (r / HOST.w) * W, 0, Math.PI * 2);
+      c.fillStyle = '#2f7fc4';
+      c.fill();
+      c.strokeStyle = '#1d5b93';
+      c.lineWidth = 2;
+      c.stroke();
+    };
+    const redDot = (x, y, on) => {
+      c.beginPath();
+      c.arc(px(x), py(y), (0.0022 / HOST.w) * W, 0, Math.PI * 2);
+      c.fillStyle = on ? '#c8342a' : '#8e979d';
       c.fill();
     };
-    dot(-0.062, 0.128, st.mode === 'volt');
-    dot(-0.062, 0.118, st.mode === 'irr');
 
-    // 端子标注
-    c.font = `600 14px ${FONT}`;
-    for (const t of this.terms) {
-      c.fillStyle = '#3f4d58';
-      c.textAlign = 'center';
-      c.fillText(t.name, px(0.127), py(t.y + 0.017));
+    // 电流量程（标题在上，蓝钮 + 数值在下）
+    txt('电流量程', px(0.030), py(0.250), 12, '#333', 'center');
+    blueBtn(0.014, 0.236);
+    txt(st.crIdx === 0 ? '200mA' : '2mA', px(0.046), py(0.236), 12, '#333');
+    // 电压量程
+    txt('电压量程', px(0.030), py(0.178), 12, '#333', 'center');
+    blueBtn(0.014, 0.164);
+    txt(st.vrIdx === 0 ? '20V' : '2V', px(0.046), py(0.164), 12, '#333');
+    // 测量转换：两个指示灯在上、蓝钮在下
+    txt('测量转换', px(0.030), py(0.146), 12, '#333', 'center');
+    redDot(-0.020, 0.136, st.mode === 'irr');
+    txt('光强测量', px(-0.010), py(0.136), 10.5, '#444');
+    redDot(0.030, 0.136, st.mode === 'volt');
+    txt('电压测量', px(0.040), py(0.136), 10.5, '#444');
+    blueBtn(0.006, 0.122);
+
+    // ── 两个大旋钮的刻度盘与丝印
+    txt('光强量程', px(-0.088), py(0.052), 13, '#333', 'center');
+    txt('200W/m²', px(-0.124), py(0.030), 10.5, '#444', 'center');
+    txt('2000W/m²', px(-0.052), py(0.030), 10.5, '#444', 'center');
+    txt('电压调节', px(0.004), py(0.052), 13, '#333', 'center');
+    txt('0V', px(-0.034), py(0.036), 10.5, '#444', 'center');
+    txt('8V', px(0.042), py(0.036), 10.5, '#444', 'center');
+    // 刻度点（电压调节是一圈点）
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI * (1.15 - (i / 12) * 0.95);
+      c.beginPath();
+      c.arc(px(0.004) + Math.cos(a) * (0.026 / HOST.w) * W, py(0.014) - Math.sin(a) * (0.026 / HOST.h) * H, 2.2, 0, Math.PI * 2);
+      c.fillStyle = '#2a2a2a';
+      c.fill();
     }
 
-    // 量程键标注
-    c.textAlign = 'center';
-    c.fillStyle = '#3f4d58';
-    c.fillText(st.crTxt, px(-0.132), py(0.226));
-    c.fillText(st.vrTxt, px(-0.132), py(0.166));
+    // ── 端子区（右缘三组 + 电流输入）
+    const term = (label, y, colTop, colBot) => {
+      txt(label, px(0.098), py(y + 0.020), 11, '#333', 'center');
+      for (const [dx, col] of [[-0.012, colTop], [0.012, colBot]]) {
+        c.beginPath();
+        c.arc(px(0.098 + dx), py(y), (0.0090 / HOST.w) * W, 0, Math.PI * 2);
+        c.fillStyle = col;
+        c.fill();
+        c.strokeStyle = '#6d757a';
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.beginPath();
+        c.arc(px(0.098 + dx), py(y), (0.0042 / HOST.w) * W, 0, Math.PI * 2);
+        c.fillStyle = '#2b2f33';
+        c.fill();
+      }
+      txt('+', px(0.086), py(y + 0.010), 11, '#222', 'center');
+      txt('−', px(0.110), py(y + 0.010), 11, '#222', 'center');
+    };
+    term('电流输入', 0.244, '#c0271c', '#20242a');
+    term('电压输入', 0.170, '#c0271c', '#20242a');
+    term('光强输入', 0.126, '#c0271c', '#20242a');
+    term('电压源输出', 0.036, '#c0271c', '#20242a');
+
+    // 单位
+    txt(st.curUnit || 'mA', px(-0.128), py(0.222), 11, '#666');
+    txt(st.volUnit, px(-0.128), py(0.102), 11, '#666');
 
     this.panelTex.needsUpdate = true;
   }
@@ -58927,12 +59107,17 @@ class Bench {
   render(st) {
     this._st = st;
 
-    // 灯：亮 / 灭 + 光锥
+    // 灯：**随预热进度逐渐变亮**（实测 5 min 才稳，这里加速到 25 s）
+    //   0 → 灭；0~1 → 由暗红到亮黄白；1 → 稳定
     const lit = !!st.lampOn;
-    this.bulbMat.emissiveIntensity = lit ? 1.6 : 0.0;
-    this.bulbMat.color.setHex(lit ? 0xfff6e0 : 0x8e8a80);
-    this.coneMat.opacity = lit ? 0.05 : 0;
-    this.lampLight.intensity = lit ? 0.55 : 0;
+    const wp = lit ? Math.max(0, Math.min(1, st.lampP ?? 1)) : 0;
+    this.bulbMat.emissiveIntensity = lit ? 0.25 + 1.6 * wp : 0.0;
+    // 颜色：暗红 → 暖黄 → 白
+    const c = new THREE.Color(0x8e8a80);
+    if (lit) c.setRGB(1.0, 0.42 + 0.56 * wp, 0.18 + 0.74 * wp);
+    this.bulbMat.color.copy(c);
+    this.coneMat.opacity = lit ? 0.012 + 0.045 * wp : 0;
+    this.lampLight.intensity = lit ? 0.06 + 0.52 * wp : 0;
 
     // 遮光罩
     if (this.hood) this.hood.visible = !!st.hooded;
@@ -58959,14 +59144,12 @@ class Bench {
       k.cap.rotation.z = a;      // 整组只绕局部 z（圆柱已朝 z，刻线是子节点才跟着转）
     }
 
-    // 电阻箱旋盘
+    // 电阻箱：4 个旋钮各转各自的数位，面板显示总阻值
     if (this.rDials) {
-      const R = st.Rbox ?? 10;
-      const coarse = Math.log10(Math.max(1, R));
-      for (const d of this.rDials) {
-        const a = d.name === 'coarse' ? coarse * 1.4 : (coarse % 1) * Math.PI * 2;
-        d.cap.rotation.y = a;
-      }
+      const R = Math.max(0, Math.min(9999, Math.round(st.Rbox ?? 10)));
+      const digits = { k: Math.floor(R / 1000), h: Math.floor(R / 100) % 10, t: Math.floor(R / 10) % 10, o: R % 10 };
+      for (const d of this.rDials) d.cap.rotation.y = (digits[d.name] / 10) * Math.PI * 2;
+      this._paintRbox(R);
     }
 
     this._paintPanel(st);
@@ -59520,10 +59703,12 @@ const state = {
   hooded: true,             // 遮光罩是否扣着
 
   mode: 'volt',             // 主机「测量转换」：volt | irr
+  irrWiring: 'voc',         // 02 页接线：voc（开路，接电压表）| isc（短路，接电流表）
+  irrDone: { voc: false, isc: false },  // 本次距离下两类读数是否都测过
   Vs: 0,                    // 电压源输出 0~8 V（连续可调）
-  irIdx: 0,                 // 光强量程下标
+  irIdx: 0,                 // 光强量程下标（0 = 2000 W/m²：15~25 cm 处会超过 200 档）
   crIdx: 0,                 // 电流量程下标（0 = 2 A 档，1 = 200 mA 档）
-  vrIdx: 1,                 // 电压量程下标（2 V 档测 Voc 更准；20 V 档测反向）
+  vrIdx: 0,                 // 电压量程下标（0 = 20 V 档；组件 Voc 有 2.6 V，2 V 档会溢出）
 
   dist: 30,                 // 电池板到灯的距离 cm
   Rbox: 10,                 // 电阻箱阻值 Ω
@@ -59579,24 +59764,30 @@ function measureIrr() {
 
 /* ══════════════════════════════════════════ 表头读数 */
 
+/** 电流表：量程 200 mA / 2 mA，表头按 mA 报数（3½ 位） */
+function curMeter(amps) {
+  const rangeMA = INSTR.curRange[state.crIdx] * 1000;
+  return meterRead(amps * 1000, rangeMA, rnd, 0.008);
+}
+
 /** 当前两个表头该显示什么 */
 function meterState() {
   const empty = { text: '---.-', value: 0, over: false };
   let curShow = empty;
   let volShow = empty;
   let volUnit = 'V';
-  let curRangeTxt = state.crIdx === 0 ? '2 A' : '200 mA';
+  let curRangeTxt = state.crIdx === 0 ? '200 mA' : '2 mA';
   let volRangeTxt = state.vrIdx === 0 ? '20 V' : '2 V';
 
   if (state.exp === 'dark') {
     // 暗特性：串了 50 Ω 保护电阻，电压表测电池端电压，电流表测回路电流
     const m = measureDark();
     volShow = meterRead(m.V, INSTR.volRange[state.vrIdx], rnd, 0.0015);
-    curShow = meterRead(m.I, INSTR.curRange[state.crIdx], rnd, 0.008);
+    curShow = curMeter(m.I);
   } else if (state.exp === 'irr') {
     if (state.mode === 'irr') {
       volUnit = 'W/m²';
-      volRangeTxt = state.irIdx === 0 ? '5000' : '2000';
+      volRangeTxt = state.irIdx === 0 ? '2000' : '200';
       volShow = meterRead(irradiance(), INSTR.irrRange[state.irIdx], rnd, 0.006);
       curShow = empty;
     } else {
@@ -59607,21 +59798,25 @@ function meterState() {
         curShow = empty;
       } else {
         volShow = empty;
-        curShow = meterRead(m.Isc, INSTR.curRange[state.crIdx], rnd, 0.008);
+        curShow = curMeter(m.Isc);
       }
     }
   } else {
     const m = measureLoad();
     volShow = meterRead(m.V, INSTR.volRange[state.vrIdx], rnd, 0.0025);
-    curShow = meterRead(m.I, INSTR.curRange[state.crIdx], rnd, 0.008);
+    curShow = curMeter(m.I);
   }
 
   return {
     curShow, volShow, volUnit, curRangeTxt, volRangeTxt,
+    curUnit: 'mA',
+    crIdx: state.crIdx,
+    vrIdx: state.vrIdx,
     mode: state.mode,
-    crTxt: state.crIdx === 0 ? '◀ 2A' : '◀ 200mA',
+    crTxt: state.crIdx === 0 ? '◀ 200mA' : '◀ 2mA',
     vrTxt: state.vrIdx === 0 ? '◀ 20V' : '◀ 2V',
-    lampOn: state.lampOn && warmDone(),
+    lampOn: state.lampOn,
+    lampP: state.lampOn ? Math.min(1, state.warm / INSTR.WarmSec) : 0,
     hooded: state.hooded,
     dist: state.dist,
     cell: state.cell,
@@ -59681,8 +59876,7 @@ function renderHead() {
   // 仪表读数（用同一份 meterState，保证屏幕数字与面板一致）
   const m = meterState();
   setText('[data-t="cur"]', m.curShow.text);
-  setText('[data-t="cur-unit"]', state.crIdx === 0 ? 'A' : 'mA');
-  // 顶栏芯片给的是"主机现在读数"，单位跟量程一致
+  // 顶栏芯片给的是"主机现在读数"，电流统一用 mA
   setText('[data-t="vol"]', m.volShow.text);
   setText('[data-t="vol-unit"]', m.volUnit);
   setText('[data-t="cur-range"]', m.curRangeTxt);
@@ -59731,7 +59925,7 @@ function renderPanes() {
   const jo = $('[data-judge="out"]');
   if (jo) {
     if (irradiance() <= 0) {
-      jo.textContent = '没有光照：先开光源（预热 5 min）并取下遮光罩';
+      jo.textContent = '当前无光照：先开光源（预热 25 s）并取下遮光罩，才能继续测';
       jo.className = 'judge is-bad';
     } else if (state.outRows.length >= 12) {
       jo.textContent = `已记录 ${state.outRows.length} 点，可以算 F·F 与 η`;
@@ -59819,9 +60013,10 @@ function outResult() {
   //   记录点永远选不到真正的开路（R=∞）与短路（R=0），
   //   拿端点读数当 V_oc / I_sc 会让 F·F 偏出教材区间（0.75~0.8）。
   const I = best.Irr ?? (irradiance() || INSTR.Iref);
-  const voc = openCircuit(cell(), I);
-  const isc = shortCircuit(cell(), I);
-  const pin = I * cell().area;
+  const cellRec = CELLS[best.cell] || cell();
+  const voc = openCircuit(cellRec, I);
+  const isc = shortCircuit(cellRec, I);
+  const pin = I * cellRec.area;
   return { irr: I,
     voc, isc, pmax: best.P, vmp: best.V, imp: best.I,
     rmp: best.V / Math.max(1e-9, best.I),
@@ -59930,18 +60125,20 @@ function setTab(name) {
 
 function setCell(key) {
   if (!CELLS[key]) return;
+  if (key === state.cell) return;
   state.cell = key;
+  // ★ 换了电池片，三张表的原始数据都作废（不同样品不能合在一个结果里）
   state.darkRows = [];
   state.irrRows = [];
   state.outRows = [];
-  flash(`已换上${CELLS[key].full}（换电池后表格清空）`, 'ok');
+  flash(`已换上${CELLS[key].full}（换电池后三张表清空）`, 'ok');
   renderAll();
 }
 
 function toggleLamp() {
   state.lampOn = !state.lampOn;
   state.warm = state.lampOn ? 0 : 0;
-  flash(state.lampOn ? '碘钨灯已点亮，需要预热 5 min 才稳定' : '光源已关闭', state.lampOn ? 'warn' : 'ok', 3200);
+  flash(state.lampOn ? '碘钨灯已点亮，需要预热 25 s（实物 5 min）才稳定' : '光源已关闭', state.lampOn ? 'warn' : 'ok', 3200);
   renderAll();
 }
 
@@ -59952,7 +60149,9 @@ function toggleHood() {
 }
 
 function setDist(d) {
-  state.dist = clamp(Math.round(d), INSTR.dMin, INSTR.dMax);
+  const nd = clamp(Math.round(d), INSTR.dMin, INSTR.dMax);
+  if (nd !== state.dist) state.irrDone = { voc: false, isc: false };   // 换距离 → 两类读数都要重测
+  state.dist = nd;
   renderAll();
 }
 
@@ -59970,23 +60169,32 @@ function record(type) {
     const imIrr = meterRead(I, INSTR.irrRange[state.irIdx], rnd, 0.006);
     if (imIrr.over) { flash(`光强超过 ${INSTR.irrRange[state.irIdx]} W/m² 量程，读数不可信`, 'bad', 3600); return; }
     // 电流表：短路电流可能超过量程
-    if (m.Isc > INSTR.curRange[state.crIdx] * 0.98) {
-      flash(`短路电流 ${(m.Isc * 1000).toFixed(0)} mA 超出电流表 ${INSTR.curRange[state.crIdx] * 1000} mA 档：先切到 2 A 档`, 'bad', 4000);
+    if (Math.abs(m.Isc) > INSTR.curRange[state.crIdx] * 0.98) {
+      flash(`短路电流 ${(m.Isc * 1000).toFixed(1)} mA 超出电流表 ${INSTR.curRange[state.crIdx] * 1000} mA 档：切到更大一档`, 'bad', 4000);
       return;
     }
     const iI = imIrr.value;
     const exists = state.irrRows.findIndex((r) => Math.abs(r.d - state.dist) < 0.6);
-    const row = { d: state.dist, I: iI, Voc: m.Voc, Isc: m.Isc };
+    // ★ 同一距离必须"开路电压 + 短路电流"都测过才算一条（教材表 4-16 一行两列）
+    state.irrDone[state.irrWiring] = true;
+    if (!state.irrDone.voc || !state.irrDone.isc) {
+      const need = !state.irrDone.voc ? '开路电压' : '短路电流';
+      flash(`同一距离要测两次：先测开路电压、再换线测短路电流。现在还缺「${need}」`, 'warn', 3600);
+      return;
+    }
+    const row = { d: state.dist, I: iI, Voc: m.Voc, Isc: m.Isc, cell: state.cell };
     if (exists >= 0) state.irrRows[exists] = row; else state.irrRows.push(row);
     state.irrRows.sort((a, b) => a.d - b.d);
+    state.irrDone = { voc: false, isc: false };
     flash(`d = ${state.dist} cm：I = ${iI.toFixed(0)} W/m²，V_oc = ${m.Voc.toFixed(4)} V，I_sc = ${(m.Isc * 1000).toFixed(2)} mA`, 'ok', 3600);
   } else {
     if (I <= 0) { flash('没有光照：先开光源并取下遮光罩', 'bad'); return; }
     const m = measureLoad();
     const vm = meterRead(m.V, INSTR.volRange[state.vrIdx], rnd, 0.0025);
-    const im = meterRead(m.I, INSTR.curRange[state.crIdx], rnd, 0.008);
+    const im = curMeter(m.I);
+    const imA = { ...im, value: im.value / 1000 };     // 换算回 A 供记录
     if (im.over) {
-      flash(`电流 ${(m.I * 1000).toFixed(0)} mA 超出电流表量程，读数不可信：换小电阻档或改接 200 mA 档`, 'bad', 4000);
+      flash(`电流 ${(m.I * 1000).toFixed(1)} mA 超出电流表量程，读数不可信：换到更大的电流档或加大负载电阻`, 'bad', 4000);
       return;
     }
     if (vm.over) {
@@ -59994,11 +60202,11 @@ function record(type) {
       return;
     }
     const v = vm.value;
-    const i = im.value;
+    const i = imA.value;
     // 电流表读的是流出电池的电流，记录时统一取绝对值
     // ★ 把记录时的光强一起存下来：数据处理必须用「记录时的条件」，
     //   否则事后改了距离，V_oc / I_sc / P_in 都会被当前状态污染（F·F 算出 2.6 就是这么来的）。
-    state.outRows.push({ R: state.Rbox, V: v, I: Math.abs(i), P: v * Math.abs(i), Irr: I });
+    state.outRows.push({ R: state.Rbox, V: v, I: Math.abs(i), P: v * Math.abs(i), Irr: I, dist: state.dist, cell: state.cell });
     state.outRows.sort((a, b) => b.R - a.R);
     flash(`已记录 R = ${state.Rbox} Ω：U = ${v.toFixed(4)} V，I = ${(i * 1000).toFixed(2)} mA`, 'ok');
   }
@@ -60014,9 +60222,9 @@ function clearRows() {
 }
 
 /* 电阻箱：对数滑杆 */
-// 滑杆 0~500 → 0.3~1000 Ω（对数刻度）
-const R_FROM_SLIDER = (v) => Math.round(Math.pow(10, (v / 500) * (Math.log10(1000) - Math.log10(0.3)) + Math.log10(0.3)) * 100) / 100;
-const SLIDER_FROM_R = (r) => ((Math.log10(Math.max(0.3, r)) - Math.log10(0.3)) / (Math.log10(1000) - Math.log10(0.3))) * 500;
+// 滑杆 0~1000 → 1~9999 Ω（对数刻度，低阻段才有足够分辨率）
+const R_FROM_SLIDER = (v) => Math.round(Math.pow(10, (v / 1000) * (Math.log10(9999) - Math.log10(1)))) ;
+const SLIDER_FROM_R = (r) => ((Math.log10(Math.max(1, r)) - Math.log10(1)) / (Math.log10(9999) - Math.log10(1))) * 1000;
 
 /** 电压源旋钮：拖拽/滚轮改 0~8 V */
 function nudgeVs(delta) {
@@ -60025,12 +60233,13 @@ function nudgeVs(delta) {
 }
 
 /** 电阻箱：按档位跳（1,2,3,5,8,10,15,20,30,50,80,100,150,200,300,500,800,1000,2000,5000,10000） */
-// 本机可变负载覆盖 0.3 ~ 1000 Ω 就够（最佳匹配负载只有零点几欧）
-const R_STEPS = [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.5, 2, 3, 5, 8, 10, 15, 20, 30, 50, 80, 100, 150, 200, 300, 500, 800, 1000];
-function nudgeR(dir) {
-  const i = R_STEPS.findIndex((v) => v >= state.Rbox);
-  const j = clamp((i < 0 ? R_STEPS.length - 1 : i) + dir, 0, R_STEPS.length - 1);
-  state.Rbox = R_STEPS[j];
+/**
+ * 电阻箱是 **4 个十进旋钮**（千/百/十/个位，0~9999 Ω）。
+ * 「上一档 / 下一档」按十进制的**下一个数**走：+1 Ω，跨 10 的整数倍时直接进位；
+ * 最佳匹配负载只有几十欧（单晶 53 Ω），所以用「细档」按钮 ±1 Ω、「粗档」按钮 ±100 Ω。
+ */
+function nudgeR(dir, step = 1) {
+  state.Rbox = clamp(Math.round((state.Rbox + dir * step) / step) * step, 1, 9999);
   renderAll();
 }
 
@@ -60072,7 +60281,7 @@ function loop(t) {
   // 预热
   if (state.lampOn && state.warm < INSTR.WarmSec) {
     state.warm = Math.min(INSTR.WarmSec, state.warm + dt);
-    if (state.warm >= INSTR.WarmSec) flash('光源已稳定（预热 5 min 完成）', 'ok', 3000);
+    if (state.warm >= INSTR.WarmSec) flash('光源已稳定（预热完成，实物需 5 min，这里加速到 25 s）', 'ok', 3200);
     renderHead();
     renderPanes();
     bench.render(meterState());
@@ -60113,7 +60322,7 @@ function bind() {
   if (rb) {
     rb.addEventListener('input', () => { state.Rbox = R_FROM_SLIDER(Number(rb.value)); renderAll(); });
   }
-  $$('[data-r]').forEach((b) => b.addEventListener('click', () => nudgeR(Number(b.dataset.r))));
+  $$('[data-r]').forEach((b) => b.addEventListener('click', () => nudgeR(Math.sign(Number(b.dataset.r)), Math.abs(Number(b.dataset.r)))));
 
   // 主机：测量转换 / 量程
   $$('[data-mode]').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.mode; renderAll(); }));

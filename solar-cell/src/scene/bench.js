@@ -9,7 +9,7 @@
  *       **滑动支架**带着电池板在导轨上滑，改变灯到电池的距离。
  *       支架底部有一圈锁紧螺钉，拧紧后距离固定。
  *   右：**电池板** —— 三种可换：单晶硅（深蓝）、多晶硅（蓝＋晶界）、非晶硅（紫褐薄膜），
- *       50 mm × 50 mm 受光面，背面有引线；不用时**遮光罩**扣在上面。
+ *       40 mm × 40 mm 受光面，**正面朝光源、背面接线**；不用时**遮光罩**从前面扣住。
  *   右后：**测试仪主机** —— ZKY-SAC-I 造型：上方电流表、下方电压/光强表，
  *       各配量程键；右下是「测量转换」「电压调节 0~8 V」「光强量程」三个旋钮，
  *       右缘四组红黑接线端子（电压输入 / 光强输入 / 电压源输出 / 电流输入）。
@@ -388,10 +388,15 @@ export class Bench {
     g.add(boardFrame);
     this.boardFrame = boardFrame;
 
-    // 板托（在板后，不挡光）
-    const cradle = this._box(0.010, 0.108, 0.108, this._plastic(0x2b333a, 0.6));
-    cradle.position.set(-0.024, 0, 0);            // 在板的**背面**（rot.y=π 后落到世界 +x）
-    boardFrame.add(cradle);
+    // 板托：只在**背面**用两根细压条 + 一根短立柱固定（做成整块厚板会挡住背面接线）
+    for (const yy of [-0.046, 0.046]) {
+      const bar = this._box(0.005, 0.008, 0.046, this._plastic(0x2b333a, 0.6));
+      bar.position.set(-0.020, yy, 0);
+      boardFrame.add(bar);
+    }
+    const stem = this._box(0.005, 0.058, 0.012, this._plastic(0x2b333a, 0.6));
+    stem.position.set(-0.020, 0, 0);
+    boardFrame.add(stem);
 
     // 三种电池板：并排挂在板托上（一次只显示一块）
     for (const c of CARDS) {
@@ -429,8 +434,8 @@ export class Bench {
   _makeCard(key) {
     const cell = CELLS[key];
     const g = new THREE.Group();
-    // ★ 真实板 50×50 mm 在这个台面上太小，整体放大 1.7 倍才好观察（README 会写明比例夸张）
-    g.scale.setScalar(1.7);
+    // ★ 真实板 40×40 mm 在这个台面上太小，整体放大 2.1 倍才好观察（README 会写明比例夸张）
+    g.scale.setScalar(2.1);
 
     const backMat = new THREE.MeshStandardMaterial({ color: 0x1b2024, roughness: 0.5, metalness: 0.3 });
     const back = this._box(0.006, 0.056, 0.056, backMat);
@@ -485,24 +490,29 @@ export class Bench {
       }
     }
 
-    // 边框
-    const fr = new THREE.Mesh(
-      new THREE.BoxGeometry(0.009, 0.058, 0.058),
-      new THREE.MeshStandardMaterial({ color: cell.frame, roughness: 0.4, metalness: 0.5, wireframe: false, transparent: true, opacity: 0 })
-    );
-    g.add(fr);
-    const frameLine = new THREE.Mesh(
-      new THREE.BoxGeometry(0.0092, 0.058, 0.058),
-      new THREE.MeshBasicMaterial({ color: cell.frame, wireframe: true, transparent: true, opacity: 0.7 })
-    );
-    frameLine.raycast = () => {};
-    g.add(frameLine);
+    // 边框：只画一圈**细**金属包边（原来用 wireframe 的 Box 会看成一块玻璃罩）
+    const frameMat = new THREE.MeshStandardMaterial({ color: cell.frame, roughness: 0.42, metalness: 0.55 });
+    for (const [w, h, d, x, y, z] of [
+      [0.0072, 0.0022, 0.054, 0.0016, 0.0272, 0],    // 上
+      [0.0072, 0.0022, 0.054, 0.0016, -0.0272, 0],   // 下
+      [0.0072, 0.054, 0.0022, 0.0016, 0, 0.0272],    // 前
+      [0.0072, 0.054, 0.0022, 0.0016, 0, -0.0272],   // 后
+    ]) {
+      const bar = this._box(w, h, d, frameMat);
+      bar.position.set(x, y, z);
+      bar.raycast = () => {};
+      g.add(bar);
+    }
 
-    // 引线端子（板背两根）
-    for (const s of [-1, 1]) {
-      const t = this._cyl(0.0022, 0.010, this._metal(0xc9d3da, 0.3), 'x', 10);
-      t.position.set(-0.006, s * 0.018, -0.018);
+    // ★ 接线在**背面**（实机就是这样：受光面朝光源，两根引线从板背面接到主机）
+    for (const s2 of [-1, 1]) {
+      const t = this._cyl(0.0018, 0.020, this._metal(0xc9d3da, 0.28), 'x', 10);
+      t.position.set(-0.014, s2 * 0.021, 0);          // 板厚 −x 侧伸出
       g.add(t);
+      // 红 / 黑引出线的接头
+      const tip = this._cyl(0.0026, 0.008, this._plastic(s2 < 0 ? 0xd93a26 : 0x1a1e21, 0.45), 'x', 12);
+      tip.position.set(-0.026, s2 * 0.021, 0);
+      g.add(tip);
     }
 
     this._pick(g, 'card', { cellKey: key });
@@ -568,30 +578,49 @@ export class Bench {
 
     // 三个旋钮：测量转换 / 电压调节 / 光强量程
     this.knobs = [];
+    // 位置按实机照片：测量转换是面板中偏右的小蓝钮；两个大旋钮在底部（左：光强量程，中：电压调节）
     const knobDefs = [
-      { act: 'mode', x: -0.075, y: 0.150, r: 0.016, label: 'measure' },
-      { act: 'volt', x: -0.010, y: 0.062, r: 0.021, label: 'volt' },
-      { act: 'irange', x: -0.075, y: 0.062, r: 0.016, label: 'irange' },
+      { act: 'mode', x: 0.006, y: 0.124, r: 0.0055, label: 'measure' },
+      { act: 'irange', x: -0.088, y: 0.012, r: 0.0165, label: 'irange' },
+      { act: 'volt', x: 0.004, y: 0.012, r: 0.0195, label: 'volt' },
     ];
     for (const k of knobDefs) {
       const kg = new THREE.Group();
       kg.position.set(k.x, k.y, HOST.d / 2 + 0.002);
       g.add(kg);
 
-      const shank = this._cyl(k.r, 0.014, this._plastic(0x2b333a, 0.5), 'z', 26);
-      shank.position.z = 0.007;
+      const isSmall = k.r < 0.008;
+      // 底座 + 键身：大旋钮是灰色、小按钮是蓝色（实机就是蓝钮）
+      const shankCol = isSmall ? 0x2f7fc4 : 0x8d979e;
+      const capCol = isSmall ? 0x2f7fc4 : 0x9aa4ab;
+      const shank = this._cyl(k.r, isSmall ? 0.008 : 0.010, this._plastic(shankCol, 0.45), 'z', 26);
+      shank.position.z = isSmall ? 0.004 : 0.005;
       kg.add(shank);
 
-      const cap = this._cyl(k.r * 0.72, 0.016, this._plastic(0x3a4248, 0.42), 'z', 26);
-      cap.position.z = 0.020;
+      const cap = this._cyl(k.r * (isSmall ? 0.92 : 0.80), isSmall ? 0.007 : 0.020, this._plastic(capCol, 0.40), 'z', 26);
+      cap.position.z = isSmall ? 0.009 : 0.018;
       kg.add(cap);
 
-      // 刻线（作为 cap 的子节点，跟着转）
+      // 大旋钮侧面防滑竖纹
+      if (!isSmall) {
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * Math.PI * 2;
+          const rib = new THREE.Mesh(
+            new THREE.BoxGeometry(0.0016, 0.0016, 0.018),
+            this._plastic(0x7b858c, 0.5)
+          );
+          rib.position.set(Math.cos(a) * k.r * 0.86, Math.sin(a) * k.r * 0.86, 0.018);
+          rib.raycast = () => {};
+          kg.add(rib);
+        }
+      }
+
+      // 指针刻线（作为 cap 的子节点，跟着转）
       const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.0018, k.r * 0.55),
-        new THREE.MeshBasicMaterial({ color: 0xdfe7ee })
+        new THREE.PlaneGeometry(isSmall ? 0.0012 : 0.0022, k.r * (isSmall ? 0.75 : 0.62)),
+        new THREE.MeshBasicMaterial({ color: isSmall ? 0xdfeefc : 0x2b3238 })
       );
-      mark.position.set(0, k.r * 0.30, 0.0105);
+      mark.position.set(0, k.r * (isSmall ? 0.30 : 0.30), isSmall ? 0.0135 : 0.0285);
       cap.add(mark);
 
       const hits = new THREE.Mesh(
@@ -608,15 +637,15 @@ export class Bench {
 
     // 右缘四组端子（红 + 黑）
     const termDefs = [
-      { name: '电压输入', y: 0.205 },
-      { name: '光强输入', y: 0.160 },
-      { name: '电压源输出', y: 0.100 },
-      { name: '电流输入', y: 0.048 },
+      { name: '电流输入', y: 0.244 },
+      { name: '电压输入', y: 0.170 },
+      { name: '光强输入', y: 0.126 },
+      { name: '电压源输出', y: 0.036 },
     ];
     this.terms = [];
     for (const t of termDefs) {
       for (const [i, col] of [[0, 0xd93a26], [1, 0x1a1e21]]) {
-        const x = 0.112 + i * 0.030;
+        const x = 0.086 + i * 0.024;
         const ring = this._cyl(0.0092, 0.006, this._plastic(col, 0.45), 'z', 20);
         ring.position.set(x, t.y, HOST.d / 2 + 0.0035);
         g.add(ring);
@@ -628,15 +657,20 @@ export class Bench {
     }
 
     // 量程按键（电流量程 / 电压量程）：小方块，可点
-    for (const [i, name] of [['0', 'crange'], ['1', 'vrange']]) {
-      const b = this._box(0.016, 0.010, 0.008, this._plastic(0x3b4a58, 0.5));
-      b.position.set(-0.132, i === '0' ? 0.212 : 0.152, HOST.d / 2 + 0.004);
+    for (const [name, yy] of [['crange', 0.244], ['vrange', 0.170]]) {
+      const b = this._cyl(0.0055, 0.008, this._plastic(0x2f7fc4, 0.42), 'z', 20);
+      b.position.set(-0.004, yy, HOST.d / 2 + 0.004);
       g.add(b);
       this._pick(b, 'range', { range: name });
     }
   }
 
   // ══════════════════════════════════════════ 可变负载（电阻箱）
+  /**
+   * 可变负载：**4 个旋钮的电阻箱**（实物就是这样：千位 / 百位 / 十位 / 个位各一个旋钮）
+   * 每个旋钮 0~9，总阻值 = 1000·a + 100·b + 10·c + d，量程 0~9999 Ω。
+   * 面板上印一行 4 位数字显示当前值。
+   */
   _buildRbox() {
     const g = new THREE.Group();
     g.position.set(RBOX.x, TABLE_Y, RBOX.z);
@@ -649,43 +683,94 @@ export class Bench {
     g.add(body);
     this._edges(body, 0x39444c, 0.3);
 
-    const top = this._box(RBOX.w - 0.012, 0.006, RBOX.d - 0.012, this._plastic(0xc9d2d9, 0.6));
+    const top = this._box(RBOX.w - 0.010, 0.006, RBOX.d - 0.010, this._plastic(0xc9d2d9, 0.6));
     top.position.y = RBOX.h + 0.002;
     g.add(top);
 
-    // 顶部两只旋盘（粗调 / 细调）
+    // 顶面小面板（画 4 位数字）
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 160;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(RBOX.w - 0.016, 0.026),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+    face.rotation.x = -Math.PI / 2;
+    face.position.set(0, RBOX.h + 0.0055, RBOX.d / 2 - 0.022);
+    g.add(face);
+    this.rboxCv = cv;
+    this.rboxCtx = cv.getContext('2d');
+    this.rboxTex = tex;
+
+    // 4 个旋钮（从右到左：个、十、百、千 —— 实物从左到右是千→个）
     this.rDials = [];
-    for (const [i, nm] of [[0, 'coarse'], [1, 'fine']]) {
+    const names = ['k', 'h', 't', 'o'];      // 千 百 十 个
+    for (let i = 0; i < 4; i++) {
+      const x = -0.048 + i * 0.032;
       const kg = new THREE.Group();
-      kg.position.set(-0.028 + i * 0.056, RBOX.h + 0.006, 0);
-      kg.rotation.y = 0;
+      kg.position.set(x, RBOX.h + 0.006, -0.012);
       g.add(kg);
-      const cap = this._cyl(0.020, 0.016, this._plastic(0x2f3840, 0.42), 'y', 24);
-      cap.position.y = 0.008;
+      const cap = this._cyl(0.0125, 0.012, this._plastic(0x2f3840, 0.42), 'y', 22);
+      cap.position.y = 0.006;
       kg.add(cap);
+      // 指针
       const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.0020, 0.014),
+        new THREE.PlaneGeometry(0.0022, 0.0090),
         new THREE.MeshBasicMaterial({ color: 0xdfe7ee })
       );
       mark.rotation.x = -Math.PI / 2;
-      mark.position.set(0, 0.0165, 0.010);
+      mark.position.set(0, 0.0125, 0.0052);
       cap.add(mark);
+      // 刻度（0~9 一圈小点）
+      for (let d2 = 0; d2 < 10; d2++) {
+        const a2 = (d2 / 10) * Math.PI * 2;
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0011, 6),
+          new THREE.MeshBasicMaterial({ color: 0x55606a }));
+        dot.rotation.x = -Math.PI / 2;
+        dot.position.set(x + Math.cos(a2) * 0.0165, RBOX.h + 0.0055, -0.012 + Math.sin(a2) * 0.0165);
+        dot.raycast = () => {};
+        g.add(dot);
+      }
       const hits = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.026, 0.026, 0.030, 10),
+        new THREE.CylinderGeometry(0.017, 0.017, 0.024, 10),
         new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
       );
-      hits.position.y = 0.012;
+      hits.position.y = 0.008;
       kg.add(hits);
-      this._pick(hits, 'rdial', { dial: nm });
-      this.rDials.push({ name: nm, group: kg, cap });
+      this._pick(hits, 'rdial', { dial: names[i] });
+      this.rDials.push({ name: names[i], group: kg, cap });
     }
 
     // 接线柱
     for (const [i, col] of [[0, 0xd93a26], [1, 0x1a1e21]]) {
       const t = this._cyl(0.0046, 0.010, this._plastic(col, 0.45), 'y', 16);
-      t.position.set(-0.060 + i * 0.120, RBOX.h + 0.010, RBOX.d / 2 - 0.014);
+      t.position.set(-0.060 + i * 0.120, RBOX.h + 0.010, RBOX.d / 2 - 0.010);
       g.add(t);
     }
+  }
+
+  /** 电阻箱面板上的 4 位数字 */
+  _paintRbox(R) {
+    const c = this.rboxCtx;
+    const W = this.rboxCv.width;
+    const H = this.rboxCv.height;
+    c.fillStyle = '#20262a';
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#8b969e';
+    c.lineWidth = 4;
+    c.strokeRect(2, 2, W - 4, H - 4);
+    c.font = '600 84px ui-monospace, Consolas, monospace';
+    c.fillStyle = '#c8402e';
+    c.textAlign = 'right';
+    c.textBaseline = 'middle';
+    c.fillText(String(Math.round(R)).padStart(4, ' '), W - 24, H / 2 + 4);
+    c.font = '600 40px ui-monospace, Consolas, monospace';
+    c.fillStyle = '#7d8c97';
+    c.textAlign = 'left';
+    c.fillText('Ω', 20, H / 2 + 4);
+    this.rboxTex.needsUpdate = true;
   }
 
   // ══════════════════════════════════════════ 导线（几条贝塞尔曲线，纯装饰）
@@ -709,100 +794,155 @@ export class Bench {
 
   /* ══════════════════════════════════════════ 面板绘制 */
 
+  /**
+   * 面板绘制（按实机照片：ZKY-SAC-I）
+   *   上区「电流表」：黑底数码窗 + 电流量程（200 mA / 2 mA 两个红点）+ 电流输入 ±
+   *   下区「电压/光强表」：数码窗 + 电压量程（20 V / 2 V）+ 测量转换（光强/电压两灯 + 蓝按钮）
+   *   下方：光强量程（200 W/m² / 2000 W/m²）旋钮 + 电压调节（0~8 V）旋钮
+   *   右缘：电压输入 ± / 光强输入 ± / 电压源输出 ±
+   *   ★ 实机是浅灰面板、黑色数码窗、蓝色小圆按钮、灰色大旋钮；不用红色数字（那是老版主机）
+   */
   _paintPanel(st) {
     const c = this.panelCtx;
     const W = this.panelCv.width;
     const H = this.panelCv.height;
-    const px = (x) => (0.5 + x / HOST.w) * W;         // 面板局部 x(m) → px
+    const px = (x) => (0.5 + x / HOST.w) * W;
     const py = (y) => (1 - y / HOST.h) * H;
-    const FONT = 'ui-monospace, Consolas, "Microsoft YaHei", monospace';
+    const L = (x0, y0, x1, y1) => [(x1 - x0) / HOST.w * W, (y1 - y0) / HOST.h * H];
+    const FONT = '"Segoe UI", "Microsoft YaHei", sans-serif';
+    const MONO = 'ui-monospace, Consolas, monospace';
 
-    const g = c.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#eef3f7');
-    g.addColorStop(1, '#dde5eb');
-    c.fillStyle = g;
+    // 面板底色：浅灰，两组各有一圈细描边（实机就是这样分的两栏）
+    c.fillStyle = '#eceef0';
     c.fillRect(0, 0, W, H);
-    c.strokeStyle = '#b3bfc8';
-    c.lineWidth = 4;
-    c.strokeRect(2, 2, W - 4, H - 4);
+    c.strokeStyle = '#c9ced3';
+    c.lineWidth = 2;
+    c.strokeRect(1, 1, W - 2, H - 2);
 
-    // ── 品牌条
-    c.fillStyle = '#2f6fa8';
-    c.fillRect(px(-0.165), py(0.252), (0.33 / HOST.w) * W, (0.024 / HOST.h) * H);
-    c.fillStyle = '#ffffff';
-    c.font = `700 26px ${FONT}`;
-    c.textAlign = 'left';
-    c.textBaseline = 'middle';
-    c.fillText('ZKY-SAC-I  太阳能电池特性实验仪', px(-0.155), py(0.240));
+    const band = (y0, y1) => {
+      c.strokeStyle = '#d5dade';
+      c.lineWidth = 2;
+      const [bw, bh] = L(-0.148, y0, 0.148, y1);
+      c.strokeRect(px(-0.148), py(y1), bw, bh);
+    };
+    band(0.212, 0.258);   // 电流表栏
+    band(0.004, 0.196);   // 电压/光强表栏
 
-    // ── 两块表头（7 段数码管）
-    const ledBox = (x0, y0, w, h, value, unit, sub) => {
+    // ── 数码窗
+    // ★ 窗口用"左上角 + 宽高"直接算，别用 py(底边)−H 那种写法（会把字画到窗口外面）
+    const ledBox = (x0, yTop, w, h, value) => {
+      const [Wp, Hp] = L(x0, yTop - h, x0 + w, yTop);   // 高度换算
       const X = px(x0);
-      const Y = py(y0);
-      const Wp = (w / HOST.w) * W;
-      const Hp = (h / HOST.h) * H;
-      c.fillStyle = '#0b1418';
-      c.fillRect(X, Y, Wp, Hp);
-      c.strokeStyle = '#8b969e';
+      const Y = py(yTop);                                // 顶边的 y 像素
+      const HH = Hp;
+      // 淡蓝外框
+      c.strokeStyle = '#a9c6d8';
       c.lineWidth = 3;
-      c.strokeRect(X, Y, Wp, Hp);
-      c.font = `700 ${Math.round(Hp * 0.62)}px ${FONT}`;
+      c.strokeRect(X - 3, Y - 3, Wp + 6, HH + 6);
+      // 黑色数码窗
+      c.fillStyle = '#20262a';
+      c.fillRect(X, Y, Wp, HH);
+      const cy = Y + HH * 0.54;
+      c.font = `600 ${Math.round(HH * 0.72)}px ${MONO}`;
       c.textAlign = 'right';
       c.textBaseline = 'middle';
-      c.fillStyle = value.over ? '#ff5a3c' : '#ff3b30';
-      c.fillText(value.text, X + Wp - Wp * 0.06, Y + Hp * 0.54);
-      c.font = `600 ${Math.round(Hp * 0.22)}px ${FONT}`;
-      c.textAlign = 'left';
-      c.fillStyle = '#7d8c97';
-      c.fillText(unit, X + Wp * 0.04, Y + Hp * 0.80);
-      if (sub) {
-        c.font = `600 ${Math.round(Hp * 0.20)}px ${FONT}`;
-        c.fillStyle = '#5f7078';
-        c.textAlign = 'left';
-        c.fillText(sub, X + Wp * 0.04, Y + Hp * 0.20);
-      }
+      // 未点亮的段影
+      c.fillStyle = 'rgba(255,255,255,0.05)';
+      c.fillText('8888.8', X + Wp - Wp * 0.04, cy);
+      // 读数
+      c.fillStyle = value.over ? '#ff6a4d' : '#c8402e';
+      c.fillText(value.text, X + Wp - Wp * 0.04, cy);
     };
+    ledBox(-0.142, 0.252, 0.132, 0.030, st.curShow);
+    ledBox(-0.142, 0.132, 0.132, 0.030, st.volShow);
 
-    ledBox(-0.160, 0.206, 0.150, 0.044, st.curShow, 'mA', st.curRangeTxt);
-    ledBox(-0.160, 0.146, 0.150, 0.044, st.volShow, st.volUnit, st.volRangeTxt);
+    // ── 标题文字（黑体，实机是宋体感更正式）
+    const txt = (s2, x, y, size, color = '#222', align = 'left', bold = false) => {
+      c.font = `${bold ? 700 : 500} ${size}px ${FONT}`;
+      c.fillStyle = color;
+      c.textAlign = align;
+      c.textBaseline = 'middle';
+      c.fillText(s2, x, y);
+    };
+    txt('电  流  表', px(-0.076), py(0.242), 19, '#1a1a1a', 'center', true);
+    txt('电 压 / 光 强 表', px(-0.060), py(0.194), 19, '#1a1a1a', 'center', true);
 
-    // ── 丝印小字
-    c.font = `600 15px ${FONT}`;
-    c.fillStyle = '#4c5b66';
-    c.textAlign = 'left';
-    const lab = (txt, x, y) => c.fillText(txt, px(x), py(y));
-    lab('电流表', -0.152, 0.226);
-    lab('电压/光强表', -0.152, 0.166);
-    lab('电流量程', -0.148, 0.212);
-    lab('电压量程', -0.148, 0.152);
-    lab('测量转换', -0.098, 0.128);
-    lab('电压调节', -0.030, 0.036);
-    lab('光强量程', -0.098, 0.036);
-    lab('0~8 V', -0.024, 0.026);
-
-    // 指示灯（测量转换的两个小圆：电压测量 / 光强测量）
-    const dot = (x, y, on) => {
+    // ── 量程 / 转换（蓝色小圆钮 + 红点指示）
+    const blueBtn = (x, y, r = 0.0055) => {
       c.beginPath();
-      c.arc(px(x), py(y), 5, 0, Math.PI * 2);
-      c.fillStyle = on ? '#ff3b30' : '#9aa8b2';
+      c.arc(px(x), py(y), (r / HOST.w) * W, 0, Math.PI * 2);
+      c.fillStyle = '#2f7fc4';
+      c.fill();
+      c.strokeStyle = '#1d5b93';
+      c.lineWidth = 2;
+      c.stroke();
+    };
+    const redDot = (x, y, on) => {
+      c.beginPath();
+      c.arc(px(x), py(y), (0.0022 / HOST.w) * W, 0, Math.PI * 2);
+      c.fillStyle = on ? '#c8342a' : '#8e979d';
       c.fill();
     };
-    dot(-0.062, 0.128, st.mode === 'volt');
-    dot(-0.062, 0.118, st.mode === 'irr');
 
-    // 端子标注
-    c.font = `600 14px ${FONT}`;
-    for (const t of this.terms) {
-      c.fillStyle = '#3f4d58';
-      c.textAlign = 'center';
-      c.fillText(t.name, px(0.127), py(t.y + 0.017));
+    // 电流量程（标题在上，蓝钮 + 数值在下）
+    txt('电流量程', px(0.030), py(0.250), 12, '#333', 'center');
+    blueBtn(0.014, 0.236);
+    txt(st.crIdx === 0 ? '200mA' : '2mA', px(0.046), py(0.236), 12, '#333');
+    // 电压量程
+    txt('电压量程', px(0.030), py(0.178), 12, '#333', 'center');
+    blueBtn(0.014, 0.164);
+    txt(st.vrIdx === 0 ? '20V' : '2V', px(0.046), py(0.164), 12, '#333');
+    // 测量转换：两个指示灯在上、蓝钮在下
+    txt('测量转换', px(0.030), py(0.146), 12, '#333', 'center');
+    redDot(-0.020, 0.136, st.mode === 'irr');
+    txt('光强测量', px(-0.010), py(0.136), 10.5, '#444');
+    redDot(0.030, 0.136, st.mode === 'volt');
+    txt('电压测量', px(0.040), py(0.136), 10.5, '#444');
+    blueBtn(0.006, 0.122);
+
+    // ── 两个大旋钮的刻度盘与丝印
+    txt('光强量程', px(-0.088), py(0.052), 13, '#333', 'center');
+    txt('200W/m²', px(-0.124), py(0.030), 10.5, '#444', 'center');
+    txt('2000W/m²', px(-0.052), py(0.030), 10.5, '#444', 'center');
+    txt('电压调节', px(0.004), py(0.052), 13, '#333', 'center');
+    txt('0V', px(-0.034), py(0.036), 10.5, '#444', 'center');
+    txt('8V', px(0.042), py(0.036), 10.5, '#444', 'center');
+    // 刻度点（电压调节是一圈点）
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI * (1.15 - (i / 12) * 0.95);
+      c.beginPath();
+      c.arc(px(0.004) + Math.cos(a) * (0.026 / HOST.w) * W, py(0.014) - Math.sin(a) * (0.026 / HOST.h) * H, 2.2, 0, Math.PI * 2);
+      c.fillStyle = '#2a2a2a';
+      c.fill();
     }
 
-    // 量程键标注
-    c.textAlign = 'center';
-    c.fillStyle = '#3f4d58';
-    c.fillText(st.crTxt, px(-0.132), py(0.226));
-    c.fillText(st.vrTxt, px(-0.132), py(0.166));
+    // ── 端子区（右缘三组 + 电流输入）
+    const term = (label, y, colTop, colBot) => {
+      txt(label, px(0.098), py(y + 0.020), 11, '#333', 'center');
+      for (const [dx, col] of [[-0.012, colTop], [0.012, colBot]]) {
+        c.beginPath();
+        c.arc(px(0.098 + dx), py(y), (0.0090 / HOST.w) * W, 0, Math.PI * 2);
+        c.fillStyle = col;
+        c.fill();
+        c.strokeStyle = '#6d757a';
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.beginPath();
+        c.arc(px(0.098 + dx), py(y), (0.0042 / HOST.w) * W, 0, Math.PI * 2);
+        c.fillStyle = '#2b2f33';
+        c.fill();
+      }
+      txt('+', px(0.086), py(y + 0.010), 11, '#222', 'center');
+      txt('−', px(0.110), py(y + 0.010), 11, '#222', 'center');
+    };
+    term('电流输入', 0.244, '#c0271c', '#20242a');
+    term('电压输入', 0.170, '#c0271c', '#20242a');
+    term('光强输入', 0.126, '#c0271c', '#20242a');
+    term('电压源输出', 0.036, '#c0271c', '#20242a');
+
+    // 单位
+    txt(st.curUnit || 'mA', px(-0.128), py(0.222), 11, '#666');
+    txt(st.volUnit, px(-0.128), py(0.102), 11, '#666');
 
     this.panelTex.needsUpdate = true;
   }
@@ -812,12 +952,17 @@ export class Bench {
   render(st) {
     this._st = st;
 
-    // 灯：亮 / 灭 + 光锥
+    // 灯：**随预热进度逐渐变亮**（实测 5 min 才稳，这里加速到 25 s）
+    //   0 → 灭；0~1 → 由暗红到亮黄白；1 → 稳定
     const lit = !!st.lampOn;
-    this.bulbMat.emissiveIntensity = lit ? 1.6 : 0.0;
-    this.bulbMat.color.setHex(lit ? 0xfff6e0 : 0x8e8a80);
-    this.coneMat.opacity = lit ? 0.05 : 0;
-    this.lampLight.intensity = lit ? 0.55 : 0;
+    const wp = lit ? Math.max(0, Math.min(1, st.lampP ?? 1)) : 0;
+    this.bulbMat.emissiveIntensity = lit ? 0.25 + 1.6 * wp : 0.0;
+    // 颜色：暗红 → 暖黄 → 白
+    const c = new THREE.Color(0x8e8a80);
+    if (lit) c.setRGB(1.0, 0.42 + 0.56 * wp, 0.18 + 0.74 * wp);
+    this.bulbMat.color.copy(c);
+    this.coneMat.opacity = lit ? 0.012 + 0.045 * wp : 0;
+    this.lampLight.intensity = lit ? 0.06 + 0.52 * wp : 0;
 
     // 遮光罩
     if (this.hood) this.hood.visible = !!st.hooded;
@@ -844,14 +989,12 @@ export class Bench {
       k.cap.rotation.z = a;      // 整组只绕局部 z（圆柱已朝 z，刻线是子节点才跟着转）
     }
 
-    // 电阻箱旋盘
+    // 电阻箱：4 个旋钮各转各自的数位，面板显示总阻值
     if (this.rDials) {
-      const R = st.Rbox ?? 10;
-      const coarse = Math.log10(Math.max(1, R));
-      for (const d of this.rDials) {
-        const a = d.name === 'coarse' ? coarse * 1.4 : (coarse % 1) * Math.PI * 2;
-        d.cap.rotation.y = a;
-      }
+      const R = Math.max(0, Math.min(9999, Math.round(st.Rbox ?? 10)));
+      const digits = { k: Math.floor(R / 1000), h: Math.floor(R / 100) % 10, t: Math.floor(R / 10) % 10, o: R % 10 };
+      for (const d of this.rDials) d.cap.rotation.y = (digits[d.name] / 10) * Math.PI * 2;
+      this._paintRbox(R);
     }
 
     this._paintPanel(st);
