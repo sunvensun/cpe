@@ -12,14 +12,10 @@
 | ![牛顿环](docs/shot-newton.png) | ![亥姆霍兹线圈](docs/shot-helmholtz.png) |
 | **夫兰克—赫兹实验** | **分光仪的调整及三棱镜顶角的测量** |
 | ![夫兰克—赫兹](docs/shot-fh.png) | ![分光仪](docs/shot-spec.png) |
-
-![金属钨的逸出功](docs/shot-workfunc.png)
-
-![扭摆法测转动惯量](docs/shot-torsion.png)
-
-![光电效应法测普朗克常量](docs/shot-photoelectric.png)
-
-![密立根油滴实验](docs/shot-millikan.png)
+| **金属钨的逸出功** | **扭摆法测转动惯量** |
+| ![金属钨的逸出功](docs/shot-workfunc.png) | ![扭摆法测转动惯量](docs/shot-torsion.png) |
+| **光电效应法测普朗克常量** | **密立根油滴实验** |
+| ![光电效应法测普朗克常量](docs/shot-photoelectric.png) | ![密立根油滴实验](docs/shot-millikan.png) |
 
 ---
 
@@ -37,29 +33,29 @@
 
 ## 二、实验一览
 
-| 目录 | 实验 | 主要内容 | 依据 |
-|---|---|---|---|
-| [`franck-hertz/`](franck-hertz/) | 夫兰克—赫兹实验 | 氩管的 I–U 曲线、6 个峰谷，逐差法测第一激发电位；改灯丝/拒斥电压看峰高与谷深 | 教材 实验 5.5 |
-| [`helmholtz/`](helmholtz/) | 亥姆霍兹线圈磁场的测量 | 霍尔探头逐点测绘轴线与径向磁场，验证叠加原理与匀强区 | — |
-| [`lcd/`](lcd/) | 液晶电光效应综合实验 | T–V 曲线、阈值/关断电压、视角特性、10×10 点阵显示 | 教材 实验 5.8 |
-| [`meter/`](meter/) | 电表的改装与校准 | 替代法测表头内阻；改装成电流表/电压表/欧姆表并逐点校准 | — |
-| [`michelson/`](michelson/) | 迈克尔逊干涉仪 | 调出等倾圆环，数环测波长差，观察白光彩色条纹 | — |
-| [`newton-rings/`](newton-rings/) | 牛顿环 · 等厚干涉 | 读数显微镜压左右切线测环径，`D² = 4λRk + b` 求曲率半径 | — |
-| [`nmr/`](nmr/) | 核磁共振 · 连续波与自旋回波 | 扫频找共振；场不均匀主导线宽，必须靠回波测 T₂* | — |
-| [`nmr-textbook/`](nmr-textbook/) | 核磁共振 · 扫场法 | 50 Hz 正弦扫场，Y-T 双峰判据，测扫场幅度与线宽 | 教材 实验七 |
-| [`omr/`](omr/) | 光磁共振 · 光抽运 | 地磁补偿、磁共振信号、扫电流拟合 g 因子 | — |
-| [`omr-reverse/`](omr-reverse/) | 光磁共振 · 正反场法 | 三角波扫场，87/85 双峰，两张表分别求 g_F 与水平场 | — |
-| [`photoelectric/`](photoelectric/) | 光电效应法测量普朗克常量 | 五条汞灯谱线（365~577 nm）+ 滤光片；找 I–U 曲线拐点定截止电压，U<sub>S</sub>–ν 直线斜率求 h；三条伏安特性曲线 | 教材 实验 5.1 |
-| [`millikan/`](millikan/) | 密立根油滴实验 | MOD-9G 油滴盒 + 显微镜 + 分划板监视器；平衡电压 + 匀速下落时间 → q；q/e 取整逆向验证基本电荷 e | 教材 实验 5.6 |
-| [`polarization/`](polarization/) | 偏振光的研究 | 马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振 | — |
-| [`sound-speed/`](sound-speed/) | 声速的测量 | 驻波法（共振干涉）与相位法，双踪示波器配合 | — |
-| [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` | 教材 实验 3.4.1 |
-| [`string-vibration/`](string-vibration/) | 弦音振动的研究 | 弦长、张力、线密度如何决定驻波与音高（可听） | — |
-| [`surface-tension/`](surface-tension/) | 液体表面张力系数的测量 | 拉脱法，吊环薄壁圆筒，`F = αL` | — |
-| [`torsion-pendulum/`](torsion-pendulum/) | 扭摆法测转动惯量 | 涡卷弹簧扭摆，标定 K 后测圆盘/圆柱/圆筒/球的 I；两滑块 T²–x² 验证平行轴定理 | 教材 实验 4.1 |
-| [`work-function/`](work-function/) | 金属钨的逸出功 | 理想二极管热电子发射，5 个温度 × 6 个阳极电压；里查逊直线法求逸出功 4.54 eV | 教材 逸出功 |
-| [`zeeman/`](zeeman/) | 塞曼效应 · 法布里–珀罗 | 9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比 | — |
-| [`zeeman-textbook/`](zeeman-textbook/) | 塞曼效应 · 测微目镜法 | 永磁铁 1.042 T；压左右切线，21 圈 42 个读数；自动演算 | 教材 实验五 |
+| 目录 | 实验 | 主要内容 |
+|---|---|---|
+| [`franck-hertz/`](franck-hertz/) | 夫兰克—赫兹实验 | 氩管的 I–U 曲线、6 个峰谷，逐差法测第一激发电位；改灯丝/拒斥电压看峰高与谷深 |
+| [`helmholtz/`](helmholtz/) | 亥姆霍兹线圈磁场的测量 | 霍尔探头逐点测绘轴线与径向磁场，验证叠加原理与匀强区 |
+| [`lcd/`](lcd/) | 液晶电光效应综合实验 | T–V 曲线、阈值/关断电压、视角特性、10×10 点阵显示 |
+| [`meter/`](meter/) | 电表的改装与校准 | 替代法测表头内阻；改装成电流表/电压表/欧姆表并逐点校准 |
+| [`michelson/`](michelson/) | 迈克尔逊干涉仪 | 调出等倾圆环，数环测波长差，观察白光彩色条纹 |
+| [`newton-rings/`](newton-rings/) | 牛顿环 · 等厚干涉 | 读数显微镜压左右切线测环径，`D² = 4λRk + b` 求曲率半径 |
+| [`nmr/`](nmr/) | 核磁共振 · 连续波与自旋回波 | 扫频找共振；场不均匀主导线宽，必须靠回波测 T₂* |
+| [`nmr-textbook/`](nmr-textbook/) | 核磁共振 · 扫场法 | 50 Hz 正弦扫场，Y-T 双峰判据，测扫场幅度与线宽 |
+| [`omr/`](omr/) | 光磁共振 · 光抽运 | 地磁补偿、磁共振信号、扫电流拟合 g 因子 |
+| [`omr-reverse/`](omr-reverse/) | 光磁共振 · 正反场法 | 三角波扫场，87/85 双峰，两张表分别求 g_F 与水平场 |
+| [`photoelectric/`](photoelectric/) | 光电效应法测量普朗克常量 | 五条汞灯谱线（365~577 nm）+ 滤光片；找 I–U 曲线拐点定截止电压，U<sub>S</sub>–ν 直线斜率求 h；三条伏安特性曲线 |
+| [`millikan/`](millikan/) | 密立根油滴实验 | MOD-9G 油滴盒 + 显微镜 + 分划板监视器；平衡电压 + 匀速下落时间 → q；q/e 取整逆向验证基本电荷 e |
+| [`polarization/`](polarization/) | 偏振光的研究 | 马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振 |
+| [`sound-speed/`](sound-speed/) | 声速的测量 | 驻波法（共振干涉）与相位法，双踪示波器配合 |
+| [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` |
+| [`string-vibration/`](string-vibration/) | 弦音振动的研究 | 弦长、张力、线密度如何决定驻波与音高（可听） |
+| [`surface-tension/`](surface-tension/) | 液体表面张力系数的测量 | 拉脱法，吊环薄壁圆筒，`F = αL` |
+| [`torsion-pendulum/`](torsion-pendulum/) | 扭摆法测转动惯量 | 涡卷弹簧扭摆，标定 K 后测圆盘/圆柱/圆筒/球的 I；两滑块 T²–x² 验证平行轴定理 |
+| [`work-function/`](work-function/) | 金属钨的逸出功 | 理想二极管热电子发射，5 个温度 × 6 个阳极电压；里查逊直线法求逸出功 4.54 eV |
+| [`zeeman/`](zeeman/) | 塞曼效应 · 法布里–珀罗 | 9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比 |
+| [`zeeman-textbook/`](zeeman-textbook/) | 塞曼效应 · 测微目镜法 | 永磁铁 1.042 T；压左右切线，21 圈 42 个读数；自动演算 |
 
 ## 三、快速开始
 
@@ -135,7 +131,7 @@ cpe/
 
 - 本仓库代码：**MIT**，见 [LICENSE](LICENSE)。可自由使用、修改、商用，保留版权声明即可。
 - [three.js](https://threejs.org)：MIT，各目录 `vendor/three/LICENSE` 已随附。
-- 部分实验题名与实验步骤参考公开出版教材（已在各自 README 注明实验编号），
+- 部分实验题名与实验步骤参考公开出版教材，
   **教材正文与图表不包含在本仓库内**。
 
 欢迎提 issue 指正物理模型或数值；如果拿去上课，告诉我一声就好。
