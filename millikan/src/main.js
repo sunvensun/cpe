@@ -262,29 +262,16 @@ function renderAll() {
   updateStageOverlay();
 }
 
-/** 悬浮件：电源 / 喷油按钮跟着喷雾器走；显示器特写时露出操作条 */
+/** 悬浮件：显示器特写时露出操作条；电源键显示合闸状态 */
 function updateStageOverlay() {
-  const box = $('[data-float-neb]');
-  if (box) {
-    const w = bench.sprayAnchor();
-    const r = bench.canvas.getBoundingClientRect();
-    if (w && r.width && !bench.spraying) {
-      const v = w.clone().project(bench.camera);
-      box.style.left = `${(v.x * 0.5 + 0.5) * r.width}px`;
-      box.style.top = `${(-v.y * 0.5 + 0.5) * r.height}px`;
-      box.hidden = false;
-    } else {
-      box.hidden = true;
-    }
-  }
-  // 电源按钮：接通时变红
-  const pw = $('[data-float="power"]');
-  if (pw) {
-    pw.classList.toggle('is-on', !!state.on);
-    pw.title = state.on ? '电源已接通 —— 点一下断开' : '电源已断开 —— 点一下合上';
-  }
   const acts = $('[data-stage-actions]');
   if (acts) acts.hidden = bench.viewName !== 'screen';
+  // 左栏电源键：合上后变红
+  $$('[data-power-btn]').forEach((b) => {
+    b.classList.toggle('is-on', !!state.on);
+    b.title = state.on ? '电源已接通 —— 点一下断开' : '电源断开 —— 点一下合上';
+  });
+  $$('[data-power-label]').forEach((el) => { el.textContent = state.on ? '断电源' : '合电源'; });
   // 显示器特写时把浮窗收起来：它会压住底部那排操作按钮
   const inset = $('[data-inset]');
   if (inset) {
@@ -578,9 +565,8 @@ $$('[data-slider="focus"]').forEach((el) => el.addEventListener('input', () => {
     renderAll();
   }));
   $$('[data-action="spray"]').forEach((b) => b.addEventListener('click', () => doSpray()));
-  // 悬浮在喷雾器旁边的「电源」与「喷油」
-  $$('[data-float="power"]').forEach((b) => b.addEventListener('click', () => setPower(!state.on)));
-  $$('[data-float="spray"]').forEach((b) => b.addEventListener('click', () => doSpray()));
+  // 左栏「② 喷油」里、喷油键左边的电源键
+  $$('[data-action="power"]').forEach((b) => b.addEventListener('click', () => setPower(!state.on)));
   // 显示器特写时的悬浮操作条
   $$('[data-sa]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.sa;
@@ -627,22 +613,21 @@ function showTip(txt) {
   tipTimer = setTimeout(() => { el.style.opacity = '0'; }, 2600);
 }
 
-/** 喷油：左栏按钮与喷雾器旁的悬浮「喷油」都走这里 */
+/** 喷油：左栏「② 喷油」里的按钮与 3D 主机上的喷雾器都走这里 */
 let sprayTimer = 0;
 function doSpray() {
-  if (!state.on) { flash('电源没合上：先点「电源」按钮，指示灯变红才喷油', 'off', 3000); return; }
+  if (!state.on) { flash('电源没合上：先点左边的「合电源」，指示灯变红才喷油', 'off', 3000); return; }
   if (Math.abs(state.level) > 0.3) { flash('先把水准泡调平，否则油滴会斜着飘', 'off', 2800); return; }
   if (bench.spraying) return;
   // ★ 喷雾器先飞过去对准孔口，约 0.9 s 后才在视场里出现油滴
   if (!bench.playSpray()) return;
-  const btn = $('[data-float="spray"]');
-  if (btn) btn.classList.add('is-busy');
+  $$('[data-action="spray"]').forEach((b) => b.classList.add('is-busy'));
   flash('喷雾器正在移到油滴盒的喷孔处…', 'off', 2200);
   clearTimeout(sprayTimer);
   sprayTimer = setTimeout(() => {
     spawnDrops();
     renderAll();
-    if (btn) btn.classList.remove('is-busy');
+    $$('[data-action="spray"]').forEach((b) => b.classList.remove('is-busy'));
     flash('喷油完成：显示器视场里出现一批油滴，先调焦', 'ok', 2800);
   }, 900);
 }

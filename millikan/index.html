@@ -72,7 +72,10 @@
 
         <section class="ctrl-group">
           <div class="group-title">② 喷油</div>
-          <div class="btn-row">
+          <div class="btn-row two">
+            <button class="btn btn-power" data-action="power" data-power-btn>
+              <span class="pw-dot"></span><span data-power-label>合电源</span>
+            </button>
             <button class="btn btn-primary" data-action="spray">喷 油</button>
           </div>
           <div class="judge" data-judge="spray">视场里还没有油滴</div>
@@ -186,16 +189,6 @@
       <button class="chip is-on" data-view="iso">整体</button>
       <button class="chip" data-view="screen">显示器</button>
       <button class="chip" data-view="panel">主机面板</button>
-    </div>
-
-    <!-- 悬浮：电源 / 喷油（跟着喷雾器走，喷油在右、电源在左） -->
-    <div class="float-neb" data-float-neb>
-      <button class="float-btn float-power" data-float="power" title="试验仪的电源开关">
-        <span class="fs-ico">⏻</span><span data-float-label="power">电源</span>
-      </button>
-      <button class="float-btn float-spray" data-float="spray" title="点一下，喷雾器会移到油滴盒喷孔处喷油">
-        <span class="fs-ico">✦</span><span>喷油</span>
-      </button>
     </div>
 
     <!-- 显示器特写时代替 3D 按钮的悬浮操作条 -->
