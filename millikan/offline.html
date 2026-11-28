@@ -58334,28 +58334,21 @@ class Bench {
     col.rotation.z = -0.6;
     g.add(col);
     // ── 喷管：平时收在囊上（短），喷油时**伸长**到 NOZ.x
-    // 喷管组：**以瓶心为原点**，整组按 k 翻到 −x 并伸长
-    const SHORT = 0.014;
+    // 喷管：**固定长度**（不再伸缩），喷油时整组翻到 −x 一侧伸向油滴盒
     const pipeG = new THREE.Group();
     g.add(pipeG);
     this.nebPipe = pipeG;
-    // 固定段（贴着囊肩）
-    const pipe = this._cyl(0.0038, SHORT, this._metal(0xbfc9d0, 0.28), 'x', 16);
-    pipe.position.set(SHORT / 2, NOZ.y, 0);
+    const pipe = this._cyl(0.0032, NOZ.x, this._metal(0xbfc9d0, 0.28), 'x', 16);
+    pipe.position.set(NOZ.x / 2, NOZ.y, 0);
     pipe.castShadow = true;
     pipeG.add(pipe);
-    // 伸长段（喷油时滑出）+ 针头
-    const extG = new THREE.Group();
-    pipeG.add(extG);
-    this.nebPipeExt = extG;
-    const extLen = NOZ.x - SHORT;
-    const ext = this._cyl(0.0028, extLen, this._metal(0xdfe7ec, 0.22), 'x', 14);
-    ext.position.set(SHORT + extLen / 2, NOZ.y, 0);
-    extG.add(ext);
-    const needle = this._cyl(0.0018, 0.014, this._metal(0xeef4f8, 0.16), 'x', 10);
-    needle.position.set(NOZ.x - 0.006, NOZ.y, 0);
-    extG.add(needle);
-    extG.visible = false;      // 平时不伸出来
+    // 管口一段不锈钢针座 + 针头
+    const col2 = this._cyl(0.0044, 0.012, this._metal(0xa8b2b9, 0.30), 'x', 14);
+    col2.position.set(NOZ.x - 0.020, NOZ.y, 0);
+    pipeG.add(col2);
+    const needle = this._cyl(0.0016, 0.024, this._metal(0xeef4f8, 0.16), 'x', 10);
+    needle.position.set(NOZ.x - 0.002, NOZ.y, 0);
+    pipeG.add(needle);
 
     // 可点：瓶身 + 喷囊（喷油）
     const pick = new THREE.Mesh(
@@ -58696,7 +58689,6 @@ class Bench {
       this.sprayT = 0;
       g.position.copy(this.nebHome);
       g.rotation.set(0, 0, 0);
-      if (this.nebPipeExt) { this.nebPipeExt.visible = false; this.nebPipeExt.scale.x = 1; }
       if (this.nebPipe) this.nebPipe.scale.x = 1;
       this.puffMat.opacity = 0;
       this.puffPts.visible = false;
@@ -58711,12 +58703,8 @@ class Bench {
 
     g.position.lerpVectors(this.nebHome, this.nebAir.pos, k);
     // 喷管：飞出过程中伸长，并翻到 −x 一侧（瓶身不转）
-    if (this.nebPipe) this.nebPipe.scale.x = k > 0.02 ? -1 : 1;   // 整组翻到 −x（瓶身不转）
-    if (this.nebPipeExt) {
-      const out = Math.min(1, k * 1.6);
-      this.nebPipeExt.visible = out > 0.04;
-      this.nebPipeExt.scale.x = Math.max(0.02, out);              // 只沿喷管方向伸长
-    }
+    // 喷管固定长度，只翻向：飞出时翻到 −x，飞回时翻正
+    if (this.nebPipe) this.nebPipe.scale.x = k > 0.02 ? -1 : 1;
     g.position.y += Math.sin(Math.PI * k) * 0.026;      // 抬起弧线（别抬太高，瓶身始终竖直）
     g.rotation.set(
       this.nebAir.rot.x * k,
@@ -58724,26 +58712,30 @@ class Bench {
       this.nebAir.rot.z * k
     );
 
-    // 粒子：喷口 → 孔口
+    // 粒子：喷口 → **穿过孔口射进盒内**，一直冲到对面筒壁附近才散开
     const puffing = T > T_OUT * 0.82 && T < T_OUT + T_PUFF * 0.95;
     if (puffing) {
-      // ★ 喷管翻到 −x 一侧，喷口世界位置 = 瓶心 + (0, NOZ.y, 0) + 旋转后的 −x 方向
+      // 喷管翻到 −x 一侧：喷口世界位置 = 瓶心 − (NOZ.x, −NOZ.y)
       const from = this.nebGroup.getWorldPosition(new THREE.Vector3());
       from.y += this.nebNozzleY;
-      from.x -= this.nebNozzleLocal.x;     // rot.y = 0，直接减 x
+      from.x -= this.nebNozzleLocal.x;
       const hole = this.holeAnchor.getWorldPosition(new THREE.Vector3());
       const arr = this.puffGeo.attributes.position.array;
-      // ★ 管口与孔口等高、同在孔轴线上 → 粒子沿 −z 水平射进去，再顺孔轴深入约 60 mm
-      const dz = Math.sign(hole.z - from.z) || -1;
+      // 喷口在孔口外侧 6 mm → 粒子要先走完这 6 mm，再沿孔轴深入**盒内 88 mm**（穿过整个筒）
+      const dx = Math.sign(hole.x - from.x) || -1;
+      const approach = Math.abs(hole.x - from.x);      // 约 6 mm
       for (let i = 0; i < this.puffData.length; i++) {
         const d = this.puffData[i];
-        const u = Math.max(0, Math.min(1, (T - T_OUT * 0.82 - d.delay) / 0.70));
+        const u = Math.max(0, Math.min(1, (T - T_OUT * 0.82 - d.delay) / 0.78));
         const e = u * u * (3 - 2 * u);
-        const dist = 0.002 + 0.070 * e * d.reach;
-        const spread = Math.sin(Math.PI * Math.min(1, u * 1.2)) * 0.014 * d.spread;
-        arr[i * 3] = hole.x + d.jy * spread;          // ★ 横向只在 ±1.7 cm 内抖动，别飞出筒外
+        // 终点：孔口再往里 40~100 mm（按每颗的 reach 分散，覆盖整个极板区）
+        const inside = 0.040 + 0.060 * d.reach;
+        const dist = 0.002 + (approach + inside) * e;
+        // 刚出管口时细，进盒后逐渐散开（横向 ±2 cm）
+        const spread = Math.min(1, u * 1.35) ** 1.5 * 0.026 * d.spread;
+        arr[i * 3] = from.x + dx * dist + d.jy * spread * 0.55;
         arr[i * 3 + 1] = hole.y + d.jz * spread;
-        arr[i * 3 + 2] = from.z + dz * dist;
+        arr[i * 3 + 2] = hole.z + (from.z - hole.z) * Math.max(0, 1 - e * 4) + d.jy * spread * 0.55;
       }
       this.puffGeo.attributes.position.needsUpdate = true;
       this.puffPts.visible = true;
