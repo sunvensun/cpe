@@ -11,6 +11,7 @@ import { CELLS, INSTR, sweep, loadPoint, openCircuit, shortCircuit, darkCurrent,
 import { Bench, VIEWS } from './scene/bench.js';
 import { theme, applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 import { MiniChart } from './ui/chart.js';
+import { mountWiring, showWiring } from './ui/wiring.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -131,8 +132,13 @@ function meterState() {
     curShow = curMeter(m.I);
   }
 
+  // 光强表（独立一台）：始终显示入射光强
+  const irrShow = meterRead(irradiance(), INSTR.irrRange[state.irIdx], rnd, 0.006);
+  // 直流源：显示输出电压（0~8 V，一位小数）
+  const srcShow = { text: state.Vs.toFixed(1), value: state.Vs, over: false };
+
   return {
-    curShow, volShow, volUnit, curRangeTxt, volRangeTxt,
+    curShow, volShow, volUnit, curRangeTxt, volRangeTxt, irrShow, srcShow,
     curUnit: 'mA',
     crIdx: state.crIdx,
     vrIdx: state.vrIdx,
@@ -179,6 +185,13 @@ function renderAll() {
 }
 
 function renderHead() {
+  showWiring(state.exp);
+  const NOTE = {
+    dark: '电压源输出 →（50 Ω 保护电阻串联）→ 电池板 → 回电压源；电压表并联在电池两端、电流表串在回路里。测反向特性时把电压源输出两根线对调。',
+    irr: '先接光强探头到「光强输入」测各距离的 I；(b) 把电池板两端直接接电压表读开路电压，(c) 改接电流表读短路电流。',
+    out: '电池板 → 电流表（串）→ 电阻箱 → 回电池；电压表并联在电阻箱两端。改变电阻箱读数即得整条 I–V 曲线。',
+  };
+  setText('[data-wiring-note]', NOTE[state.exp] || '');
   $$('[data-exp-switch] .exp-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === state.exp));
   $$('[data-exp-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.expPane === state.exp));
   const titles = { dark: '暗伏安特性', irr: '光强关系', out: '输出特性' };
@@ -686,6 +699,8 @@ function main() {
   document.documentElement.dataset.theme = savedTheme();
   initBench();
   initCharts();
+  const wroot = $('[data-wiring]');
+  if (wroot) mountWiring(wroot);
   bind();
   setExp('dark');
   setTab('data');
