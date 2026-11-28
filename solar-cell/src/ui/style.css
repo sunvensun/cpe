@@ -1593,7 +1593,7 @@ svg.schem .w-line, .schem .w-line {
 
 /* ── 视口右下角的电路图小窗 ── */
 .circuit-pop {
-  position: absolute; right: 12px; bottom: 12px; z-index: 6;
+  position: absolute; left: 12px; bottom: 12px; z-index: 6;
   width: 268px;
   background: rgba(8, 15, 21, 0.88);
   border: 1px solid var(--line); border-radius: 7px;
@@ -1616,3 +1616,4 @@ svg.schem .w-line, .schem .w-line {
 .circuit-pop.is-min .cp-body { display: none; }
 [data-theme="light"] .circuit-pop { background: rgba(255, 255, 255, 0.92); }
 .circuit-pop .wiring-item + .wiring-item { margin-top: 4px; }
+.schem .w-meter { fill: none; stroke: var(--cyan-dim); stroke-width: 1.1; }

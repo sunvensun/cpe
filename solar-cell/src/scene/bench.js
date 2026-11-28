@@ -27,10 +27,11 @@ import { CELLS, INSTR } from '../core/solar.js';
 const D2R = Math.PI / 180;
 
 export const VIEWS = {
-  iso: { p: [0.24, 0.50, 1.34], t: [-0.09, 0.125, -0.03] },
-  rail: { p: [-0.20, 0.30, 0.92], t: [-0.22, 0.13, -0.02] },
-  panel: { p: [-0.40, 0.235, 0.235], t: [-0.205, 0.135, 0.0] },
-  meter: { p: [0.50, 0.36, 0.58], t: [0.29, 0.13, -0.20] },
+  // ★ 取景对齐其它实验：装置占满视口、导轨横向排开，不要缩在远处一角
+  iso: { p: [0.26, 0.50, 1.30], t: [-0.10, 0.125, -0.06] },
+  rail: { p: [-0.22, 0.28, 0.86], t: [-0.22, 0.13, -0.02] },
+  panel: { p: [-0.36, 0.215, 0.26], t: [-0.20, 0.128, 0.0] },
+  meter: { p: [0.46, 0.30, 0.50], t: [0.29, 0.105, -0.215] },
 };
 
 /** 台面（世界坐标，基准 y = 0） */
@@ -302,69 +303,69 @@ export class Bench {
     post.position.set(0, 0.070, 0);
     g.add(post);
 
-    // ★ 灯罩：**背面封死**、只有前面一道出光口
-    //   早版本用 `openEnded: true` 的圆筒，前后都是通的 → 从背后看能透出光来（"光源背面有光"）。
-    //   现在做成：后端一只实心封盖 + 前端口径收窄的出光窗（透镜），筒身只在前面开口。
+    // ★ 光源是**面光源**：一只宽口灯罩（口径 ~100 mm），前面一块磨砂出光面。
+    //   背面封死（不会从背后漏光），出光面朝 +x，光斑比电池板还大。
     const housingMat = new THREE.MeshStandardMaterial({
-      color: 0x23282c, roughness: 0.46, metalness: 0.55, side: THREE.DoubleSide,
+      color: 0x23282c, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide,
     });
-    // 前端（+x，出光侧）大、后端小 —— 喇叭口朝前，从背后看只会看到小口径的封盖
-    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.024, 0.062, 26, 1, true), housingMat);
+    // 灯罩本体：宽口（前 Ø0.104 → 后 Ø0.060），长 0.075
+    const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.030, 0.075, 28, 1, true), housingMat);
     housing.rotation.z = -Math.PI / 2;
-    housing.position.set(-0.020, AXIS_Y, 0);
+    housing.position.set(-0.024, AXIS_Y, 0);
     housing.castShadow = true;
     g.add(housing);
     this.lampHousing = housing;
 
-    // 后端封盖（两层：一块平盖 + 一圈凸起的圆台）
-    const backCap = this._cyl(0.0245, 0.005, this._plastic(0x1a1e21, 0.5), 'x', 26);
-    backCap.position.set(-0.054, AXIS_Y, 0);
+    // 后端封盖（完全封死）
+    const backCap = this._cyl(0.031, 0.005, this._plastic(0x1a1e21, 0.5), 'x', 26);
+    backCap.position.set(-0.062, AXIS_Y, 0);
     g.add(backCap);
-    const backDome = this._cyl(0.017, 0.008, this._plastic(0x1a1e21, 0.5), 'x', 22);
-    backDome.position.set(-0.060, AXIS_Y, 0);
+    const backDome = this._cyl(0.020, 0.009, this._plastic(0x1a1e21, 0.5), 'x', 22);
+    backDome.position.set(-0.068, AXIS_Y, 0);
     g.add(backDome);
 
-    // 出光窗：一圈内收的圆环（不透明）+ 中央毛玻璃（透明但只朝前）
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.0022, 8, 26), housingMat);
-    bezel.rotation.y = Math.PI / 2;
-    bezel.position.set(0.0115, AXIS_Y, 0);
-    g.add(bezel);
-    // 灯泡
-    const bulbMat = new THREE.MeshStandardMaterial({
-      color: 0xfff1cf, emissive: 0xffcf7a, emissiveIntensity: 0.0, roughness: 0.22, metalness: 0.0,
+    // 出光面：一整块磨砂发光圆盘（面光源的核心）
+    const emitMat = new THREE.MeshStandardMaterial({
+      color: 0xfff4dd, emissive: 0xffdca0, emissiveIntensity: 0.0, roughness: 0.9, metalness: 0.0,
     });
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 20, 14), bulbMat);
-    bulb.position.set(-0.008, AXIS_Y, 0);
-    g.add(bulb);
-    this.bulbMat = bulbMat;
-    this.bulb = bulb;
+    const emit = new THREE.Mesh(new THREE.CircleGeometry(0.050, 32), emitMat);
+    emit.rotation.y = Math.PI / 2;
+    emit.position.set(0.0138, AXIS_Y, 0);
+    g.add(emit);
+    this.bulbMat = emitMat;
+    this.bulb = emit;
+    // 出光圈边
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.051, 0.0026, 8, 30), housingMat);
+    bezel.rotation.y = Math.PI / 2;
+    bezel.position.set(0.0138, AXIS_Y, 0);
+    g.add(bezel);
 
-    // 散热孔（一圈小黑点，只在筒身上）
+    // 散热孔
     const holeMat = new THREE.MeshBasicMaterial({ color: 0x0a0c0e });
     for (let i = 0; i < 12; i++) {
       const a2 = (i / 12) * Math.PI * 2;
       const h = new THREE.Mesh(new THREE.CircleGeometry(0.0016, 8), holeMat);
-      h.position.set(-0.042, AXIS_Y + Math.sin(a2) * 0.029, Math.cos(a2) * 0.029);
+      h.position.set(-0.048, AXIS_Y + Math.sin(a2) * 0.034, Math.cos(a2) * 0.034);
       h.rotation.y = -Math.PI / 2;
       h.raycast = () => {};
       g.add(h);
     }
 
-    // 光锥：锥尖在出光口、**只朝 +x 方向张开**（背面不会有光）
-    const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xffd98a, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false,
+    // 光束：**从大出光面平行射出**的宽光柱（棱台），截面比电池板还大
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffd98a, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false,
     });
-    const coneLen = 0.9;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, coneLen, 26, 1, true), coneMat);
-    cone.rotation.z = Math.PI / 2;                       // 锥尖朝 −x
-    cone.position.set(0.013 + coneLen / 2, AXIS_Y, 0);    // 锥尖落在出光口
-    cone.raycast = () => {};
-    g.add(cone);
-    this.coneMat = coneMat;
-    this.cone = cone;
+    const beamLen = 1.0;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.075, beamLen, 32, 1, true), beamMat);
+    beam.rotation.z = Math.PI / 2;                       // 沿 x 轴
+    beam.position.set(0.0138 + beamLen / 2, AXIS_Y, 0);
+    beam.raycast = () => {};
+    g.add(beam);
+    this.coneMat = beamMat;
+    this.cone = beam;
 
-    // 点光：放在出光口**前面**，只照亮 +x 一侧（背面照不到）
-    const pl = new THREE.PointLight(0xffd9a0, 0.0, 0.55, 2.4);
+    // 面光源用「矩形面光」不合适，这里用一盏近距离的点光模拟发散
+    const pl = new THREE.PointLight(0xffd9a0, 0.0, 0.85, 2.0);
     pl.position.set(0.030, AXIS_Y, 0);
     g.add(pl);
     this.lampLight = pl;
@@ -386,44 +387,59 @@ export class Bench {
     g.add(slider);
     this._pick(slider, 'rail');
 
-    // ★ 立柱立在板的**背后**（世界 +x 一侧），不挡受光面、不穿过板身
-    // 立柱顶到板底（板心 AXIS_Y、半高 0.056）
-    const POST_H = AXIS_Y - 0.056 - (RAIL.h + 0.024);
-    const POST_X = 0.030;                       // 板背后 3 cm
-    const post = this._cyl(0.0085, POST_H, this._metal(0xb0bac2, 0.34), 'y', 18);
-    post.position.set(POST_X, RAIL.h + 0.024 + POST_H / 2, 0);
+    // ★ 结构（照实物）：**电池片装在一个方形框架里**，框架由下面一根立柱托住。
+    //   立柱、框架、电池片三者同轴（都在 x=0 的竖直线上）。
+    const POST_BASE = RAIL.h + 0.024;            // 滑块顶面
+    const FRAME_S = 0.086;                       // 框架外边长（电池片约 0.067 见方，框架包住它）
+    const FRAME_H = 0.010;                       // 框架厚度（沿 x）
+    const BOARD_BOTTOM = AXIS_Y - FRAME_S / 2;    // 框架底
+    const POST_H = BOARD_BOTTOM - POST_BASE;
+    const post = this._cyl(0.0070, POST_H, this._metal(0xb0bac2, 0.34), 'y', 18);
+    post.position.set(0, POST_BASE + POST_H / 2, 0);
     g.add(post);
     this._pick(post, 'rail');
-    // 立柱顶端 → 板背的短横臂
-    const arm = this._box(0.030, 0.010, 0.014, this._plastic(0x2b333a, 0.6));
-    arm.position.set(POST_X - 0.028, AXIS_Y - 0.050, 0);
-    g.add(arm);
-    this._pick(arm, 'rail');
-    this.armY = AXIS_Y - 0.050;
-    // 立柱底部的小底座
-    const foot = this._box(0.040, 0.008, 0.040, this._plastic(0x2b333a, 0.6));
-    foot.position.set(POST_X, RAIL.h + 0.024 + 0.004, 0);
+    // 立柱底座
+    const foot = this._box(0.050, 0.008, 0.044, this._plastic(0x2b333a, 0.6));
+    foot.position.set(0, POST_BASE + 0.004, 0);
     g.add(foot);
+    // 立柱顶端的托座（与框架底同宽）
+    const yoke = this._box(0.030, 0.010, 0.040, this._plastic(0x2b333a, 0.6));
+    yoke.position.set(0, BOARD_BOTTOM + 0.005, 0);
+    g.add(yoke);
+    this._pick(yoke, 'rail');
+    this.armY = BOARD_BOTTOM;
+    this.FRAME_S = FRAME_S;
+    this.FRAME_H = FRAME_H;
 
-    // 板框：卡片本体是沿 x 叠片的薄块，受光面（plate）在 +x 侧、法线 +x。
-    // ★ 要让受光面朝左（对着灯）就得 rot.y = π；再绕世界 y 偏 22° 让镜头也能看到面。
+    // 板框：卡片本体沿 x 叠片，受光面在 +x 侧、法线 +x。
+    // ★ 受光面朝左（对着灯）→ 绕 y 正好 180°；不做后仰，避免"装歪"的观感。
     const boardFrame = new THREE.Group();
-    // ★ 板心与光轴等高（和灯口中心同一高度）
     boardFrame.position.set(0, AXIS_Y, 0);
     boardFrame.rotation.order = 'YXZ';
-    // ★ 严格"正对光源"：绕 y 正好 180°（受光面法线 +x → −x），**不做后仰**。
-    //   早版本偏了 4°、又后仰 5°，看上去就是"板子装歪了"。
     boardFrame.rotation.y = Math.PI;
     boardFrame.rotation.x = 0;
     g.add(boardFrame);
     this.boardFrame = boardFrame;
 
-    // 板托：**背面**两根细压条（局部 −x 侧 = 世界 +x，也就是背对光源那一面）
-    for (const yy of [-0.030, 0.030]) {
-      const bar = this._box(0.004, 0.007, 0.100, this._plastic(0x2b333a, 0.6));
-      bar.position.set(-0.0040, yy, 0);
+    // 方形框架（银色铝框，板嵌在里面）
+    const fm = new THREE.MeshStandardMaterial({ color: 0xaeb8c0, roughness: 0.38, metalness: 0.62 });
+    for (const [w, h, d, x, y, z] of [
+      [FRAME_H, 0.008, FRAME_S, 0, FRAME_S / 2 - 0.004, 0],       // 上梁
+      [FRAME_H, 0.008, FRAME_S, 0, -FRAME_S / 2 + 0.004, 0],      // 下梁
+      [FRAME_H, FRAME_S, 0.008, 0, 0, FRAME_S / 2 - 0.004],       // 前梁
+      [FRAME_H, FRAME_S, 0.008, 0, 0, -FRAME_S / 2 + 0.004],      // 后梁
+    ]) {
+      const bar = this._box(w, h, d, fm);
+      bar.position.set(x, y, z);
+      bar.raycast = () => {};
       boardFrame.add(bar);
     }
+    // 框架背板（防止从背后看穿）
+    // 背板只比电池片略大一点，不能比框架还大（否则看着像外面还有一层壳）
+    const backPlate = this._box(0.003, 0.066, 0.066, this._plastic(0x2b333a, 0.66));
+    backPlate.position.set(-FRAME_H / 2 - 0.0015, 0, 0);
+    boardFrame.add(backPlate);
+
 
     // 三种电池板：并排挂在板托上（一次只显示一块）
     for (const c of CARDS) {
@@ -433,47 +449,63 @@ export class Bench {
       this.cards[c.key].visible = c.key === 'mono';
     }
 
-    // 遮光罩：**从上方套下来**的方壳（略大于电池板），罩住受光面；
-    //   背面（接线柱所在的那一面）完全敞开，下缘留出接线柱的位置，不遮挡接线柱。
+    // 遮光罩：**一块罩板 + 一圈翻边**，从上方落下来盖住受光面（就是"挡光的一片壳子"）
     const hoodMat = new THREE.MeshStandardMaterial({
-      color: 0x2f353a, roughness: 0.62, metalness: 0.18, side: THREE.DoubleSide,
+      color: 0x394148, roughness: 0.66, metalness: 0.14, side: THREE.DoubleSide,
     });
     const hoodG = new THREE.Group();
     hoodG.visible = false;
     boardFrame.add(hoodG);
 
-    const HW = 0.126;      // z 方向宽（比板 0.118 每边大 4 mm）
-    const HH = 0.126;      // y 方向高
-    const HD = 0.030;      // 沿 x 的进深（只罩住受光面前面那一段，不碰到背面接线柱）
-    const T = 0.0030;
-    const part = (w, h, d, x, y, z) => {
-      const m = this._box(w, h, d, hoodMat);
-      m.position.set(x, y, z);
-      hoodG.add(m);
-      return m;
-    };
-    // 正面封口（挡光）
-    part(T, HH, HW, -HD / 2 + T / 2, 0, 0);
-    // 上、左、右三面壁（背面 + 下方都不封 —— 下方让出接线柱）
-    part(HD, T, HW, 0, HH / 2 - T / 2, 0);          // 上
-    part(HD, HH, T, 0, 0, HW / 2 - T / 2);          // 前（z+）
-    part(HD, HH, T, 0, 0, -HW / 2 + T / 2);         // 后（z−）
-    // 罩顶两角各一小段，稳住"从上方套下来"的观感
-    part(HD, 0.010, HW, 0, HH / 2 - T / 2, 0);
+    const HW = FRAME_S + 0.006;      // 比框架略大一圈
+    const HD = 0.012;                // 罩板很薄（是一片壳子，不是箱子）
+    const LIP = 0.010;               // 翻边
+    // 正面罩板
+    const plateM = this._box(0.0035, HW, HW, hoodMat);
+    plateM.position.set(-HD / 2, 0, 0);
+    hoodG.add(plateM);
+    // 四周翻边（只往前伸出一点，背面不开——因为罩板本身就把光挡住了）
+    for (const [w, h, d, x, y, z] of [
+      [HD, 0.0035, HW, -HD / 2 + HD / 2, HW / 2, 0],          // 上翻边
+      [HD, 0.0035, HW, -HD / 2 + HD / 2, -HW / 2, 0],         // 下翻边
+      [HD, HW, 0.0035, -HD / 2 + HD / 2, 0, HW / 2],          // 前翻边
+      [HD, HW, 0.0035, -HD / 2 + HD / 2, 0, -HW / 2],         // 后翻边
+    ]) {
+      const m2 = this._box(w, h, d, hoodMat);
+      m2.position.set(x, y, z);
+      hoodG.add(m2);
+    }
+    // 顶部一只小提手（说明"从上往下套"）
+    const handle = this._box(0.016, 0.005, 0.030, this._plastic(0x2b333a, 0.6));
+    handle.position.set(-HD / 2 - 0.004, HW / 2 + 0.006, 0);
+    hoodG.add(handle);
 
     // 拾取体
     const hoodHit = new THREE.Mesh(
-      new THREE.BoxGeometry(HD + 0.004, HH + 0.004, HW + 0.004),
+      new THREE.BoxGeometry(HD + 0.020, HW + 0.020, HW + 0.020),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
     );
+    hoodHit.position.x = -0.006;
     hoodG.add(hoodHit);
     this._pick(hoodHit, 'hood');
     this.hood = hoodG;
+    this.LIP = LIP;
+
+    // ★ 板背两根接线柱 → 主机的引线（世界坐标管线，每帧按板的位置重算）
+    this.leads = [];
+    for (const [col, sgn] of [[0xd93a26, 1], [0x1a1e21, -1]]) {
+      const m = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(), new THREE.Vector3(0, 0, 1)), 8, 0.0030, 7, false),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.08 })
+      );
+      m.raycast = () => {};
+      this.scene.add(m);
+      this.leads.push({ mesh: m, sign: sgn });
+    }
 
     // 「从上方下来」的动画进度：0 = 抬起、1 = 落下扣好（在 render 里按 hoodP 或 hooded 设置）
     hoodG.position.y = 0.0;
-    // 调试：记录罩子与板沿 x 的位置关系
-    this._hoodDbg = { HD, HH, HW, frontX: -HD / 2 + T / 2 - 0.020 };
+
   }
 
   /** 一块电池板：蓝黑片 + 栅线 + 边框 */
@@ -481,17 +513,17 @@ export class Bench {
     const cell = CELLS[key];
     const g = new THREE.Group();
     // ★ 真实板 40×40 mm 在这个台面上太小，整体放大 2.1 倍才好观察（README 会写明比例夸张）
-    g.scale.setScalar(2.1);
+    g.scale.setScalar(1.45);
 
     // 基板：做薄（0.0022），再叠 0.0010 的受光面 → 总厚约 3 mm（真实板约 3~4 mm）
     const backMat = new THREE.MeshStandardMaterial({ color: 0x1b2024, roughness: 0.5, metalness: 0.3 });
-    const back = this._box(0.0022, 0.056, 0.056, backMat);
+    const back = this._box(0.0022, 0.046, 0.046, backMat);
     g.add(back);
 
     const face = new THREE.MeshStandardMaterial({
       color: cell.color, roughness: key === 'amor' ? 0.55 : 0.30, metalness: key === 'amor' ? 0.12 : 0.42,
     });
-    const plate = this._box(0.0010, 0.050, 0.050, face);
+    const plate = this._box(0.0010, 0.042, 0.042, face);
     plate.position.x = 0.0016;
     g.add(plate);
 
@@ -499,12 +531,12 @@ export class Bench {
     const lineMat = new THREE.MeshBasicMaterial({ color: 0xb9c6d0, transparent: true, opacity: key === 'amor' ? 0.30 : 0.62 });
     if (key === 'poly') {
       for (let i = -2; i <= 2; i++) {
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.050), lineMat);
-        v.position.set(0.0022, 0, i * 0.010);
+        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.042), lineMat);
+        v.position.set(0.0022, 0, i * 0.0084);
         v.rotation.y = Math.PI / 2;
         v.raycast = () => {};
         g.add(v);
-        const h = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.050), lineMat);
+        const h = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.042), lineMat);
         h.position.set(0.0022, i * 0.010, 0);
         h.rotation.y = Math.PI / 2;
         h.rotation.x = Math.PI / 2;
@@ -513,23 +545,23 @@ export class Bench {
       }
     } else if (key === 'amor') {
       for (let i = -4; i <= 4; i++) {
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0008, 0.050), lineMat);
-        v.position.set(0.0022, 0, i * 0.0055);
+        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0008, 0.042), lineMat);
+        v.position.set(0.0022, 0, i * 0.0046);
         v.rotation.y = Math.PI / 2;
         v.raycast = () => {};
         g.add(v);
       }
     } else {
       for (let i = -2; i <= 2; i++) {
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0010, 0.050), lineMat);
-        v.position.set(0.0022, 0, i * 0.0098);
+        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0010, 0.042), lineMat);
+        v.position.set(0.0022, 0, i * 0.0082);
         v.rotation.y = Math.PI / 2;
         v.raycast = () => {};
         g.add(v);
       }
       // 主栅（两条粗银带）
       for (const yy of [-0.006, 0.006]) {
-        const bus = new THREE.Mesh(new THREE.PlaneGeometry(0.0034, 0.050), lineMat);
+        const bus = new THREE.Mesh(new THREE.PlaneGeometry(0.0030, 0.042), lineMat);
         bus.position.set(0.0023, yy, 0);
         bus.rotation.y = Math.PI / 2;
         bus.raycast = () => {};
@@ -540,10 +572,10 @@ export class Bench {
     // 边框：只画一圈**细**金属包边（原来用 wireframe 的 Box 会看成一块玻璃罩）
     const frameMat = new THREE.MeshStandardMaterial({ color: cell.frame, roughness: 0.42, metalness: 0.55 });
     for (const [w, h, d, x, y, z] of [
-      [0.0042, 0.0022, 0.054, 0.0004, 0.0272, 0],    // 上
-      [0.0042, 0.0022, 0.054, 0.0004, -0.0272, 0],   // 下
-      [0.0042, 0.054, 0.0022, 0.0004, 0, 0.0272],    // 前
-      [0.0042, 0.054, 0.0022, 0.0004, 0, -0.0272],   // 后
+      [0.0040, 0.0020, 0.046, 0.0006, 0.0230, 0],    // 上
+      [0.0040, 0.0020, 0.046, 0.0006, -0.0230, 0],   // 下
+      [0.0040, 0.046, 0.0020, 0.0006, 0, 0.0230],    // 前
+      [0.0040, 0.046, 0.0020, 0.0006, 0, -0.0230],   // 后
     ]) {
       const bar = this._box(w, h, d, frameMat);
       bar.position.set(x, y, z);
@@ -553,8 +585,8 @@ export class Bench {
 
     // ★ 背面两个接线柱：**横向（沿 z）排列、在板靠下的位置**（实机就是这样）
     //   受光面朝光源，这两根从背面伸出接主机。
-    const TERM_Y = -0.0170;          // 靠下
-    const TERM_Z = 0.0150;           // 左右各 ±15 mm
+    const TERM_Y = -0.0190;          // 靠下（板高 0.046，下限约 −0.023）
+    const TERM_Z = 0.0120;           // 左右各 ±12 mm
     for (const [zz, col] of [[TERM_Z, 0xd93a26], [-TERM_Z, 0x1a1e21]]) {
       // 柱身
       const post = this._cyl(0.0026, 0.014, this._metal(0xc9d3da, 0.28), 'x', 12);
@@ -568,6 +600,10 @@ export class Bench {
       const cap = this._cyl(0.0022, 0.0030, this._metal(0xd8e0e6, 0.26), 'x', 12);
       cap.position.set(-0.0158, TERM_Y, zz);
       g.add(cap);
+      // 外露的一小段导线（从柱端直接引出，给引线一个可见的接头）
+      const stub = this._cyl(0.0022, 0.026, this._plastic(col, 0.55), 'x', 10);
+      stub.position.set(-0.0285, TERM_Y, zz);
+      g.add(stub);
     }
 
     this._pick(g, 'card', { cellKey: key });
@@ -1101,7 +1137,7 @@ export class Bench {
     //   0 → 灭；0~1 → 由暗红到亮黄白；1 → 稳定
     const lit = !!st.lampOn;
     const wp = lit ? Math.max(0, Math.min(1, st.lampP ?? 1)) : 0;
-    this.bulbMat.emissiveIntensity = lit ? 0.25 + 1.6 * wp : 0.0;
+    this.bulbMat.emissiveIntensity = lit ? 0.20 + 1.5 * wp : 0.0;
     // 颜色：暗红 → 暖黄 → 白
     const c = new THREE.Color(0x8e8a80);
     if (lit) c.setRGB(1.0, 0.42 + 0.56 * wp, 0.18 + 0.74 * wp);
@@ -1112,11 +1148,14 @@ export class Bench {
     // 遮光罩：扣上时"从上往下落"（hoodT 0→1 平滑插值），取下时抬回去
     if (this.hood) {
       const target = st.hooded ? 1 : 0;
-      this._hoodT = this._hoodT == null ? target : this._hoodT + (target - this._hoodT) * 0.18;
+      this._hoodT = this._hoodT == null ? target : this._hoodT + (target - this._hoodT) * 0.32;
+      // 收得足够干净（否则会留一截挂在板上，看着像"还有一层壳"）
+      if (Math.abs(this._hoodT - target) < 0.004) this._hoodT = target;
       const t = this._hoodT;
-      this.hood.visible = t > 0.02;
+      // ★ 取下后**立即**隐藏（实机上是把罩子拿到一边），不留半透明的"第二层壳"
+      this.hood.visible = t > 0.5;
       // 从板上方 6 cm 落到位
-      this.hood.position.y = (1 - t) * 0.060;
+      this.hood.position.y = (1 - t) * 0.085;
       // 落下过程中略微张开（更自然）
       this.hood.scale.setScalar(1 + (1 - t) * 0.06);
     }
@@ -1154,6 +1193,37 @@ export class Bench {
     }
 
     this._paintHost(st);
+    this._updateLeads();
+  }
+
+  /** 板背接线柱 → 主机的两根引线：按当前板位置重算曲线 */
+  _updateLeads() {
+    if (!this.leads || !this.leads.length) return;
+    const card = this.cards[this._st?.cell] || this.cards.mono;
+    if (!card) return;
+    const V = new THREE.Vector3();
+    card.updateWorldMatrix(true, false);
+    // 接线柱在卡的局部坐标（乘以卡的缩放）
+    const sc = card.scale.x;
+    for (const L of this.leads) {
+      // 起点落在接线柱端头的螺母上。★ 板的局部坐标经 rot.y=π 后 z 会翻号，
+      //   所以按"卡的局部 z"给 sign，再 localToWorld 转到世界——不要事后在世界上再加偏移。
+      const start = new THREE.Vector3(-0.0220 * sc, -0.0190 * sc, -L.sign * 0.0120 * sc);
+      card.localToWorld(start);
+      // 落点在主机端子排上（世界坐标）
+      const tx = HOST.x - 0.075 + (L.sign > 0 ? 0.006 : -0.006);
+      const end = new THREE.Vector3(tx, HOST.h * 0.62, HOST.z + HOST.d / 2 + 0.012);
+      // 用 6 个控制点把线拉顺：出柱 → 下折 → 板下 → 沿台面 → 落到端子
+      const p1 = start.clone().add(new THREE.Vector3(-0.006, -0.018, L.sign * 0.010));
+      const p2 = new THREE.Vector3(start.x - 0.004, TABLE_Y + 0.055, start.z + L.sign * 0.030);
+      const p3 = new THREE.Vector3(start.x + 0.06, TABLE_Y + 0.020, start.z + L.sign * 0.055);
+      const p4 = new THREE.Vector3((start.x + end.x) / 2, TABLE_Y + 0.016, (start.z + end.z) / 2);
+      const curve = new THREE.CatmullRomCurve3([start, p1, p2, p3, p4, end]);
+      const geo = new THREE.TubeGeometry(curve, 30, 0.0030, 7, false);
+      L.mesh.geometry.dispose();
+      L.mesh.geometry = geo;
+      V.set(0, 0, 0);
+    }
   }
 
   /* ══════════════════════════════════════════ 视图 */
