@@ -847,7 +847,7 @@ export class Bench {
       this.sprayT = 0;
       g.position.copy(this.nebHome);
       g.rotation.set(0, 0, 0);
-      if (this.nebPipe) { this.nebPipe.scale.x = 1; this.nebPipe.rotation.z = Math.PI / 2; }
+      if (this.nebPipe) this.nebPipe.scale.x = 1;
       this.puffMat.opacity = 0;
       this.puffPts.visible = false;
       if (this.holeMat) this.holeMat.emissive.setHex(0x000000);
@@ -861,13 +861,8 @@ export class Bench {
 
     g.position.lerpVectors(this.nebHome, this.nebAir.pos, k);
     // 喷管：飞出过程中伸长，并翻到 −x 一侧（瓶身不转）
-    // 喷管固定长度：空闲时竖直朝上（收在囊上，不横出去），飞出去时转到 −x 水平
-    if (this.nebPipe) {
-      const t = k;
-      this.nebPipe.scale.x = k > 0.02 ? -1 : 1;
-      // 平放角：空闲 −90°（管朝上） → 喷油 0°（管沿 −x）
-      this.nebPipe.rotation.z = (1 - t) * Math.PI / 2;
-    }
+    // 喷管固定长度、固定姿态（就竖在囊旁、喷油时翻到 −x 水平，不收起来）
+    if (this.nebPipe) this.nebPipe.scale.x = k > 0.02 ? -1 : 1;
     g.position.y += Math.sin(Math.PI * k) * 0.026;      // 抬起弧线（别抬太高，瓶身始终竖直）
     g.rotation.set(
       this.nebAir.rot.x * k,
@@ -1086,10 +1081,16 @@ export class Bench {
       const f = Math.max(0, Math.min(100, Number(st.focus) || 0)) / 100;
       this.scopeSlide.position.x = (f - 0.5) * 2 * this._scopeRange;
     }
-    // 电源键按下/弹起：按下的那一下键帽沉下去，松开后回落
+    // ★ 电源键是**自锁开关**：通电就保持"按下去"的样子，断电才弹起来；
+    //   其余档位键只在被点的那一下短暂下沉。
     for (const rec of this.buttons) {
-      if (!rec.press) { rec.cap.position.y = rec.capY; continue; }
-      rec.cap.position.y = rec.capY - rec.press * (rec.act === 'power' ? 0.0075 : 0.0045);
+      if (rec.act === 'power') {
+        const p = st.on ? 1 : 0;
+        rec.press = p;
+        rec.cap.position.y = rec.capY - p * 0.0075;
+        continue;
+      }
+      rec.cap.position.y = rec.capY - (rec.press ? rec.press * 0.0045 : 0);
     }
 
     // 三档 LED
@@ -1129,8 +1130,8 @@ export class Bench {
         this.controls.enabled = false;
         el.setPointerCapture?.(e.pointerId);
         el.style.cursor = 'ns-resize';
-      } else if (hit?.kind === 'button') {
-        // ★ 按下去：键帽沉到底并保持住（就是"按下去"这个动作本身）
+      } else if (hit?.kind === 'button' && hit.act !== 'power') {
+        // 档位键：按住的这段时间沉下去
         this._holdButton(hit.act, hit.mode, true);
       }
     });
@@ -1158,11 +1159,10 @@ export class Bench {
       } else if (!down.moved && down.hit) {
         const h = down.hit;
         if (h.kind === 'button') {
-          this._holdButton(h.act, h.mode, false);      // 松开 → 键帽弹起
-          this.on[h.act]?.(h.mode);                    // 弹起的瞬间切换（通/断）
-        }
-        else if (h.kind === 'screen') this.on.pick?.(h.u, h.v);
-      } else if (down.hit?.kind === 'button') {
+          if (h.act !== 'power') this._holdButton(h.act, h.mode, false);
+          this.on[h.act]?.(h.mode);         // 电源：自锁切换（down 时沉、up 时弹，见 render）
+        } else if (h.kind === 'screen') this.on.pick?.(h.u, h.v);
+      } else if (down.hit?.kind === 'button' && down.hit.act !== 'power') {
         this._holdButton(down.hit.act, down.hit.mode, false);   // 拖走了也要弹起
       }
       down = null;
@@ -1192,6 +1192,7 @@ export class Bench {
 
   /** 别的入口（左栏按钮、键盘、调试）也让它按一下：沉 0.2 s 后弹回 */
   pressButton(act, mode) {
+    if (act === 'power') return;                 // 电源键的高度由通断状态决定
     const rec = this.buttons.find((x) => x.act === act && (!mode || x.mode === mode));
     if (!rec) return;
     rec.press = 1;
