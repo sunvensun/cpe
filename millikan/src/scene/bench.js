@@ -467,9 +467,9 @@ export class Bench {
     // ── 喷雾囊（实机造型，即老式香水瓶 / 洗耳球的形状）：
     //   瓶口细管 → 竖直**橡皮囊**（下圆柱 + 上圆锥）→ 圆锥尖端向侧下方伸出**喷管**，
     //   管口朝 +x（转 90° 后朝 −x，正对油滴盒正前面的圆孔）。
-    //   ★ 喷管要够长（NOZ.x = 238 mm）：喷油时瓶身站在台座**前面之外**（台座前沿离孔口 240 mm），
-    //     喷管要横跨整条前沿才够得着油滴盒的圆孔。
-    const NOZ = { x: 0.238, y: 0.086 };
+    //   ★ 喷管伸长到 68 mm 就够：喷孔在油滴盒**右侧面**，瓶身站在台座右侧之外，
+    //     瓶心到孔口水平距离只有 68 mm。
+    const NOZ = { x: 0.080, y: 0.086 };
     const bulbMat = this._metal(0x59646c, 0.58);
     // 瓶口细管
     const stem = this._cyl(0.0036, 0.022, this._metal(0xc8d2d8, 0.28), 'y', 12);
@@ -490,27 +490,25 @@ export class Bench {
     col.rotation.z = -0.6;
     g.add(col);
     // ── 喷管：平时收在囊上（短），喷油时**伸长**到 NOZ.x
-    //   平时长度 24 mm，伸长段 214 mm（收在花瓶/囊里看不见）。
-    const SHORT = 0.024;
+    // 喷管组：**以瓶心为原点**，整组按 k 翻到 −x 并伸长
+    const SHORT = 0.014;
     const pipeG = new THREE.Group();
     g.add(pipeG);
     this.nebPipe = pipeG;
-    const pipe = this._cyl(0.0036, SHORT, this._metal(0xbfc9d0, 0.28), 'x', 16);
-    pipe.position.set(SHORT / 2 + 0.004, NOZ.y, 0);
+    // 固定段（贴着囊肩）
+    const pipe = this._cyl(0.0038, SHORT, this._metal(0xbfc9d0, 0.28), 'x', 16);
+    pipe.position.set(SHORT / 2, NOZ.y, 0);
     pipe.castShadow = true;
     pipeG.add(pipe);
-    const tipCol = this._cyl(0.0032, 0.008, this._metal(0xa8b2b9, 0.32), 'x', 14);
-    tipCol.position.set(SHORT + 0.004, NOZ.y, 0);
-    pipeG.add(tipCol);
-    // 伸长段（喷油时从管口滑出）
+    // 伸长段（喷油时滑出）+ 针头
     const extG = new THREE.Group();
     pipeG.add(extG);
     this.nebPipeExt = extG;
     const extLen = NOZ.x - SHORT;
-    const ext = this._cyl(0.0026, extLen, this._metal(0xdfe7ec, 0.22), 'x', 14);
+    const ext = this._cyl(0.0028, extLen, this._metal(0xdfe7ec, 0.22), 'x', 14);
     ext.position.set(SHORT + extLen / 2, NOZ.y, 0);
     extG.add(ext);
-    const needle = this._cyl(0.0016, 0.016, this._metal(0xeef4f8, 0.16), 'x', 10);
+    const needle = this._cyl(0.0018, 0.014, this._metal(0xeef4f8, 0.16), 'x', 10);
     needle.position.set(NOZ.x - 0.006, NOZ.y, 0);
     extG.add(needle);
     extG.visible = false;      // 平时不伸出来
@@ -526,10 +524,10 @@ export class Bench {
     g.add(pick);
     this.picks.push(pick);
 
-    // 喷口锚点（弯管末端，＝管口箍前面一点）
+    // 喷口锚点：挂在**喷管组**里，喷管一翻（scale.x = −1）它就跟着到另一边
     this.nebNozzle = new THREE.Object3D();
-    this.nebNozzle.position.set(NOZ.x, NOZ.y, 0);
-    g.add(this.nebNozzle);
+    this.nebNozzle.position.set(NOZ.x - 0.004, NOZ.y, 0);
+    pipeG.add(this.nebNozzle);
     this.nebNozzleY = NOZ.y;
 
     // ★ 飞到油滴盒右侧：**瓶身仍竖直**（不横躺），只把喷囊转到朝 −x 对准喷孔。
@@ -538,7 +536,7 @@ export class Bench {
     //     瓶底 y = 孔心 y − 囊口高度(0.086)；瓶心 (x,z) = 孔心 − 囊口偏移(绕 y 转 90° 后是 (0, −0.022))。
     this.nebAir = {
       pos: new THREE.Vector3(x, top, z),          // 先给个初值（playSpray 里会重算）
-      rot: new THREE.Euler(0, Math.PI / 2, 0),    // 局部 +x 的喷管绕 y 转 90° → 指向 −z（正对油滴盒）
+      rot: new THREE.Euler(0, 0, 0),              // ★ 瓶身不转：转 180° 会让瓶身翻个面，观感很怪
     };
     this.nebNozzleLocal = new THREE.Vector3(NOZ.x, NOZ.y, 0);
   }
@@ -646,31 +644,31 @@ export class Bench {
     knob.position.y = 0.098;
     g.add(knob);
 
-    // ★ **正前面**（朝观众，+z）开一个喷油圆孔（φ15）：一个环 + 短筒 + 孔口加强圈。
-    //   开在正前面而不是右侧面：台座右侧面紧顶到右沿（离孔口只剩 3 cm），
-    //   喷雾器要站到台座外，喷管就得横穿台座一角；正前面有 16 cm 的余地，喷管可以笔直伸过去。
-    const HR = 0.0092, HOLE_Y = 0.064;   // 抬到两块极板之间（0.030 / 0.052 稍上方），油雾才进得去
+    // ★ **右侧面**开一个喷油圆孔（φ15）：一个环 + 短筒 + 孔口加强圈（面朝 +x）
+    const HR = 0.0092, HOLE_Y = 0.064;   // 抬到两块极板之间，油雾才进得去
     this.holeMat = new THREE.MeshStandardMaterial({
       color: 0x9aa5ad, roughness: 0.34, metalness: 0.55, emissive: 0x000000,
     });
     const ring = new THREE.Mesh(new THREE.RingGeometry(HR - 0.0012, HR + 0.0055, 28), this.holeMat);
-    ring.position.set(0, HOLE_Y, 0.0452);          // 面朝 +z，所在平面与筒轴垂直
+    ring.rotation.y = Math.PI / 2;                 // 面朝 +x
+    ring.position.set(0.0452, HOLE_Y, 0);
     ring.material.side = THREE.DoubleSide;
     g.add(ring);
     const bore = new THREE.Mesh(
       new THREE.CylinderGeometry(HR, HR, 0.016, 20, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x0a0e12, roughness: 0.92, metalness: 0.08, side: THREE.DoubleSide })
     );
-    bore.rotation.x = Math.PI / 2;                 // 筒轴沿 z
-    bore.position.set(0, HOLE_Y, 0.049);
+    bore.rotation.z = Math.PI / 2;                 // 筒轴沿 x
+    bore.position.set(0.049, HOLE_Y, 0);
     g.add(bore);
     const holeRim = new THREE.Mesh(new THREE.TorusGeometry(HR + 0.0014, 0.0018, 8, 24), this.holeMat);
-    holeRim.position.set(0, HOLE_Y, 0.0565);       // Torus 默认躺在 xy 平面，即面朝 +z
+    holeRim.rotation.y = Math.PI / 2;
+    holeRim.position.set(0.0565, HOLE_Y, 0);
     g.add(holeRim);
 
     // 孔口锚点（喷油粒子往这里飞）
     this.holeAnchor = new THREE.Object3D();
-    this.holeAnchor.position.set(0, HOLE_Y, 0.058);
+    this.holeAnchor.position.set(0.058, HOLE_Y, 0);
     g.add(this.holeAnchor);
   }
 
@@ -811,6 +809,8 @@ export class Bench {
    */
   playSpray() {
     if (this.sprayPhase) return false;
+    // ★ 先把喷管翻到 −x 一侧，_aimNebulizer 读到的喷口位置才正确
+    if (this.nebPipe) this.nebPipe.scale.x = -1;
     this._aimNebulizer();
     this.sprayPhase = 'run';
     this.sprayT = 0;
@@ -821,20 +821,15 @@ export class Bench {
   _aimNebulizer() {
     // 孔口 → 台座局部坐标（conGroup 带 ry=−0.08 与位移，世界坐标不能直接用）
     const holeLocal = this.conGroup.worldToLocal(this.holeAnchor.getWorldPosition(new THREE.Vector3()));
-    const nz = this.nebNozzleLocal;
-    // 端口要落在孔口**正前方**（沿喷孔轴线出孔 6 mm）
-    // ★ y 不能按"囊口与孔心等高"算：那会把整只喷雾器沉到台面以下 4 cm（底座穿出台座）。
-    //   ★ 瓶身站在台座**前面之外**（局部 z 已超出台座前沿），所以整只喷雾器可以降到
-    //     "喷管比台面高 8 mm"，喷管也就与孔心（0.155）几乎等高，油雾才射得进孔里。
-    const GAP = 0.006;
-    const tableY = BOX.foot + BOX.h;     // 台面局部高度 0.107
-    // 端口绕 y 转 −90° 后落在瓶心 + (0, 0, +NOZ.x)，所以：
-    //   瓶心 z = 孔口 z + NOZ.x + 缝隙；瓶心 x = 孔口 x
-    // 瓶底 y = 孔心 − 喷管高度(0.086) − 8 mm，瓶心 = 孔口 + (0, NOZ.x + 缝隙)
+    const nz = this.nebNozzleLocal;           // 喷管末端相对瓶心：(NOZ.x, NOZ.y, 0)
+    const GAP = 0.006;                         // 针尖离孔口 6 mm
+    // ★ 喷管在喷油时翻到 −x 一侧（nebPipe.scale.x = −1），所以喷口 = 瓶心 + (−NOZ.x, NOZ.y)：
+    //   瓶心 x = 孔口 x + NOZ.x + GAP；瓶心 z = 孔口 z（不偏）
+    //   瓶底 y 让喷管与孔心等高（−8 mm 略高一点）
     this.nebAir.pos.set(
-      holeLocal.x,
+      holeLocal.x + nz.x + GAP,
       holeLocal.y - nz.y - 0.008,
-      holeLocal.z + nz.x + GAP
+      holeLocal.z
     );
   }
 
@@ -858,6 +853,7 @@ export class Bench {
       g.position.copy(this.nebHome);
       g.rotation.set(0, 0, 0);
       if (this.nebPipeExt) { this.nebPipeExt.visible = false; this.nebPipeExt.scale.x = 1; }
+      if (this.nebPipe) this.nebPipe.scale.x = 1;
       this.puffMat.opacity = 0;
       this.puffPts.visible = false;
       if (this.holeMat) this.holeMat.emissive.setHex(0x000000);
@@ -870,13 +866,12 @@ export class Bench {
     else k = 1 - ease((T - T_OUT - T_PUFF) / T_BACK);
 
     g.position.lerpVectors(this.nebHome, this.nebAir.pos, k);
-    // 喷管伸缩：飞出过程中伸出，飞回时缩回去
+    // 喷管：飞出过程中伸长，并翻到 −x 一侧（瓶身不转）
+    if (this.nebPipe) this.nebPipe.scale.x = k > 0.02 ? -1 : 1;   // 整组翻到 −x（瓶身不转）
     if (this.nebPipeExt) {
       const out = Math.min(1, k * 1.6);
       this.nebPipeExt.visible = out > 0.04;
-      this.nebPipeExt.scale.x = Math.max(0.02, out);
-      // 以管口为支点向 +x 伸长
-      this.nebPipeExt.position.x = 0.004 * (1 - out);
+      this.nebPipeExt.scale.x = Math.max(0.02, out);              // 只沿喷管方向伸长
     }
     g.position.y += Math.sin(Math.PI * k) * 0.026;      // 抬起弧线（别抬太高，瓶身始终竖直）
     g.rotation.set(
@@ -888,7 +883,10 @@ export class Bench {
     // 粒子：喷口 → 孔口
     const puffing = T > T_OUT * 0.82 && T < T_OUT + T_PUFF * 0.95;
     if (puffing) {
-      const from = this.nebNozzle.getWorldPosition(new THREE.Vector3());
+      // ★ 喷管翻到 −x 一侧，喷口世界位置 = 瓶心 + (0, NOZ.y, 0) + 旋转后的 −x 方向
+      const from = this.nebGroup.getWorldPosition(new THREE.Vector3());
+      from.y += this.nebNozzleY;
+      from.x -= this.nebNozzleLocal.x;     // rot.y = 0，直接减 x
       const hole = this.holeAnchor.getWorldPosition(new THREE.Vector3());
       const arr = this.puffGeo.attributes.position.array;
       // ★ 管口与孔口等高、同在孔轴线上 → 粒子沿 −z 水平射进去，再顺孔轴深入约 60 mm
