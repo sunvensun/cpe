@@ -1,6 +1,6 @@
 # 大学物理虚拟仿真实验
 
-**21 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
+**22 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
@@ -16,6 +16,8 @@
 | ![金属钨的逸出功](docs/shot-workfunc.png) | ![扭摆法测转动惯量](docs/shot-torsion.png) |
 | **光电效应法测普朗克常量** | **密立根油滴实验** |
 | ![光电效应法测普朗克常量](docs/shot-photoelectric.png) | ![密立根油滴实验](docs/shot-millikan.png) |
+| **太阳能电池特性实验** | |
+| ![太阳能电池特性实验](docs/shot-solar-cell.png) | |
 
 ---
 
@@ -51,6 +53,7 @@
 | [`sound-speed/`](sound-speed/) | 声速的测量 | 驻波法（共振干涉）与相位法，双踪示波器配合 |
 | [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` |
 | [`string-vibration/`](string-vibration/) | 弦音振动的研究 | 弦长、张力、线密度如何决定驻波与音高（可听） |
+| [`solar-cell/`](solar-cell/) | 太阳能电池特性实验 | 单晶/多晶/非晶硅三种电池；暗伏安特性、V_oc 与 I_sc 随光强的变化、变负载输出特性（F·F ≈ 0.77、η ≈ 18 %） |
 | [`surface-tension/`](surface-tension/) | 液体表面张力系数的测量 | 拉脱法，吊环薄壁圆筒，`F = αL` |
 | [`torsion-pendulum/`](torsion-pendulum/) | 扭摆法测转动惯量 | 涡卷弹簧扭摆，标定 K 后测圆盘/圆柱/圆筒/球的 I；两滑块 T²–x² 验证平行轴定理 |
 | [`work-function/`](work-function/) | 金属钨的逸出功 | 理想二极管热电子发射，5 个温度 × 6 个阳极电压；里查逊直线法求逸出功 4.54 eV |
