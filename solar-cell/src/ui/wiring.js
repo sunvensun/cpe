@@ -100,4 +100,6 @@ export function showWiring(exp) {
   document.querySelectorAll('[data-wiring-pane]').forEach((el) => {
     el.hidden = el.dataset.wiringPane !== exp;
   });
+  const t = document.querySelector('[data-circuit-title]');
+  if (t) t.textContent = ({ dark: '01 暗伏安 · 接线图', irr: '02 光强关系 · 接线图', out: '03 输出特性 · 接线图' })[exp] || '接线图';
 }

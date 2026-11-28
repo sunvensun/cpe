@@ -49,12 +49,6 @@
     </div>
     <div class="panel-body">
 
-      <!-- 公共：本页接线图 -->
-      <section class="ctrl-group">
-        <div class="group-title">本页接线</div>
-        <div class="wiring" data-wiring></div>
-        <p class="note" data-wiring-note></p>
-      </section>
 
       <!-- 公共：仪器状态 -->
       <section class="ctrl-group">
@@ -249,6 +243,11 @@
         <span class="chip">电流表 <b data-t="cur">---.-</b> mA</span>
         <span class="chip">电压/光强 <b data-t="vol">---.-</b> <span data-t="vol-unit">V</span></span>
       </div>
+    </div>
+
+    <div class="circuit-pop" data-circuit-pop>
+      <div class="cp-head"><span data-circuit-title>接线图</span><button class="cp-min" data-circuit-min title="收起 / 展开">–</button></div>
+      <div class="cp-body" data-circuit-body></div>
     </div>
 
     <div class="stage-foot">

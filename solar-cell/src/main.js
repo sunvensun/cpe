@@ -186,12 +186,7 @@ function renderAll() {
 
 function renderHead() {
   showWiring(state.exp);
-  const NOTE = {
-    dark: '电压源输出 →（50 Ω 保护电阻串联）→ 电池板 → 回电压源；电压表并联在电池两端、电流表串在回路里。测反向特性时把电压源输出两根线对调。',
-    irr: '先接光强探头到「光强输入」测各距离的 I；(b) 把电池板两端直接接电压表读开路电压，(c) 改接电流表读短路电流。',
-    out: '电池板 → 电流表（串）→ 电阻箱 → 回电池；电压表并联在电阻箱两端。改变电阻箱读数即得整条 I–V 曲线。',
-  };
-  setText('[data-wiring-note]', NOTE[state.exp] || '');
+
   $$('[data-exp-switch] .exp-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === state.exp));
   $$('[data-exp-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.expPane === state.exp));
   const titles = { dark: '暗伏安特性', irr: '光强关系', out: '输出特性' };
@@ -669,6 +664,13 @@ function bind() {
   // 接线（开路电压 / 短路电流）
   $$('[data-wire]').forEach((b) => b.addEventListener('click', () => { state.irrWiring = b.dataset.wire; renderAll(); }));
 
+  // 电路图小窗：收起 / 展开
+  $('[data-circuit-min]')?.addEventListener('click', (e) => {
+    const pop = $('[data-circuit-pop]');
+    pop?.classList.toggle('is-min');
+    e.currentTarget.textContent = pop?.classList.contains('is-min') ? '+' : '–';
+  });
+
   // 视图
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => bench.setView(b.dataset.view)));
 
@@ -699,7 +701,7 @@ function main() {
   document.documentElement.dataset.theme = savedTheme();
   initBench();
   initCharts();
-  const wroot = $('[data-wiring]');
+  const wroot = $('[data-circuit-body]');
   if (wroot) mountWiring(wroot);
   bind();
   setExp('dark');
