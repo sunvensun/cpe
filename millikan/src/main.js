@@ -616,7 +616,7 @@ function showTip(txt) {
 /** 喷油：左栏「② 喷油」里的按钮与 3D 主机上的喷雾器都走这里 */
 let sprayTimer = 0;
 function doSpray() {
-  if (!state.on) { flash('电源没合上：先点左边的「合电源」，指示灯变红才喷油', 'off', 3000); return; }
+  if (!state.on) { flash('电源没合上：先点左边的「合电源」，主机上的红键亮起才喷油', 'off', 3000); return; }
   if (Math.abs(state.level) > 0.3) { flash('先把水准泡调平，否则油滴会斜着飘', 'off', 2800); return; }
   if (bench.spraying) return;
   // ★ 喷雾器先飞过去对准孔口，约 0.9 s 后才在视场里出现油滴
