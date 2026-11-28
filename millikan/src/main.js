@@ -163,6 +163,7 @@ function pickAt(u, v) {
 }
 
 function setMode(mode) {
+  bench.flashButton('mode', mode);
   state.mode = mode;
   if (mode === 'down') world.timer = { armed: false, running: false, t0: 0, t: NaN, done: false };
   renderAll();
@@ -633,6 +634,7 @@ function doSpray() {
 }
 
 function setPower(on) {
+  bench.flashButton('power');
   state.on = on;
   if (!on) {
     if (state.mode === 'down') state.mode = 'balance';

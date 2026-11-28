@@ -467,9 +467,9 @@ export class Bench {
     // ── 喷雾囊（实机造型，即老式香水瓶 / 洗耳球的形状）：
     //   瓶口细管 → 竖直**橡皮囊**（下圆柱 + 上圆锥）→ 圆锥尖端向侧下方伸出**喷管**，
     //   管口朝 +x（转 90° 后朝 −x，正对油滴盒正前面的圆孔）。
-    //   ★ 喷管伸长到 68 mm 就够：喷孔在油滴盒**右侧面**，瓶身站在台座右侧之外，
-    //     瓶心到孔口水平距离只有 68 mm。
-    const NOZ = { x: 0.080, y: 0.086 };
+    //   ★ 喷管 60 mm：喷孔在油滴盒**右侧面**，喷雾器贴着台座右沿站，
+    //     瓶心到孔口水平距离只有 60 mm。
+    const NOZ = { x: 0.060, y: 0.086 };
     const bulbMat = this._metal(0x59646c, 0.58);
     // 瓶口细管
     const stem = this._cyl(0.0036, 0.022, this._metal(0xc8d2d8, 0.28), 'y', 12);
@@ -500,10 +500,10 @@ export class Bench {
     pipeG.add(pipe);
     // 管口一段不锈钢针座 + 针头
     const col2 = this._cyl(0.0044, 0.012, this._metal(0xa8b2b9, 0.30), 'x', 14);
-    col2.position.set(NOZ.x - 0.020, NOZ.y, 0);
+    col2.position.set(NOZ.x - 0.026, NOZ.y, 0);
     pipeG.add(col2);
-    const needle = this._cyl(0.0016, 0.024, this._metal(0xeef4f8, 0.16), 'x', 10);
-    needle.position.set(NOZ.x - 0.002, NOZ.y, 0);
+    const needle = this._cyl(0.0016, 0.018, this._metal(0xeef4f8, 0.16), 'x', 10);
+    needle.position.set(NOZ.x - 0.004, NOZ.y, 0);
     pipeG.add(needle);
 
     // 可点：瓶身 + 喷囊（喷油）
@@ -676,8 +676,10 @@ export class Bench {
       metalness: 0.10,
       emissive: 0x000000,
     });
-    const cap = this._cyl(R, 0.017, mat, 'y', isPower ? 30 : 24);
-    cap.position.set(b.x, top + 0.0085, b.z);
+    const capH = isPower ? 0.020 : 0.017;
+    const cap = this._cyl(R, capH, mat, 'y', isPower ? 30 : 24);
+    const capY = top + capH / 2 + 0.0005;
+    cap.position.set(b.x, capY, b.z);
     parent.add(cap);
 
     const ring = this._cyl(R + 0.0022, 0.005, this._plastic(isPower ? 0x4a3a38 : 0x8f9aa2, 0.65), 'y', 24);
@@ -704,7 +706,7 @@ export class Bench {
     parent.add(pick);
     this.picks.push(pick);
 
-    const rec = { ...b, cap, mat, led, ledMat, pick };
+    const rec = { ...b, cap, capY, mat, led, ledMat, pick, press: 0 };
     if (b.act === 'mode') this.leds.push(rec);
     return rec;
   }
@@ -845,7 +847,7 @@ export class Bench {
       this.sprayT = 0;
       g.position.copy(this.nebHome);
       g.rotation.set(0, 0, 0);
-      if (this.nebPipe) this.nebPipe.scale.x = 1;
+      if (this.nebPipe) { this.nebPipe.scale.x = 1; this.nebPipe.rotation.z = Math.PI / 2; }
       this.puffMat.opacity = 0;
       this.puffPts.visible = false;
       if (this.holeMat) this.holeMat.emissive.setHex(0x000000);
@@ -859,8 +861,13 @@ export class Bench {
 
     g.position.lerpVectors(this.nebHome, this.nebAir.pos, k);
     // 喷管：飞出过程中伸长，并翻到 −x 一侧（瓶身不转）
-    // 喷管固定长度，只翻向：飞出时翻到 −x，飞回时翻正
-    if (this.nebPipe) this.nebPipe.scale.x = k > 0.02 ? -1 : 1;
+    // 喷管固定长度：空闲时竖直朝上（收在囊上，不横出去），飞出去时转到 −x 水平
+    if (this.nebPipe) {
+      const t = k;
+      this.nebPipe.scale.x = k > 0.02 ? -1 : 1;
+      // 平放角：空闲 −90°（管朝上） → 喷油 0°（管沿 −x）
+      this.nebPipe.rotation.z = (1 - t) * Math.PI / 2;
+    }
     g.position.y += Math.sin(Math.PI * k) * 0.026;      // 抬起弧线（别抬太高，瓶身始终竖直）
     g.rotation.set(
       this.nebAir.rot.x * k,
@@ -1079,6 +1086,12 @@ export class Bench {
       const f = Math.max(0, Math.min(100, Number(st.focus) || 0)) / 100;
       this.scopeSlide.position.x = (f - 0.5) * 2 * this._scopeRange;
     }
+    // 电源键按下/弹起：按下的那一下键帽沉下去，松开后回落
+    for (const rec of this.buttons) {
+      if (!rec.press) { rec.cap.position.y = rec.capY; continue; }
+      rec.cap.position.y = rec.capY - rec.press * (rec.act === 'power' ? 0.0075 : 0.0045);
+    }
+
     // 三档 LED
     for (const rec of this.leds) {
       const on = st.on && st.mode === rec.mode;
@@ -1116,6 +1129,9 @@ export class Bench {
         this.controls.enabled = false;
         el.setPointerCapture?.(e.pointerId);
         el.style.cursor = 'ns-resize';
+      } else if (hit?.kind === 'button') {
+        // ★ 按下去：键帽沉到底并保持住（就是"按下去"这个动作本身）
+        this._holdButton(hit.act, hit.mode, true);
       }
     });
 
@@ -1141,8 +1157,13 @@ export class Bench {
         el.style.cursor = 'grab';
       } else if (!down.moved && down.hit) {
         const h = down.hit;
-        if (h.kind === 'button') this.on[h.act]?.(h.mode);
+        if (h.kind === 'button') {
+          this._holdButton(h.act, h.mode, false);      // 松开 → 键帽弹起
+          this.on[h.act]?.(h.mode);                    // 弹起的瞬间切换（通/断）
+        }
         else if (h.kind === 'screen') this.on.pick?.(h.u, h.v);
+      } else if (down.hit?.kind === 'button') {
+        this._holdButton(down.hit.act, down.hit.mode, false);   // 拖走了也要弹起
       }
       down = null;
     };
@@ -1156,6 +1177,26 @@ export class Bench {
       const d = e.deltaY < 0 ? 1 : -1;
       this.on.knob?.(Math.max(0, Math.min(INSTR.Vmax, Math.round(this._V + d))));
     }, { passive: false });
+  }
+
+  /** 按住/松开某个键：键帽随之下沉、弹起 */
+  _holdButton(act, mode, on) {
+    const rec = this.buttons.find((x) => x.act === act && (!mode || x.mode === mode));
+    if (rec) rec.press = on ? 1 : 0;
+  }
+
+  /** 左栏点了按钮 / 键盘触发时，让台面对应的键也按一下（有反馈） */
+  flashButton(act, mode) {
+    this.pressButton(act, mode);
+  }
+
+  /** 别的入口（左栏按钮、键盘、调试）也让它按一下：沉 0.2 s 后弹回 */
+  pressButton(act, mode) {
+    const rec = this.buttons.find((x) => x.act === act && (!mode || x.mode === mode));
+    if (!rec) return;
+    rec.press = 1;
+    clearTimeout(rec._pressTimer);
+    rec._pressTimer = setTimeout(() => { rec.press = 0; }, 200);
   }
 
   _raycast(e) {
