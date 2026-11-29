@@ -59170,9 +59170,12 @@ class Bench {
     hoodG.visible = false;
     boardFrame.add(hoodG);
 
-    const HW = FRAME_S * 0.985;        // 略小于框架，正好盖住受光面
-    const HT = 0.0022;                 // 薄板厚度（2 mm 级）
-    const HOOD_X = 0.0032;             // 贴在受光面外侧
+    // ★ 受光面本体：基板 0.0022 + 受光层 0.0010 贴在 x=+0.0016，表面在 x = +0.0021。
+    //   遮光板要**紧贴**这个面：板心 x = 0.0021 + HT/2，不留缝。
+    const HT = 0.0016;                 // 薄板厚度（1.6 mm）
+    const FACE_X = 0.0021;             // 受光面表面（卡局部 +x）
+    const HOOD_X = FACE_X + HT / 2;    // 板心紧贴受光面
+    const HW = 0.0614;                 // 正好盖住受光片（片 0.042×1.45 ≈ 0.0609），四周留 0.5 mm
 
     // 主体：一整块黑板
     const plateM = this._box(HT, HW, HW, hoodMat);
@@ -59180,19 +59183,14 @@ class Bench {
     plateM.raycast = () => {};
     hoodG.add(plateM);
 
-    // 极薄的一圈侧沿（让薄板有厚度感，不往板背方向回卷）
+    // ★ 不再做四边"框"：遮光罩就是一片贴在受光面上的板，
+    //   任何向板背方向延伸的结构都不要（会挡住板背的插孔）。
     const rimMat = new THREE.MeshBasicMaterial({ color: 0x050607 });
-    for (const [w, h, d, y, z] of [
-      [HT + 0.0008, 0.0016, HW, HW / 2 - 0.0008, 0],
-      [HT + 0.0008, 0.0016, HW, -HW / 2 + 0.0008, 0],
-      [HT + 0.0008, HW, 0.0016, 0, HW / 2 - 0.0008],
-      [HT + 0.0008, HW, 0.0016, 0, -HW / 2 + 0.0008],
-    ]) {
-      const e2 = this._box(w, h, d, rimMat);
-      e2.position.set(HOOD_X, y, z);
-      e2.raycast = () => {};
-      hoodG.add(e2);
-    }
+    // 只在板的外缘做 0.3 mm 的薄边（纯外观，厚度方向，不出板背平面）
+    const edge = this._box(HT, HW, 0.0010, rimMat);
+    edge.position.set(HOOD_X, 0, 0);
+    edge.raycast = () => {};
+    hoodG.add(edge);
 
     // 拾取体（整块可点，用于取下遮光罩）
     const hoodHit = new THREE.Mesh(
