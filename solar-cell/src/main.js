@@ -25,7 +25,7 @@ const state = {
   cell: 'mono',
   lampOn: false,            // 光源开关（含预热）
   warm: 0,                  // 预热计时 s
-  hooded: true,             // 遮光罩是否扣着
+  hooded: false,            // 遮光罩是否扣着（**默认没有遮光罩**）
 
   mode: 'volt',             // 主机「测量转换」：volt | irr
   irrWiring: 'voc',         // 02 页接线：voc（开路，接电压表）| isc（短路，接电流表）
@@ -443,7 +443,7 @@ function initCharts() {
 function setExp(name) {
   state.exp = name;
   if (state.tab === 'curve') setTimeout(() => { Object.values(charts).forEach((c) => c?.refresh?.()); renderCharts(); }, 40);
-  if (name === 'dark') { state.hooded = true; state.lampOn = false; state.warm = 0; }
+  if (name === 'dark') { state.hooded = false; state.lampOn = false; state.warm = 0; }
   if (name === 'irr' || name === 'out') { state.hooded = false; }
   renderAll();
 }

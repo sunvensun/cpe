@@ -59159,53 +59159,53 @@ class Bench {
       this.cards[c.key].visible = c.key === 'mono';
     }
 
-    // 遮光罩：**一块罩板 + 一圈翻边**，从上方落下来盖住受光面（就是"挡光的一片壳子"）
-    const hoodMat = new THREE.MeshStandardMaterial({
-      color: 0x394148, roughness: 0.66, metalness: 0.14, side: THREE.DoubleSide,
-    });
+    // ── 遮光罩：**一块黑色不透明的薄板**，贴在电池板前面板（受光面）外侧
+    //   ★ 默认是**没有**遮光罩的（state.hooded = false）；扣上时才用这块黑板把受光面完全盖住。
+    //   ★ 板框已经 rot.y = π，所以局部 +x 就是世界 −x（朝着灯那一侧）。
+    // ★ 纯黑不反光的薄板（粗糙度拉满、无金属度，避免被灯光照成"棕色"）
+    // ★ 用 MeshBasicMaterial：**不受光照/色调映射影响**，板上就是一片纯黑，
+    //   这也正是"遮光板"该有的观感（不反光、看不到任何细节）。
+    const hoodMat = new THREE.MeshBasicMaterial({ color: 0x08090a });
     const hoodG = new THREE.Group();
     hoodG.visible = false;
     boardFrame.add(hoodG);
 
-    // ★ 罩子整体落在**受光面这一侧（局部 +x）**：板框已 rot.y=π，
-    //   所以局部 +x 就是世界 −x（朝灯那一边）。板背的插孔永远在罩子外面。
-    const HW = FRAME_S * 0.995;      // 罩板略小于框（不压到框边）
-    const PLATE_X = 0.0030;          // 罩板贴在受光面前（局部 +x）
-    const LIP = 0.014;               // 翻边只往 +x（朝灯那侧）伸
-    // 正面罩板
-    const plateM = this._box(0.0035, HW, HW, hoodMat);
-    plateM.position.set(PLATE_X, 0, 0);
-    hoodG.add(plateM);
-    // 三面翻边（上 / 下 / 两侧），全部只朝 +x 伸出 —— 不往板背方向回卷
-    for (const [w, h, d, x, y, z] of [
-      [LIP, 0.0040, HW, PLATE_X + LIP / 2, HW / 2, 0],          // 上
-      [LIP, 0.0040, HW, PLATE_X + LIP / 2, -HW / 2, 0],         // 下
-      [LIP, HW, 0.0040, PLATE_X + LIP / 2, 0, HW / 2],          // 前
-      [LIP, HW, 0.0040, PLATE_X + LIP / 2, 0, -HW / 2],         // 后
-    ]) {
-      const m2 = this._box(w, h, d, hoodMat);
-      m2.position.set(x, y, z);
-      hoodG.add(m2);
-    }
-    // 顶部一只小提手（说明"从上往下套"）
-    const handle = this._box(0.016, 0.005, 0.030, this._plastic(0x2b333a, 0.6));
-    handle.position.set(PLATE_X + 0.004, HW / 2 + 0.007, 0);
-    hoodG.add(handle);
+    const HW = FRAME_S * 0.985;        // 略小于框架，正好盖住受光面
+    const HT = 0.0022;                 // 薄板厚度（2 mm 级）
+    const HOOD_X = 0.0032;             // 贴在受光面外侧
 
-    // 拾取体
+    // 主体：一整块黑板
+    const plateM = this._box(HT, HW, HW, hoodMat);
+    plateM.position.set(HOOD_X, 0, 0);
+    plateM.raycast = () => {};
+    hoodG.add(plateM);
+
+    // 极薄的一圈侧沿（让薄板有厚度感，不往板背方向回卷）
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0x050607 });
+    for (const [w, h, d, y, z] of [
+      [HT + 0.0008, 0.0016, HW, HW / 2 - 0.0008, 0],
+      [HT + 0.0008, 0.0016, HW, -HW / 2 + 0.0008, 0],
+      [HT + 0.0008, HW, 0.0016, 0, HW / 2 - 0.0008],
+      [HT + 0.0008, HW, 0.0016, 0, -HW / 2 + 0.0008],
+    ]) {
+      const e2 = this._box(w, h, d, rimMat);
+      e2.position.set(HOOD_X, y, z);
+      e2.raycast = () => {};
+      hoodG.add(e2);
+    }
+
+    // 拾取体（整块可点，用于取下遮光罩）
     const hoodHit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.030, HW + 0.020, HW + 0.020),
+      new THREE.BoxGeometry(0.026, HW + 0.016, HW + 0.016),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
     );
-    hoodHit.position.set(PLATE_X + 0.006, 0, 0);
+    hoodHit.position.set(HOOD_X + 0.004, 0, 0);
     hoodG.add(hoodHit);
     this._pick(hoodHit, 'hood');
     this.hood = hoodG;
-    this.LIP = LIP;
+    this._hoodOffX = 0.055;            // 取下时向灯那一侧平移的距离
 
-    // 「从上方下来」的动画进度：0 = 抬起、1 = 落下扣好（在 render 里按 hoodP 或 hooded 设置）
-    hoodG.position.y = 0.0;
-
+    hoodG.position.x = 0;
   }
 
   /** 一块电池板：蓝黑片 + 栅线 + 边框 */
@@ -59936,9 +59936,10 @@ class Bench {
       if (Math.abs(this._hoodT - target) < 0.004) this._hoodT = target;
       const t = this._hoodT;
       // ★ 取下后**立即**隐藏（实机上是把罩子拿到一边），不留半透明的"第二层壳"
-      this.hood.visible = t > 0.5;
+      this.hood.visible = t > 0.04;
       // 从板上方 6 cm 落到位
-      this.hood.position.y = (1 - t) * 0.085;
+      // ★ 沿着板面**横向**滑出（朝灯那一侧），不是下落 —— 薄板就该这样揭开
+      this.hood.position.x = (1 - t) * (this._hoodOffX || 0.055);
       // 落下过程中略微张开（更自然）
       this.hood.scale.setScalar(1 + (1 - t) * 0.06);
     }
@@ -60674,7 +60675,7 @@ const state = {
   cell: 'mono',
   lampOn: false,            // 光源开关（含预热）
   warm: 0,                  // 预热计时 s
-  hooded: true,             // 遮光罩是否扣着
+  hooded: false,            // 遮光罩是否扣着（**默认没有遮光罩**）
 
   mode: 'volt',             // 主机「测量转换」：volt | irr
   irrWiring: 'voc',         // 02 页接线：voc（开路，接电压表）| isc（短路，接电流表）
@@ -61092,7 +61093,7 @@ function initCharts() {
 function setExp(name) {
   state.exp = name;
   if (state.tab === 'curve') setTimeout(() => { Object.values(charts).forEach((c) => c?.refresh?.()); renderCharts(); }, 40);
-  if (name === 'dark') { state.hooded = true; state.lampOn = false; state.warm = 0; }
+  if (name === 'dark') { state.hooded = false; state.lampOn = false; state.warm = 0; }
   if (name === 'irr' || name === 'out') { state.hooded = false; }
   renderAll();
 }
