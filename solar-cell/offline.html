@@ -58234,6 +58234,47 @@ const { OrbitControls } = __ORBIT__;
 const { theme } = __m_ui_theme;
 const { CELLS, INSTR } = __m_core_solar;
 
+function makeJack(THREE, parent, opts) {
+  const {
+    pos, dir = 'z', color = 0xd93a26, r = 0.0056, depth = 0.006,
+  } = opts;
+  const g = new THREE.Group();
+  g.position.copy(pos);
+  if (dir === 'x-') g.rotation.y = Math.PI;      // 朝 −x
+  if (dir === 'x+') g.rotation.y = 0;
+  if (dir === 'y+') g.rotation.x = -Math.PI / 2; // 朝 +y（朝上，如电阻箱顶面）
+  if (dir === 'y-') g.rotation.x = Math.PI / 2;
+  parent.add(g);
+
+  const pl = (c, rough = 0.5) => new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0.05 });
+
+  // ① 彩色塑料外圈（贴面板那一层）
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, depth * 0.55, 20), pl(color));
+  collar.rotation.x = Math.PI / 2;
+  collar.position.z = depth * 0.28;
+  g.add(collar);
+  // ② 塑料外圈的外沿倒角（细一圈，看着更像注塑件）
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 0.96, depth * 0.22, 20), pl(color, 0.42));
+  lip.rotation.x = Math.PI / 2;
+  lip.position.z = depth * 0.60;
+  g.add(lip);
+  // ③ 金属内环（插孔的孔口）
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.52, r * 0.52, depth * 0.5, 16), 
+    new THREE.MeshStandardMaterial({ color: 0xd8e0e6, roughness: 0.28, metalness: 0.85 }));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.z = depth * 0.52;
+  g.add(ring);
+  // ④ 孔（真正的黑孔，朝外）
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(r * 0.34, 16),
+    new THREE.MeshBasicMaterial({ color: 0x090b0d }));
+  hole.position.z = depth * 0.78;
+  g.add(hole);
+
+  return g;
+}
+
+
+
 const D2R = Math.PI / 180;
 
 const VIEWS = {
@@ -58781,27 +58822,22 @@ class Bench {
       g.add(bar);
     }
 
-    // ★ 背面两个接线柱：**横向（沿 z）排列、在板靠下的位置**（实机就是这样）
-    //   受光面朝光源，这两根从背面伸出接主机。
+    // ★ 背面两个**插孔**：横向（沿 z）排列、在板靠下的位置。
+    //   电源线的插头就是插进这两个孔里（不是拧在凸起的柱子上）。
     const TERM_Y = -0.0190;          // 靠下（板高 0.046，下限约 −0.023）
     const TERM_Z = 0.0120;           // 左右各 ±12 mm
-    for (const [zz, col] of [[TERM_Z, 0xd93a26], [-TERM_Z, 0x1a1e21]]) {
-      // 柱身
-      const post = this._cyl(0.0026, 0.014, this._metal(0xc9d3da, 0.28), 'x', 12);
-      post.position.set(-0.0075, TERM_Y, zz);
-      g.add(post);
-      // 接线环（红 / 黑）
-      const nut = this._cyl(0.0040, 0.0034, this._plastic(col, 0.45), 'x', 14);
-      nut.position.set(-0.0125, TERM_Y, zz);
-      g.add(nut);
-      // 螺母端头
-      const cap = this._cyl(0.0022, 0.0030, this._metal(0xd8e0e6, 0.26), 'x', 12);
-      cap.position.set(-0.0158, TERM_Y, zz);
-      g.add(cap);
-      // 外露的一小段导线（从柱端直接引出，给引线一个可见的接头）
-      const stub = this._cyl(0.0022, 0.026, this._plastic(col, 0.55), 'x', 10);
-      stub.position.set(-0.0285, TERM_Y, zz);
-      g.add(stub);
+    this.cardTerm = {};
+    for (const [zz, col, key] of [[TERM_Z, 0xd93a26, 'red'], [-TERM_Z, 0x1a1e21, 'blk']]) {
+      // 板背的一小块安装座（贴住基板背面）
+      const pad = this._box(0.0030, 0.0115, 0.0115, this._plastic(0x2b333a, 0.62));
+      pad.position.set(-0.0024, TERM_Y, zz);
+      g.add(pad);
+      // 插孔（孔口朝 −x，即背对光源那一侧）
+      makeJack(THREE, g, {
+        pos: new THREE.Vector3(-0.0038, TERM_Y, zz),
+        dir: 'x-', color: col, r: 0.0042, depth: 0.0062,
+      });
+      this.cardTerm[key] = { y: TERM_Y, z: zz };
     }
 
     this._pick(g, 'card', { cellKey: key });
@@ -58912,14 +58948,13 @@ class Bench {
       const xb = P(fxB * W, fyB * H)[0];
       const yA = fyA * H;
       const yB = fyB * H;
+      // ★ 接线端是**插孔**（电源线插进去），不是凸起的旋钮
       const mk = (x, y, col) => {
-        const t = this._cyl(0.0062, 0.006, this._plastic(col, 0.45), 'z', 20);
-        t.position.set(x, y, HOST.d / 2 + 0.0032);
-        g.add(t);
-        const nut = this._cyl(0.0034, 0.009, this._metal(0xd0d8de, 0.3), 'z', 14);
-        nut.position.set(x, y, HOST.d / 2 + 0.0078);
-        g.add(nut);
-        return new THREE.Vector3(x, y, HOST.d / 2 + 0.0124);   // 螺母端面
+        makeJack(THREE, g, {
+          pos: new THREE.Vector3(x, y, HOST.d / 2 + 0.0008),
+          dir: 'z+', color: col, r: 0.0058, depth: 0.0075,
+        });
+        return g.localToWorld(new THREE.Vector3(x, y, HOST.d / 2 + 0.0082));  // 孔口中心
       };
       // 世界坐标 = 箱体位置 + 局部（箱体只绕 y 少量偏转，这里用 matrixWorld 精确换算）
       g.updateWorldMatrix(true, false);   // ★ 必须带上父级（场景）的变换，否则世界坐标差一个箱体位移
@@ -59030,10 +59065,10 @@ class Bench {
         c.arc(tx, cy, R * 0.42, 0, Math.PI * 2);
         c.fillStyle = '#1c2024';
         c.fill();
-        text(sign, tx / W, 1 - (cy - R * 1.75) / H, U(0.016), '#333', 'center', true);
+        text(sign, (tx - R * 1.9) / W, 1 - cy / H, U(0.017), '#333', 'right', true);
       }
       // 接线柱下方标注
-      text(termLabel, (tx / W), z.y1 - 0.108, U(0.014), '#4c5b66', 'center');
+      text(termLabel, tx / W, z.y1 - 0.055, U(0.014), '#4c5b66', 'center');
     };
 
     // 三个区：左上 / 右上 / 左下
@@ -59078,7 +59113,7 @@ class Bench {
         c.beginPath(); c.arc(tx, cy, R, 0, Math.PI * 2); c.fillStyle = col; c.fill();
         c.strokeStyle = '#5d666d'; c.lineWidth = 2; c.stroke();
         c.beginPath(); c.arc(tx, cy, R * 0.42, 0, Math.PI * 2); c.fillStyle = '#1c2024'; c.fill();
-        text(sign, tx / W, 1 - (cy - R * 1.75) / H, U(0.016), '#333', 'center', true);
+        text(sign, (tx - R * 1.9) / W, 1 - cy / H, U(0.017), '#333', 'right', true);
       }
       text('电压源输出', z.x0 + 0.32, z.y0 + 0.052, U(0.014), '#4c5b66', 'center');
     }
@@ -59166,11 +59201,15 @@ class Bench {
       this.rDials.push({ name: names[i], label: labels[i], group: kg, cap });
     }
 
-    // 接线柱（两只，在电阻箱前侧）
-    for (const [i, col] of [[0, 0xd93a26], [1, 0x1a1e21]]) {
-      const t = this._cyl(0.0046, 0.010, this._plastic(col, 0.45), 'y', 16);
-      t.position.set(-0.062 + i * 0.124, RBOX.h + 0.010, RBOX.d / 2 - 0.010);
-      g.add(t);
+    // ★ 两只**插孔**（孔口朝上，电源线从上面插进去）
+    this.rboxTerm = {};
+    for (const [i, col, key] of [[0, 0xd93a26, 'red'], [1, 0x1a1e21, 'blk']]) {
+      const x = -0.058 + i * 0.116;
+      const z = RBOX.d / 2 - 0.014;
+      makeJack(THREE, g, {
+        pos: new THREE.Vector3(x, RBOX.h + 0.0040, z), dir: 'y+', color: col, r: 0.0044, depth: 0.0058,
+      });
+      this.rboxTerm[key] = { x, z, y: RBOX.h + 0.0070 };
     }
   }
 
@@ -59251,8 +59290,10 @@ class Bench {
     const card = this.cards[st.cell] || this.cards.mono;
     card.updateWorldMatrix(true, false);
     const sc = card.scale.x;
-    const termRed = new THREE.Vector3(-0.0220 * sc, -0.0190 * sc, -0.0120 * sc);
-    const termBlk = new THREE.Vector3(-0.0220 * sc, -0.0190 * sc, 0.0120 * sc);
+    // ★ 端点取插孔**孔口**位置（插头插进去的那一点）
+    const CT = this.cardTerm || { red: { y: -0.019, z: 0.012 }, blk: { y: -0.019, z: -0.012 } };
+    const termRed = new THREE.Vector3(-0.0090 * sc, CT.red.y * sc, CT.red.z * sc);
+    const termBlk = new THREE.Vector3(-0.0090 * sc, CT.blk.y * sc, CT.blk.z * sc);
     card.localToWorld(termRed);
     card.localToWorld(termBlk);
 
@@ -59261,8 +59302,9 @@ class Bench {
     let rRed = null; let rBlk = null;
     if (rbox) {
       rbox.updateMatrixWorld(true);
-      rRed = new THREE.Vector3(-0.062, RBOX.h + 0.014, RBOX.d / 2 - 0.010).applyMatrix4(rbox.matrixWorld);
-      rBlk = new THREE.Vector3(0.062, RBOX.h + 0.014, RBOX.d / 2 - 0.010).applyMatrix4(rbox.matrixWorld);
+      const RT = this.rboxTerm || { red: { x: -0.062, z: 0.043, y: RBOX.h + 0.007 }, blk: { x: 0.062, z: 0.043, y: RBOX.h + 0.007 } };
+      rRed = new THREE.Vector3(RT.red.x, RT.red.y, RT.red.z).applyMatrix4(rbox.matrixWorld);
+      rBlk = new THREE.Vector3(RT.blk.x, RT.blk.y, RT.blk.z).applyMatrix4(rbox.matrixWorld);
     }
 
     const T = this.termWorld;
@@ -59336,18 +59378,25 @@ class Bench {
         off(T.cur.pos), T.cur.pos,
       ], on.out1 !== false);
       setCable('o2', rRed ? [
-        T.cur.neg, off(T.cur.neg),
-        mid(T.cur.neg.x + 0.05, T.cur.neg.z + 0.08, TABLE_Y + 0.040),
-        mid(rRed.x - 0.02, rRed.z + 0.02, TABLE_Y + 0.045), rRed,
+        T.cur.neg, off(T.cur.neg), drop(T.cur.neg),
+        mid(T.cur.neg.x + 0.03, T.cur.neg.z + 0.10, TABLE_Y + 0.030),
+        mid(rRed.x + 0.02, rRed.z + 0.05, TABLE_Y + 0.034),
+        // ★ 电阻箱的插孔朝上：从孔口正上方竖直落进去
+        new THREE.Vector3(rRed.x, rRed.y + 0.030, rRed.z),
+        rRed,
       ] : [], on.out2 !== false && !!rRed);
       setCable('o3', rBlk ? [
-        rBlk, mid(rBlk.x + 0.02, rBlk.z + 0.01, TABLE_Y + 0.045),
-        mid(-0.06, 0.14, TABLE_Y + 0.030), off(termBlk), termBlk,
+        rBlk,
+        new THREE.Vector3(rBlk.x, rBlk.y + 0.030, rBlk.z),
+        mid(rBlk.x - 0.02, rBlk.z + 0.06, TABLE_Y + 0.032),
+        mid(-0.06, 0.14, TABLE_Y + 0.026), off(termBlk), termBlk,
       ] : [], on.out3 !== false && !!rBlk);
       setCable('o4', (rRed && rBlk) ? [
-        T.volt.pos, off(T.volt.pos),
-        mid(T.volt.pos.x - 0.02, T.volt.pos.z + 0.06, TABLE_Y + 0.060),
-        mid(rRed.x, rRed.z + 0.03, TABLE_Y + 0.050), rRed,
+        T.volt.pos, off(T.volt.pos), drop(T.volt.pos),
+        mid(T.volt.pos.x - 0.03, T.volt.pos.z + 0.09, TABLE_Y + 0.038),
+        mid(rRed.x + 0.05, rRed.z + 0.07, TABLE_Y + 0.032),
+        new THREE.Vector3(rRed.x, rRed.y + 0.030, rRed.z),
+        rRed,
       ] : [], on.out4 !== false && !!rRed);
     }
   }
