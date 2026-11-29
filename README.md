@@ -16,6 +16,8 @@
 | ![金属钨的逸出功](docs/shot-workfunc.png) | ![扭摆法测转动惯量](docs/shot-torsion.png) |
 | **光电效应法测普朗克常量** | **密立根油滴实验** |
 | ![光电效应法测普朗克常量](docs/shot-photoelectric.png) | ![密立根油滴实验](docs/shot-millikan.png) |
+| **拉伸法测金属丝的杨氏模量** | |
+| ![拉伸法测金属丝的杨氏模量](docs/shot-youngs.png) | |
 
 ---
 
@@ -56,6 +58,7 @@
 | [`work-function/`](work-function/) | 金属钨的逸出功 | 理想二极管热电子发射，5 个温度 × 6 个阳极电压；里查逊直线法求逸出功 4.54 eV |
 | [`zeeman/`](zeeman/) | 塞曼效应 · 法布里–珀罗 | 9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比 |
 | [`zeeman-textbook/`](zeeman-textbook/) | 塞曼效应 · 测微目镜法 | 永磁铁 1.042 T；压左右切线，21 圈 42 个读数；自动演算 |
+| [`youngs-modulus/`](youngs-modulus/) | 拉伸法测金属丝的杨氏模量 | 光杠杆放大微小伸长；千分尺测直径、加/减力各 8 点、逐差法；`E = 8mgLH/(π d²DΔx̄)`，实测 201.6 GPa（误差 0.8 %） |
 
 ## 三、快速开始
 

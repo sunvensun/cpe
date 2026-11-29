@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>拉伸法测金属丝的杨氏模量 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M16 5v14' stroke='%2353ffc4' stroke-width='1.8'/%3E%3Crect x='9' y='19' width='14' height='4' rx='1' fill='none' stroke='%2353ffc4' stroke-width='1.6'/%3E%3Cpath d='M16 23v4' stroke='%2353ffc4' stroke-width='1.6'/%3E%3Crect x='11' y='27' width='10' height='2.4' rx='1' fill='%2353ffc4'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M16 4v13" stroke="currentColor" stroke-width="1.6" fill="none"/>
+        <rect x="8" y="17" width="16" height="4.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M16 21.5V26" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="10" y="26" width="12" height="2.6" rx="1.2" fill="currentColor" opacity="0.85"/>
+        <circle cx="16" cy="10" r="1.6" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>拉伸法测金属丝的杨氏模量</h1>
+      <p>Young's Modulus · 光杠杆放大微小伸长 · 逐差法 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>仪器调整</button>
+    <button class="exp-btn" data-exp="diam"><span class="num">02</span>测直径</button>
+    <button class="exp-btn" data-exp="read"><span class="num">03</span>加减力测读数</button>
+    <button class="exp-btn" data-exp="calc"><span class="num">04</span>数据处理</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">深色主题</span></button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>仪器调整</span>
+      <span class="panel-tag">YM-1</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ───────── 01 仪器调整 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="setup">
+        <section class="ctrl-group">
+          <div class="group-title">① 光杠杆就位</div>
+          <p class="note">
+            光杠杆的<b>后足</b>要顶在下夹头的托板上，<b>前两足</b>坐在固定平台——这样钢丝一伸长，
+            后足随之下沉，镜面就转过一个很小的角度。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="foot">放置光杠杆</button>
+          </div>
+          <div class="judge" data-judge="foot" data-t="j-setup">还没调好</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 在望远镜里找像</div>
+          <p class="note">
+            先<b>目测</b>让望远镜光轴对准镜面，再从目镜里找标尺的像；找到后<b>调焦</b>，
+            直到标尺刻度清晰、叉丝与刻度线之间没有视差。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="find">寻找标尺像</button>
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">望远镜调焦</span><span class="ctrl-val"><b data-val="focus">0</b> %</span></label>
+            <input type="range" data-slider="focus" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="judge" data-judge="focus">调焦到 85 % 以上，刻度才清晰</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 记录空盘零点</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>标尺零点 x₀</td><td class="mono"><b>12.5</b> <i>mm</i></td></tr>
+              <tr><td>金属丝原长 L</td><td class="mono"><b>750.0</b> <i>mm</i></td></tr>
+              <tr><td>镜尺距离 H</td><td class="mono"><b>660.0</b> <i>mm</i></td></tr>
+              <tr><td>光杠杆常数 D</td><td class="mono"><b>38.60</b> <i>mm</i></td></tr>
+              <tr><td>放大倍数 2H/D</td><td class="mono"><b>34.2</b> <i>倍</i></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">
+            光杠杆把 0.17 mm 的伸长放大成约 5.8 mm 的标尺位移——这就是能用米尺测出的原因。
+          </p>
+        </section>
+      </div>
+
+      <!-- ───────── 02 测直径 ───────── -->
+      <div class="exp-pane" data-exp-pane="diam">
+        <section class="ctrl-group">
+          <div class="group-title">千分尺测直径 d</div>
+          <p class="note">
+            在金属丝的不同位置测 <b>6 次</b>（每次换一个方位，别在同一处反复量）。
+            读数 = 主尺（0.5 mm/格） + 鼓轮（0.01 mm/格） − 零点。
+          </p>
+          <div class="mic-grid">
+            <div><label>主尺读数 / mm</label><input type="number" data-input="micMain" value="1.0" step="0.5" min="0" max="2" /></div>
+            <div><label>鼓轮读数 / 格</label><input type="number" data-input="micDrum" value="2.5" step="0.1" min="0" max="50" /></div>
+          </div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" data-action="mic">记录本次</button>
+            <button class="btn btn-ghost" data-action="mic-clear">清空</button>
+          </div>
+          <div class="judge" data-judge="mic" data-t="j-mic">0 / 6 次</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">直径统计</div>
+          <div class="result-box">
+            <span class="rb-label">平均直径 d̄</span>
+            <span class="rb-value" data-t="r-d">—</span>
+            <span class="rb-sub" data-t="r-dsd">尚无数据</span>
+          </div>
+          <p class="mnote">
+            零点误差 0.002 mm 已扣除。直径在公式里以 d² 出现，所以 d 的误差会被放大一倍。
+          </p>
+        </section>
+      </div>
+
+      <!-- ───────── 03 加减力测读数 ───────── -->
+      <div class="exp-pane" data-exp-pane="read">
+        <section class="ctrl-group">
+          <div class="group-title">砝码</div>
+          <div class="seg-meter" data-seg="phase" role="radiogroup" aria-label="加力 / 减力">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true">加力程</button>
+            <button type="button" class="seg" role="radio" aria-checked="false">减力程</button>
+          </div>
+          <div class="weigh-row">
+            <button class="btn btn-primary" data-action="add">＋ 加 1 kg</button>
+            <button class="btn btn-ghost" data-action="remove">− 减 1 kg</button>
+          </div>
+          <div class="btn-row" style="margin-top:7px">
+            <button class="btn btn-primary" data-action="record">记录读数</button>
+            <button class="btn btn-ghost" data-action="clear">清空本表</button>
+          </div>
+          <div class="judge" data-judge="read" data-t="j-read">加力 0/8 · 减力 0/8</div>
+          <p class="mnote">
+            从 <b>0 kg</b> 开始，逐级加到 <b>7 kg</b>（每级记一次），再逐级减回 <b>0 kg</b>。加、减各 8 个读数。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">当前读数</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>砝码 n</td><td class="mono"><b data-t="rd-n">0</b> <i>只</i></td></tr>
+              <tr><td>阶段</td><td class="mono"><b data-t="rd-dir">加力</b></td></tr>
+              <tr><td>标尺读数</td><td class="mono"><b data-t="rd-time">12.50</b> <i>mm</i></td></tr>
+              <tr><td>相对零点位移 Δx</td><td class="mono"><b data-t="rd-dx">0.00</b> <i>mm</i></td></tr>
+              <tr><td>钢丝伸长 ΔL</td><td class="mono"><b data-t="rd-dL">0.0</b> <i>µm</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- ───────── 04 数据处理 ───────── -->
+      <div class="exp-pane" data-exp-pane="calc">
+        <section class="ctrl-group">
+          <div class="group-title">逐差法</div>
+          <p class="note">
+            8 个读数分成前后两半：<b>Δx̄ = [(x₄−x₀)+(x₅−x₁)+(x₆−x₂)+(x₇−x₃)] / (4×4)</b>。
+            这样每一对都跨 4 kg，把 4 个差值平均，比简单相减更稳。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="compute">计算杨氏模量</button>
+          </div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">结果</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>逐差法 Δx̄</td><td class="mono"><b data-t="r-dx">—</b> <i>mm/kg</i></td></tr>
+              <tr><td>杨氏模量 E</td><td class="mono"><span data-t="r-E">—</span></td></tr>
+              <tr><td>相对误差</td><td class="mono"><span data-t="r-err">—</span></td></tr>
+              <tr><td>相对不确定度</td><td class="mono"><span data-t="r-u">—</span></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">E = 8mgLH / (π d² D Δx̄)</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 仪器调整</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="lever">光杠杆</button>
+      <button class="chip" data-view="wire">钢丝</button>
+      <button class="chip" data-view="scale">标尺</button>
+      <button class="chip" data-view="weight">砝码</button>
+    </div>
+
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>砝码 n</td><td class="mono"><b data-t="rd-n">0</b> <i>只</i></td></tr>
+            <tr><td>标尺位移 Δx</td><td class="mono"><b data-t="rd-dx">0.00</b> <i>mm</i></td></tr>
+            <tr><td>钢丝伸长 ΔL</td><td class="mono"><b data-t="rd-dL">0.0</b> <i>µm</i></td></tr>
+            <tr><td>当前 E</td><td class="mono"><b data-t="rd-E">—</b> <i>GPa</i></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <div class="tab-pane is-active" data-pane="data">
+        <section class="card">
+          <h3>直径测量 <span class="badge" data-t="j-mic">0 / 6</span></h3>
+          <div class="scroll-table">
+            <table class="dtable compact">
+              <thead><tr><th>次</th><th>主尺/mm</th><th>鼓轮/格</th><th>d/mm</th></tr></thead>
+              <tbody data-rows="mic"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>标尺读数 <span class="badge" data-t="j-read">0/8 · 0/8</span></h3>
+          <div class="scroll-table">
+            <table class="dtable compact">
+              <thead><tr><th>n</th><th>加力/mm</th><th>减力/mm</th><th>平均/mm</th></tr></thead>
+              <tbody data-rows="read"></tbody>
+            </table>
+          </div>
+          <p class="mnote">加力与减力读数若有系统差，说明有弹性滞后，取平均可抵消一部分。</p>
+        </section>
+
+        <section class="card">
+          <h3>结果</h3>
+          <div class="result-box">
+            <span class="rb-label">杨氏模量 E</span>
+            <span class="rb-value" data-t="r-E">—</span>
+            <span class="rb-sub">参考值 200 GPa（钢）</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3>标尺读数 – 砝码</h3>
+          <canvas data-chart="main" height="230"></canvas>
+          <p class="mnote">理论上是一条直线；拟合的斜率就是每公斤的标尺位移，与逐差法互为校核。</p>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="theory">
+        <section class="card">
+          <h3>原理</h3>
+          <p class="mnote" style="line-height:1.75">
+            在弹性限度内，钢丝的伸长与拉力成正比：<b>F = EA·ΔL/L</b>，A = πd²/4。<br>
+            钢丝的伸长量只有零点几毫米，用米尺测不出来。光杠杆把它放大：<br>
+            后足下沉 ΔL，镜面转过 φ ≈ ΔL/D，反射光线转过 <b>2φ</b>，标尺上的光斑移动<br>
+            <b>Δx = 2H·ΔL/D</b>，放大倍数 <b>2H/D ≈ 34</b>。<br>
+            反解并代入 F = mg：<b>E = 8mgLH / (πd²DΔx)</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>为什么用逐差法</h3>
+          <p class="mnote" style="line-height:1.75">
+            单纯用 x₇−x₀ 只用到了首尾两个读数；分四组做差再平均，
+            8 个读数全都用上，且两两相隔 4 kg，系统误差（零点漂移）互相抵消。
+          </p>
+        </section>
+        <section class="card">
+          <h3>操作要点</h3>
+          <p class="mnote" style="line-height:1.75">
+            ① 光杠杆三足要放稳，不能有晃动；<br>
+            ② 加减砝码时<b>轻拿轻放</b>，别让托盘摆动；<br>
+            ③ 每次读完数等指针稳定再读；<br>
+            ④ 千分尺要换位置测，别在同一点反复夹。
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+</main>
+
+<div data-toast></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
