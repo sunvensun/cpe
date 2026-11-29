@@ -58700,18 +58700,6 @@ class Bench {
     this.hood = hoodG;
     this.LIP = LIP;
 
-    // ★ 板背两根接线柱 → 主机的引线（世界坐标管线，每帧按板的位置重算）
-    this.leads = [];
-    for (const [col, sgn] of [[0xd93a26, 1], [0x1a1e21, -1]]) {
-      const m = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(), new THREE.Vector3(0, 0, 1)), 8, 0.0030, 7, false),
-        new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.08 })
-      );
-      m.raycast = () => {};
-      this.scene.add(m);
-      this.leads.push({ mesh: m, sign: sgn });
-    }
-
     // 「从上方下来」的动画进度：0 = 抬起、1 = 落下扣好（在 render 里按 hoodP 或 hooded 设置）
     hoodG.position.y = 0.0;
 
@@ -58936,6 +58924,8 @@ class Bench {
       this.termPos[key] = { x, y };
     };
     // 接线柱位置严格对齐面板上画的两个圆圈（面板归一化坐标 × 箱体尺寸）
+    // ★ 接线柱的世界坐标要记下来：三维导线的线端就吸附在这里（不穿模、不断头）
+    this.termWorld = this.termWorld || {};
     const termAt = (key, fxA, fyA, fxB, fyB) => {
       const xa = P(fxA * W, fyA * H)[0];
       const xb = P(fxB * W, fyB * H)[0];
@@ -58948,9 +58938,13 @@ class Bench {
         const nut = this._cyl(0.0034, 0.009, this._metal(0xd0d8de, 0.3), 'z', 14);
         nut.position.set(x, y, HOST.d / 2 + 0.0078);
         g.add(nut);
+        return new THREE.Vector3(x, y, HOST.d / 2 + 0.0124);   // 螺母端面
       };
-      mk(xa, yA, 0xd93a26);
-      mk(xb, yB, 0x1a1e21);
+      // 世界坐标 = 箱体位置 + 局部（箱体只绕 y 少量偏转，这里用 matrixWorld 精确换算）
+      g.updateWorldMatrix(true, false);   // ★ 必须带上父级（场景）的变换，否则世界坐标差一个箱体位移
+      const pa = mk(xa, yA, 0xd93a26).clone().applyMatrix4(g.matrixWorld);
+      const pb = mk(xb, yB, 0x1a1e21).clone().applyMatrix4(g.matrixWorld);
+      this.termWorld[key] = { pos: pa, neg: pb };
     };
     const Z = this.zones;
     const tz = (z, fx = 0.80) => z.x0 + (z.x1 - z.x0) * fx;
@@ -59022,7 +59016,11 @@ class Bench {
       c.strokeRect(wx - 3, wy - 3, ww + 6, wh + 6);
       c.fillStyle = '#20262a';
       c.fillRect(wx, wy, ww, wh);
-      c.font = `600 ${Math.round(wh * 0.60)}px ui-monospace, Consolas, monospace`;
+      // ★ 按窗口宽度与位数自适应：先把字宽压到不超过窗口 92%
+      const txtLen = Math.max(5, String(win.text).length);
+      const byW = (ww * 0.92) / (txtLen * 0.62);
+      const fs = Math.round(Math.min(wh * 0.62, byW));
+      c.font = `600 ${fs}px ui-monospace, Consolas, monospace`;
       c.textAlign = 'right';
       c.textBaseline = 'middle';
       c.fillStyle = win.over ? '#ff6a4d' : '#c8402e';
@@ -59220,22 +59218,179 @@ class Bench {
   }
 
   // ══════════════════════════════════════════ 导线（几条贝塞尔曲线，纯装饰）
+  /**
+   * 三维导线 —— **按接线图真实走线**（不再是一堆装饰曲线）
+   *
+   *   01 暗伏安：直流源(+) → 50 Ω → 电池板(+) ；电池板(−) → 电流表 → 直流源(−)；
+   *             电压表并到电池板两端。
+   *   03 输出特性：电池板 → 电流表 → 电阻箱 → 回电池板；电压表并到电阻箱两端。
+   *
+   * ★ 线端必须落在接线柱的**螺母端面**上（txyz 里存的就是那个点），
+   *   中间的控制点走"出柱 → 抬离 → 沿台面绕开导轨 → 落到对端"，避免穿过导轨/立柱/箱体。
+   * ★ 每条线一根 Tube，几何在 _updateCables() 里按当前板位置重建。
+   */
   _buildCables() {
-    const mk = (pts, color) => {
-      const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-      const tube = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 32, 0.0032, 7, false),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.08 })
+    this.cableList = [];
+    const add = (key, color) => {
+      const mesh = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(), new THREE.Vector3(0, 0, 0.01)), 8, 0.0030, 7, false),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.60, metalness: 0.06 })
       );
-      tube.raycast = () => {};
-      this.scene.add(tube);
-      return tube;
+      mesh.raycast = () => {};
+      this.scene.add(mesh);
+      this.cableList.push({ key, mesh });
     };
-    this.cables = [
-      mk([[-0.10, 0.030, 0.10], [-0.02, 0.020, 0.16], [0.10, 0.030, 0.10], [0.20, 0.055, -0.02], [0.22, 0.10, -0.11]], 0xd93a26),
-      mk([[-0.09, 0.026, 0.11], [0.00, 0.016, 0.18], [0.14, 0.024, 0.14], [0.26, 0.045, 0.06]], 0x1a1e21),
-      mk([[0.30, 0.030, 0.06], [0.34, 0.055, 0.02], [0.36, 0.070, -0.02]], 0xd93a26),
-    ];
+    // 暗伏安：4 根
+    add('d1', 0xd93a26);   // 电源(+) → 电阻(50 Ω) → 电池板(+)
+    add('d2', 0x1a1e21);   // 电池板(−) → 电流表 → 电源(−)
+    add('d3', 0x2f7fc4);   // 电压表(+) → 电池板(+)
+    add('d4', 0x2f7fc4);   // 电压表(−) → 电池板(−)
+    // 输出特性：4 根
+    add('o1', 0xd93a26);   // 电池板(+) → 电流表
+    add('o2', 0xd93a26);   // 电流表 → 电阻箱
+    add('o3', 0x1a1e21);   // 电阻箱 → 电池板(−)
+    add('o4', 0x2f7fc4);   // 电压表并到电阻箱两端
+  }
+
+  /**
+   * 三维走线：按当前子实验的接线图，把 4 根线画出来。
+   *   端点 = 接线柱螺母端面（termWorld）或电池板背面接线柱；
+   *   中间用「出柱 → 抬高 → 沿台面绕开导轨 → 抬高 → 入柱」的控制点，保证不穿过导轨与装置。
+   */
+  _updateCables() {
+    if (!this.cableList || !this.termWorld) return;
+    const st = this._st || {};
+    const on = st.wireOn || {};
+    const dark = (st.exp || 'dark') === 'dark';
+
+    // 电池板背面两个接线柱的世界坐标（卡局部 → 世界）
+    const card = this.cards[st.cell] || this.cards.mono;
+    card.updateWorldMatrix(true, false);
+    const sc = card.scale.x;
+    const termRed = new THREE.Vector3(-0.0220 * sc, -0.0190 * sc, -0.0120 * sc);
+    const termBlk = new THREE.Vector3(-0.0220 * sc, -0.0190 * sc, 0.0120 * sc);
+    card.localToWorld(termRed);
+    card.localToWorld(termBlk);
+
+    // 电阻箱的接线柱
+    const rbox = this.rboxGroup;
+    let rRed = null; let rBlk = null;
+    if (rbox) {
+      rbox.updateMatrixWorld(true);
+      rRed = new THREE.Vector3(-0.062, RBOX.h + 0.014, RBOX.d / 2 - 0.010).applyMatrix4(rbox.matrixWorld);
+      rBlk = new THREE.Vector3(0.062, RBOX.h + 0.014, RBOX.d / 2 - 0.010).applyMatrix4(rbox.matrixWorld);
+    }
+
+    const T = this.termWorld;
+    if (!T.cur || !T.src || !T.volt) return;
+
+    /** 出柱/入柱的引导点：沿柱子法线方向（+z 朝机外）先离柱一点，再抬高 */
+    // ★ 线从柱子里出来先"向前"再"向下"，不要向上（向上会压过面板挡读数）
+    const off = (p, dz = 0.018, dy = -0.008) => new THREE.Vector3(p.x, p.y + dy, p.z + dz);
+    // 出柱后的第二点：几乎垂直落到台面上方，避免拉起弧线扫过面板
+    const drop = (p, dz = 0.030) => new THREE.Vector3(p.x, TABLE_Y + 0.032, p.z + dz);
+    /** 台面上方的一个过渡点 */
+    const mid = (x, z, y = TABLE_Y + 0.035) => new THREE.Vector3(x, y, z);
+
+    const setCable = (key, pts, visible) => {
+      const c = this.cableList.find((c2) => c2.key === key);
+      if (!c) return;
+      c.mesh.visible = !!visible;
+      if (!visible) return;
+      // ★ 两端各沿"线外方向"补 6 mm，保证管头压进接线柱里（不出现断头）
+      const p0 = pts[0];
+      const p1 = pts[1] || p0;
+      const d0 = p0.clone().sub(p1).normalize().multiplyScalar(0.006);
+      const pn = pts[pts.length - 1];
+      const pm = pts[pts.length - 2] || pn;
+      const dn = pn.clone().sub(pm).normalize().multiplyScalar(0.006);
+      const all = [p0.clone().add(d0), ...pts, pn.clone().add(dn)];
+      const curve = this._roundedPath(all, 0.030);
+      c.mesh.geometry.dispose();
+      c.mesh.geometry = new THREE.TubeGeometry(curve, 56, 0.0030, 7, false);
+    };
+
+    if (dark) {
+      // ① 直流源(+) → 50 Ω → 电池板(+)  （50 Ω 用一根短套管表示在线的中段）
+      setCable('d1', [
+        T.src.pos, off(T.src.pos), drop(T.src.pos), mid(T.src.pos.x - 0.02, T.src.pos.z + 0.06, TABLE_Y + 0.030),
+        mid(-0.10, -0.06, TABLE_Y + 0.050), mid(-0.14, 0.02, TABLE_Y + 0.045),
+        off(termRed, 0.030, -0.014), termRed,
+      ], on.dark1 !== false);
+      // ② 电池板(−) → 电流表 → 直流源(−)
+      setCable('d2', [
+        termBlk, off(termBlk, 0.030, -0.012), drop(termBlk, 0.045),
+        mid(-0.09, 0.175, TABLE_Y + 0.024), mid(0.09, 0.215, TABLE_Y + 0.022),
+        mid(T.cur.pos.x, T.cur.pos.z + 0.060, TABLE_Y + 0.030), drop(T.cur.pos), off(T.cur.pos),
+        T.cur.pos,
+      ], on.dark2 !== false);
+      // ③④ 电压表并到电池板两端
+      // ★ 电压表两根线：从电池板左右两侧分别绕，避免在板前交叉
+      setCable('d3', [
+        T.volt.pos, off(T.volt.pos, 0.042, -0.026), drop(T.volt.pos, 0.050),
+        mid(T.volt.pos.x - 0.01, 0.115, TABLE_Y + 0.052),
+        mid(-0.115, 0.085, TABLE_Y + 0.048),
+        mid(-0.165, 0.045, TABLE_Y + 0.040),
+        off(termRed, 0.030, -0.014), termRed,
+      ], on.dark3 !== false);
+      setCable('d4', [
+        T.volt.neg, off(T.volt.neg, 0.042, -0.028), drop(T.volt.neg, 0.052),
+        mid(T.volt.neg.x - 0.02, 0.105, TABLE_Y + 0.058),
+        mid(-0.135, 0.100, TABLE_Y + 0.052),
+        mid(-0.170, 0.075, TABLE_Y + 0.042),
+        off(termBlk, 0.030, -0.014), termBlk,
+      ], on.dark4 !== false);
+      // 输出特性的 4 根不显示
+      for (const k of ['o1', 'o2', 'o3', 'o4']) setCable(k, [], false);
+    } else {
+      // 03 输出特性：电池板 → 电流表 → 电阻箱 → 回电池板；电压表并到电阻箱两端
+      setCable('d1', [], false); setCable('d2', [], false);
+      setCable('d3', [], false); setCable('d4', [], false);
+      setCable('o1', [
+        termRed, off(termRed),
+        mid(-0.10, 0.10, TABLE_Y + 0.030), mid(T.cur.pos.x - 0.02, T.cur.pos.z + 0.07, TABLE_Y + 0.042),
+        off(T.cur.pos), T.cur.pos,
+      ], on.out1 !== false);
+      setCable('o2', rRed ? [
+        T.cur.neg, off(T.cur.neg),
+        mid(T.cur.neg.x + 0.05, T.cur.neg.z + 0.08, TABLE_Y + 0.040),
+        mid(rRed.x - 0.02, rRed.z + 0.02, TABLE_Y + 0.045), rRed,
+      ] : [], on.out2 !== false && !!rRed);
+      setCable('o3', rBlk ? [
+        rBlk, mid(rBlk.x + 0.02, rBlk.z + 0.01, TABLE_Y + 0.045),
+        mid(-0.06, 0.14, TABLE_Y + 0.030), off(termBlk), termBlk,
+      ] : [], on.out3 !== false && !!rBlk);
+      setCable('o4', (rRed && rBlk) ? [
+        T.volt.pos, off(T.volt.pos),
+        mid(T.volt.pos.x - 0.02, T.volt.pos.z + 0.06, TABLE_Y + 0.060),
+        mid(rRed.x, rRed.z + 0.03, TABLE_Y + 0.050), rRed,
+      ] : [], on.out4 !== false && !!rRed);
+    }
+  }
+
+  /**
+   * 折线 + 圆角（每个拐点切掉一段、用二次贝塞尔过渡）
+   * ★ 直接用 CatmullRom 会让线在拐点"外鼓"，贴着面板/装置扫过去；
+   *   直接用直线段又太硬。这里取中点折角，既贴路线又自然。
+   */
+  _roundedPath(pts, r = 0.03) {
+    const path = new THREE.CurvePath();
+    if (pts.length < 2) return path;
+    path.add(new THREE.LineCurve3(pts[0], pts[1]));
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1]; const b = pts[i]; const c = pts[i + 1];
+      const v1 = b.clone().sub(a); const v2 = c.clone().sub(b);
+      const l1 = v1.length(); const l2 = v2.length();
+      if (l1 < 1e-6 || l2 < 1e-6) continue;
+      const rr = Math.min(r, l1 * 0.45, l2 * 0.45);
+      const p1 = b.clone().sub(v1.clone().normalize().multiplyScalar(rr));
+      const p2 = b.clone().add(v2.clone().normalize().multiplyScalar(rr));
+      path.add(new THREE.LineCurve3(path.curves.length ? path.curves[path.curves.length - 1].v2 : p1, p1));
+      path.add(new THREE.QuadraticBezierCurve3(p1, b, p2));
+    }
+    const last = pts[pts.length - 1];
+    path.add(new THREE.LineCurve3(path.curves[path.curves.length - 1].v2, last));
+    return path;
   }
 
   /* ══════════════════════════════════════════ 面板绘制 */
@@ -59458,37 +59613,8 @@ class Bench {
     }
 
     this._paintHost(st);
-    this._updateLeads();
-  }
-
-  /** 板背接线柱 → 主机的两根引线：按当前板位置重算曲线 */
-  _updateLeads() {
-    if (!this.leads || !this.leads.length) return;
-    const card = this.cards[this._st?.cell] || this.cards.mono;
-    if (!card) return;
-    const V = new THREE.Vector3();
-    card.updateWorldMatrix(true, false);
-    // 接线柱在卡的局部坐标（乘以卡的缩放）
-    const sc = card.scale.x;
-    for (const L of this.leads) {
-      // 起点落在接线柱端头的螺母上。★ 板的局部坐标经 rot.y=π 后 z 会翻号，
-      //   所以按"卡的局部 z"给 sign，再 localToWorld 转到世界——不要事后在世界上再加偏移。
-      const start = new THREE.Vector3(-0.0220 * sc, -0.0190 * sc, -L.sign * 0.0120 * sc);
-      card.localToWorld(start);
-      // 落点在主机端子排上（世界坐标）
-      const tx = HOST.x - 0.075 + (L.sign > 0 ? 0.006 : -0.006);
-      const end = new THREE.Vector3(tx, HOST.h * 0.62, HOST.z + HOST.d / 2 + 0.012);
-      // 用 6 个控制点把线拉顺：出柱 → 下折 → 板下 → 沿台面 → 落到端子
-      const p1 = start.clone().add(new THREE.Vector3(-0.006, -0.018, L.sign * 0.010));
-      const p2 = new THREE.Vector3(start.x - 0.004, TABLE_Y + 0.055, start.z + L.sign * 0.030);
-      const p3 = new THREE.Vector3(start.x + 0.06, TABLE_Y + 0.020, start.z + L.sign * 0.055);
-      const p4 = new THREE.Vector3((start.x + end.x) / 2, TABLE_Y + 0.016, (start.z + end.z) / 2);
-      const curve = new THREE.CatmullRomCurve3([start, p1, p2, p3, p4, end]);
-      const geo = new THREE.TubeGeometry(curve, 30, 0.0030, 7, false);
-      L.mesh.geometry.dispose();
-      L.mesh.geometry = geo;
-      V.set(0, 0, 0);
-    }
+    this._st = st;
+    this._updateCables();
   }
 
   /* ══════════════════════════════════════════ 视图 */
@@ -60041,23 +60167,54 @@ const tag = (x, y, t, anchor = 'middle') => `<text x="${x}" y="${y}" class="w-s"
  * 01 暗伏安：直流源 →(上边)→ 50Ω →(上边)→ 电池板 →(右边下行)→ │
  *   电流表串在下回路，电压表并在电池板两端
  */
+/** 导线（带颜色，用于"接上/断开"分色） */
+const wireC = (d, cls = '') => `<path d="${d}" class="w-line ${cls}"/>`;
+/** 表头圆圈 */
+const meter = (x, y, letter) => `
+  <circle cx="${x}" cy="${y}" r="15" class="w-box"/>
+  <text x="${x}" y="${y + 4.5}" class="w-t" text-anchor="middle">${letter}</text>`;
+/** 电阻（横放的长方块） */
+const resH = (x, y, w = 54, h = 15) => `
+  <rect x="${x}" y="${y - h / 2}" width="${w}" height="${h}" class="w-box"/>`;
+
+/**
+ * 01 暗伏安 —— 严格照教材图 4-90 的画法：
+ *   左边竖放「可调电压源」，上边一只 50 Ω 固定电阻，
+ *   中间一只电压表 V 并在「电阻右端 ↔ 下边导线」之间（也就是并在电池板两端），
+ *   下边一只电流表 A，右边竖放「太阳能电池」（上 + 下 −）。
+ */
 const DARK = S(`
-  ${box(4, 30, 58, 26, '直流源', '0~8 V')}
-  ${box(84, 30, 56, 26, '电阻箱', '50 Ω')}
-  ${box(162, 30, 56, 26, '电池板', '待测')}
-  ${box(238, 30, 58, 26, '电流表')}
+  <!-- 可调电压源（左，竖放） -->
+  <rect x="18" y="24" width="17" height="62" rx="7" class="w-box"/>
+  ${tag(11, 40, '可', 'end')}${tag(11, 52, '调', 'end')}${tag(11, 64, '电', 'end')}${tag(11, 76, '源', 'end')}
 
-  ${wire('M62 37 H84')}
-  ${wire('M140 37 H162')}
-  ${wire('M218 37 H238')}
-  ${wire('M296 37 V14 H33 V30')}
-  ${dot(180, 56)}${dot(200, 56)}
-  ${wire('M180 56 V74 H150')}
-  ${wire('M200 56 V74 H230')}
-  ${box(150, 74, 80, 24, '电压表', '并在电池板两端')}
+  <!-- 上边：50 Ω -->
+  ${resH(126, 24, 50, 14)}
+  ${tag(151, 42, '50 Ω')}
 
-  ${tag(70, 30, '+')}
-  ${tag(37, 24, '−')}
+  <!-- 右边：太阳能电池（竖放） -->
+  <rect x="224" y="30" width="17" height="56" rx="2" class="w-box"/>
+  ${tag(244, 50, '太阳能电池', 'start')}
+  ${tag(210, 42, '+', 'middle')}
+  ${tag(210, 76, '−', 'middle')}
+
+  <!-- 中间：电压表 -->
+  ${meter(168, 70, 'V')}
+
+  <!-- 下边：电流表 -->
+  ${meter(84, 100, 'A')}
+
+  ${wireC('M35 24 H126')}
+  ${wireC('M176 24 H232')}
+  ${wireC('M232 86 H232 V100 H99')}
+  ${wireC('M69 100 H26 V86')}
+
+  <!-- 电压表支路：并在电池板两端 -->
+  ${wireC('M168 55 V24')}
+  ${wireC('M168 85 V100')}
+  ${dot(168, 24)}${dot(168, 100)}
+
+  ${tag(108, 18, '→', 'middle')}
 `);
 
 const IRR = S(`
@@ -60156,6 +60313,8 @@ const state = {
 
   mode: 'volt',             // 主机「测量转换」：volt | irr
   irrWiring: 'voc',         // 02 页接线：voc（开路，接电压表）| isc（短路，接电流表）
+  // 暗伏安页回路里串的是 50 Ω 保护电阻（教材图的固定电阻）；输出特性页是可变电阻箱
+  protR: 50,
   irrDone: { voc: false, isc: false },  // 本次距离下两类读数是否都测过
   Vs: 0,                    // 电压源输出 0~8 V（连续可调）
   irIdx: 0,                 // 光强量程下标（0 = 2000 W/m²：15~25 cm 处会超过 200 档）
@@ -60169,6 +60328,8 @@ const state = {
   darkRows: [],             // [{V, I}]   I 单位 A
   irrRows: [],              // [{d, I, Voc, Isc}]
   outRows: [],              // [{R, V, I, P}]
+  // 接线开关：四个键一组（电源正极侧 / 电流表侧 / 电压表并到电池板 / 电压表另一端）
+  wireOn: { dark1: true, dark2: true, dark3: true, dark4: true, out1: true, out2: true, out3: true, out4: true },
   seed: 12345,
 };
 
@@ -60265,6 +60426,8 @@ function meterState() {
   const srcShow = { text: state.Vs.toFixed(1), value: state.Vs, over: false };
 
   return {
+    exp: state.exp,
+    wireOn: state.wireOn,
     curShow, volShow, volUnit, curRangeTxt, volRangeTxt, irrShow, srcShow,
     curUnit: 'mA',
     crIdx: state.crIdx,

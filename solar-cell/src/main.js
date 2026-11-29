@@ -29,6 +29,8 @@ const state = {
 
   mode: 'volt',             // 主机「测量转换」：volt | irr
   irrWiring: 'voc',         // 02 页接线：voc（开路，接电压表）| isc（短路，接电流表）
+  // 暗伏安页回路里串的是 50 Ω 保护电阻（教材图的固定电阻）；输出特性页是可变电阻箱
+  protR: 50,
   irrDone: { voc: false, isc: false },  // 本次距离下两类读数是否都测过
   Vs: 0,                    // 电压源输出 0~8 V（连续可调）
   irIdx: 0,                 // 光强量程下标（0 = 2000 W/m²：15~25 cm 处会超过 200 档）
@@ -42,6 +44,8 @@ const state = {
   darkRows: [],             // [{V, I}]   I 单位 A
   irrRows: [],              // [{d, I, Voc, Isc}]
   outRows: [],              // [{R, V, I, P}]
+  // 接线开关：四个键一组（电源正极侧 / 电流表侧 / 电压表并到电池板 / 电压表另一端）
+  wireOn: { dark1: true, dark2: true, dark3: true, dark4: true, out1: true, out2: true, out3: true, out4: true },
   seed: 12345,
 };
 
@@ -138,6 +142,8 @@ function meterState() {
   const srcShow = { text: state.Vs.toFixed(1), value: state.Vs, over: false };
 
   return {
+    exp: state.exp,
+    wireOn: state.wireOn,
     curShow, volShow, volUnit, curRangeTxt, volRangeTxt, irrShow, srcShow,
     curUnit: 'mA',
     crIdx: state.crIdx,
