@@ -1830,7 +1830,7 @@ svg.schem .w-line, .schem .w-line {
             <button class="btn btn-ghost" data-r="1">+ 1 Ω</button>
             <button class="btn btn-ghost" data-r="100">+ 100 Ω</button>
           </div>
-          <p class="note">四个旋钮分别对应千、百、十、个位，总阻值 = 各旋钮读数之和（0~9999 Ω）。</p>
+          <p class="note">四只旋钮的倍率分别是 <b>×1 / ×10 / ×100 / ×1000 Ω</b>，总阻值 = 各旋钮读数乘以对应倍率之和（0~9999 Ω）。</p>
           <div class="row-kv"><span>输出电压 U</span><span class="mono"><b data-t="out-v">—</b> V</span></div>
           <div class="row-kv"><span>输出电流 I</span><span class="mono"><b data-t="out-i">—</b> mA</span></div>
           <div class="row-kv"><span>输出功率 P</span><span class="mono"><b data-t="out-p">—</b> mW</span></div>
@@ -58484,7 +58484,7 @@ class Bench {
       tex.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Mesh(
         new THREE.PlaneGeometry(0.016, 0.008),
-        new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+        new THREE.MeshBasicMaterial({ map: tex })
       );
       sp.position.set(x, TABLE_Y + 0.0165, RAIL.w / 2 + 0.0008);
       sp.raycast = () => {};
@@ -58889,21 +58889,22 @@ class Bench {
       g.add(b);
       this._pick(b, 'range', { range: act });
     };
-    mkKnobBtn('cur', 0.44, 0.90, 'crange');
-    mkKnobBtn('volt', 0.93, 0.90, 'vrange');
+    mkKnobBtn('cur', 0.30, 0.62, 'crange');
+    mkKnobBtn('volt', 0.79, 0.62, 'vrange');
     // 光强模块上：量程键 + 测量转换键
-    mkKnobBtn('irr', 0.44, 0.415, 'irange');
+    mkKnobBtn('irr', 0.30, 0.14, 'irange');
+    // 电压表的「测量转换」（光强 / 电压）小钮
     const mb = this._cyl(0.0046, 0.007, this._plastic(0x2f7fc4, 0.42), 'z', 20);
-    mb.position.set(P(0.30 * W, 0.415 * H)[0], 0.415 * H, HOST.d / 2 + 0.004);
+    mb.position.set(P(0.79 * W, 0.28 * H)[0], 0.28 * H, HOST.d / 2 + 0.004);
     g.add(mb);
     this._pick(mb, 'knob', { knob: 'measure' });
 
     // 直流源大旋钮（带刻度点）
     const kg = new THREE.Group();
-    const [kx, ky] = P(0.73 * W, 0.19 * H);
+    const [kx, ky] = P(0.637 * W, 0.226 * H);
     kg.position.set(kx, ky, HOST.d / 2 + 0.002);
     g.add(kg);
-    const cap = this._cyl(0.0105, 0.012, this._plastic(0x9aa4ab, 0.40), 'z', 24);
+    const cap = this._cyl(0.0130, 0.013, this._plastic(0x9aa4ab, 0.40), 'z', 24);
     cap.position.z = 0.0085;
     kg.add(cap);
     const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.0018, 0.0075), new THREE.MeshBasicMaterial({ color: 0x2b3238 }));
@@ -58934,10 +58935,30 @@ class Bench {
       }
       this.termPos[key] = { x, y };
     };
-    mkTerm('cur', 0.13, 0.62);
-    mkTerm('volt', 0.62, 0.62);
-    mkTerm('irr', 0.13, 0.14);
-    mkTerm('src', 0.90, 0.14);
+    // 接线柱位置严格对齐面板上画的两个圆圈（面板归一化坐标 × 箱体尺寸）
+    const termAt = (key, fxA, fyA, fxB, fyB) => {
+      const xa = P(fxA * W, fyA * H)[0];
+      const xb = P(fxB * W, fyB * H)[0];
+      const yA = fyA * H;
+      const yB = fyB * H;
+      const mk = (x, y, col) => {
+        const t = this._cyl(0.0062, 0.006, this._plastic(col, 0.45), 'z', 20);
+        t.position.set(x, y, HOST.d / 2 + 0.0032);
+        g.add(t);
+        const nut = this._cyl(0.0034, 0.009, this._metal(0xd0d8de, 0.3), 'z', 14);
+        nut.position.set(x, y, HOST.d / 2 + 0.0078);
+        g.add(nut);
+      };
+      mk(xa, yA, 0xd93a26);
+      mk(xb, yB, 0x1a1e21);
+    };
+    const Z = this.zones;
+    const tz = (z, fx = 0.80) => z.x0 + (z.x1 - z.x0) * fx;
+    termAt('cur', tz(Z.cur), Z.cur.y0 + (Z.cur.y1 - Z.cur.y0) * 0.62, tz(Z.cur), Z.cur.y0 + (Z.cur.y1 - Z.cur.y0) * 0.28);
+    termAt('volt', tz(Z.volt), Z.volt.y0 + (Z.volt.y1 - Z.volt.y0) * 0.62, tz(Z.volt), Z.volt.y0 + (Z.volt.y1 - Z.volt.y0) * 0.28);
+    termAt('irr', tz(Z.irr), Z.irr.y0 + (Z.irr.y1 - Z.irr.y0) * 0.62, tz(Z.irr), Z.irr.y0 + (Z.irr.y1 - Z.irr.y0) * 0.28);
+    termAt('src', Z.src.x0 + (Z.src.x1 - Z.src.x0) * 0.32, Z.src.y0 + (Z.src.y1 - Z.src.y0) * 0.34,
+      Z.src.x0 + (Z.src.x1 - Z.src.x0) * 0.32, Z.src.y0 + (Z.src.y1 - Z.src.y0) * 0.14);
 
     this.knobs = [];
   }
@@ -58949,7 +58970,7 @@ class Bench {
     const H = this.hostCv.height;
     const px = (fx) => fx * W;
     const py = (fy) => (1 - fy) * H;      // fy: 0 底部 → 1 顶部
-    const U = (k) => Math.round(W * k);   // 字号都按画布宽度比例，换面板尺寸不会溢出
+    const U = (k) => Math.round(W * k);
 
     c.fillStyle = '#e9ecef';
     c.fillRect(0, 0, W, H);
@@ -58957,7 +58978,7 @@ class Bench {
     c.lineWidth = 4;
     c.strokeRect(2, 2, W - 4, H - 4);
 
-    // 四个模块区分隔线（虚线框）
+    // 模块分隔线
     c.strokeStyle = '#b9c2c9';
     c.lineWidth = 3;
     c.setLineDash([10, 8]);
@@ -58966,7 +58987,7 @@ class Bench {
     }
     c.setLineDash([]);
 
-    const title = (s2, fx, fy, size, color = '#1a1a1a', align = 'left', bold = true) => {
+    const text = (s2, fx, fy, size, color = '#1a1a1a', align = 'left', bold = false) => {
       c.font = `${bold ? 700 : 500} ${size}px "Microsoft YaHei", sans-serif`;
       c.fillStyle = color;
       c.textAlign = align;
@@ -58974,84 +58995,111 @@ class Bench {
       c.fillText(s2, px(fx), py(fy));
     };
 
-    const ledWin = (fx, fy, fw, fh, win, unit) => {
-      const x0 = px(fx);
-      const y0 = py(fy + fh);          // 顶边
-      const w0 = px(fw);
-      const h0 = py(fy) - py(fy + fh);
+    /**
+     * 三块表统一版式：左边一个不大的数码窗，右边两个接线柱（+ / −）。
+     *   z      ：模块区（归一化 0~1）
+     *   win    ：{text, over}
+     *   unit   ：单位
+     *   range  ：量程文字
+     */
+    const meterModule = (z, title, sub, win, unit, range, termLabel) => {
+      const zx0 = px(z.x0), zx1 = px(z.x1);
+      const zw = zx1 - zx0;
+      const zy0 = py(z.y1), zy1 = py(z.y0);       // 顶边、底边
+      const zh = zy1 - zy0;
+
+      // 标题（左上）
+      text(title, z.x0 + 0.030, z.y1 - 0.055, U(0.030), '#1a1a1a', 'left', true);
+      text(sub, z.x0 + 0.030, z.y1 - 0.108, U(0.015), '#8a939a');
+
+      // 数码窗：只占左侧约 52% 宽、约 40% 高，**不铺满**
+      const wx = zx0 + zw * 0.07;
+      const ww = zw * 0.50;
+      const wh = zh * 0.34;
+      const wy = zy0 + zh * 0.34;                 // 顶边
       c.strokeStyle = '#a9c6d8';
-      c.lineWidth = 5;
-      c.strokeRect(x0 - 4, y0 - 4, w0 + 8, h0 + 8);
+      c.lineWidth = 4;
+      c.strokeRect(wx - 3, wy - 3, ww + 6, wh + 6);
       c.fillStyle = '#20262a';
-      c.fillRect(x0, y0, w0, h0);
-      c.font = `600 ${Math.round(h0 * 0.62)}px ui-monospace, Consolas, monospace`;
+      c.fillRect(wx, wy, ww, wh);
+      c.font = `600 ${Math.round(wh * 0.60)}px ui-monospace, Consolas, monospace`;
       c.textAlign = 'right';
       c.textBaseline = 'middle';
       c.fillStyle = win.over ? '#ff6a4d' : '#c8402e';
-      c.fillText(win.text, x0 + w0 - w0 * 0.04, y0 + h0 * 0.54);
-      c.font = `600 ${Math.round(W * 0.020)}px "Segoe UI", sans-serif`;
-      c.fillStyle = '#5d666d';
-      c.textAlign = 'left';
-      c.fillText(unit, x0, y0 + h0 + H * 0.045);
+      c.fillText(win.text, wx + ww - ww * 0.05, wy + wh * 0.54);
+      // 量程（窗上沿之上）
+      const fyRange = 1 - (wy - 0.02 * H) / H;
+      text('量程 ' + range, z.x0 + 0.030, fyRange, U(0.016), '#5d6a73');
+      // 单位（窗下沿之下）
+      const fyUnit = 1 - (wy + wh + 0.045 * H) / H;
+      text(unit, z.x0 + 0.030, fyUnit, U(0.018), '#4c5b66');
+
+      // 接线柱（右侧，两个）：红 + / 黑 −
+      const tx = zx0 + zw * 0.80;
+      const ty0 = zy0 + zh * 0.62;
+      const ty1 = zy0 + zh * 0.28;
+      const R = zw * 0.055;
+      for (const [cy, col, sign] of [[ty0, '#c0271c', '+'], [ty1, '#20242a', '−']]) {
+        c.beginPath();
+        c.arc(tx, cy, R, 0, Math.PI * 2);
+        c.fillStyle = col;
+        c.fill();
+        c.strokeStyle = '#5d666d';
+        c.lineWidth = 2;
+        c.stroke();
+        c.beginPath();
+        c.arc(tx, cy, R * 0.42, 0, Math.PI * 2);
+        c.fillStyle = '#1c2024';
+        c.fill();
+        text(sign, tx / W, 1 - (cy - R * 1.75) / H, U(0.016), '#333', 'center', true);
+      }
+      // 接线柱下方标注
+      text(termLabel, (tx / W), z.y1 - 0.108, U(0.014), '#4c5b66', 'center');
     };
 
-    // ── 电流表（左上）
-    title('电流表', 0.045, 0.925, U(0.034));
-    title('AMMETER', 0.045, 0.878, U(0.019), '#7a848c', 'left', false);
-    ledWin(0.05, 0.60, 0.44, 0.22, st.curShow, 'mA');
-    title('量程 ' + (st.crIdx === 0 ? '200mA' : '2mA'), 0.32, 0.895, U(0.022), '#333', 'left', false);
-    title('电流输入', 0.045, 0.525, U(0.020), '#3f4d58', 'left', false);
-    title('+  −', 0.112, 0.573, U(0.019), '#222', 'left', false);
+    // 三个区：左上 / 右上 / 左下
+    meterModule(this.zones.cur, '电流表', 'AMMETER', st.curShow, 'mA',
+      st.crIdx === 0 ? '200mA' : '2mA', '电流输入');
+    meterModule(this.zones.volt, '电压表', 'VOLTMETER', st.volShow,
+      st.mode === 'irr' ? 'W/m²' : 'V',
+      st.mode === 'irr' ? (st.irIdx === 0 ? '2000' : '200') : (st.vrIdx === 0 ? '20V' : '2V'),
+      st.mode === 'irr' ? '光强输入' : '电压输入');
+    meterModule(this.zones.irr, '光强表', 'LIGHT METER', st.irrShow, 'W/m²',
+      st.irIdx === 0 ? '2000' : '200', '光强输入');
 
-    // ── 电压表（右上）
-    title('电压表', 0.535, 0.925, U(0.034));
-    title('VOLTMETER', 0.535, 0.878, U(0.019), '#7a848c', 'left', false);
-    ledWin(0.54, 0.60, 0.44, 0.22, st.volShow, st.mode === 'irr' ? 'W/m²' : 'V');
-    title('量程 ' + (st.vrIdx === 0 ? '20V' : '2V'), 0.80, 0.895, U(0.022), '#333', 'left', false);
-    title('电压输入', 0.535, 0.525, U(0.020), '#3f4d58', 'left', false);
-    title('+  −', 0.598, 0.573, U(0.019), '#222', 'left', false);
-
-    // ── 光强表（左下）
-    title('光强表', 0.045, 0.445, U(0.034));
-    title('LIGHT METER', 0.045, 0.398, U(0.019), '#7a848c', 'left', false);
-    ledWin(0.05, 0.12, 0.33, 0.22, st.irrShow, 'W/m²');
-    title('量程 ' + (st.irIdx === 0 ? '2000' : '200'), 0.34, 0.415, U(0.022), '#333', 'left', false);
-    title('测量转换', 0.185, 0.42, U(0.019), '#333', 'left', false);
-    // 测量转换两盏灯
-    c.beginPath(); c.arc(px(0.300), py(0.392), 6, 0, Math.PI * 2);
-    c.fillStyle = st.mode === 'irr' ? '#c8342a' : '#9aa4ab'; c.fill();
-    title('光强', 0.315, 0.392, U(0.017), '#3f4d58', 'left', false);
-    c.beginPath(); c.arc(px(0.300), py(0.325), 6, 0, Math.PI * 2);
-    c.fillStyle = st.mode === 'volt' ? '#c8342a' : '#9aa4ab'; c.fill();
-    title('电压', 0.315, 0.325, U(0.017), '#3f4d58', 'left', false);
-    title('光强输入', 0.045, 0.052, U(0.020), '#3f4d58', 'left', false);
-    title('+  −', 0.112, 0.095, U(0.019), '#222', 'left', false);
-
-    // ── 直流源（右下）
-    title('直流源', 0.535, 0.445, U(0.034));
-    title('DC SOURCE 0~8V', 0.535, 0.398, U(0.018), '#7a848c', 'left', false);
-    // 输出电压读数
-    const x0 = px(0.54), y0 = py(0.34), w0 = px(0.20), h0 = py(0.12) - py(0.34);
-    c.strokeStyle = '#a9c6d8'; c.lineWidth = 5;
-    c.strokeRect(x0 - 4, y0 - 4, w0 + 8, h0 + 8);
-    c.fillStyle = '#20262a'; c.fillRect(x0, y0, w0, h0);
-    c.font = `600 ${Math.round(h0 * 0.74)}px ui-monospace, Consolas, monospace`;
-    c.textAlign = 'right'; c.textBaseline = 'middle';
-    c.fillStyle = '#c8402e';
-    c.fillText(st.Vs.toFixed(1), x0 + w0 - w0 * 0.05, y0 + h0 * 0.54);
-    title('V', 0.752, 0.13, U(0.020), '#5d666d', 'left', false);
-    // 旋钮刻度点 + 标注
-    title('电压调节', 0.73, 0.445, U(0.020), '#333', 'center', false);
-    title('0V', 0.60, 0.062, U(0.018), '#3f4d58', 'center', false);
-    title('8V', 0.80, 0.062, U(0.018), '#3f4d58', 'center', false);
-    for (let i = 0; i <= 10; i++) {
-      const a = Math.PI * (1.20 - (i / 10) * 0.9);
-      c.beginPath();
-      c.arc(px(0.73) + Math.cos(a) * (px(0.024)), py(0.19) - Math.sin(a) * (H * 0.105), 3.4, 0, Math.PI * 2);
-      c.fillStyle = '#2a2a2a'; c.fill();
+    // ── 直流源（右下）：**一个电压调节旋钮 + 两个接线柱，没有数字窗**
+    {
+      const z = this.zones.src;
+      text('直流源', z.x0 + 0.022, z.y1 - 0.055, U(0.030), '#1a1a1a', 'left', true);
+      text('DC SOURCE 0~8V', z.x0 + 0.022, z.y1 - 0.108, U(0.015), '#8a939a');
+      // 旋钮刻度圈 + 标注
+      const kx = px(z.x0 + (z.x1 - z.x0) * 0.27), ky = py(z.y0 + 0.40);
+      const kr = px(z.x1 - z.x0) * 0.20;
+      c.strokeStyle = '#b6bfc6';
+      c.lineWidth = 2;
+      c.beginPath(); c.arc(kx, ky, kr, 0, Math.PI * 2); c.stroke();
+      for (let i = 0; i <= 10; i++) {
+        const a = Math.PI * (1.18 - (i / 10) * 0.86);
+        const r1 = kr * 1.02, r2 = kr * 1.18;
+        c.beginPath();
+        c.moveTo(kx + Math.cos(a) * r1, ky - Math.sin(a) * r1);
+        c.lineTo(kx + Math.cos(a) * r2, ky - Math.sin(a) * r2);
+        c.strokeStyle = '#5d6a73'; c.lineWidth = 2; c.stroke();
+      }
+      text('电压调节', z.x0 + (z.x1 - z.x0) * 0.27, z.y0 + 0.048, U(0.017), '#3f4d58', 'center');
+      text('0V', z.x0 + (z.x1 - z.x0) * 0.07, z.y0 + 0.030, U(0.014), '#5d6a73', 'center');
+      text('8V', z.x0 + (z.x1 - z.x0) * 0.47, z.y0 + 0.030, U(0.014), '#5d6a73', 'center');
+      // 接线柱
+      const tx = px(z.x0 + 0.32);
+      const R = px(z.x1 - z.x0) * 0.055;
+      for (const [cy, col, sign] of [[py(z.y0 + 0.34), '#c0271c', '+'], [py(z.y0 + 0.14), '#20242a', '−']]) {
+        c.beginPath(); c.arc(tx, cy, R, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+        c.strokeStyle = '#5d666d'; c.lineWidth = 2; c.stroke();
+        c.beginPath(); c.arc(tx, cy, R * 0.42, 0, Math.PI * 2); c.fillStyle = '#1c2024'; c.fill();
+        text(sign, tx / W, 1 - (cy - R * 1.75) / H, U(0.016), '#333', 'center', true);
+      }
+      text('电压源输出', z.x0 + 0.32, z.y0 + 0.052, U(0.014), '#4c5b66', 'center');
     }
-    title('电压源输出', 0.835, 0.052, U(0.019), '#3f4d58', 'left', false);
-    title('+  −', 0.885, 0.095, U(0.019), '#222', 'left', false);
 
     this.hostTex.needsUpdate = true;
   }
@@ -59077,89 +59125,97 @@ class Bench {
     top.position.y = RBOX.h + 0.002;
     g.add(top);
 
-    // 顶面小面板（画 4 位数字）
+    // ★ 顶面丝印：只写每只旋钮的倍率（×1 / ×10 / ×100 / ×1000 Ω），**不做数字窗口**
     const cv = document.createElement('canvas');
-    cv.width = 512;
-    cv.height = 160;
+    cv.width = 768;
+    cv.height = 200;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(RBOX.w - 0.016, 0.026),
+      new THREE.PlaneGeometry(RBOX.w - 0.012, 0.034),
       new THREE.MeshBasicMaterial({ map: tex })
     );
     face.rotation.x = -Math.PI / 2;
-    face.position.set(0, RBOX.h + 0.0055, RBOX.d / 2 - 0.022);
+    face.position.set(0, RBOX.h + 0.0054, RBOX.d / 2 - 0.023);
     g.add(face);
     this.rboxCv = cv;
     this.rboxCtx = cv.getContext('2d');
     this.rboxTex = tex;
+    // ★ 必须等 rboxTex 赋好再画（_paintRbox 末尾要用 rboxTex.needsUpdate）
+    this._paintRbox();
 
-    // 4 个旋钮（从右到左：个、十、百、千 —— 实物从左到右是千→个）
+    // 4 只旋钮：从左到右 ×1 / ×10 / ×100 / ×1000
     this.rDials = [];
-    const names = ['k', 'h', 't', 'o'];      // 千 百 十 个
+    const names = ['o', 't', 'h', 'k'];       // ×1 ×10 ×100 ×1000
+    const labels = ['×1', '×10', '×100', '×1000'];
     for (let i = 0; i < 4; i++) {
-      const x = -0.048 + i * 0.032;
+      const x = -0.051 + i * 0.034;
       const kg = new THREE.Group();
-      kg.position.set(x, RBOX.h + 0.006, -0.012);
+      kg.position.set(x, RBOX.h + 0.006, -0.004);
       g.add(kg);
-      const cap = this._cyl(0.0125, 0.012, this._plastic(0x2f3840, 0.42), 'y', 22);
+      const cap = this._cyl(0.0120, 0.012, this._plastic(0x2f3840, 0.42), 'y', 22);
       cap.position.y = 0.006;
       kg.add(cap);
       // 指针
       const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.0022, 0.0090),
+        new THREE.PlaneGeometry(0.0022, 0.0086),
         new THREE.MeshBasicMaterial({ color: 0xdfe7ee })
       );
       mark.rotation.x = -Math.PI / 2;
-      mark.position.set(0, 0.0125, 0.0052);
+      mark.position.set(0, 0.0124, 0.0050);
       cap.add(mark);
-      // 刻度（0~9 一圈小点）
+      // 0~9 刻度小点
       for (let d2 = 0; d2 < 10; d2++) {
-        const a2 = (d2 / 10) * Math.PI * 2;
+        const a2 = (d2 / 10) * Math.PI * 2 - Math.PI / 2;
         const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0011, 6),
           new THREE.MeshBasicMaterial({ color: 0x55606a }));
         dot.rotation.x = -Math.PI / 2;
-        dot.position.set(x + Math.cos(a2) * 0.0165, RBOX.h + 0.0055, -0.012 + Math.sin(a2) * 0.0165);
+        dot.position.set(x + Math.cos(a2) * 0.0160, RBOX.h + 0.0052, -0.004 + Math.sin(a2) * 0.0160);
         dot.raycast = () => {};
         g.add(dot);
       }
       const hits = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.017, 0.017, 0.024, 10),
+        new THREE.CylinderGeometry(0.017, 0.017, 0.026, 10),
         new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
       );
       hits.position.y = 0.008;
       kg.add(hits);
       this._pick(hits, 'rdial', { dial: names[i] });
-      this.rDials.push({ name: names[i], group: kg, cap });
+      this.rDials.push({ name: names[i], label: labels[i], group: kg, cap });
     }
 
-    // 接线柱
+    // 接线柱（两只，在电阻箱前侧）
     for (const [i, col] of [[0, 0xd93a26], [1, 0x1a1e21]]) {
       const t = this._cyl(0.0046, 0.010, this._plastic(col, 0.45), 'y', 16);
-      t.position.set(-0.060 + i * 0.120, RBOX.h + 0.010, RBOX.d / 2 - 0.010);
+      t.position.set(-0.062 + i * 0.124, RBOX.h + 0.010, RBOX.d / 2 - 0.010);
       g.add(t);
     }
   }
 
-  /** 电阻箱面板上的 4 位数字 */
-  _paintRbox(R) {
+  /** 电阻箱顶面丝印：四只旋钮的倍率（没有数字窗口） */
+  _paintRbox() {
     const c = this.rboxCtx;
     const W = this.rboxCv.width;
     const H = this.rboxCv.height;
-    c.fillStyle = '#20262a';
+    c.fillStyle = '#dfe5ea';
     c.fillRect(0, 0, W, H);
-    c.strokeStyle = '#8b969e';
-    c.lineWidth = 4;
-    c.strokeRect(2, 2, W - 4, H - 4);
-    c.font = '600 84px ui-monospace, Consolas, monospace';
-    c.fillStyle = '#c8402e';
-    c.textAlign = 'right';
-    c.textBaseline = 'middle';
-    c.fillText(String(Math.round(R)).padStart(4, ' '), W - 24, H / 2 + 4);
-    c.font = '600 40px ui-monospace, Consolas, monospace';
-    c.fillStyle = '#7d8c97';
+
+    // 左上角标题
+    c.fillStyle = '#2c363f';
+    c.font = `700 ${Math.round(H * 0.20)}px "Microsoft YaHei", sans-serif`;
     c.textAlign = 'left';
-    c.fillText('Ω', 20, H / 2 + 4);
+    c.textBaseline = 'middle';
+    c.fillText('电阻箱  Ω', W * 0.025, H * 0.16);
+
+    // 四个倍率，与旋钮 x 对齐（旋钮 x = −0.051 + i·0.034，箱宽 0.14 → 归一化 0.5 + x/0.14）
+    const labels = ['×1', '×10', '×100', '×1000'];
+    c.textAlign = 'center';
+    c.fillStyle = '#1f2830';
+    for (let i = 0; i < 4; i++) {
+      const nx = 0.5 + (-0.051 + i * 0.034) / RBOX.w;
+      c.font = `600 ${Math.round(H * 0.19)}px "Segoe UI", sans-serif`;
+      c.fillText(labels[i], W * nx, H * 0.62);
+    }
     this.rboxTex.needsUpdate = true;
   }
 
@@ -59393,12 +59449,12 @@ class Bench {
       k.cap.rotation.z = a;      // 整组只绕局部 z（圆柱已朝 z，刻线是子节点才跟着转）
     }
 
-    // 电阻箱：4 个旋钮各转各自的数位，面板显示总阻值
+    // 电阻箱：4 只旋钮各转各自的数位（×1 ×10 ×100 ×1000）
     if (this.rDials) {
       const R = Math.max(0, Math.min(9999, Math.round(st.Rbox ?? 10)));
-      const digits = { k: Math.floor(R / 1000), h: Math.floor(R / 100) % 10, t: Math.floor(R / 10) % 10, o: R % 10 };
-      for (const d of this.rDials) d.cap.rotation.y = (digits[d.name] / 10) * Math.PI * 2;
-      this._paintRbox(R);
+      const digits = { o: R % 10, t: Math.floor(R / 10) % 10, h: Math.floor(R / 100) % 10, k: Math.floor(R / 1000) };
+      for (const d of this.rDials) d.cap.rotation.y = -(digits[d.name] / 10) * Math.PI * 2;
+      this._lastR = R;
     }
 
     this._paintHost(st);
@@ -59986,28 +60042,24 @@ const tag = (x, y, t, anchor = 'middle') => `<text x="${x}" y="${y}" class="w-s"
  *   电流表串在下回路，电压表并在电池板两端
  */
 const DARK = S(`
-  ${box(10, 12, 66, 30, '直流源', '0~8 V')}
-  ${box(104, 12, 54, 30, '50 Ω', '保护')}
-  ${box(196, 12, 66, 30, '电池板', '待测')}
-  ${box(104, 76, 66, 30, '电流表', '串进回路')}
-  ${box(196, 76, 66, 30, '电压表', '并接电池')}
+  ${box(4, 30, 58, 26, '直流源', '0~8 V')}
+  ${box(84, 30, 56, 26, '电阻箱', '50 Ω')}
+  ${box(162, 30, 56, 26, '电池板', '待测')}
+  ${box(238, 30, 58, 26, '电流表')}
 
-  ${wire('M76 27 H104')}
-  ${wire('M158 27 H196')}
-  ${wire('M262 27 H286 V91 H262')}
-  ${wire('M43 42 V91 H104')}
-  ${wire('M170 91 H196')}
-  ${wire('M229 42 V76')}
-  ${dot(137, 27)}${dot(229, 27)}
+  ${wire('M62 37 H84')}
+  ${wire('M140 37 H162')}
+  ${wire('M218 37 H238')}
+  ${wire('M296 37 V14 H33 V30')}
+  ${dot(180, 56)}${dot(200, 56)}
+  ${wire('M180 56 V74 H150')}
+  ${wire('M200 56 V74 H230')}
+  ${box(150, 74, 80, 24, '电压表', '并在电池板两端')}
 
-  <circle cx="229" cy="60" r="7.5" class="w-meter"/><text x="229" y="64" class="w-s" text-anchor="middle">V</text>
-  <circle cx="137" cy="91" r="7.5" class="w-meter"/><text x="137" y="95" class="w-s" text-anchor="middle">A</text>
+  ${tag(70, 30, '+')}
+  ${tag(37, 24, '−')}
 `);
 
-/**
- * 02 光强关系：(a) 光强探头 → 光强表；
- *   (b) 电池板两端接电压表（开路）；(c) 电池板两端接电流表（短路）
- */
 const IRR = S(`
   ${tag(8, 12, '(a) 光强探头测 I', 'start')}
   ${box(8, 18, 62, 28, '光强探头')}
