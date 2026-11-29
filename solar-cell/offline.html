@@ -58748,111 +58748,6 @@ class Bench {
   }
 
   /** 一块电池板：蓝黑片 + 栅线 + 边框 */
-  _makeCard(key) {
-    const cell = CELLS[key];
-    const g = new THREE.Group();
-    // ★ 真实板 40×40 mm 在这个台面上太小，整体放大 2.1 倍才好观察（README 会写明比例夸张）
-    g.scale.setScalar(1.45);
-
-    // 基板：做薄（0.0022），再叠 0.0010 的受光面 → 总厚约 3 mm（真实板约 3~4 mm）
-    const backMat = new THREE.MeshStandardMaterial({ color: 0x1b2024, roughness: 0.5, metalness: 0.3 });
-    const back = this._box(0.0022, 0.046, 0.046, backMat);
-    g.add(back);
-
-    const face = new THREE.MeshStandardMaterial({
-      color: cell.color, roughness: key === 'amor' ? 0.55 : 0.30, metalness: key === 'amor' ? 0.12 : 0.42,
-    });
-    const plate = this._box(0.0010, 0.042, 0.042, face);
-    plate.position.x = 0.0016;
-    g.add(plate);
-
-    // 栅线（细银线）：单晶 = 细密直栅；多晶 = 方格晶界；非晶 = 横向条纹
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xb9c6d0, transparent: true, opacity: key === 'amor' ? 0.30 : 0.62 });
-    if (key === 'poly') {
-      for (let i = -2; i <= 2; i++) {
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.042), lineMat);
-        v.position.set(0.0022, 0, i * 0.0084);
-        v.rotation.y = Math.PI / 2;
-        v.raycast = () => {};
-        g.add(v);
-        const h = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.042), lineMat);
-        h.position.set(0.0022, i * 0.010, 0);
-        h.rotation.y = Math.PI / 2;
-        h.rotation.x = Math.PI / 2;
-        h.raycast = () => {};
-        g.add(h);
-      }
-    } else if (key === 'amor') {
-      for (let i = -4; i <= 4; i++) {
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0008, 0.042), lineMat);
-        v.position.set(0.0022, 0, i * 0.0046);
-        v.rotation.y = Math.PI / 2;
-        v.raycast = () => {};
-        g.add(v);
-      }
-    } else {
-      for (let i = -2; i <= 2; i++) {
-        const v = new THREE.Mesh(new THREE.PlaneGeometry(0.0010, 0.042), lineMat);
-        v.position.set(0.0022, 0, i * 0.0082);
-        v.rotation.y = Math.PI / 2;
-        v.raycast = () => {};
-        g.add(v);
-      }
-      // 主栅（两条粗银带）
-      for (const yy of [-0.006, 0.006]) {
-        const bus = new THREE.Mesh(new THREE.PlaneGeometry(0.0030, 0.042), lineMat);
-        bus.position.set(0.0023, yy, 0);
-        bus.rotation.y = Math.PI / 2;
-        bus.raycast = () => {};
-        g.add(bus);
-      }
-    }
-
-    // 边框：只画一圈**细**金属包边（原来用 wireframe 的 Box 会看成一块玻璃罩）
-    const frameMat = new THREE.MeshStandardMaterial({ color: cell.frame, roughness: 0.42, metalness: 0.55 });
-    for (const [w, h, d, x, y, z] of [
-      [0.0040, 0.0020, 0.046, 0.0006, 0.0230, 0],    // 上
-      [0.0040, 0.0020, 0.046, 0.0006, -0.0230, 0],   // 下
-      [0.0040, 0.046, 0.0020, 0.0006, 0, 0.0230],    // 前
-      [0.0040, 0.046, 0.0020, 0.0006, 0, -0.0230],   // 后
-    ]) {
-      const bar = this._box(w, h, d, frameMat);
-      bar.position.set(x, y, z);
-      bar.raycast = () => {};
-      g.add(bar);
-    }
-
-    // ★ 背面两个**插孔**：横向（沿 z）排列、在板靠下的位置。
-    //   电源线的插头就是插进这两个孔里（不是拧在凸起的柱子上）。
-    const TERM_Y = -0.0195;          // 靠下（板高 0.046，下限约 −0.023）
-    const TERM_Z = 0.0170;           // 左右各 ±17 mm（拉开，接线不挤）
-    this.cardTerm = {};
-    for (const [zz, col, key] of [[TERM_Z, 0xd93a26, 'red'], [-TERM_Z, 0x1a1e21, 'blk']]) {
-      // 板背的安装座（贴在基板背面，略微凸出）
-      const pad = this._box(0.0040, 0.0125, 0.0125, this._plastic(0x2b333a, 0.62));
-      pad.position.set(-0.0030, TERM_Y, zz);
-      g.add(pad);
-      // ★ 插孔：**从板背向外凸出**，孔口沿 −x —— 与导轨方向一致、背离光源。
-      //   （局部 −x 经板框 rot.y=π 后即世界 +x，也就是背着灯的那一侧）
-      makeJack(THREE, g, {
-        pos: new THREE.Vector3(-0.0052, TERM_Y, zz),
-        dir: 'x-', color: col, r: 0.0046, depth: 0.0085,
-      });
-      // 孔口位置（供走线端点用）
-      this.cardTerm[key] = { y: TERM_Y, z: zz, x: -0.0137 };
-    }
-
-    this._pick(g, 'card', { cellKey: key });
-    // 拾取体（把整块板做成一个可点面）
-    const hit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.014, 0.060, 0.060),
-      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
-    );
-    hit.position.x = 0.002;
-    g.add(hit);
-    this._pick(hit, 'card', { cellKey: key });
-    return g;
-  }
 
   // ══════════════════════════════════════════ 测试仪主机
   /**
@@ -59439,6 +59334,26 @@ class Bench {
     hit.position.x = 0.002;
     g.add(hit);
     this._pick(hit, 'card', { cellKey: key });
+
+    // ★ 背面两个**插孔**（孔口朝板背外、与导轨方向一致、背离光源）。
+    //   ★ 这段必须放在**真正生效的那份** _makeCard 里（文件里有两份同名函数，后一份覆盖前一份）。
+    const TERM_Y = 0.0160;           // 靠上（板高 0.046，上限约 +0.023），避开下方立柱/横托
+    const TERM_Z = 0.0185;           // 左右各 ±18.5 mm
+    this.cardTerm = {};
+    for (const [zz, col, key2] of [[TERM_Z, 0xd93a26, 'red'], [-TERM_Z, 0x1a1e21, 'blk']]) {
+      // 板背安装座
+      const pad = this._box(0.0042, 0.0130, 0.0130, this._plastic(0x2b333a, 0.62));
+      pad.position.set(-0.0032, TERM_Y, zz);
+      pad.raycast = () => {};
+      g.add(pad);
+      // 插孔：从板背向外凸出，孔口沿 −x
+      const jk = makeJack(THREE, g, {
+        pos: new THREE.Vector3(-0.0064, TERM_Y, zz),
+        dir: 'x-', color: col, r: 0.0044, depth: 0.0092,
+      });
+      jk.traverse((o) => { o.raycast = () => {}; });
+      this.cardTerm[key2] = { y: TERM_Y, z: zz, x: -0.0154 };
+    }
     return g;
   }
 
@@ -59701,16 +59616,23 @@ class Bench {
       text('电压调节', z.x0 + (z.x1 - z.x0) * 0.27, z.y0 + (z.y1 - z.y0) * 0.09, U(0.016), '#3f4d58', 'center');
       text('0V', z.x0 + (z.x1 - z.x0) * 0.02, z.y0 + (z.y1 - z.y0) * 0.62, U(0.014), '#5d6a73', 'center');
       text('8V', z.x0 + (z.x1 - z.x0) * 0.52, z.y0 + (z.y1 - z.y0) * 0.62, U(0.014), '#5d6a73', 'center');
-      // 接线柱
-      const tx = px(z.x0 + 0.32);
-      const R = px(z.x1 - z.x0) * 0.055;
-      for (const [cy, col, sign] of [[py(z.y0 + 0.34), '#c0271c', '+'], [py(z.y0 + 0.14), '#20242a', '−']]) {
-        c.beginPath(); c.arc(tx, cy, R, 0, Math.PI * 2); c.fillStyle = col; c.fill();
-        c.strokeStyle = '#5d666d'; c.lineWidth = 2; c.stroke();
-        c.beginPath(); c.arc(tx, cy, R * 0.42, 0, Math.PI * 2); c.fillStyle = '#1c2024'; c.fill();
-        text(sign, (tx - R * 1.9) / W, 1 - cy / H, U(0.017), '#333', 'right', true);
-      }
-      text('电压源输出', z.x0 + 0.32, z.y0 + 0.052, U(0.014), '#4c5b66', 'center');
+      // ★ 插孔：坐标取自 this.jackAt.src（与 3D 实体同一份数据），+ 红在上、− 黑在下
+      const J = this.jackAt.src;
+      const RJ = px(z.x1 - z.x0) * 0.048;
+      const drawSrcJ = ([fx, fy], col, sign) => {
+        const cx = px(z.x0 + (z.x1 - z.x0) * fx);
+        const cy = py(z.y0 + (z.y1 - z.y0) * fy);
+        c.beginPath(); c.arc(cx, cy, RJ, 0, Math.PI * 2);
+        c.fillStyle = col; c.fill();
+        c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 2; c.stroke();
+        c.beginPath(); c.arc(cx, cy, RJ * 0.46, 0, Math.PI * 2);
+        c.fillStyle = '#14171a'; c.fill();
+        text(sign, (cx - RJ * 1.75) / W, 1 - cy / H, U(0.018), '#2b2b2b', 'right', true);
+        return cx;
+      };
+      const sx = drawSrcJ(J.plus, '#c8281b', '+');
+      drawSrcJ(J.minus, '#1e2226', '−');
+      text('电压源输出', sx / W, z.y1 - 0.108, U(0.014), '#4c5b66', 'center');
     }
 
     this.hostTex.needsUpdate = true;
@@ -59887,8 +59809,9 @@ class Bench {
     const sc = card.scale.x;
     // ★ 端点取插孔**孔口**位置（插头插进去的那一点）
     const CT = this.cardTerm || { red: { y: -0.019, z: 0.012 }, blk: { y: -0.019, z: -0.012 } };
-    const termRed = new THREE.Vector3(-0.0090 * sc, CT.red.y * sc, CT.red.z * sc);
-    const termBlk = new THREE.Vector3(-0.0090 * sc, CT.blk.y * sc, CT.blk.z * sc);
+    // 端点 = 插孔孔口（卡局部 → 世界）
+    const termRed = new THREE.Vector3((CT.red.x ?? -0.0182) * sc, CT.red.y * sc, CT.red.z * sc);
+    const termBlk = new THREE.Vector3((CT.blk.x ?? -0.0182) * sc, CT.blk.y * sc, CT.blk.z * sc);
     card.localToWorld(termRed);
     card.localToWorld(termBlk);
 
