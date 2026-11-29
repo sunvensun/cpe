@@ -615,20 +615,22 @@ export class Bench {
 
     // ★ 背面两个**插孔**：横向（沿 z）排列、在板靠下的位置。
     //   电源线的插头就是插进这两个孔里（不是拧在凸起的柱子上）。
-    const TERM_Y = -0.0190;          // 靠下（板高 0.046，下限约 −0.023）
-    const TERM_Z = 0.0120;           // 左右各 ±12 mm
+    const TERM_Y = -0.0195;          // 靠下（板高 0.046，下限约 −0.023）
+    const TERM_Z = 0.0170;           // 左右各 ±17 mm（拉开，接线不挤）
     this.cardTerm = {};
     for (const [zz, col, key] of [[TERM_Z, 0xd93a26, 'red'], [-TERM_Z, 0x1a1e21, 'blk']]) {
-      // 板背的一小块安装座（贴住基板背面）
-      const pad = this._box(0.0030, 0.0115, 0.0115, this._plastic(0x2b333a, 0.62));
-      pad.position.set(-0.0024, TERM_Y, zz);
+      // 板背的安装座（贴在基板背面，略微凸出）
+      const pad = this._box(0.0040, 0.0125, 0.0125, this._plastic(0x2b333a, 0.62));
+      pad.position.set(-0.0030, TERM_Y, zz);
       g.add(pad);
-      // 插孔（孔口朝 −x，即背对光源那一侧）
+      // ★ 插孔：**从板背向外凸出**，孔口沿 −x —— 与导轨方向一致、背离光源。
+      //   （局部 −x 经板框 rot.y=π 后即世界 +x，也就是背着灯的那一侧）
       makeJack(THREE, g, {
-        pos: new THREE.Vector3(-0.0038, TERM_Y, zz),
-        dir: 'x-', color: col, r: 0.0042, depth: 0.0062,
+        pos: new THREE.Vector3(-0.0052, TERM_Y, zz),
+        dir: 'x-', color: col, r: 0.0046, depth: 0.0085,
       });
-      this.cardTerm[key] = { y: TERM_Y, z: zz };
+      // 孔口位置（供走线端点用）
+      this.cardTerm[key] = { y: TERM_Y, z: zz, x: -0.0137 };
     }
 
     this._pick(g, 'card', { cellKey: key });
@@ -1218,23 +1220,6 @@ export class Bench {
       g.add(bar);
     }
 
-    // ★ 背面两个**插孔**：横向（沿 z）排列、在板靠下的位置。
-    //   电源线的插头就是插进这两个孔里（不是拧在凸起的柱子上）。
-    const TERM_Y = -0.0190;          // 靠下（板高 0.046，下限约 −0.023）
-    const TERM_Z = 0.0120;           // 左右各 ±12 mm
-    this.cardTerm = {};
-    for (const [zz, col, key] of [[TERM_Z, 0xd93a26, 'red'], [-TERM_Z, 0x1a1e21, 'blk']]) {
-      // 板背的一小块安装座（贴住基板背面）
-      const pad = this._box(0.0030, 0.0115, 0.0115, this._plastic(0x2b333a, 0.62));
-      pad.position.set(-0.0024, TERM_Y, zz);
-      g.add(pad);
-      // 插孔（孔口朝 −x，即背对光源那一侧）
-      makeJack(THREE, g, {
-        pos: new THREE.Vector3(-0.0038, TERM_Y, zz),
-        dir: 'x-', color: col, r: 0.0042, depth: 0.0062,
-      });
-      this.cardTerm[key] = { y: TERM_Y, z: zz };
-    }
 
     this._pick(g, 'card', { cellKey: key });
     // 拾取体（把整块板做成一个可点面）
@@ -1303,7 +1288,7 @@ export class Bench {
       cur: { plus: [0.88, 0.66], minus: [0.88, 0.34] },
       volt: { plus: [0.88, 0.66], minus: [0.88, 0.34] },
       irr: { plus: [0.88, 0.66], minus: [0.88, 0.34] },
-      src: { plus: [0.32, 0.42], minus: [0.32, 0.18] },
+      src: { plus: [0.88, 0.66], minus: [0.88, 0.34] },
     };
 
 
@@ -1749,10 +1734,12 @@ export class Bench {
       ], on.dark1 !== false);
       // ② 电池板(−) → 电流表 → 直流源(−)
       // ★ 从**左侧**绕进电流表：不在光强表正上方竖直穿过（会把光强表的孔挡住）
+      // 黑：电池板(−) → 电流表（串在回路里）　从黑孔沿孔轴出来，向 −z 侧让开，再绕到机箱侧
       setCable('d2', [
-        termBlk, off(termBlk, 0.030, -0.012), drop(termBlk, 0.045),
-        mid(-0.09, 0.185, TABLE_Y + 0.022), mid(0.04, 0.225, TABLE_Y + 0.020),
-        // ★ 沿机箱前下沿走，从下方拐上电流表的 − 孔（不横穿面板）
+        termBlk,
+        new THREE.Vector3(termBlk.x, termBlk.y, termBlk.z - 0.030),
+        new THREE.Vector3(termBlk.x + 0.02, TABLE_Y + 0.030, termBlk.z - 0.060),
+        mid(0.02, 0.24, TABLE_Y + 0.022), mid(0.16, 0.16, TABLE_Y + 0.024),
         new THREE.Vector3(T.cur.pos.x - 0.02, TABLE_Y + 0.028, T.cur.pos.z + 0.055),
         off(T.cur.pos), T.cur.pos,
       ], on.dark2 !== false);
