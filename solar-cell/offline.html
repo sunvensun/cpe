@@ -58219,10 +58219,11 @@ var __m_scene_bench = (function () {
  *       支架底部有一圈锁紧螺钉，拧紧后距离固定。
  *   右：**电池板** —— 三种可换：单晶硅（深蓝）、多晶硅（蓝＋晶界）、非晶硅（紫褐薄膜），
  *       40 mm × 40 mm 受光面，**正面朝光源、背面接线**；不用时**遮光罩**从前面扣住。
- *   右后：**测试仪主机** —— ZKY-SAC-I 造型：上方电流表、下方电压/光强表，
- *       各配量程键；右下是「测量转换」「电压调节 0~8 V」「光强量程」三个旋钮，
- *       右缘四组红黑接线端子（电压输入 / 光强输入 / 电压源输出 / 电流输入）。
- *   右前：**可变负载**（电阻箱）—— 方形箱体，顶部两只旋钮式旋盘 + 接线柱。
+ *   右后：**测试仪主机** —— 一台仪器箱，面板分 4 个模块：
+ *       电流表 / 电压表 / 光强表（各：小数码窗 + 右侧两个接线柱），
+ *       直流源（一只 0~8 V 电压调节旋钮 + 两个接线柱，**无数字窗**）。
+ *       面板上**不放多余的按钮**（量程选择在左栏按钮上做）。
+ *   右前：**可变负载**（电阻箱）—— 方形箱体，顶部 4 只旋钮（×1/×10/×100/×1000 Ω）+ 接线柱。
  *
  * ★ 实物不跟主题：仪器外壳、导轨、电池板在深浅主题下都不变，变的只有台面 / 地面 / 背景。
  * ★ 可点件：光源灯罩、滑动支架、三种电池板、遮光罩、主机上的几个旋钮与端子。
@@ -58852,11 +58853,6 @@ class Bench {
     this.hostCtx = cv.getContext('2d');
     this.hostTex = tex;
 
-    // 顶部把手槽
-    const slot = this._box(HOST.w * 0.30, 0.006, 0.018, this._plastic(0xb9c2c9, 0.6));
-    slot.position.set(0, H + 0.001, -HOST.d * 0.28);
-    g.add(slot);
-
     // 面板坐标系：x ∈ [−w/2, w/2]，y ∈ [0, H]
     const W = HOST.w;
     const P = (fx, fy) => [(-W / 2 + fx) , fy];     // fx、fy 都是 0~1 的归一化
@@ -58869,23 +58865,8 @@ class Bench {
       src: { x0: 0.51, x1: 0.98, y0: 0.05, y1: 0.49, label: '直流源', sub: 'DC SOURCE 0~8V' },
     };
 
-    // 量程蓝钮（电流 / 电压 / 光强各一只）
-    const mkKnobBtn = (key, fx, fy, act) => {
-      const [x, y] = P(fx * W, fy * H);
-      const b = this._cyl(0.0046, 0.007, this._plastic(0x2f7fc4, 0.42), 'z', 20);
-      b.position.set(x, y, HOST.d / 2 + 0.004);
-      g.add(b);
-      this._pick(b, 'range', { range: act });
-    };
-    mkKnobBtn('cur', 0.30, 0.62, 'crange');
-    mkKnobBtn('volt', 0.79, 0.62, 'vrange');
-    // 光强模块上：量程键 + 测量转换键
-    mkKnobBtn('irr', 0.30, 0.14, 'irange');
-    // 电压表的「测量转换」（光强 / 电压）小钮
-    const mb = this._cyl(0.0046, 0.007, this._plastic(0x2f7fc4, 0.42), 'z', 20);
-    mb.position.set(P(0.79 * W, 0.28 * H)[0], 0.28 * H, HOST.d / 2 + 0.004);
-    g.add(mb);
-    this._pick(mb, 'knob', { knob: 'measure' });
+    // ★ 面板上不再放蓝色小圆钮（量程选择改在左栏按钮上做），保持面板干净
+    //   只剩直流源那一只必须的电压调节旋钮。
 
     // 直流源大旋钮（带刻度点）
     const kg = new THREE.Group();
@@ -59071,8 +59052,11 @@ class Bench {
       text('直流源', z.x0 + 0.022, z.y1 - 0.055, U(0.030), '#1a1a1a', 'left', true);
       text('DC SOURCE 0~8V', z.x0 + 0.022, z.y1 - 0.108, U(0.015), '#8a939a');
       // 旋钮刻度圈 + 标注
-      const kx = px(z.x0 + (z.x1 - z.x0) * 0.27), ky = py(z.y0 + 0.40);
-      const kr = px(z.x1 - z.x0) * 0.20;
+      // ★ 刻度圈中心与 3D 旋钮同一处：模块内 0.27 / 0.40（归一化 0~1）
+      const knFx = z.x0 + (z.x1 - z.x0) * 0.27;
+      const knFy = z.y0 + (z.y1 - z.y0) * 0.40;
+      const kx = px(knFx), ky = py(knFy);
+      const kr = px(z.x1 - z.x0) * 0.22;
       c.strokeStyle = '#b6bfc6';
       c.lineWidth = 2;
       c.beginPath(); c.arc(kx, ky, kr, 0, Math.PI * 2); c.stroke();
@@ -59084,9 +59068,9 @@ class Bench {
         c.lineTo(kx + Math.cos(a) * r2, ky - Math.sin(a) * r2);
         c.strokeStyle = '#5d6a73'; c.lineWidth = 2; c.stroke();
       }
-      text('电压调节', z.x0 + (z.x1 - z.x0) * 0.27, z.y0 + 0.048, U(0.017), '#3f4d58', 'center');
-      text('0V', z.x0 + (z.x1 - z.x0) * 0.07, z.y0 + 0.030, U(0.014), '#5d6a73', 'center');
-      text('8V', z.x0 + (z.x1 - z.x0) * 0.47, z.y0 + 0.030, U(0.014), '#5d6a73', 'center');
+      text('电压调节', z.x0 + (z.x1 - z.x0) * 0.27, z.y0 + (z.y1 - z.y0) * 0.09, U(0.016), '#3f4d58', 'center');
+      text('0V', z.x0 + (z.x1 - z.x0) * 0.02, z.y0 + (z.y1 - z.y0) * 0.62, U(0.014), '#5d6a73', 'center');
+      text('8V', z.x0 + (z.x1 - z.x0) * 0.52, z.y0 + (z.y1 - z.y0) * 0.62, U(0.014), '#5d6a73', 'center');
       // 接线柱
       const tx = px(z.x0 + 0.32);
       const R = px(z.x1 - z.x0) * 0.055;
@@ -59391,161 +59375,6 @@ class Bench {
     const last = pts[pts.length - 1];
     path.add(new THREE.LineCurve3(path.curves[path.curves.length - 1].v2, last));
     return path;
-  }
-
-  /* ══════════════════════════════════════════ 面板绘制 */
-
-  /**
-   * 面板绘制（按实机照片：ZKY-SAC-I）
-   *   上区「电流表」：黑底数码窗 + 电流量程（200 mA / 2 mA 两个红点）+ 电流输入 ±
-   *   下区「电压/光强表」：数码窗 + 电压量程（20 V / 2 V）+ 测量转换（光强/电压两灯 + 蓝按钮）
-   *   下方：光强量程（200 W/m² / 2000 W/m²）旋钮 + 电压调节（0~8 V）旋钮
-   *   右缘：电压输入 ± / 光强输入 ± / 电压源输出 ±
-   *   ★ 实机是浅灰面板、黑色数码窗、蓝色小圆按钮、灰色大旋钮；不用红色数字（那是老版主机）
-   */
-  _paintPanel(st) {
-    const c = this.panelCtx;
-    const W = this.panelCv.width;
-    const H = this.panelCv.height;
-    const px = (x) => (0.5 + x / HOST.w) * W;
-    const py = (y) => (1 - y / HOST.h) * H;
-    const L = (x0, y0, x1, y1) => [(x1 - x0) / HOST.w * W, (y1 - y0) / HOST.h * H];
-    const FONT = '"Segoe UI", "Microsoft YaHei", sans-serif';
-    const MONO = 'ui-monospace, Consolas, monospace';
-
-    // 面板底色：浅灰，两组各有一圈细描边（实机就是这样分的两栏）
-    c.fillStyle = '#eceef0';
-    c.fillRect(0, 0, W, H);
-    c.strokeStyle = '#c9ced3';
-    c.lineWidth = 2;
-    c.strokeRect(1, 1, W - 2, H - 2);
-
-    const band = (y0, y1) => {
-      c.strokeStyle = '#d5dade';
-      c.lineWidth = 2;
-      const [bw, bh] = L(-0.148, y0, 0.148, y1);
-      c.strokeRect(px(-0.148), py(y1), bw, bh);
-    };
-    band(0.212, 0.258);   // 电流表栏
-    band(0.004, 0.196);   // 电压/光强表栏
-
-    // ── 数码窗
-    // ★ 窗口用"左上角 + 宽高"直接算，别用 py(底边)−H 那种写法（会把字画到窗口外面）
-    const ledBox = (x0, yTop, w, h, value) => {
-      const [Wp, Hp] = L(x0, yTop - h, x0 + w, yTop);   // 高度换算
-      const X = px(x0);
-      const Y = py(yTop);                                // 顶边的 y 像素
-      const HH = Hp;
-      // 淡蓝外框
-      c.strokeStyle = '#a9c6d8';
-      c.lineWidth = 3;
-      c.strokeRect(X - 3, Y - 3, Wp + 6, HH + 6);
-      // 黑色数码窗
-      c.fillStyle = '#20262a';
-      c.fillRect(X, Y, Wp, HH);
-      const cy = Y + HH * 0.54;
-      c.font = `600 ${Math.round(HH * 0.72)}px ${MONO}`;
-      c.textAlign = 'right';
-      c.textBaseline = 'middle';
-      // 未点亮的段影
-      c.fillStyle = 'rgba(255,255,255,0.05)';
-      c.fillText('8888.8', X + Wp - Wp * 0.04, cy);
-      // 读数
-      c.fillStyle = value.over ? '#ff6a4d' : '#c8402e';
-      c.fillText(value.text, X + Wp - Wp * 0.04, cy);
-    };
-    ledBox(-0.142, 0.252, 0.132, 0.030, st.curShow);
-    ledBox(-0.142, 0.132, 0.132, 0.030, st.volShow);
-
-    // ── 标题文字（黑体，实机是宋体感更正式）
-    const txt = (s2, x, y, size, color = '#222', align = 'left', bold = false) => {
-      c.font = `${bold ? 700 : 500} ${size}px ${FONT}`;
-      c.fillStyle = color;
-      c.textAlign = align;
-      c.textBaseline = 'middle';
-      c.fillText(s2, x, y);
-    };
-    txt('电  流  表', px(-0.076), py(0.242), 19, '#1a1a1a', 'center', true);
-    txt('电 压 / 光 强 表', px(-0.060), py(0.194), 19, '#1a1a1a', 'center', true);
-
-    // ── 量程 / 转换（蓝色小圆钮 + 红点指示）
-    const blueBtn = (x, y, r = 0.0055) => {
-      c.beginPath();
-      c.arc(px(x), py(y), (r / HOST.w) * W, 0, Math.PI * 2);
-      c.fillStyle = '#2f7fc4';
-      c.fill();
-      c.strokeStyle = '#1d5b93';
-      c.lineWidth = 2;
-      c.stroke();
-    };
-    const redDot = (x, y, on) => {
-      c.beginPath();
-      c.arc(px(x), py(y), (0.0022 / HOST.w) * W, 0, Math.PI * 2);
-      c.fillStyle = on ? '#c8342a' : '#8e979d';
-      c.fill();
-    };
-
-    // 电流量程（标题在上，蓝钮 + 数值在下）
-    txt('电流量程', px(0.030), py(0.250), 12, '#333', 'center');
-    blueBtn(0.014, 0.236);
-    txt(st.crIdx === 0 ? '200mA' : '2mA', px(0.046), py(0.236), 12, '#333');
-    // 电压量程
-    txt('电压量程', px(0.030), py(0.178), 12, '#333', 'center');
-    blueBtn(0.014, 0.164);
-    txt(st.vrIdx === 0 ? '20V' : '2V', px(0.046), py(0.164), 12, '#333');
-    // 测量转换：两个指示灯在上、蓝钮在下
-    txt('测量转换', px(0.030), py(0.146), 12, '#333', 'center');
-    redDot(-0.020, 0.136, st.mode === 'irr');
-    txt('光强测量', px(-0.010), py(0.136), 10.5, '#444');
-    redDot(0.030, 0.136, st.mode === 'volt');
-    txt('电压测量', px(0.040), py(0.136), 10.5, '#444');
-    blueBtn(0.006, 0.122);
-
-    // ── 两个大旋钮的刻度盘与丝印
-    txt('光强量程', px(-0.088), py(0.052), 13, '#333', 'center');
-    txt('200W/m²', px(-0.124), py(0.030), 10.5, '#444', 'center');
-    txt('2000W/m²', px(-0.052), py(0.030), 10.5, '#444', 'center');
-    txt('电压调节', px(0.004), py(0.052), 13, '#333', 'center');
-    txt('0V', px(-0.034), py(0.036), 10.5, '#444', 'center');
-    txt('8V', px(0.042), py(0.036), 10.5, '#444', 'center');
-    // 刻度点（电压调节是一圈点）
-    for (let i = 0; i <= 12; i++) {
-      const a = Math.PI * (1.15 - (i / 12) * 0.95);
-      c.beginPath();
-      c.arc(px(0.004) + Math.cos(a) * (0.026 / HOST.w) * W, py(0.014) - Math.sin(a) * (0.026 / HOST.h) * H, 2.2, 0, Math.PI * 2);
-      c.fillStyle = '#2a2a2a';
-      c.fill();
-    }
-
-    // ── 端子区（右缘三组 + 电流输入）
-    const term = (label, y, colTop, colBot) => {
-      txt(label, px(0.098), py(y + 0.020), 11, '#333', 'center');
-      for (const [dx, col] of [[-0.012, colTop], [0.012, colBot]]) {
-        c.beginPath();
-        c.arc(px(0.098 + dx), py(y), (0.0090 / HOST.w) * W, 0, Math.PI * 2);
-        c.fillStyle = col;
-        c.fill();
-        c.strokeStyle = '#6d757a';
-        c.lineWidth = 1.5;
-        c.stroke();
-        c.beginPath();
-        c.arc(px(0.098 + dx), py(y), (0.0042 / HOST.w) * W, 0, Math.PI * 2);
-        c.fillStyle = '#2b2f33';
-        c.fill();
-      }
-      txt('+', px(0.086), py(y + 0.010), 11, '#222', 'center');
-      txt('−', px(0.110), py(y + 0.010), 11, '#222', 'center');
-    };
-    term('电流输入', 0.244, '#c0271c', '#20242a');
-    term('电压输入', 0.170, '#c0271c', '#20242a');
-    term('光强输入', 0.126, '#c0271c', '#20242a');
-    term('电压源输出', 0.036, '#c0271c', '#20242a');
-
-    // 单位
-    txt(st.curUnit || 'mA', px(-0.128), py(0.222), 11, '#666');
-    txt(st.volUnit, px(-0.128), py(0.102), 11, '#666');
-
-    this.panelTex.needsUpdate = true;
   }
 
   /* ══════════════════════════════════════════ 状态渲染 */
@@ -60185,36 +60014,38 @@ const resH = (x, y, w = 54, h = 15) => `
  */
 const DARK = S(`
   <!-- 可调电压源（左，竖放） -->
-  <rect x="18" y="24" width="17" height="62" rx="7" class="w-box"/>
-  ${tag(11, 40, '可', 'end')}${tag(11, 52, '调', 'end')}${tag(11, 64, '电', 'end')}${tag(11, 76, '源', 'end')}
+  <rect x="18" y="26" width="17" height="62" rx="7" class="w-box"/>
+  ${tag(11, 42, '可', 'end')}${tag(11, 54, '调', 'end')}${tag(11, 66, '电', 'end')}${tag(11, 78, '源', 'end')}
 
-  <!-- 上边：50 Ω -->
-  ${resH(126, 24, 50, 14)}
-  ${tag(151, 42, '50 Ω')}
+  <!-- 上边：50 Ω（左移，给右边的连接点让出位置） -->
+  ${resH(108, 26, 50, 14)}
+  ${tag(133, 44, '50 Ω')}
 
-  <!-- 右边：太阳能电池（竖放） -->
-  <rect x="224" y="30" width="17" height="56" rx="2" class="w-box"/>
-  ${tag(244, 50, '太阳能电池', 'start')}
-  ${tag(210, 42, '+', 'middle')}
-  ${tag(210, 76, '−', 'middle')}
+  <!-- 右边：太阳能电池（竖放，上端顶到上边导线） -->
+  <rect x="238" y="26" width="17" height="60" rx="2" class="w-box"/>
+  ${tag(258, 44, '太阳能电池', 'start')}
+  ${tag(224, 38, '+', 'middle')}
+  ${tag(224, 78, '−', 'middle')}
 
   <!-- 中间：电压表 -->
-  ${meter(168, 70, 'V')}
+  ${meter(186, 70, 'V')}
 
   <!-- 下边：电流表 -->
-  ${meter(84, 100, 'A')}
+  ${meter(92, 100, 'A')}
 
-  ${wireC('M35 24 H126')}
-  ${wireC('M176 24 H232')}
-  ${wireC('M232 86 H232 V100 H99')}
-  ${wireC('M69 100 H26 V86')}
+  <!-- 主回路：电源上端 → 50 Ω → 电池上端（连续，无断口） -->
+  ${wireC('M35 26 H108')}
+  ${wireC('M158 26 H247')}
+  <!-- 电池下端 → 下边导线 → 电流表 → 电源下端 -->
+  ${wireC('M247 86 V100 H107')}
+  ${wireC('M77 100 H26 V88')}
 
-  <!-- 电压表支路：并在电池板两端 -->
-  ${wireC('M168 55 V24')}
-  ${wireC('M168 85 V100')}
-  ${dot(168, 24)}${dot(168, 100)}
+  <!-- 电压表支路：并在电池板两端（引出点在 50 Ω 右侧空档上，不压元件） -->
+  ${wireC('M186 55 V26')}
+  ${wireC('M186 85 V100')}
+  ${dot(186, 26)}${dot(186, 100)}
 
-  ${tag(108, 18, '→', 'middle')}
+  ${tag(84, 20, '→', 'middle')}
 `);
 
 const IRR = S(`
