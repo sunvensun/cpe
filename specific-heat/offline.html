@@ -1196,8 +1196,34 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 
 /* ═══════════ 冷却法 · 本实验追加 ═══════════ */
 .scroll-table.tall { max-height: 300px; overflow-y: auto; }
-.seg-meter.mat-bar { display: grid; grid-template-columns: repeat(2, 1fr); }
-.seg-meter.mat-bar .seg { padding: 0 6px; }
+/* 三只样品（铜 / 铁 / 铝）——每格带 "已测次数" 小标 */
+.seg-meter.mat-bar { display: grid; grid-template-columns: repeat(3, 1fr); }
+.seg-meter.mat-bar .seg { padding: 0 4px; gap: 4px; }
+.seg-meter.mat-bar .seg i {
+  font-style: normal; font-size: 8.5px; font-weight: 600;
+  opacity: 0.7; letter-spacing: 0;
+}
+.seg-meter.mat-bar .seg.is-on i { opacity: 0.82; }
+
+/* 04 结果表 5 列 */
+.dtable.res-table { table-layout: fixed; }
+.dtable.res-table th,
+.dtable.res-table td,
+.dtable.res-table th:last-child,
+.dtable.res-table td:last-child {
+  width: 20%; text-align: center; padding: 3px 2px; font-size: 9.5px;
+}
+.dtable.res-table thead th { font-size: 8px; letter-spacing: 0; text-transform: none; }
+
+/* 03 代入公式表 4 列 */
+.dtable.c-table { table-layout: fixed; }
+.dtable.c-table th,
+.dtable.c-table td,
+.dtable.c-table th:last-child,
+.dtable.c-table td:last-child {
+  width: 25%; text-align: center; padding: 3px 2px; font-size: 10px;
+}
+.dtable.c-table thead th { font-size: 8.5px; letter-spacing: 0; text-transform: none; }
 
 /* 左栏 03 的公式行（长式子不折行） */
 .inline-eq { line-height: 1.7; }
@@ -1217,13 +1243,13 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     </div>
     <div class="brand-text">
       <h1>冷却法测金属的比热容</h1>
-      <p>Newton's Law of Cooling · 比较法 · 虚拟仿真实验</p>
+      <p>牛顿冷却定律 · 铜-康铜热电偶 · 比较法 · 虚拟仿真实验</p>
     </div>
   </div>
 
   <nav class="exp-switch" data-exp-switch>
     <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>装样与加热</button>
-    <button class="exp-btn" data-exp="cool"><span class="num">02</span>冷却曲线</button>
+    <button class="exp-btn" data-exp="cool"><span class="num">02</span>冷却计时</button>
     <button class="exp-btn" data-exp="calc"><span class="num">03</span>比热容</button>
     <button class="exp-btn" data-exp="result"><span class="num">04</span>结果</button>
   </nav>
@@ -1243,7 +1269,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   <!-- ═════════════════ 左栏 ═════════════════ -->
   <aside class="panel panel-left">
     <div class="panel-head">
-      <span class="panel-title" data-ctrl-title>样品与加热</span>
+      <span class="panel-title" data-ctrl-title>装样与加热</span>
       <span class="panel-tag">SH-1</span>
     </div>
     <div class="panel-body">
@@ -1251,81 +1277,68 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <!-- ───────── 01 装样与加热 ───────── -->
       <div class="exp-pane is-active" data-exp-pane="setup">
         <section class="ctrl-group">
-          <div class="group-title">待测样品</div>
-          <div class="seg-meter mat-bar" data-seg="mat" role="radiogroup" aria-label="待测样品">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mat="Al">铝</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Fe">铁</button>
+          <div class="group-title">① 选样品</div>
+          <div class="seg-meter mat-bar three" data-seg="mat" role="radiogroup" aria-label="样品">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mat="Cu">铜 <i data-n>0/6</i></button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Fe">铁 <i data-n>0/6</i></button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Al">铝 <i data-n>0/6</i></button>
           </div>
           <p class="note">
-            两只样品形状尺寸<b>完全相同</b>（φ20×30 圆柱）、表面都镀铬：一只是
-            <b>纯铜</b>（标准，c = 385 J/(kg·K)），一只待测。形状相同，同一温度下的散热功率才相同 ——
-            这是整个实验能成立的前提。
+            三种样品<b>同体积 2 cm³</b>（φ12×18 圆柱），质量 17.86 / 15.68 / 5.40 g。
+            铜是<b>标准样品</b>（C = 0.0940 cal/(g·℃)），铁、铝待测。按 <b>铜 → 铁 → 铝</b> 的顺序各测 6 次。
           </p>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">① 称质量</div>
+          <div class="group-title">② 加热到 140 ℃</div>
           <div class="btn-row">
-            <button class="btn btn-primary" data-action="weigh">称 量</button>
+            <button class="btn btn-primary" data-action="heat">加热到 140 ℃</button>
           </div>
-          <div class="judge" data-judge="weigh">还没称质量</div>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">② 装炉 · 加热</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="load">放入炉膛</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="heat">升温到 100 ℃</button>
-          </div>
-          <div class="judge" data-judge="heat">加热炉还没通电</div>
+          <div class="judge" data-judge="heat">加热装置在上方：先点「加热到 140 ℃」</div>
           <p class="note">
-            炉子从室温升到 100 ℃ 要几分钟（这里按 4 s 演示）。到温后再等样品<b>透热</b>，
-            内外温度一致才能取出来 —— 否则测的是"表皮"的冷却。
+            点一次会连着做完：<b>移开隔热盖 → 手轮降下加热装置 → 电热丝通电 → 到 140 ℃ 自动断电 →
+            升起加热装置 → 盖上隔热盖</b>。仪器带限温保护，升温到 200 ℃ 会自动切断。
           </p>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">③ 取出样品</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="take">取出，放上冷却架</button>
+          <div class="group-title">仪器参数</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">室温</span><span class="ctrl-val"><b data-t="p-tamb2">24.6</b> ℃</span></label>
           </div>
-          <div class="judge" data-judge="take">样品还在炉里</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">热电偶灵敏度</span><span class="ctrl-val"><b data-t="p-sens2">0.0410</b> mV/℃</span></label>
+          </div>
           <p class="note">
-            取出的一刻就是 <b>t = 0</b>。两只样品先后取出，温度差 0.8 ℃ 左右；
-            后面是在<b>同一温度</b>下比较斜率，这点差别不影响结果。
+            铜-康铜热电偶冷端泡在<b>冰水混合物</b>里（0 ℃），热电势查表即得温度。
+            E = 4.20 mV 对应 98.3 ℃，E = 4.00 mV 对应 94.0 ℃ —— 计时区间只有约 4.3 ℃ 宽。
           </p>
         </section>
       </div>
 
-      <!-- ───────── 02 冷却曲线 ───────── -->
+      <!-- ───────── 02 冷却计时 ───────── -->
       <div class="exp-pane" data-exp-pane="cool">
         <section class="ctrl-group">
-          <div class="group-title">冷却计时</div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">已冷却时间 t</span><span class="ctrl-val"><b data-val="t">0</b> s</span></label>
+          <div class="group-title">测 Δt <span class="badge" data-t="mat-badge">铜 0 / 6</span></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="measure">测一次 Δt</button>
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary" data-action="record">记录一组（+30 s）</button>
+            <button class="btn btn-ghost" data-action="auto6">自动补满 6 次</button>
+            <button class="btn btn-ghost" data-action="clearMat">清空本样品</button>
           </div>
-          <div class="btn-row">
-            <button class="btn btn-ghost" data-action="autorun">自动记完 18 组</button>
-            <button class="btn btn-ghost" data-action="clear">清空</button>
-          </div>
-          <div class="judge" data-judge="rec">还没有数据</div>
+          <div class="judge" data-judge="run">还没有数据</div>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">怎么记</div>
+          <div class="group-title">怎么测</div>
           <p class="note" style="margin-top:0">
-            每隔 <b>30 s</b> 同时读两只样品的温度，一直记到 <b>540 s</b>（18 组）。
-            数字温度计分辨力 0.1 ℃，读数会有 ±0.1 ℃ 的跳动 —— 这是正常的，
-            后面用一段数据<b>作切线</b>而不是取单点，就是为了压掉这点噪声。
+            盖上隔热盖后样品在防风筒里自然冷却。热电势<b>掉到 4.20 mV 自动开始计时、到 4.00 mV 自动停止</b>，
+            这一段时间就是 Δt。冷却过程按演示倍率快放（到 E₁ 之前 40×，计时区间 8×）。
           </p>
           <p class="note">
-            铝合金样品只有 25 g，铜样品 84 g，铝的曲线明显更陡 ——
-            但"降得快"并不等于"比热容小"，这一点在 03 里会算清楚。
+            数字表末位会跳，所以教材说 E₁、E₂ <b>只能取附近的值</b> —— 这正是 6 次测量结果不完全一样的原因。
+            真实实验里按「计时 / 暂停」要靠人反应，这里也保留了 ±0.05 s 的人为误差。
           </p>
         </section>
       </div>
@@ -1333,26 +1346,29 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <!-- ───────── 03 比热容 ───────── -->
       <div class="exp-pane" data-exp-pane="calc">
         <section class="ctrl-group">
-          <div class="group-title">比较温度</div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">T*（取切线的温度）</span><span class="ctrl-val"><b data-val="Tstar">70</b> ℃</span></label>
-            <input type="range" data-slider="Tstar" min="58" max="84" step="1" value="70" />
-          </div>
-          <div class="judge" data-judge="win">还未取到切线</div>
-          <p class="note">
-            在两条曲线上<b>同一温度</b>处各作一条切线，取斜率比。选 58~84 ℃ 之间任何一个温度，
-            结果都应当相同（只要两条曲线在该温度附近都有数据）。这正是"比较法"的关键。
-          </p>
+          <div class="group-title">平均 Δt <span class="badge" data-t="avg-badge">0 / 18</span></div>
+          <table class="dtable compact c-table">
+            <thead><tr><th>样品</th><th>Δ̄t / s</th><th>σ / s</th><th>次数</th></tr></thead>
+            <tbody data-rows="avg"></tbody>
+          </table>
+          <div class="judge" data-judge="avg">铜、铁、铝各 6 次</div>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">算法</div>
-          <p class="note" style="margin-top:0">
-            先对两条曲线各做一次<b>指数拟合</b>（牛顿冷却定律的解），得到 τ；再在 T* 处读出
-            切线斜率 dT/dt = −(T* − T<sub>0</sub>)/τ。代入
+          <div class="group-title">代入公式</div>
+          <p class="inline-eq">C<sub>x</sub> = C<sub>Cu</sub> · (M<sub>Cu</sub>/M<sub>x</sub>) · (Δt<sub>x</sub>/Δt<sub>Cu</sub>)</p>
+          <table class="dtable compact c-table">
+            <thead><tr><th>样品</th><th>M<sub>Cu</sub>/M<sub>x</sub></th><th>Δt<sub>x</sub>/Δt<sub>Cu</sub></th><th>C<sub>x</sub></th></tr></thead>
+            <tbody>
+              <tr><td>铁</td><td class="mono"><b data-t="c-mr-Fe">—</b></td><td class="mono"><b data-t="c-tr-Fe">—</b></td><td class="mono"><b data-t="c-val-Fe">—</b></td></tr>
+              <tr><td>铝</td><td class="mono"><b data-t="c-mr-Al">—</b></td><td class="mono"><b data-t="c-tr-Al">—</b></td><td class="mono"><b data-t="c-val-Al">—</b></td></tr>
+            </tbody>
+          </table>
+          <div class="judge" data-judge="res">测满 6 次后自动计算</div>
+          <p class="note">
+            单位是 cal/(g·℃)。1 cal/(g·℃) = 4186.8 J/(kg·K)，所以 0.110 cal/(g·℃) ≈ 460 J/(kg·K)。
+            同体积的铝只有铜的 30 % 重，虽然比热容是铁的 2 倍，Δt 却最短 —— 比的是 <b>MC</b>，不是 C。
           </p>
-          <p class="inline-eq">c<sub>x</sub> = c<sub>Cu</sub> · (m<sub>Cu</sub>/m<sub>x</sub>) · (dT/dt)<sub>Cu</sub> / (dT/dt)<sub>x</sub></p>
-          <div class="judge" data-judge="res">继续做完 02 的测量</div>
         </section>
       </div>
 
@@ -1361,17 +1377,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">结论</div>
           <div class="judge" data-judge="final">还没有结果</div>
-          <table class="dtable compact">
-            <tbody>
-              <tr><td>待测样品</td><td class="mono"><b data-t="r-mat">铁</b></td></tr>
-              <tr><td>比热容 c<sub>x</sub></td><td class="mono"><b data-t="r-c">—</b> J/(kg·K)</td></tr>
-              <tr><td>不确定度 u</td><td class="mono"><b data-t="r-u">—</b> J/(kg·K)</td></tr>
-              <tr><td>公认值</td><td class="mono"><b data-t="r-ref">—</b> J/(kg·K)</td></tr>
-              <tr><td>相对误差</td><td class="mono"><b data-t="r-err">—</b> %</td></tr>
-            </tbody>
-          </table>
           <p class="mnote" data-concl>
-            测完 02、再在 03 里取切线，这里就会给出比热容。
+            两种样品各测满 6 次，这里就给出结果。
           </p>
         </section>
 
@@ -1381,7 +1388,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <button class="btn btn-ghost" data-action="reset">全部重来</button>
           </div>
           <p class="note">
-            换一只样品（铁 ↔ 铝）会清空数据，需要重新称量、加热、冷却。
+            换样品用 01 里的三个按钮（正在加热 / 冷却时不能换）。「全部重来」会清空三种样品的全部数据。
           </p>
         </section>
       </div>
@@ -1396,9 +1403,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     <div class="vp-tag tl" data-hud-tag>实验 01 · 装样与加热</div>
     <div class="view-chips" data-view-btns>
       <button class="chip is-active" data-view="iso">立体</button>
-      <button class="chip" data-view="furnace">加热炉</button>
-      <button class="chip" data-view="rack">冷却架</button>
-      <button class="chip" data-view="meter">温度计</button>
+      <button class="chip" data-view="heater">加热仪</button>
+      <button class="chip" data-view="meter">测试仪</button>
+      <button class="chip" data-view="cup">保温杯</button>
     </div>
 
     <div class="tp-inset" data-inset>
@@ -1409,11 +1416,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <div class="inset-body">
         <table class="dtable compact">
           <tbody>
-            <tr><td>CH1 铜</td><td class="mono"><b data-t="rd-Tcu">24.6</b> <i>℃</i></td></tr>
-            <tr><td>CH2 待测</td><td class="mono"><b data-t="rd-Tx">24.6</b> <i>℃</i></td></tr>
-            <tr><td>炉温</td><td class="mono"><b data-t="rd-Tf">24.6</b> <i>℃</i></td></tr>
-            <tr><td>冷却时间</td><td class="mono"><b data-t="rd-t">0</b> <i>s</i></td></tr>
-            <tr><td>状态</td><td class="mono"><b data-t="rd-st">待称量</b></td></tr>
+            <tr><td>热电势 E</td><td class="mono"><b data-t="rd-E">0.000</b> <i>mV</i></td></tr>
+            <tr><td>样品温度</td><td class="mono"><b data-t="rd-T">24.6</b> <i>℃</i></td></tr>
+            <tr><td>计时</td><td class="mono"><b data-t="rd-t">0.00</b> <i>s</i></td></tr>
+            <tr><td>状态</td><td class="mono"><b data-t="rd-st">待加热</b></td></tr>
           </tbody>
         </table>
       </div>
@@ -1436,41 +1442,49 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <section class="card">
             <h3>样品参数</h3>
             <table class="dtable compact">
+              <thead><tr><th>样品</th><th>体积 / cm³</th><th>质量 / g</th><th>C / cal·g⁻¹·℃⁻¹</th></tr></thead>
               <tbody>
-                <tr><td>标准样品</td><td class="mono"><b>纯铜</b> 385 J/(kg·K)</td></tr>
-                <tr><td>待测样品</td><td class="mono"><b data-t="p-mat">铁</b></td></tr>
-                <tr><td>尺寸（直径 × 高）</td><td class="mono"><b>20.00 × 30.00</b> mm</td></tr>
-                <tr><td>体积</td><td class="mono"><b data-t="p-vol">9.425</b> cm³</td></tr>
-                <tr><td>铜样品质量</td><td class="mono"><b data-t="p-mcu">—</b> g</td></tr>
-                <tr><td>待测样品质量</td><td class="mono"><b data-t="p-mx">—</b> g</td></tr>
-                <tr><td>散热面积（单只）</td><td class="mono"><b data-t="p-area">25.13</b> cm²</td></tr>
-                <tr><td>室温</td><td class="mono"><b data-t="p-tamb">24.6</b> ℃</td></tr>
+                <tr><td>铜（标准）</td><td class="mono"><b data-t="p-vol">2.00</b></td><td class="mono"><b data-t="p-m-Cu">17.86</b></td><td class="mono"><b data-t="p-c-Cu">0.0940</b></td></tr>
+                <tr><td>铁</td><td class="mono">2.00</td><td class="mono"><b data-t="p-m-Fe">15.68</b></td><td class="mono"><b data-t="p-c-Fe">0.1100</b></td></tr>
+                <tr><td>铝</td><td class="mono">2.00</td><td class="mono"><b data-t="p-m-Al">5.40</b></td><td class="mono"><b data-t="p-c-Al">0.2300</b></td></tr>
               </tbody>
             </table>
             <p class="mnote">
-              两只样品的<b>表面积一样</b>，所以同一温度下的对流 + 辐射散热功率一样。
-              密度不同 → 质量不同，这一步必须称，不能用体积代替。
+              三种样品<b>形状、尺寸、表面状态都相同</b>，所以同一温度下的散热系数 h 与表面积 A 都相同 ——
+              这是比较法能成立的全部前提。<b>M<sub>Cu</sub> &gt; M<sub>Fe</sub> &gt; M<sub>Al</sub></b>，据此也能把三只样品区分开。
             </p>
+          </section>
+
+          <section class="card">
+            <h3>仪器与环境</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>室温 θ₀</td><td class="mono"><b data-t="p-tamb">24.6</b> ℃</td></tr>
+                <tr><td>热电偶</td><td class="mono">铜-康铜，冷端 0 ℃（冰水）</td></tr>
+                <tr><td>灵敏度</td><td class="mono"><b data-t="p-sens">0.0410</b> mV/℃</td></tr>
+                <tr><td>计时区间</td><td class="mono">4.20 → 4.00 mV（<b data-t="p-span">4.31</b> ℃）</td></tr>
+                <tr><td>每种样品次数</td><td class="mono">6 次</td></tr>
+              </tbody>
+            </table>
           </section>
 
           <section class="card">
             <h3>现在该做什么</h3>
             <p class="mnote" data-step>
-              ① 先点「称量」，把两只样品的质量记下来；② 放入炉膛、升温到 100 ℃；
-              ③ 取出放上冷却架，进入 02 记录冷却曲线。
+              ① 选铜样品，点「加热到 140 ℃」；② 去 02 点「测一次 Δt」；③ 每种样品各测 6 次。
             </p>
           </section>
 
           <section class="card prose">
-            <h3>为什么两只样品要"长得一样"</h3>
+            <h3>为什么三只样品要"同体积、同表面"</h3>
             <p>
-              冷却法不是测"放热多少"，而是<b>比散热速度</b>。同一温度下，两只形状、
-              表面状态相同的样品，向环境的散热功率 P 完全相同；而
+              冷却法比的不是"放热多少"，而是<b>降到同一温度所用的时间</b>。样品在防风筒里自然冷却，
+              散热功率 P 只与温差和表面状况有关；而热容 MC 越大，同样散热下温度降得越慢：
             </p>
-            <p class="inline-eq">mc · dT/dt = −P(T)</p>
+            <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup>　⇒　Δt ∝ MC</p>
             <p>
-              所以谁的热容 mc 大，谁就降得慢。把两只样品放在同样的环境里同时冷却，
-              在<b>同一温度</b>处比较降速，就能把 P(T) 这个未知量消掉。
+              三只样品同形状、同表面、同一个筒里，αS 完全相同，相除就消掉了。
+              所以只要量出 Δt 的比值，再乘质量比，就能从铜的标准值算出铁和铝。
             </p>
           </section>
         </div>
@@ -1478,30 +1492,30 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <!-- 02 -->
         <div class="exp-pane" data-exp-pane="cool">
           <section class="card">
-            <h3>表 1 冷却曲线 <span class="badge" data-t="rec-badge">0 / 18</span></h3>
+            <h3>表 1 测量记录 <span class="badge" data-t="run-badge">0 / 18</span></h3>
             <div class="scroll-table tall">
               <table class="dtable compact">
                 <thead>
-                  <tr><th>t / s</th><th>T<sub>Cu</sub> / ℃</th><th>T<sub>x</sub> / ℃</th><th>ΔT / ℃</th></tr>
+                  <tr><th>#</th><th>样品</th><th>该样品第几次</th><th>Δt / s</th></tr>
                 </thead>
-                <tbody data-rows="rec"></tbody>
+                <tbody data-rows="runs"></tbody>
               </table>
             </div>
             <p class="mnote">
-              ΔT 是两只样品的温度差。它一开始很小（出炉时只差 0.8 ℃），随着冷却慢慢变大 ——
-              这正是两条曲线斜率不同（热容不同）的直接表现。
+              教材表 4-10 就是这张表：铁、铜、铝各 6 次，最后取平均值。同一只样品 6 次的结果会在
+              1~2 s 内跳动，那是数字表跳字加上人按表的反应差，取平均就压下去了。
             </p>
           </section>
 
           <section class="card">
-            <h3>取样要求</h3>
+            <h3>计时为什么取 4.20 → 4.00 mV</h3>
             <p class="mnote">
-              起点在 <b>90 ℃ 以上</b>（出炉温度 95 ℃ 左右），终点铜约 54 ℃、铝约 44 ℃。
-              两只样品都覆盖了 58~84 ℃ 这个比较区间，03 里无论选哪个 T* 都有数据。
+              样品从 140 ℃ 一路冷到室温要十几分钟，全程记录既慢又没必要。<b>只取一小段</b>：
+              4.20 → 4.00 mV 对应 98.3 → 94.0 ℃，跨度只有 4.3 ℃。在这一小段里
+              θ 变化不大，冷却速率可以看作常数，Δt 才正比于热容。
             </p>
             <p class="mnote">
-              记录过程中<b>不要开窗、不要对着样品吹气</b>：气流一变，两样品的散热系数同时变，
-              曲线会出现拐点。
+              取更宽的区间（比如 5.0 → 3.5 mV）会让不同样品的"平均温度"错开，比较就不公平了。
             </p>
           </section>
         </div>
@@ -1509,35 +1523,32 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <!-- 03 -->
         <div class="exp-pane" data-exp-pane="calc">
           <section class="card">
-            <h3>切线斜率 <span class="badge" data-t="win-badge">T* = 70 ℃</span></h3>
+            <h3>表 2 三种样品的平均 Δt</h3>
             <div class="scroll-table">
-              <table class="dtable compact">
-                <thead>
-                  <tr><th>曲线</th><th>点数</th><th>τ / s</th><th>dT/dt / (℃/s)</th><th>R²</th></tr>
-                </thead>
-                <tbody data-rows="tan"></tbody>
+              <table class="dtable compact c-table">
+                <thead><tr><th>样品</th><th>Δ̄t / s</th><th>σ / s</th><th>次数</th></tr></thead>
+                <tbody data-rows="avg"></tbody>
               </table>
             </div>
             <p class="mnote">
-              先按 T = T<sub>0</sub> + A·e<sup>−t/τ</sup> 拟合整条曲线（对 ln(T−T<sub>0</sub>) 作直线，
-              18 个点一起用），得到时间常数 τ；再在 T* 处取 dT/dt = −(T* − T<sub>0</sub>)/τ。
-              R² 是 ln(T−T<sub>0</sub>)–t 直线的相关系数。
+              σ 是 6 次测量的样本标准差。它主要来自数字表末位跳动导致的 E₁、E₂ 触发点偏差 ——
+              教材特别说明"E₁、E₂ 只能取附近的值"，就是这个意思。
             </p>
           </section>
 
           <section class="card">
             <h3>代入公式</h3>
-            <table class="dtable compact">
+            <p class="inline-eq">C<sub>x</sub> = C<sub>Cu</sub> · (M<sub>Cu</sub>/M<sub>x</sub>) · (Δt<sub>x</sub>/Δt<sub>Cu</sub>)</p>
+            <table class="dtable compact c-table">
+              <thead><tr><th>样品</th><th>M<sub>Cu</sub>/M<sub>x</sub></th><th>Δt<sub>x</sub>/Δt<sub>Cu</sub></th><th>C<sub>x</sub> / cal·g⁻¹·℃⁻¹</th></tr></thead>
               <tbody>
-                <tr><td>c<sub>Cu</sub></td><td class="mono"><b>385</b> J/(kg·K)</td></tr>
-                <tr><td>m<sub>Cu</sub> / m<sub>x</sub></td><td class="mono"><b data-t="q-mr">—</b></td></tr>
-                <tr><td>(dT/dt)<sub>Cu</sub> / (dT/dt)<sub>x</sub></td><td class="mono"><b data-t="q-sr">—</b></td></tr>
-                <tr class="emph"><td>c<sub>x</sub></td><td class="mono"><b data-t="q-c">—</b> J/(kg·K)</td></tr>
+                <tr><td>铁</td><td class="mono"><b data-t="c-mr-Fe">—</b></td><td class="mono"><b data-t="c-tr-Fe">—</b></td><td class="mono"><b data-t="c-val-Fe">—</b></td></tr>
+                <tr><td>铝</td><td class="mono"><b data-t="c-mr-Al">—</b></td><td class="mono"><b data-t="c-tr-Al">—</b></td><td class="mono"><b data-t="c-val-Al">—</b></td></tr>
               </tbody>
             </table>
             <p class="mnote">
-              两个斜率都是负的，相除得正。注意是<b>斜率之比</b>，不是斜率之差 ——
-              所以两条曲线的绝对陡缓并不重要，重要的是"同样温度下降得谁快"。
+              换算成 SI：铁 <b data-t="c-si-Fe">—</b> J/(kg·K)，铝 <b data-t="c-si-Al">—</b> J/(kg·K)。
+              公式里没有 h、没有 A、也没有室温 —— 这些"测不准"的量被比值消掉了。
             </p>
           </section>
         </div>
@@ -1546,31 +1557,42 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <div class="exp-pane" data-exp-pane="result">
           <section class="card">
             <h3>结果</h3>
-            <table class="dtable compact">
+            <table class="dtable compact res-table">
+              <thead><tr><th>样品</th><th>Δ̄t / s</th><th>C<sub>x</sub></th><th>教材值</th><th>误差</th></tr></thead>
               <tbody>
-                <tr><td>待测样品</td><td class="mono"><b data-t="r-mat2">铁</b></td></tr>
-                <tr><td>测得比热容</td><td class="mono"><b data-t="r-c2">—</b> J/(kg·K)</td></tr>
-                <tr><td>标准不确定度 u</td><td class="mono"><b data-t="r-u2">—</b> J/(kg·K)</td></tr>
-                <tr><td>相对不确定度</td><td class="mono"><b data-t="r-ru2">—</b> %</td></tr>
-                <tr><td>公认值</td><td class="mono"><b data-t="r-ref2">—</b> J/(kg·K)</td></tr>
-                <tr><td>相对误差</td><td class="mono"><b data-t="r-err2">—</b> %</td></tr>
-                <tr><td>样品热容 mc</td><td class="mono"><b data-t="r-mc">—</b> J/K</td></tr>
+                <tr>
+                  <td>铁</td><td class="mono"><b data-t="r-dt-Fe">—</b></td><td class="mono"><b data-t="r-c-Fe">—</b></td>
+                  <td class="mono"><b data-t="r-ref-Fe">0.1100</b></td><td class="mono"><b data-t="r-err-Fe">—</b> %</td>
+                </tr>
+                <tr>
+                  <td>铝</td><td class="mono"><b data-t="r-dt-Al">—</b></td><td class="mono"><b data-t="r-c-Al">—</b></td>
+                  <td class="mono"><b data-t="r-ref-Al">0.2300</b></td><td class="mono"><b data-t="r-err-Al">—</b> %</td>
+                </tr>
               </tbody>
             </table>
-            <p class="mnote" data-concl2>还没有结果。</p>
+            <p class="mnote">
+              C<sub>x</sub> 与教材值都是 <b>cal/(g·℃)</b>。换成 SI：铁 <b data-t="r-si-Fe">—</b>、铝 <b data-t="r-si-Al">—</b> J/(kg·K)。
+              不确定度 u：铁 ±<b data-t="r-u-Fe">—</b>（u<sub>r</sub> = <b data-t="r-ru-Fe">—</b> %），
+              铝 ±<b data-t="r-u-Al">—</b>（u<sub>r</sub> = <b data-t="r-ru-Al">—</b> %）。
+              教材表 4-9 给的是 100 ℃ 的值，本实验的计时区间在 94~98 ℃，二者可以认为一致。
+            </p>
           </section>
 
           <section class="card prose">
             <h3>结果怎么读</h3>
             <p>
-              铝的比热容是铁的<b>近两倍</b>，但同体积的铝样品只有铁的 1/3 重，
-              所以它的热容 mc 反而最小、曲线最陡。如果直接"看谁降得快"就下结论，
-              会把铝判成"比热容小"—— 这正是本实验要做质量折算的原因。
+              铝的比热容是铁的<b>两倍多</b>，可是同体积的铝样品只有 5.40 g，热容 MC 反而最小，
+              Δt 也最短。如果直接"看谁冷得快"就下结论，会把铝判成比热容最小 —— 这正是本实验
+              必须测质量、必须用标准样品作比较的原因。
             </p>
             <p>
-              系统误差主要来自<b>表面状态</b>：两只样品虽然都镀铬，但粗糙度略有差别，
-              发射率差 0.3 % 左右 —— 铁的结果会偏小约 0.4 %、铝偏大约 0.3 %。
-              这是"比较法"消不掉的那一部分。
+              剩下的偏差主要来自<b>表面状态</b>：教材要求"表面状况相同（涂层、色泽等）"，
+              实际三只样品的氧化层和粗糙度略有差别，散热系数差 0.5 % 左右，会让铁偏小、铝偏大 ——
+              这是比值法消不掉的那一部分。
+            </p>
+            <p>
+              还有一条隐藏的系统误差：标准值取的是教材的 0.0940 cal/(g·℃)，比现代公认值
+              0.0920 高约 2 %，所以两个结果都会整体略微偏高。这是"标准值本身"的问题，不是操作问题。
             </p>
           </section>
         </div>
@@ -1580,18 +1602,18 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <!-- ───────── 曲线 ───────── -->
       <div class="tab-pane" data-pane="curve">
         <section class="card">
-          <h3><span data-chart-title>T – t 冷却曲线</span></h3>
+          <h3><span data-chart-title>E – t 冷却曲线</span></h3>
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
-            还没有数据：先在 02 里逐组记录。
+            还没有数据：先在 02 里测一次（要先加热）。
           </p>
         </section>
         <section class="card prose">
           <h3>怎么读这张图</h3>
           <p data-chart-howto>
-            横轴是冷却时间，纵轴是温度。两条曲线都是"先陡后缓"的指数形 ——
-            温差越大散热越快，所以越冷降得越慢。
+            横轴是冷却时间，纵轴是热电势。两条虚线标出 4.20 mV 与 4.00 mV，
+            它们之间的横向跨度就是测出来的 Δt。
           </p>
         </section>
       </div>
@@ -1600,74 +1622,81 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <div class="tab-pane" data-pane="theory">
         <section class="card prose">
           <h3>牛顿冷却定律</h3>
+          <p>样品在环境中自然冷却时，单位时间的散热与它和环境的温差有关：</p>
+          <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup></p>
           <p>
-            物体在环境中自然冷却时，散热功率正比于它和环境的温差：
-          </p>
-          <p class="inline-eq">dQ/dt = −hA (T − T<sub>0</sub>)</p>
-          <p>
-            又 dQ = mc dT，于是
-          </p>
-          <p class="inline-eq">mc · dT/dt = −hA (T − T<sub>0</sub>)</p>
-          <p class="inline-eq">T(t) = T<sub>0</sub> + (T<sub>初</sub> − T<sub>0</sub>)·e<sup>−t/τ</sup></p>
-          <p>
-            解出来就是指数衰减，时间常数 <b>τ = mc /(hA)</b>：热容越大、散热越差，降得越慢。
+            式中 α 是热交换系数，S 是样品外表面面积，m 是与散热方式有关的常数。
+            解出来是指数衰减，时间常数 τ = MC/(αS) —— <b>热容越大，冷得越慢</b>。
           </p>
         </section>
 
         <section class="card prose">
-          <h3>为什么要"比较"，不能直接算</h3>
+          <h3>比较法：把测不准的量消掉</h3>
           <p>
-            如果能准确知道 h、A，测一条曲线就能直接算出 c = hAτ/m。但 h 里混着对流和辐射，
-            跟表面粗糙度、气流、摆放姿态全有关，根本测不准。
+            α、S 都很难单独测准（表面氧化、气流、摆放姿态都会影响）。办法是<b>用两只形状、表面相同的样品</b>：
+          </p>
+          <p class="inline-eq">M₁C₁(dθ/dt)₁ = α₁S₁(θ−θ₀)<sup>m</sup>　，　M₂C₂(dθ/dt)₂ = α₂S₂(θ−θ₀)<sup>m</sup></p>
+          <p>
+            同形状、同表面、同一温度下 αS 相同，两式相除，αS(θ−θ₀)<sup>m</sup> 整个消掉，得
+          </p>
+          <p class="inline-eq">C₂ = C₁ · (M₁/M₂) · (dθ₂/dt)/(dθ₁/dt)</p>
+          <p>
+            热电偶在 94~98 ℃ 这一小段里，热电势与温度可看作线性（0.0410 mV/℃），
+            所以降温速率之比等于 Δt 的反比：
+          </p>
+          <p class="inline-eq">C₂ = C₁ · (M₁/M₂) · (Δt₂/Δt₁)</p>
+          <p class="note">这就是教材式（4-74），也是本实验最后要用的公式。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>热电偶测温和冰水冷端</h3>
+          <p>
+            铜-康铜热电偶的热电势只取决于<b>两端温度差</b>。把冷端泡在冰水混合物里（0 ℃），
+            热端插进样品小孔，读出的 mV 查分度表就是样品温度。
           </p>
           <p>
-            办法是<b>同时冷两只样品</b>：一只已知（纯铜），一只待测，形状与表面完全相同。
-            同一温度下 hA(T) 对两只样品是同一个数，相除就消掉了：
-          </p>
-          <p class="inline-eq">m<sub>x</sub>c<sub>x</sub>(dT/dt)<sub>x</sub> = m<sub>Cu</sub>c<sub>Cu</sub>(dT/dt)<sub>Cu</sub></p>
-          <p class="inline-eq">c<sub>x</sub> = c<sub>Cu</sub> · (m<sub>Cu</sub>/m<sub>x</sub>) · (dT/dt)<sub>Cu</sub> / (dT/dt)<sub>x</sub></p>
-          <p class="note">
-            这个式子里没有 h、没有 A、也没有时间常数 —— 只要两条曲线在<b>同一温度</b>处取斜率。
+            本实验 E = 4.20 mV → 98.3 ℃，E = 4.00 mV → 94.0 ℃。
+            若冷端不在 0 ℃（比如忘了加冰），所有读数都会平移，Δt 反而变化很小 ——
+            这也是为什么教材强调"冷端必须始终处在 0 ℃"。
           </p>
         </section>
 
         <section class="card prose">
-          <h3>为什么要在同一温度取斜率</h3>
+          <h3>为什么要在防风筒里冷却</h3>
           <p>
-            散热功率 P(T) 随温度变化（温差大、辐射强）。如果一只样品取 80 ℃ 的斜率、
-            另一只取 60 ℃ 的，比较的就不是同一个 P，公式不成立。
+            有气流时 α 会随气流变化，同一样品两次测量的 Δt 能差出好几秒。
+            防风筒（样品室）把样品与外界气流隔开，筒口再盖上隔热盖，使散热只靠自然对流和辐射，
+            条件才稳定可比。
           </p>
-          <p>
-            实验里统一在 <b>T*</b> 处作切线。因为两条曲线都满足 T(t) = T<sub>0</sub> + A e<sup>−t/τ</sup>，
-            在同一个 T 处 dT/dt = −(T − T<sub>0</sub>)/τ，比值恰好等于 τ 的反比 ——
-            所以<b>选哪个 T* 都不影响结果</b>，这也是检验数据是否可靠的一个办法。
-          </p>
+          <p>同理，测量过程中不要开窗、不要对着样品吹气、不要移动仪器。</p>
         </section>
 
         <section class="card prose">
           <h3>误差从哪来</h3>
-          <p>1. <b>表面状态不同</b>：镀层粗糙度、氧化程度不同 → 发射率差 0.3 % 左右（系统误差，比较法消不掉）。</p>
-          <p>2. <b>读数噪声</b>：0.1 ℃ 的分辨力，单点斜率会被噪声带偏；用一段数据拟合可压到 0.5 % 以内。</p>
-          <p>3. <b>出炉温度不一致</b>：两只样品差 0.8 ℃ 左右，但因为是在同一温度比较斜率，影响可忽略。</p>
-          <p>4. <b>气流扰动</b>：开窗、走动、对着样品呼气都会改变 h，曲线出现拐点。</p>
-          <p>5. <b>样品没有透热</b>：刚出炉时表面比内部冷，测到的是"表皮温度"，斜率偏大。</p>
+          <p>1. <b>数字表跳字</b>：末位跳动使 E₁、E₂ 的实际触发点偏离 ±0.006 mV，Δt 有 1~2 s 的散布 → 用 6 次平均压低。</p>
+          <p>2. <b>人为计时</b>：按「计时 / 暂停」的反应差约 ±0.05 s，应迅速准确。</p>
+          <p>3. <b>表面状态差异</b>：氧化、粗糙度不同 → α 差 0.5 %，属系统误差，比值法消不掉。</p>
+          <p>4. <b>冷端温度漂移</b>：冰化完没及时补，冷端升到 1~2 ℃，读数整体偏移。</p>
+          <p>5. <b>样品没透热</b>：加热时间不够就断电，样品内部比表面冷，Δt 偏短。</p>
+          <p>6. <b>标准值本身</b>：教材取 C<sub>Cu</sub> = 0.0940，比现代值 0.0920 高 2 %。</p>
         </section>
 
         <section class="card prose">
           <h3>思考题</h3>
-          <p>1. 铝的比热容比铁大，为什么它的冷却曲线反而更陡？</p>
-          <p>2. 如果两只样品的直径不同（比如一只 φ20、一只 φ16），公式还成立吗？误差有多大？</p>
-          <p>3. 把比较温度从 70 ℃ 改成 60 ℃，测得的 c 会变吗？为什么？</p>
-          <p>4. 为什么不用"混合法"（把热样品丢进水里测混合温度）？两种方法各有什么优缺点？</p>
-          <p>5. 如果在样品旁边开一台小风扇，两条曲线的斜率都会变大，测出的 c 会偏大还是偏小？</p>
+          <p>1. 为什么实验要在防风筒（样品室）里进行？</p>
+          <p>2. 三种样品的冷却曲线画在同一张图上，怎样求它们在同一温度点的冷却速率？</p>
+          <p>3. 铝的比热容最大，为什么它的 Δt 反而最短？</p>
+          <p>4. 若把计时区间改成 5.00 → 3.50 mV，测出的 C 会偏大还是偏小？为什么？</p>
+          <p>5. 热电偶冷端忘了放冰（升到 25 ℃），对 Δt 和 C 有什么影响？</p>
         </section>
 
         <section class="card prose">
           <h3>注意事项</h3>
-          <p>1. 取样品要用坩埚钳，戴手套；100 ℃ 的金属一碰就烫伤。</p>
-          <p>2. 样品要放在石棉板上，不要直接放台面（会烫坏台面、也会改变散热条件）。</p>
-          <p>3. 两只样品取出后要<b>并排、同高度</b>摆放，保证它们"看到"的环境一样。</p>
-          <p>4. 记录过程中不要移动冷却架，也不要碰热电偶。</p>
+          <p>1. 加热装置下降时要慢，样品必须竖直，才能让加热筒完全套进去。</p>
+          <p>2. 升到 140 ℃ 后要<b>先断电再升起</b>加热装置，仪器带 200 ℃ 限温保护。</p>
+          <p>3. 隔热盖要盖正，筒口不能留缝，否则对流一变 Δt 就漂。</p>
+          <p>4. 换样品前先等加热装置冷却，别用手直接碰加热筒。</p>
+          <p>5. 冰水杯里始终要有冰，冷端不能离开液面。</p>
         </section>
       </div>
 
@@ -1680,17 +1709,18 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   <div class="help-card">
     <div class="help-eyebrow">实验 · 热学</div>
     <h2>冷却法测金属的比热容 · 实验说明</h2>
-    <p class="sub">两只同形状的样品同时冷却，在同一温度处比较降温速率，用纯铜作标准算出待测金属的比热容</p>
+    <p class="sub">三种同体积样品在防风筒里自然冷却，测热电势从 4.20 mV 降到 4.00 mV 的时间，以铜为标准算出铁、铝的比热容</p>
     <ol class="help-steps">
-      <li><b>装样与加热</b><span>—— 选待测样品（铁 / 铝），称两只样品的质量，放进加热炉升温到 100 ℃，
-        等样品透热后取出、放上冷却架。</span></li>
-      <li><b>冷却曲线</b><span>—— 从取出那一刻计时，每 30 s 同时读两只样品的温度，共 18 组（30~540 s）。</span></li>
-      <li><b>比热容</b><span>—— 在选定的比较温度 T* 处对两条曲线作切线，代入
-        c<sub>x</sub> = c<sub>Cu</sub>·(m<sub>Cu</sub>/m<sub>x</sub>)·(dT/dt)<sub>Cu</sub>/(dT/dt)<sub>x</sub>。</span></li>
-      <li><b>结果</b><span>—— 与公认值比较，看相对误差与不确定度，想想误差从哪来。</span></li>
+      <li><b>装样与加热</b><span>—— 选样品（铜为标准，铁、铝待测），点「加热到 140 ℃」：
+        手轮降下加热装置、通电升温、到温自动断电并升起、盖上隔热盖。</span></li>
+      <li><b>冷却计时</b><span>—— 点「测一次 Δt」：热电势由 4.20 mV 降到 4.00 mV 自动计时；
+        每种样品测 6 次（也可一键补满）。</span></li>
+      <li><b>比热容</b><span>—— 三种样品的平均 Δt 代入
+        C<sub>x</sub> = C<sub>Cu</sub>·(M<sub>Cu</sub>/M<sub>x</sub>)·(Δt<sub>x</sub>/Δt<sub>Cu</sub>)。</span></li>
+      <li><b>结果</b><span>—— 铁、铝与教材表 4-9（0.110 / 0.230 cal/(g·℃)）比较，看误差从哪来。</span></li>
     </ol>
     <div class="help-foot">
-      <span>模型：φ20×30 镀铬圆柱 · 纯铜 385 J/(kg·K) · 室温 24.6 ℃ · 温度计 0.1 ℃ · 天平 0.01 g</span>
+      <span>样品 2 cm³（φ12×18）· 铜 17.86 / 铁 15.68 / 铝 5.40 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>
@@ -57398,198 +57428,213 @@ var __ORBIT__ = window.THREE;
 var __m_core_calorimetry = (function () {
 'use strict';
 /**
- * 冷却法测金属的比热容 —— 物理引擎
- * ════════════════════════════════════════════════════════════════
- * 纯函数，不碰 DOM，可单独用 node 跑。
+ * 用冷却法测金属的比热容 —— 物理引擎（教材 4.7 / 铜-康铜热电偶 + Δt 法）
  *
- * 原理（比较法 / 牛顿冷却定律）
- *   同一形状、同一表面状态的样品，在**同一温度** T 下散热功率相同：
- *        m_x c_x (dT/dt)_x = m_Cu c_Cu (dT/dt)_Cu
- *   于是
- *        c_x = c_Cu · (m_Cu/m_x) · (dT/dt)_Cu / (dT/dt)_x |_{T}
+ * 装置：加热仪（手轮升降的加热装置）+ 防风筒 + 隔热盖 + 铜-康铜热电偶
+ *       + 冰水保温杯（冷端 0 ℃）+ 数字测试仪（热电势 mV / 计时 s）
  *
- *   模型：T(t) = T_amb + (T_0 − T_amb)·exp(−t/τ)，τ = mc/(hA)。
- *   τ 与 mc 成正比 —— 所以「冷却快」不等于「比热容小」：
- *   铝的 c 最大，但同体积的铝样品只有铜的 30 % 重，整体热容最小、降得最快。
- *   这正是必须**按质量折算**、并且必须用标准样品作比较的原因。
+ * 方法：三种同体积（2 cm³）样品依次加热到 140 ℃，在防风筒内自然冷却，
+ *       用秒表测热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV 所需时间 Δt。
+ *       同一温度区间内，Δt ∝ M·C（同形状、同表面 → 散热系数相同），故
+ *          C₂ = C₁ · (M₁/M₂) · (Δt₂/Δt₁)
+ *
+ * 本文件只做纯计算，不碰 DOM，可在 node 里直接单测。
  */
 
-/** 仪器与环境常数 */
-const INSTR = Object.freeze({
-  Tamb: 24.6,          // 室温 ℃（实验前用温度计测）
-  cCu: 385,            // 标准样品（纯铜）比热容 J/(kg·K)
-  cRef: { Fe: 460, Al: 880 },   // 待测样品的公认值（教材表）
-  cTrue: { Fe: 460, Al: 880 },  // 模拟用的真值
-  rho: { Cu: 8960, Fe: 7870, Al: 2700 },   // kg/m³
-  D: 0.0200,           // 样品直径 m（φ20）
-  H: 0.0300,           // 样品高 m（30）
-  tauCu: 600,          // 标准铜样品的时间常数 s（≈10 min）
-  // 表面发射率的相对值：样品都镀了铬，但待测件略粗糙一点 → 系统偏差 0.3 %
-  emiss: { Cu: 1.000, Fe: 1.004, Al: 0.997 },
-  // 出炉温度（先取铜、后取待测件，差 0.8 ℃）
-  T0: { Cu: 96.0, Fe: 95.2, Al: 95.2 },
-  dt: 30,              // 采样间隔 s
-  nPts: 18,            // 0, 30, …, 510 s
-  Tstar: 70,           // 默认比较温度 ℃
-  winT: 10,            // 取切线时的温度窗口 ±℃
-  resT: 0.1,           // 温度计分辨率 ℃
-  resM: 0.01,          // 天平分辨率 g
-});
+// ═══════════════════════════════════════════ 仪器常数
+const INSTR = {
+  Tamb: 24.6,          // 室温 ℃
+  Ttarget: 140,        // 加热目标温度 ℃（此时热电势约 6.2 mV）
+  Tstart: 138.2,       // 升起加热器、盖上隔热盖后的实际起始温度 ℃
+  E1: 4.20,            // 计时起点热电势 mV
+  E2: 4.00,            // 计时终点热电势 mV
+  nRep: 6,             // 每种样品重复次数（教材要求 6 次）
+  cCu: 0.0940,         // 铜的标准比热容 cal/(g·℃)（教材表 4-9，100 ℃）
+  cRef: { Cu: 0.0940, Fe: 0.110, Al: 0.230 },
+  cTrue: { Cu: 0.0920, Fe: 0.110, Al: 0.230 },   // 现代公认值（仅用于讲误差）
+  rho: { Cu: 8.93, Fe: 7.84, Al: 2.70 },          // g/cm³
+  // α：表面散热系数的相对偏差（镀层/氧化/粗糙度）。教材前提是"表面状况相同"，
+  // 真实样品做不到 —— 这是比较法消不掉的那部分系统误差。
+  alpha: { Cu: 1.000, Fe: 1.006, Al: 0.995 },
+  tauCu: 520,          // 铜在 96 ℃ 附近的时间常数 s（由铜标定，决定演示快慢）
+  eRes: 0.001,         // 数字表分辨力 mV
+  eJump: 0.0025,       // 数字表"跳字"导致的触发阈值不确定 mV（教材：E1、E2 只能取附近值）
+  tRes: 0.05,          // 计时分辨力 s
+  speedFree: 40,       // 冷却到 E1 之前的演示倍率
+  speedTiming: 8,      // 计时区间（E1→E2）的演示倍率，慢一点才看得清
+};
 
-const MAT_NAME = { Cu: '铜（标准）', Fe: '铁', Al: '铝' };
-const SAMPLE_MATS = ['Fe', 'Al'];
+const VOL = 2.00;                    // 样品体积 cm³
+const MATS = ['Cu', 'Fe', 'Al'];
+const MAT_NAME = { Cu: '铜', Fe: '铁', Al: '铝' };
+const MAT_ROLE = { Cu: '标准样品', Fe: '待测', Al: '待测' };
+const BASE_COLOR = { Cu: 0xb87333, Fe: 0x8d949c, Al: 0xc7d0d8 };
 
-/** 样品体积 m³（φ20 × 30 圆柱） */
-const VOL = (Math.PI / 4) * INSTR.D * INSTR.D * INSTR.H;
+// ═══════════════════════════════════════════ 铜-康铜热电偶分度表（冷端 0 ℃）
+// 教材表 4-11 摘录，10 ℃ 一格；格内线性插值（最大偏差约 0.004 mV ≈ 0.1 ℃）
+const TC = [
+  [0, 0.000], [10, 0.391], [20, 0.789], [30, 1.196], [40, 1.611],
+  [50, 2.035], [60, 2.467], [70, 2.908], [80, 3.357], [90, 3.813],
+  [100, 4.277], [110, 4.749], [120, 5.227], [130, 5.712], [140, 6.204],
+  [150, 6.702], [160, 7.207], [170, 7.718], [180, 8.235], [190, 8.757],
+  [200, 9.286],
+];
 
-/** 样品质量 kg（真值） */
+/** 热电势 mV → 温度 ℃ */
+function mvToT(mv) {
+  if (mv <= TC[0][1]) return TC[0][0];
+  const last = TC[TC.length - 1];
+  if (mv >= last[1]) return last[0];
+  for (let i = 0; i < TC.length - 1; i++) {
+    const [t0, v0] = TC[i];
+    const [t1, v1] = TC[i + 1];
+    if (mv >= v0 && mv <= v1) return t0 + ((mv - v0) / (v1 - v0)) * (t1 - t0);
+  }
+  return 0;
+}
+
+/** 温度 ℃ → 热电势 mV */
+function tToMv(T) {
+  if (T <= TC[0][0]) return TC[0][1];
+  const last = TC[TC.length - 1];
+  if (T >= last[0]) return last[1];
+  for (let i = 0; i < TC.length - 1; i++) {
+    const [t0, v0] = TC[i];
+    const [t1, v1] = TC[i + 1];
+    if (T >= t0 && T <= t1) return v0 + ((T - t0) / (t1 - t0)) * (v1 - v0);
+  }
+  return 0;
+}
+
+/** 热电偶灵敏度 mV/℃，在 E1~E2 区间约 0.0400 */
+function sensitivity() {
+  return (INSTR.E1 - INSTR.E2) / (mvToT(INSTR.E1) - mvToT(INSTR.E2));
+}
+
+// ═══════════════════════════════════════════ 样品
+/** 同体积 2 cm³ → 质量 g（教材：M_Cu > M_Fe > M_Al） */
 function massOf(mat) {
-  return INSTR.rho[mat] * VOL;
+  return Math.round(INSTR.rho[mat] * VOL * 100) / 100;
 }
 
-/** 侧面积 + 上下端面 m² —— 两个样品形状相同，散热面积相同 */
-function areaOf() {
-  return Math.PI * INSTR.D * INSTR.H + 2 * (Math.PI * INSTR.D * INSTR.D / 4);
-}
-
-/** 某种材料的比热容（铜用标准值 cCu） */
+/** 教材表 4-9 的 100 ℃ 比热容 cal/(g·℃) */
 function cOf(mat) {
-  return mat === 'Cu' ? INSTR.cCu : INSTR.cTrue[mat];
+  return INSTR.cRef[mat];
 }
 
-/** 时间常数 τ = mc/(hA)；用铜标定后按 mc 与发射率折算 */
+/** 时间常数 τ = M·C/(α·hA)，由铜标定后按 M·C 与表面状况折算 */
 function tauOf(mat) {
-  return (INSTR.tauCu * (massOf(mat) * cOf(mat)))
-    / (massOf('Cu') * INSTR.cCu) / INSTR.emiss[mat];
+  const mc = massOf(mat) * cOf(mat);
+  const mcCu = massOf('Cu') * INSTR.cCu;
+  return (INSTR.tauCu * mc) / mcCu / INSTR.alpha[mat];
 }
 
-/** 冷却曲线 T(t) ℃ */
-function tempAt(mat, t) {
-  const T0 = INSTR.T0[mat] ?? INSTR.T0.Fe;
-  return INSTR.Tamb + (T0 - INSTR.Tamb) * Math.exp(-t / tauOf(mat));
+/** 体积热容 ρ·c，cal/(cm³·℃) —— 用来解释"为什么铁和铜差不多" */
+function volHeat(mat) {
+  return (INSTR.rho[mat] * cOf(mat)) / 1000;
 }
 
-/** 理论冷却速率 ℃/s（同一温度下比较用的就是这个） */
-function rateAt(mat, T) {
-  return -(T - INSTR.Tamb) / tauOf(mat);
-}
-
-/** 天平读数 g（真值 + 抖动，保留 2 位） */
-function massReading(mat, jitter = 0.015) {
-  const g = massOf(mat) * 1000 + (Math.random() - 0.5) * 2 * jitter;
-  return Math.round(g * 100) / 100;
-}
-
-/**
- * 房间气流引起的缓慢漂移（两只样品同时受影响）
- * 这一项让 R² 落在 0.999 量级，而不是"完美"的 0.99999 —— 真实实验就是这样。
- */
-function drift(t) {
-  return 0.10 * Math.sin(t / 78) + 0.055 * Math.sin(t / 203 + 1.1);
-}
-
-/** 温度计读数 ℃（真值 + 漂移 + 抖动，分辨率 0.1） */
-function readTemp(mat, t, jitter = 0.06) {
-  const T = tempAt(mat, t) + drift(t) + (Math.random() - 0.5) * 2 * jitter;
-  return Math.round(T * 10) / 10;
-}
-
-/** 一组读数：{ t, TCu, Tx } */
-function samplePoint(t, mat, jitter = 0.06) {
-  return {
-    t,
-    TCu: readTemp('Cu', t, jitter),
-    Tx: readTemp(mat, t, jitter),
-  };
-}
-
-/**
- * 整条冷却曲线的指数拟合
- *   T = T_amb + A·e^(−t/τ)  ⇒  ln(T − T_amb) = lnA − t/τ
- * 对 ln(T−T_amb) 做直线拟合，斜率 b = −1/τ。
- *
- * ★ 为什么不在 T* 附近取几点做局部差分：
- *   曲线是凸的，局部差分的值对应窗口"中点时刻"的导数，而不是 T* 处的导数；
- *   这个偏置随窗口内的曲率变化，两只样品的 τ 不同 → 偏置不同 → 结果会随 T* 漂
- *   1~2 %。改用整条曲线拟合，τ 由全部 18 点决定，T* 只用来"读哪个温度处的斜率"。
- * @param {{t:number,T:number}[]} pts
- */
-function fitCooling(pts) {
-  const sel = pts.filter((p) => Number.isFinite(p.T) && p.T - INSTR.Tamb > 1.5);
-  const n = sel.length;
-  if (n < 3) return { tau: NaN, A: NaN, seTau: NaN, n, r2: NaN, b: NaN };
-  let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
-  for (const p of sel) {
-    const y = Math.log(p.T - INSTR.Tamb);
-    sx += p.t; sy += y; sxx += p.t * p.t; sxy += p.t * y; syy += y * y;
-  }
-  const den = n * sxx - sx * sx;
-  if (Math.abs(den) < 1e-9) return { tau: NaN, A: NaN, seTau: NaN, n, r2: NaN, b: NaN };
-  const b = (n * sxy - sx * sy) / den;
-  if (!(b < 0)) return { tau: NaN, A: NaN, seTau: NaN, n, r2: NaN, b };
-  const a = (sy - b * sx) / n;
-  let sse = 0;
-  for (const p of sel) sse += (Math.log(p.T - INSTR.Tamb) - (a + b * p.t)) ** 2;
-  const seB = n > 2 ? Math.sqrt(sse / (n - 2) / (sxx - sx * sx / n)) : NaN;
-  const rNum = n * sxy - sx * sy;
-  const rDen = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
-  const r2 = rDen ? (rNum / rDen) ** 2 : NaN;
-  const tau = -1 / b;
-  return { tau, A: Math.exp(a), seTau: tau * tau * seB, n, r2, b };
-}
-
-/**
- * 由拟合结果求 T* 处的切线：斜率 = −(T* − T_amb)/τ
- * @returns {{slope:number, tstar:number, se:number}}
- */
-function tangentOf(fit, Tstar) {
-  if (!Number.isFinite(fit.tau) || !Number.isFinite(fit.A)) {
-    return { slope: NaN, tstar: NaN, se: NaN };
-  }
-  const slope = -(Tstar - INSTR.Tamb) / fit.tau;
-  const ratio = clamp((Tstar - INSTR.Tamb) / fit.A, 1e-6, 1);
-  const tstar = -fit.tau * Math.log(ratio);
-  return { slope, tstar, se: Math.abs(slope) * (fit.seTau / fit.tau) };
-}
-
-/**
- * 由两条冷却曲线的斜率求待测样品比热容
- * @param {{mCu:number,mx:number,sCu:number,sx:number,seCu?:number,sex?:number}} p
- *        质量用 g，斜率用 ℃/s（都为负）
- */
-function specificHeat({ mCu, mx, sCu, sx, seCu = 0, sex = 0 }) {
-  if (!(mCu > 0 && mx > 0) || !Number.isFinite(sCu) || !Number.isFinite(sx) || sx === 0) {
-    return { c: NaN, u: NaN, relU: NaN, ratio: NaN };
-  }
-  const ratio = sCu / sx;                 // 两个负值相除 > 0
-  const c = INSTR.cCu * (mCu / mx) * ratio;
-  const rel = Math.sqrt(
-    (seCu / sCu) ** 2 + (sex / sx) ** 2
-    + (INSTR.resM / 2 / mCu) ** 2 + (INSTR.resM / 2 / mx) ** 2
-  );
-  return { c, u: c * rel, relU: rel, ratio };
-}
-
-/** 相对误差 % */
-function relErr(val, ref) {
-  return Number.isFinite(val) && Number.isFinite(ref) ? ((val - ref) / ref) * 100 : NaN;
-}
-
-/** 样品热容 mc（J/K），教学上真正的"谁降得快"由它决定 */
-function heatCapacity(mat) {
+/** 热容 M·C，cal/℃ */
+function heatCap(mat) {
   return massOf(mat) * cOf(mat);
 }
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
-/** 冷却到某个温度所需的时间 s */
-function timeAtTemp(mat, T) {
-  const T0 = INSTR.T0[mat] ?? INSTR.T0.Fe;
-  const tau = tauOf(mat);
-  return -tau * Math.log(Math.max(1e-6, (T - INSTR.Tamb) / (T0 - INSTR.Tamb)));
+/** 冷却 t 秒后的温度 ℃（t 从 Tstart 起算） */
+function tempAt(mat, t) {
+  return INSTR.Tamb + (INSTR.Tstart - INSTR.Tamb) * Math.exp(-Math.max(0, t) / tauOf(mat));
 }
 
-return { INSTR: INSTR, MAT_NAME: MAT_NAME, SAMPLE_MATS: SAMPLE_MATS, VOL: VOL, massOf: massOf, areaOf: areaOf, cOf: cOf, tauOf: tauOf, tempAt: tempAt, rateAt: rateAt, massReading: massReading, drift: drift, readTemp: readTemp, samplePoint: samplePoint, fitCooling: fitCooling, tangentOf: tangentOf, specificHeat: specificHeat, relErr: relErr, heatCapacity: heatCapacity, clamp: clamp, timeAtTemp: timeAtTemp };
+/** 冷却 t 秒后的热电势 mV */
+function voltAt(mat, t) {
+  return tToMv(tempAt(mat, t));
+}
+
+/** 从 Tstart 冷到热电势 E 需要的时间 s */
+function timeToVolt(mat, E) {
+  const T = mvToT(E);
+  const d0 = INSTR.Tstart - INSTR.Tamb;
+  const d1 = T - INSTR.Tamb;
+  if (d1 <= 1e-6) return Infinity;
+  return tauOf(mat) * Math.log(d0 / d1);
+}
+
+/** 理论 Δt（E1 → E2）s */
+function deltaT(mat) {
+  return timeToVolt(mat, INSTR.E2) - timeToVolt(mat, INSTR.E1);
+}
+
+/** E1 → E2 对应的温度跨度 ℃（用来讲"同一小温差内可视为线性"） */
+function tempSpan() {
+  return mvToT(INSTR.E1) - mvToT(INSTR.E2);
+}
+
+// ═══════════════════════════════════════════ 测量
+/**
+ * 一次实测的 Δt：在理论值上叠加两种真实误差
+ *   ① 数字表跳字 → E1、E2 的触发点各偏 ±eJump（教材明确说"只能取附近的值"）
+ *   ② 人按表/按计时器的反应 → ±tRes/2
+ */
+function measureDeltaT(mat, rnd = Math.random) {
+  const jump = () => (rnd() * 2 - 1) * INSTR.eJump;
+  const t1 = timeToVolt(mat, INSTR.E1 + jump());
+  const t2 = timeToVolt(mat, INSTR.E2 + jump());
+  const react = (rnd() * 2 - 1) * (INSTR.tRes / 2);
+  return Math.max(1, t2 - t1 + react);
+}
+
+/** 统计一组 Δt：均值、样本标准差、均值标准误 */
+function statOf(list) {
+  const a = list.filter((v) => Number.isFinite(v));
+  const n = a.length;
+  if (!n) return { n: 0, mean: NaN, sd: NaN, se: NaN };
+  const mean = a.reduce((s, v) => s + v, 0) / n;
+  if (n < 2) return { n, mean, sd: 0, se: 0 };
+  const sd = Math.sqrt(a.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1));
+  return { n, mean, sd, se: sd / Math.sqrt(n) };
+}
+
+/**
+ * 比热容 C_x = C_Cu · (M_Cu/M_x) · (Δt_x/Δt_Cu)
+ * 全部用教材单位 cal/(g·℃)
+ */
+function specificHeat({ mCu, mx, dtCu, dtx, cCu = INSTR.cCu }) {
+  const ok = [mCu, mx, dtCu, dtx].every((v) => Number.isFinite(v) && v > 0);
+  if (!ok) return { c: NaN, ratioM: NaN, ratioT: NaN, cCu, ok: false };
+  const ratioM = mCu / mx;
+  const ratioT = dtx / dtCu;
+  return { c: cCu * ratioM * ratioT, ratioM, ratioT, cCu, ok: true };
+}
+
+/** 不确定度：A 类取 Δt 的标准误，B 类取计时分辨力与质量分辨力 */
+function uncertainty({ c, dtX, dtCu, mx, mCu, seX = 0, seCu = 0 }) {
+  const pos = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const uB = INSTR.tRes / Math.sqrt(12);        // 均匀分布
+  const uDtX = Math.sqrt((seX || 0) ** 2 + uB ** 2);
+  const uDtCu = Math.sqrt((seCu || 0) ** 2 + uB ** 2);
+  const uM = 0.005;                             // 天平 0.01 g，半宽 0.005 g
+  const rel = Math.sqrt(
+    (uDtX / pos(dtX)) ** 2 + (uDtCu / pos(dtCu)) ** 2
+    + (uM / pos(mx)) ** 2 + (uM / pos(mCu)) ** 2
+  );
+  return { u: c * rel, rel, uDtX, uDtCu };
+}
+
+/** cal/(g·℃) → J/(kg·K) */
+function toSI(c) {
+  return c * 4186.8;
+}
+
+/** 相对误差 % */
+function relErr(c, ref) {
+  if (!Number.isFinite(c) || !Number.isFinite(ref) || ref === 0) return NaN;
+  return ((c - ref) / ref) * 100;
+}
+
+function clamp(v, a, b) {
+  return Math.max(a, Math.min(b, v));
+}
+
+return { INSTR: INSTR, VOL: VOL, MATS: MATS, MAT_NAME: MAT_NAME, MAT_ROLE: MAT_ROLE, BASE_COLOR: BASE_COLOR, mvToT: mvToT, tToMv: tToMv, sensitivity: sensitivity, massOf: massOf, cOf: cOf, tauOf: tauOf, volHeat: volHeat, heatCap: heatCap, tempAt: tempAt, voltAt: voltAt, timeToVolt: timeToVolt, deltaT: deltaT, tempSpan: tempSpan, measureDeltaT: measureDeltaT, statOf: statOf, specificHeat: specificHeat, uncertainty: uncertainty, toSI: toSI, relErr: relErr, clamp: clamp };
 })();
 
 // ────────── src/ui/theme.js ──────────
@@ -57725,84 +57770,92 @@ return { THEMES: THEMES, theme: theme, applyTokens: applyTokens, savedTheme: sav
 var __m_scene_bench = (function () {
 'use strict';
 /**
- * 冷却法测金属的比热容 —— 三维装置
+ * 用冷却法测金属的比热容 —— 三维装置（按教材图 4-31 / 参考版结构复刻）
  *
- *   左后：**立式管式加热炉**（炉膛可发红光，顶盖可开合，侧面温控表）
- *   左前：**电子天平**（称两个样品的质量）
- *   右前：**冷却架**（石棉板 + 四脚支架，两个样品并排立在上面）
- *   右后：**双通道数字温度计**（CH1 铜 / CH2 待测，屏幕实时显示）
+ *   1—加热插座  2—防尘罩（防风筒）  3—底座  4—立柱
+ *   5—手轮      6—底板              7—热电偶插座  8—隔热盖
  *
- * 样品的三个位置：天平秤盘 → 炉膛 → 冷却架。移动走「抬高 → 平移 → 落下」的折线，
- * 不会穿过炉壁。
+ *   左：**加热仪** —— 底板 + 立柱（带齿条）+ 沿立柱升降的加热装置（φ48×160 空心筒，
+ *       内装电热丝）+ 手轮（转动它使加热装置升降）；筒内套住样品，外有有机玻璃防风筒，
+ *       筒口有带中心孔的顶盖；台面左侧放**隔热盖**。
+ *   中前：**保温杯** —— 冰水混合物，热电偶冷端插在里面（0 ℃）。
+ *   右：**数字测试仪** —— 热电势（mV，三位半）+ 计时（s）+ 加热指示灯 + 加热插座
+ *       + 红/黑输入端子 + 复位/启动按钮。
+ *   样品：φ12×18 的铜/铁/铝圆柱（同体积 2 cm³），立在防风筒内的样品台上，
+ *        热电偶针从下方插进样品小孔。
  */
 const THREE = __THREE__;
 const { OrbitControls } = __ORBIT__;
-const { INSTR, MAT_NAME, massOf, clamp } = __m_core_calorimetry;
+const { INSTR, BASE_COLOR, clamp } = __m_core_calorimetry;
 const { theme } = __m_ui_theme;
 
-const FUR = { x: -0.30, z: -0.08, r: 0.065, h: 0.22, bore: 0.032 };
-const BAL = { x: -0.14, y: 0.05, z: 0.21, w: 0.16, d: 0.14 };
-const RACK = { x: 0.12, y: 0.042, z: 0.15, w: 0.20, d: 0.13 };
-const MET = { x: 0.33, z: -0.15 };
+// ── 加热仪
+const AX = -0.22;          // 样品 / 加热装置轴线 x
+const AZ = 0.00;           // 轴线 z
+const COL_Z = -0.100;      // 立柱 z
+const BASE_Y = 0.024;      // 底板顶面
+const PLATE_Y = 0.025;     // 样品台顶面
+const SAMPLE_R = 0.006;    // 样品 φ12
+const SAMPLE_H = 0.018;    // 高 18 → 体积 2.03 cm³
+const SHIELD_R = 0.060;    // 防风筒 φ120
+const SHIELD_TOP = 0.232;  // 防风筒口
+const HEAT_DOWN = 0.026;   // 加热装置下降到底（套住样品）
+const HEAT_UP = 0.245;     // 升起（让开防风筒口）
+const HEAT_H = 0.200;      // 加热筒高（够长，横臂才能留在防风筒口之上）
+const ARM_Y = 0.212;       // 横臂 / 滑块 / 手轮在车架局部坐标里的高度
 
-const SAMPLE_R = 0.010;
-const SAMPLE_H = 0.030;
+// ── 测试仪
+const MET = { x: 0.215, z: 0.015, w: 0.285, h: 0.090, d: 0.170 };
 
-/** 三个停留点 */
-const SPOT = {
-  pan: [[BAL.x - 0.020, BAL.y + 0.011, BAL.z], [BAL.x + 0.020, BAL.y + 0.011, BAL.z]],
-  furnace: [[FUR.x, 0.074, FUR.z - 0.015], [FUR.x, 0.074, FUR.z + 0.015]],
-  rack: [[RACK.x - 0.040, RACK.y, RACK.z], [RACK.x + 0.040, RACK.y, RACK.z]],
-};
-
-const BASE_COLOR = { Cu: 0xb87333, Fe: 0x8d949c, Al: 0xc7d0d8 };
+// ── 保温杯
+const CUP = { x: 0.020, z: 0.170, r: 0.029, h: 0.132 };
 
 class HeatBench {
   constructor(canvas) {
     this.canvas = canvas;
     this.disposed = false;
     this.time = 0;
-    this.moving = false;
     this._mats = [];
-    this._pick = [];
+
     this.state = {
-      mat: 'Fe',
-      phase: 'pan',        // pan | loading | furnace | heating | cooling | done
-      Tfurn: INSTR.Tamb,
-      heat: 0,             // 炉子亮度 0~1
-      tCu: INSTR.Tamb,
-      tx: INSTR.Tamb,
-      lid: 0,              // 0 关 / 1 开
-      weighing: false,
-      mText: '',
-      t: 0,
-      cool: 0,             // 冷却进度（颜色用）
+      mat: 'Cu',
+      phase: 'idle',        // idle | heating | ready | cooling | done
+      heat: 0,              // 电热丝通电程度 0~1
+      T: INSTR.Tamb,
+      E: 0,
+      tRun: 0,
+      heaterDown: false,
+      coverOn: false,
+      timing: false,
     };
+
+    this.heaterY = HEAT_UP;
+    this.wheelAngle = 0;
 
     this._initRenderer();
     this._initScene();
     this._buildTable();
-    this._buildFurnace();
-    this._buildBalance();
-    this._buildRack();
+    this._buildHeaterUnit();
+    this._buildShield();
+    this._buildSample();
+    this._buildCover();
     this._buildMeter();
-    this._buildSamples();
-    this._buildCables();
+    this._buildCup();
+    this._buildWires();
 
-    this.setSampleMat('Fe');
-    this.toPan(false);
+    this.setMat('Cu');
     this.resize();
     this.animate();
   }
 
-  // ═══════════════════════════════════════════ 基础
+  // ═══════════════════════════════════════════ 基础设施
   _initRenderer() {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.1;
   }
 
   _initScene() {
@@ -57811,33 +57864,33 @@ class HeatBench {
     this.scene = new THREE.Scene();
     this._makeEnv();
     this.camera = new THREE.PerspectiveCamera(38, w / h, 0.01, 60);
-    this.camera.position.set(0.62, 0.58, 1.02);
+    this.camera.position.set(0.46, 0.36, 0.86);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
-    this.controls.minDistance = 0.26;
-    this.controls.maxDistance = 4;
+    this.controls.minDistance = 0.20;
+    this.controls.maxDistance = 3;
     this.controls.maxPolarAngle = Math.PI * 0.495;
-    this.controls.target.set(0.01, 0.09, 0.00);
+    this.controls.target.set(-0.02, 0.08, 0.02);
 
     const S = theme.scene;
     this.hemi = new THREE.HemisphereLight(0xbfd8e8, 0x101820, S.hemi);
     this.scene.add(this.hemi);
 
     this.keyLight = new THREE.DirectionalLight(0xffffff, S.key);
-    this.keyLight.position.set(0.9, 1.7, 1.2);
+    this.keyLight.position.set(0.9, 1.6, 1.1);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
     this.keyLight.shadow.camera.near = 0.2;
     this.keyLight.shadow.camera.far = 4;
-    const d = 0.8;
+    const d = 0.7;
     Object.assign(this.keyLight.shadow.camera, { left: -d, right: d, top: d, bottom: -d });
     this.keyLight.shadow.bias = -0.0012;
     this.scene.add(this.keyLight);
 
     this.rimLight = new THREE.DirectionalLight(0x7fd8ff, S.rim);
-    this.rimLight.position.set(-1.1, 0.9, -0.9);
+    this.rimLight.position.set(-1.0, 0.9, -0.8);
     this.scene.add(this.rimLight);
 
     const floor = new THREE.Mesh(
@@ -57852,7 +57905,7 @@ class HeatBench {
     this._makeGrid();
   }
 
-  /** 一张竖直渐变的等距柱状环境图 —— 高金属度的件没有环境反射会渲染成纯黑 */
+  /** 竖直渐变的等距柱状环境图 —— 高金属度件没有环境反射会渲染成纯黑 */
   _makeEnv() {
     const light = theme.name === 'light';
     const cv = document.createElement('canvas');
@@ -57866,7 +57919,6 @@ class HeatBench {
     }
     c.fillStyle = g;
     c.fillRect(0, 0, 64, 32);
-    // 一盏"侧窗"高光，让圆柱面上有一条竖向亮带
     c.fillStyle = light ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.55)';
     c.fillRect(44, 4, 8, 10);
     const tex = new THREE.CanvasTexture(cv);
@@ -57875,7 +57927,7 @@ class HeatBench {
     if (this.envTex) this.envTex.dispose();
     this.envTex = tex;
     this.scene.environment = tex;
-    this.scene.environmentIntensity = light ? 0.55 : 0.75;
+    this.scene.environmentIntensity = light ? 0.55 : 0.72;
   }
 
   _makeGrid() {
@@ -57900,18 +57952,31 @@ class HeatBench {
     if (this.tableMat) this.tableMat.color.set(S.table);
     this._makeEnv();
     this._makeGrid();
-    // ★ 浅色主题：深色金属会变成剪影 → 往白里提，并压低金属度
     const light = theme.name === 'light';
     for (const m of this._mats) {
       if (!m.userData.base) continue;
       m.color.copy(m.userData.base);
-      if (light) m.color.lerp(new THREE.Color(0xffffff), 0.22);
-      if ('metalness' in m) m.metalness = light ? m.userData.metal * 0.55 : m.userData.metal;
+      // ★ 白底上"提亮"就是"消失"：只提 0.12，金属度压到 0.40×，
+      //   否则强反射把立柱/加热筒全洗成白的，和背景分不开
+      if (light) m.color.lerp(new THREE.Color(0xffffff), 0.12);
+      if ('metalness' in m) m.metalness = light ? m.userData.metal * 0.40 : m.userData.metal;
     }
-    for (const s of this.samples || []) this._paintSample(s);
+    // 防风筒玻璃：暗场里 0.075 刚好，白底上等于没有墙 → 浅色主题加深、加一点镜面
+    if (this.shieldGlass) {
+      this.shieldGlass.material.opacity = light ? 0.11 : 0.095;
+      this.shieldGlass.material.color.set(light ? 0x6f93aa : 0x9fc4d8);
+      this.shieldGlass.material.metalness = light ? 0.35 : 0.12;
+      this.shieldGlass.material.roughness = light ? 0.16 : 0.10;
+    }
+    // 保温杯：白底上杯壁反射太亮会把里面的冰水盖住 → 浅色主题减反射、降不透明度
+    if (this.cupShellMat) {
+      this.cupShellMat.opacity = light ? 0.26 : 0.40;
+      this.cupShellMat.metalness = light ? 0.10 : 0.30;
+      this.cupShellMat.color.set(light ? 0x7d97a9 : 0x93a7b6);
+    }
+    this._paintSample();
     for (const d of this.labels || []) this._paintLabel(d);
-    this._paintDisplay(true);
-    this._paintFurnace(true);
+    this._paintPanel(true);
   }
 
   // ═══════════════════════════════════════════ 材质小工具
@@ -57981,9 +58046,7 @@ class HeatBench {
     c.font = '700 38px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    const col = theme.name === 'light'
-      ? new THREE.Color(0x2f4454)
-      : def.color.clone().multiplyScalar(1.0);
+    const col = theme.name === 'light' ? new THREE.Color(0x2f4454) : def.color.clone();
     c.fillStyle = '#' + col.getHexString();
     c.fillText(def.text, 128, 34);
     def.tex.needsUpdate = true;
@@ -57991,7 +58054,7 @@ class HeatBench {
 
   _buildTable() {
     const top = new THREE.Mesh(
-      new THREE.BoxGeometry(1.10, 0.03, 0.66),
+      new THREE.BoxGeometry(0.90, 0.03, 0.56),
       new THREE.MeshStandardMaterial({ color: theme.scene.table, roughness: 0.88, metalness: 0.06 })
     );
     this.tableMat = top.material;
@@ -58000,568 +58063,642 @@ class HeatBench {
     this.scene.add(top);
 
     const skirt = new THREE.Mesh(
-      new THREE.BoxGeometry(1.10, 0.02, 0.66),
+      new THREE.BoxGeometry(0.90, 0.02, 0.56),
       new THREE.MeshStandardMaterial({ color: 0x10171d, roughness: 0.9 })
     );
     skirt.position.y = -0.04;
     this.scene.add(skirt);
   }
 
-  // ═══════════════════════════════════════════ 加热炉
-  _buildFurnace() {
+  // ═══════════════════════════════════════════ 加热仪本体（底板 / 立柱 / 齿条）
+  _buildHeaterUnit() {
     const g = new THREE.Group();
-    g.position.set(FUR.x, 0, FUR.z);
+    g.position.set(AX, 0, AZ);
     this.scene.add(g);
-    this.furnace = g;
+    this.heaterUnit = g;
 
-    // 底座
-    const plinth = this._box(0.17, 0.020, 0.17, this._plastic(0x2a333b, 0.7));
-    plinth.position.y = 0.010;
-    g.add(plinth);
-
-    // 外壳（略带锥度的圆筒）
-    const shellMat = this._metal(0x626e79, 0.52, 0.5);
-    const shell = new THREE.Mesh(new THREE.CylinderGeometry(FUR.r, FUR.r * 1.02, FUR.h, 44), shellMat);
-    shell.position.y = 0.02 + FUR.h / 2;
-    shell.castShadow = true;
-    shell.receiveShadow = true;
-    g.add(shell);
-    // 外壳上的两道箍
-    for (const yy of [0.045, 0.225]) {
-      const hoop = new THREE.Mesh(new THREE.TorusGeometry(FUR.r + 0.001, 0.0022, 8, 48), this._metal(0x6d7883, 0.42, 0.7));
-      hoop.rotation.x = Math.PI / 2;
-      hoop.position.y = yy;
-      g.add(hoop);
-    }
-    // 顶面环（炉口）
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(FUR.r, 0.004, 10, 44), this._metal(0x8d9aa5, 0.4, 0.75));
-    collar.rotation.x = Math.PI / 2;
-    collar.position.y = 0.24;
-    g.add(collar);
-
-    // 炉膛（内壁 + 底部托盘）
-    this.boreMat = new THREE.MeshBasicMaterial({ color: 0x1a100b, side: THREE.BackSide });
-    const bore = new THREE.Mesh(
-      new THREE.CylinderGeometry(FUR.bore, FUR.bore, FUR.h - 0.01, 32, 1, true),
-      this.boreMat
-    );
-    bore.position.y = 0.02 + FUR.h / 2;
-    g.add(bore);
-    const bottom = new THREE.Mesh(
-      new THREE.CircleGeometry(FUR.bore, 32),
-      new THREE.MeshBasicMaterial({ color: 0x241610 })
-    );
-    bottom.rotation.x = -Math.PI / 2;
-    bottom.position.y = 0.074;
-    g.add(bottom);
-    this.boreBottom = bottom;
-
-    // 炉膛里的热辉光（点光）
-    this.heatLight = new THREE.PointLight(0xff6a20, 0, 0.085, 2);
-    this.heatLight.position.set(0, 0.115, 0);
-    g.add(this.heatLight);
-
-    // 顶盖（可开合）
-    this.lid = new THREE.Group();
-    this.lid.position.set(0, 0.245, 0);
-    g.add(this.lid);
-    const lidDisc = this._cyl(FUR.r + 0.004, 0.012, this._metal(0x5a656f, 0.46, 0.66), 'y', 44);
-    lidDisc.position.y = 0.006;
-    this.lid.add(lidDisc);
-    const knob = this._cyl(0.008, 0.022, this._metal(0x8d9aa5, 0.36, 0.7), 'y', 16);
-    knob.position.y = 0.022;
-    this.lid.add(knob);
-    const knobCap = new THREE.Mesh(new THREE.SphereGeometry(0.009, 16, 12), this._plastic(0x2b333a, 0.6));
-    knobCap.position.y = 0.033;
-    this.lid.add(knobCap);
-
-    // 前侧的观察窗：一圈法兰 + 里面的暖色玻璃（样品加热时透出一点光）
-    const port = new THREE.Mesh(
-      new THREE.TorusGeometry(0.017, 0.0030, 10, 36),
-      this._metal(0x8d9aa5, 0.38, 0.75)
-    );
-    port.position.set(0, 0.112, FUR.r + 0.001);
-    g.add(port);
-    this.viewGlass = new THREE.Mesh(
-      new THREE.CircleGeometry(0.0165, 32),
-      new THREE.MeshBasicMaterial({ color: 0x120c08 })
-    );
-    this.viewGlass.position.set(0, 0.112, FUR.r + 0.0012);
-    g.add(this.viewGlass);
-
-    // 侧面的温控表
-    const ctrl = this._box(0.070, 0.096, 0.104, this._plastic(0x252e36, 0.68));
-    ctrl.position.set(FUR.r + 0.033, 0.118, 0);
-    g.add(ctrl);
-    this.ctrlBox = ctrl;
-    const ctrlEdge = this._edge(new THREE.BoxGeometry(0.070, 0.096, 0.104), 0x0d141a, 0.5);
-    ctrlEdge.position.copy(ctrl.position);
-    g.add(ctrlEdge);
-
-    const fc = document.createElement('canvas');
-    fc.width = 256; fc.height = 160;
-    const fTex = new THREE.CanvasTexture(fc);
-    fTex.colorSpace = THREE.SRGBColorSpace;
-    fTex.minFilter = THREE.LinearFilter;
-    const fPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.050, 0.031),
-      new THREE.MeshBasicMaterial({ map: fTex })
-    );
-    fPlane.position.set(FUR.r + 0.069, 0.138, 0);
-    fPlane.rotation.y = Math.PI / 2;
-    g.add(fPlane);
-    this.fCvs = fc;
-    this.fTex = fTex;
-    this.fKey = null;
-
-    // 一个小旋钮 + 指示灯
-    const knob2 = this._cyl(0.009, 0.010, this._metal(0xb9c4cd, 0.34, 0.7), 'x', 20);
-    knob2.position.set(FUR.r + 0.070, 0.098, 0.026);
-    g.add(knob2);
-    const led = new THREE.Mesh(
-      new THREE.CircleGeometry(0.0032, 14),
-      new THREE.MeshBasicMaterial({ color: 0x2a3a44 })
-    );
-    led.position.set(FUR.r + 0.0702, 0.098, -0.026);
-    led.rotation.y = Math.PI / 2;
-    g.add(led);
-    this.fLed = led;
-
-    this._label('加热炉', FUR.x + 0.01, 0.288, FUR.z + 0.03, 0.0072, 0xa8c6d8, ['iso', 'furnace', 'rack']);
-  }
-
-  _paintFurnace(force = false) {
-    const key = `${Math.round(this.state.Tfurn)}|${this.state.heat.toFixed(2)}`;
-    if (!force && key === this.fKey) return;
-    this.fKey = key;
-    const c = this.fCvs.getContext('2d');
-    const W = this.fCvs.width, H = this.fCvs.height;
-    c.fillStyle = '#08110d';
-    c.fillRect(0, 0, W, H);
-    const on = this.state.heat > 0.02;
-    c.fillStyle = on ? '#7dffc0' : '#2d4a40';
-    c.font = '700 54px ui-monospace, Consolas, monospace';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(`${Math.round(this.state.Tfurn)}`, W / 2, 62);
-    c.font = '600 24px ui-monospace, Consolas, monospace';
-    c.fillStyle = 'rgba(140,240,190,0.7)';
-    c.fillText('PV / °C', W / 2, 104);
-    c.fillStyle = on ? 'rgba(125,255,192,0.75)' : 'rgba(80,110,100,0.7)';
-    c.font = '600 20px ui-monospace, Consolas, monospace';
-    c.fillText(on ? 'HEAT' : 'OFF', W / 2, 136);
-    this.fTex.needsUpdate = true;
-  }
-
-  // ═══════════════════════════════════════════ 电子天平
-  _buildBalance() {
-    const g = new THREE.Group();
-    g.position.set(BAL.x, 0, BAL.z);
-    this.scene.add(g);
-    this.balance = g;
-
-    const body = this._box(BAL.w, BAL.y, BAL.d, this._plastic(0x2b343c, 0.66));
-    body.position.y = BAL.y / 2;
-    g.add(body);
-    const edge = this._edge(new THREE.BoxGeometry(BAL.w, BAL.y, BAL.d), 0x0b1116, 0.6);
-    edge.position.y = BAL.y / 2;
-    g.add(edge);
-
-    // 秤盘
-    const stem = this._cyl(0.012, 0.008, this._metal(0x9aa6b1, 0.4, 0.7), 'y', 20);
-    stem.position.y = BAL.y + 0.004;
-    g.add(stem);
-    const pan = this._cyl(0.043, 0.005, this._metal(0x9aa5ae, 0.42, 0.5), 'y', 40);
-    pan.position.y = BAL.y + 0.008;
-    g.add(pan);
-    const panRim = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.0014, 8, 44), this._metal(0x8d9aa5, 0.4, 0.7));
-    panRim.rotation.x = Math.PI / 2;
-    panRim.position.y = BAL.y + 0.0105;
-    g.add(panRim);
-
-    // 显示屏（前面 +z）
-    const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 96;
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.minFilter = THREE.LinearFilter;
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.062, 0.023), new THREE.MeshBasicMaterial({ map: tex }));
-    plane.position.set(-0.030, BAL.y * 0.42, BAL.d / 2 + 0.0015);
-    g.add(plane);
-    this.bCvs = cv;
-    this.bTex = tex;
-    this.bKey = null;
-
-    // 三个小按键
-    for (let i = 0; i < 3; i++) {
-      const b = this._box(0.016, 0.006, 0.008, this._plastic(0x39434b, 0.6));
-      b.position.set(0.036 + (i - 1) * 0.020, BAL.y * 0.45, BAL.d / 2 + 0.003);
-      g.add(b);
-    }
-
-    this._label('电子天平', BAL.x, 0.115, BAL.z, 0.0072, 0xa8c6d8, ['iso']);
-  }
-
-  _paintBalance(force = false) {
-    const txt = this.state.mText || '0.00';
-    const key = `${txt}|${this.state.weighing}`;
-    if (!force && key === this.bKey) return;
-    this.bKey = key;
-    const c = this.bCvs.getContext('2d');
-    const W = this.bCvs.width, H = this.bCvs.height;
-    c.fillStyle = '#07100c';
-    c.fillRect(0, 0, W, H);
-    c.fillStyle = '#7dffc0';
-    c.font = '700 52px ui-monospace, Consolas, monospace';
-    c.textAlign = 'right';
-    c.textBaseline = 'middle';
-    c.fillText(txt, W - 46, H / 2 + 2);
-    c.font = '600 26px ui-monospace, Consolas, monospace';
-    c.fillStyle = 'rgba(125,255,192,0.7)';
-    c.textAlign = 'left';
-    c.fillText('g', W - 34, H / 2 + 4);
-    if (this.state.weighing) {
-      c.fillStyle = 'rgba(255,209,102,0.9)';
-      c.beginPath();
-      c.arc(20, 16, 5, 0, Math.PI * 2);
-      c.fill();
-    }
-    this.bTex.needsUpdate = true;
-  }
-
-  // ═══════════════════════════════════════════ 冷却架
-  _buildRack() {
-    const g = new THREE.Group();
-    g.position.set(RACK.x, 0, RACK.z);
-    this.scene.add(g);
-    this.rack = g;
-
-    // 石棉板
-    const board = this._box(RACK.w, 0.012, RACK.d, new THREE.MeshStandardMaterial({
-      color: 0xe4dfcd, roughness: 0.92, metalness: 0.02,
-    }));
-    this._reg(board.material, 0xe4dfcd);
-    board.position.y = RACK.y - 0.006;
-    g.add(board);
-    // 板面上的细纹（几条浅槽）
-    for (let i = 0; i < 3; i++) {
-      const line = this._box(RACK.w * 0.86, 0.0006, 0.0016, new THREE.MeshBasicMaterial({ color: 0xbfb9a8 }));
-      line.position.set(0, RACK.y + 0.0005, -0.035 + i * 0.035);
-      g.add(line);
-    }
-    // 四脚
-    const legMat = this._metal(0x8d9aa5, 0.42, 0.7);
+    // 底板 + 四个胶脚
+    const plate = this._box(0.30, 0.024, 0.22, this._plastic(0x2b343c, 0.68));
+    plate.position.set(0, BASE_Y / 2, -0.010);
+    g.add(plate);
+    const pedge = this._edge(new THREE.BoxGeometry(0.30, 0.024, 0.22), 0x0b1116, 0.55);
+    pedge.position.copy(plate.position);
+    g.add(pedge);
+    const footMat = this._plastic(0x14191e, 0.85);
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        const leg = this._cyl(0.0035, 0.030, legMat, 'y', 12);
-        leg.position.set(sx * (RACK.w / 2 - 0.012), 0.015, sz * (RACK.d / 2 - 0.012));
-        g.add(leg);
+        const f = this._cyl(0.007, 0.008, footMat, 'y', 14);
+        f.position.set(sx * 0.130, 0.004, -0.010 + sz * 0.088);
+        g.add(f);
       }
     }
 
-    this._label('冷却架', RACK.x, 0.115, RACK.z, 0.0072, 0xa8c6d8, ['iso', 'rack']);
+    // 立柱（后面）+ 齿条
+    const colMat = this._metal(0x39434c, 0.58, 0.55);
+    const col = this._box(0.030, 0.480, 0.034, colMat);
+    col.position.set(0, BASE_Y + 0.240, COL_Z - AZ);
+    g.add(col);
+    const colEdge = this._edge(new THREE.BoxGeometry(0.030, 0.480, 0.034), 0x0b1116, 0.5);
+    colEdge.position.copy(col.position);
+    g.add(colEdge);
+
+    // 齿条：立柱前面的竖条 + 一排齿（手轮转动时齿咬合，看得出升降机构）
+    const rackZ = COL_Z - AZ + 0.019;
+    const strip = this._box(0.014, 0.400, 0.004, this._metal(0x5b6772, 0.45, 0.7));
+    strip.position.set(0, BASE_Y + 0.235, rackZ);
+    g.add(strip);
+    for (let i = 0; i < 19; i++) {
+      const tooth = this._box(0.016, 0.006, 0.006, this._metal(0x6b7783, 0.42, 0.72));
+      tooth.position.set(0, BASE_Y + 0.050 + i * 0.0180, rackZ + 0.004);
+      g.add(tooth);
+    }
+
+    // ── 升降小车（滑块 + 横臂 + 加热装置 + 手轮），整组沿 y 移动
+    const car = new THREE.Group();
+    car.position.set(0, HEAT_UP, 0);
+    g.add(car);
+    this.carriage = car;
+
+    const slider = this._box(0.044, 0.048, 0.052, this._metal(0x4a555f, 0.5, 0.6));
+    slider.position.set(0, ARM_Y, COL_Z - AZ);
+    car.add(slider);
+    const sliderEdge = this._edge(new THREE.BoxGeometry(0.044, 0.048, 0.052), 0x0b1116, 0.5);
+    sliderEdge.position.copy(slider.position);
+    car.add(sliderEdge);
+
+    // 横臂：从立柱前伸到加热筒轴线（在防风筒口之上，不会切到筒壁）
+    const arm = this._box(0.020, 0.024, Math.abs(COL_Z - AZ) + 0.032, this._metal(0x424d57, 0.55, 0.6));
+    arm.position.set(0, ARM_Y, (COL_Z - AZ) / 2 + 0.005);
+    car.add(arm);
+
+    // 加热筒（φ48×200，空心）
+    const heater = new THREE.Group();
+    heater.position.set(0, 0, 0);
+    car.add(heater);
+    this.heater = heater;
+
+    const bodyMat = this._metal(0x6b7681, 0.44, 0.58);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, HEAT_H, 36), bodyMat);
+    body.position.y = HEAT_H / 2;
+    body.castShadow = true;
+    heater.add(body);
+
+    // 内腔（黑）—— 加热时能看到里面透出的暗红
+    this.boreMat = new THREE.MeshStandardMaterial({
+      color: 0x14100d, roughness: 0.9, metalness: 0.1, side: THREE.BackSide,
+    });
+    const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, HEAT_H + 0.001, 28, 1, true), this.boreMat);
+    bore.position.y = HEAT_H / 2;
+    heater.add(bore);
+
+    // 底口环
+    const bottomRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.0185, 0.024, 32),
+      new THREE.MeshStandardMaterial({ color: 0x2a333b, side: THREE.DoubleSide, roughness: 0.6 })
+    );
+    bottomRing.rotation.x = Math.PI / 2;
+    bottomRing.position.y = 0.0005;
+    heater.add(bottomRing);
+
+    // 顶盖（封在横臂下面）
+    const cap = this._cyl(0.0245, 0.006, this._metal(0x6a7580, 0.42, 0.7), 'y', 36);
+    cap.position.y = HEAT_H - 0.003;
+    heater.add(cap);
+
+    // 电热丝：筒内 6 圈（通电时红亮 —— 这是加热元件，不是样品）
+    this.coilMat = new THREE.MeshStandardMaterial({
+      color: 0x6b4a34, roughness: 0.55, metalness: 0.5,
+      emissive: new THREE.Color(0xff4a12), emissiveIntensity: 0,
+    });
+    this._reg(this.coilMat, 0x6b4a34);
+    for (let i = 0; i < 8; i++) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.0155, 0.0012, 6, 22), this.coilMat);
+      coil.rotation.x = Math.PI / 2;
+      coil.position.y = 0.020 + i * 0.022;
+      heater.add(coil);
+    }
+    // 筒内一点暖光（distance 小，不能透壳把底板照成橙色）
+    this.heatLight = new THREE.PointLight(0xff6a20, 0, 0.075, 2);
+    this.heatLight.position.set(0, 0.080, 0);
+    heater.add(this.heatLight);
+
+    // ── 手轮（轮轴沿 x，装在横臂右侧）
+    this.wheelSpin = new THREE.Group();
+    this.wheelSpin.position.set(0.072, ARM_Y, 0);
+    this.wheelSpin.rotation.y = Math.PI / 2;   // 局部 z 轴 → 世界 x；绕局部 z 转就是绕轴转
+    car.add(this.wheelSpin);
+    const wheelMat = this._metal(0x4d5862, 0.5, 0.62);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.040, 0.0055, 10, 32), wheelMat);
+    this.wheelSpin.add(rim);
+    for (let i = 0; i < 4; i++) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.0042, 0.0042), wheelMat);
+      spoke.rotation.z = (i * Math.PI) / 4;
+      this.wheelSpin.add(spoke);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.014, 16), wheelMat);
+    hub.rotation.x = Math.PI / 2;              // 轮毂轴也沿局部 z
+    this.wheelSpin.add(hub);
+    // 轴：从轮心伸向横臂
+    const axle = this._cyl(0.0042, 0.062, this._metal(0x6b7783, 0.4, 0.7), 'x', 14);
+    axle.position.set(0.042, ARM_Y, 0);
+    car.add(axle);
+
+    this._label('加热仪', AX + 0.005, 0.335, AZ + 0.02, 0.0070, 0xa8c6d8, ['iso', 'heater']);
   }
 
-  // ═══════════════════════════════════════════ 双通道数字温度计
+  // ═══════════════════════════════════════════ 防风筒 + 顶盖
+  _buildShield() {
+    const g = new THREE.Group();
+    g.position.set(AX, 0, AZ);
+    this.scene.add(g);
+    this.shieldGroup = g;
+
+    // 筒底座
+    const base = this._cyl(0.070, 0.012, this._metal(0x6a7580, 0.5, 0.55), 'y', 40);
+    base.position.y = BASE_Y / 2 + 0.006;
+    g.add(base);
+    const baseEdge = this._edge(new THREE.CylinderGeometry(0.070, 0.070, 0.012, 40), 0x0b1116, 0.4);
+    baseEdge.position.copy(base.position);
+    g.add(baseEdge);
+
+    // ★ 透明筒：transmission 会走单独通道并排成灰白实心管 → 用 transparent + DoubleSide
+    const glass = new THREE.Mesh(
+      new THREE.CylinderGeometry(SHIELD_R, SHIELD_R, SHIELD_TOP - BASE_Y, 40, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0x9fc4d8, roughness: 0.10, metalness: 0.12,
+        transparent: true, opacity: 0.095, side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    glass.position.y = (SHIELD_TOP + BASE_Y) / 2;
+    g.add(glass);
+    this.shieldGlass = glass;
+
+    // 上下两道箍
+    for (const y of [BASE_Y + 0.004, SHIELD_TOP - 0.004]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(SHIELD_R, 0.0018, 8, 44), this._metal(0x7f9aab, 0.4, 0.5));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y;
+      g.add(ring);
+    }
+
+    // 顶盖：带中心孔的圆环（加热筒从这里穿下去）
+    const lidMat = this._metal(0x5c6873, 0.46, 0.6);
+    const lid = new THREE.Mesh(new THREE.RingGeometry(0.0255, SHIELD_R + 0.002, 44), lidMat);
+    lid.rotation.x = -Math.PI / 2;
+    lid.position.y = SHIELD_TOP + 0.0015;
+    lid.castShadow = true;
+    g.add(lid);
+    const lidInner = new THREE.Mesh(new THREE.TorusGeometry(0.0255, 0.0016, 8, 36), lidMat);
+    lidInner.rotation.x = Math.PI / 2;
+    lidInner.position.y = SHIELD_TOP + 0.003;
+    g.add(lidInner);
+    const lidOuter = new THREE.Mesh(new THREE.TorusGeometry(SHIELD_R + 0.002, 0.0018, 8, 44), lidMat);
+    lidOuter.rotation.x = Math.PI / 2;
+    lidOuter.position.y = SHIELD_TOP + 0.003;
+    g.add(lidOuter);
+
+    this._label('防风筒', AX - 0.055, 0.150, AZ + 0.055, 0.0064, 0xa8c6d8, ['iso', 'heater']);
+  }
+
+  // ═══════════════════════════════════════════ 样品台 / 样品 / 热电偶针
+  _buildSample() {
+    const g = new THREE.Group();
+    g.position.set(AX, 0, AZ);
+    this.scene.add(g);
+
+    // 样品台
+    const plate = this._cyl(0.039, 0.008, this._metal(0x8a949e, 0.44, 0.45), 'y', 36);
+    plate.position.y = PLATE_Y - 0.004;
+    g.add(plate);
+
+    // 样品（φ12×18）
+    this.sampleGroup = new THREE.Group();
+    this.sampleGroup.position.set(0, PLATE_Y, 0);
+    g.add(this.sampleGroup);
+
+    this.bodyMat = new THREE.MeshStandardMaterial({
+      color: BASE_COLOR.Cu, roughness: 0.38, metalness: 0.55,
+    });
+    this._reg(this.bodyMat, BASE_COLOR.Cu);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(SAMPLE_R, SAMPLE_R, SAMPLE_H, 32), this.bodyMat);
+    body.position.y = SAMPLE_H / 2;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    this.sampleGroup.add(body);
+    // 上下倒角
+    for (const y of [0.0006, SAMPLE_H - 0.0006]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(SAMPLE_R - 0.0003, 0.0004, 6, 26), this.bodyMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y;
+      this.sampleGroup.add(ring);
+    }
+
+    // 热电偶针：从样品台下方穿进样品中心小孔
+    const needleMat = this._metal(0xb9a184, 0.38, 0.7);
+    const needle = this._cyl(0.0012, SAMPLE_H + 0.010, needleMat, 'y', 12);
+    needle.position.y = (SAMPLE_H + 0.010) / 2 - 0.004;
+    this.sampleGroup.add(needle);
+    // 针座（热电偶插座，引出两根线）
+    const socket = this._cyl(0.006, 0.012, this._metal(0x8d9aa5, 0.44, 0.5), 'y', 18);
+    socket.position.set(0.030, 0.006, 0.004);
+    g.add(socket);
+
+    this.tcSocket = new THREE.Vector3(AX + 0.030, 0.012, AZ + 0.004);
+    this.tcTip = new THREE.Vector3(AX, PLATE_Y + SAMPLE_H + 0.002, AZ);
+  }
+
+  _paintSample() {
+    const mat = this.state.mat;
+    const base = new THREE.Color(BASE_COLOR[mat] || BASE_COLOR.Cu);
+    if (theme.name === 'light') base.lerp(new THREE.Color(0xffffff), 0.08);
+    const T = this.state.T;
+    const k = clamp((T - 45) / 60, 0, 1);
+    // ★ 140 ℃ 的金属不会发红（暗红要 500 ℃ 以上）：只做极轻的暖色偏移，不加自发光
+    this.bodyMat.color.copy(base).lerp(new THREE.Color(0xffc9a8), k * 0.12);
+    this.bodyMat.metalness = theme.name === 'light' ? 0.36 : 0.55;
+  }
+
+  setMat(mat) {
+    this.state.mat = mat;
+    this._paintSample();
+  }
+
+  // ═══════════════════════════════════════════ 隔热盖
+  _buildCover() {
+    const g = new THREE.Group();
+    this.scene.add(g);
+    this.cover = g;
+
+    const mat = this._metal(0x3f4a54, 0.5, 0.5);
+    const disc = this._cyl(0.064, 0.007, mat, 'y', 44);
+    disc.castShadow = true;
+    g.add(disc);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.0018, 8, 44), this._metal(0x59646e, 0.42, 0.6));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.0035;
+    g.add(ring);
+    const handle = this._cyl(0.005, 0.016, this._metal(0x8d9aa5, 0.36, 0.7), 'y', 14);
+    handle.position.y = 0.013;
+    g.add(handle);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 14, 10), this._plastic(0x2b333a, 0.6));
+    cap.position.y = 0.022;
+    g.add(cap);
+
+    // 台面左侧的停放位 → 防风筒口
+    this.coverTable = new THREE.Vector3(AX - 0.155, 0.004, AZ + 0.105);
+    this.coverShield = new THREE.Vector3(AX, SHIELD_TOP + 0.006, AZ);
+    g.position.copy(this.coverTable);
+
+    this._label('隔热盖', AX - 0.150, 0.055, AZ + 0.108, 0.0060, 0xa8c6d8, ['iso', 'heater']);
+  }
+
+  // ═══════════════════════════════════════════ 数字测试仪
   _buildMeter() {
     const g = new THREE.Group();
     g.position.set(MET.x, 0, MET.z);
-    g.rotation.y = 0.26;
     this.scene.add(g);
     this.meter = g;
 
-    const W = 0.20, H = 0.10, D = 0.10;
-    const body = this._box(W, H, D, this._plastic(0x252e36, 0.68));
-    body.position.y = H / 2 + 0.004;
+    const body = this._box(MET.w, MET.h, MET.d, this._plastic(0x2b343c, 0.66));
+    body.position.y = MET.h / 2 + 0.006;
     g.add(body);
-    const edge = this._edge(new THREE.BoxGeometry(W, H, D), 0x0d141a, 0.55);
-    edge.position.y = H / 2 + 0.004;
+    const edge = this._edge(new THREE.BoxGeometry(MET.w, MET.h, MET.d), 0x0b1116, 0.55);
+    edge.position.copy(body.position);
     g.add(edge);
 
+    // 面板
     const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 208;
+    cv.width = 640; cv.height = 200;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearFilter;
-    const plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.164, 0.067),
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.262, 0.0818),
       new THREE.MeshBasicMaterial({ map: tex })
     );
-    plane.position.set(-0.004, 0.066, D / 2 + 0.002);
-    g.add(plane);
-    const frame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.168, 0.071)),
-      new THREE.LineBasicMaterial({ color: 0x0a1014 })
-    );
-    frame.position.copy(plane.position);
-    frame.position.z += 0.0004;
-    g.add(frame);
-    this.mCvs = cv;
-    this.mTex = tex;
-    this.mKey = null;
+    face.position.set(0, 0.056, MET.d / 2 + 0.0015);
+    g.add(face);
+    this.pCvs = cv;
+    this.pTex = tex;
+    this.pKey = null;
 
-    // 右下的两个拨钮
-    for (let i = 0; i < 2; i++) {
-      const b = this._cyl(0.0055, 0.008, this._metal(0xb9c4cd, 0.34, 0.7), 'z', 18);
-      b.position.set(0.072, 0.030, D / 2 + 0.003);
-      b.position.x += (i - 0.5) * 0.0;
-      b.position.y = 0.026 + i * 0.016;
-      g.add(b);
+    // 加热指示灯
+    this.ledMat = new THREE.MeshBasicMaterial({ color: 0x3a1414 });
+    const led = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 16), this.ledMat);
+    led.position.set(-0.108, 0.024, MET.d / 2 + 0.002);
+    g.add(led);
+    // 加热输出插座（四芯）
+    const sock = this._cyl(0.0075, 0.010, this._metal(0x1e252b, 0.6, 0.4), 'z', 18);
+    sock.position.set(-0.070, 0.024, MET.d / 2 + 0.004);
+    g.add(sock);
+    for (let i = 0; i < 4; i++) {
+      const pin = this._cyl(0.0009, 0.008, this._metal(0xb9c4cd, 0.35, 0.8), 'z', 8);
+      pin.position.set(-0.070 + ((i % 2) - 0.5) * 0.005, 0.024 + (Math.floor(i / 2) - 0.5) * 0.005, MET.d / 2 + 0.006);
+      g.add(pin);
     }
-    // 型号丝印
-    this._label('数字温度计', MET.x + 0.03, 0.155, MET.z - 0.02, 0.0072, 0xa8c6d8, ['iso', 'rack', 'meter']);
-  }
 
-  _paintDisplay(force = false) {
-    const s = this.state;
-    const key = `${s.tCu.toFixed(1)}|${s.tx.toFixed(1)}|${s.phase}|${s.mat}`;
-    if (!force && key === this.mKey) return;
-    this.mKey = key;
+    // 红 / 黑 输入端子（热电偶）
+    const termRed = this._cyl(0.0055, 0.012, this._reg(
+      new THREE.MeshStandardMaterial({ color: 0xb8352f, roughness: 0.5, metalness: 0.45 }), 0xb8352f), 'z', 16);
+    termRed.position.set(-0.020, 0.024, MET.d / 2 + 0.005);
+    g.add(termRed);
+    const termBlack = this._cyl(0.0055, 0.012, this._plastic(0x1a1e22, 0.6), 'z', 16);
+    termBlack.position.set(0.005, 0.024, MET.d / 2 + 0.005);
+    g.add(termBlack);
 
-    const c = this.mCvs.getContext('2d');
-    const W = this.mCvs.width, H = this.mCvs.height;
-    c.fillStyle = '#04120c';
-    c.fillRect(0, 0, W, H);
-    // 扫描纹
-    c.fillStyle = 'rgba(60,180,120,0.05)';
-    for (let y = 0; y < H; y += 7) c.fillRect(0, y, W, 2);
+    // 复位 / 启动 按钮
+    const btnReset = this._cyl(0.006, 0.006, this._reg(
+      new THREE.MeshStandardMaterial({ color: 0xb64632, roughness: 0.55, metalness: 0.2 }), 0xb64632), 'z', 18);
+    btnReset.position.set(0.055, 0.024, MET.d / 2 + 0.004);
+    g.add(btnReset);
+    const btnStart = this._cyl(0.006, 0.006, this._reg(
+      new THREE.MeshStandardMaterial({ color: 0x2f8f56, roughness: 0.55, metalness: 0.2 }), 0x2f8f56), 'z', 18);
+    btnStart.position.set(0.085, 0.024, MET.d / 2 + 0.004);
+    g.add(btnStart);
 
-    const row = (ch, label, val, y) => {
-      c.textAlign = 'left';
-      c.textBaseline = 'middle';
-      c.fillStyle = 'rgba(140,240,190,0.62)';
-      c.font = '600 26px ui-monospace, Consolas, monospace';
-      c.fillText(ch, 16, y);
-      c.fillStyle = 'rgba(140,240,190,0.45)';
-      c.font = '500 20px ui-sans-serif, "Microsoft YaHei", sans-serif';
-      c.fillText(label, 66, y + 1);
-      c.textAlign = 'right';
-      c.fillStyle = '#7dffc0';
-      c.font = '700 62px ui-monospace, Consolas, monospace';
-      c.fillText(val.toFixed(1), W - 74, y);
-      c.textAlign = 'left';
-      c.fillStyle = 'rgba(140,240,190,0.6)';
-      c.font = '600 24px ui-monospace, Consolas, monospace';
-      c.fillText('°C', W - 66, y + 2);
-    };
-    row('CH1', '铜', s.tCu, 58);
-    row('CH2', s.mat === 'Al' ? '铝' : '铁', s.tx, 140);
-
-    const st = s.phase === 'heating' ? 'HEATING'
-      : s.phase === 'cooling' ? 'COOLING'
-        : s.phase === 'furnace' ? 'SOAK' : (s.phase === 'pan' ? 'STANDBY' : 'DONE');
-    c.fillStyle = 'rgba(125,255,192,0.75)';
-    c.font = '600 20px ui-monospace, Consolas, monospace';
-    c.textAlign = 'right';
-    c.textBaseline = 'bottom';
-    c.fillText(st, W - 14, H - 8);
-    this.mTex.needsUpdate = true;
-  }
-
-  // ═══════════════════════════════════════════ 样品
-  _buildSamples() {
-    this.samples = [];
-    for (let i = 0; i < 2; i++) {
-      const mat = i === 0 ? 'Cu' : this.state.mat;
-      const g = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: BASE_COLOR[mat], roughness: 0.40, metalness: 0.58,
-        emissive: new THREE.Color(0x000000), emissiveIntensity: 1,
-      });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(SAMPLE_R, SAMPLE_R, SAMPLE_H, 32), bodyMat);
-      body.position.y = SAMPLE_H / 2;
-      body.castShadow = true;
-      body.receiveShadow = true;
-      g.add(body);
-
-      // 上下倒角圈（看得出是精加工件）
-      for (const yy of [0.0008, SAMPLE_H - 0.0008]) {
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(SAMPLE_R - 0.0004, 0.0006, 6, 28), bodyMat);
-        ring.rotation.x = Math.PI / 2;
-        ring.position.y = yy;
-        g.add(ring);
+    // 四个胶脚
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const f = this._cyl(0.006, 0.008, this._plastic(0x14191e, 0.85), 'y', 12);
+        f.position.set(sx * 0.125, 0.004, sz * 0.072);
+        g.add(f);
       }
-
-      // 顶面的热电偶焊点 + 引线
-      const bead = new THREE.Mesh(
-        new THREE.SphereGeometry(0.0016, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.6, metalness: 0.3 })
-      );
-      bead.position.set(0.003, SAMPLE_H + 0.0012, 0);
-      g.add(bead);
-      const leadPts = [
-        new THREE.Vector3(0.003, SAMPLE_H + 0.0012, 0),
-        new THREE.Vector3(0.010, SAMPLE_H + 0.004, 0.004),
-        new THREE.Vector3(0.018, SAMPLE_H + 0.002, 0.010),
-        new THREE.Vector3(0.022, 0.004, 0.016),
-      ];
-      const lead = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leadPts), 24, 0.0006, 6, false),
-        new THREE.MeshStandardMaterial({ color: 0x2f3a42, roughness: 0.7 })
-      );
-      g.add(lead);
-
-      this.scene.add(g);
-      this.samples.push({ group: g, bodyMat, mat, base: new THREE.Color(BASE_COLOR[mat]), walk: null });
-      this._paintSample(this.samples[i]);
     }
+
+    this.termRedPos = new THREE.Vector3(MET.x - 0.020, 0.024, MET.z + MET.d / 2 + 0.012);
+    this.termBlackPos = new THREE.Vector3(MET.x + 0.005, 0.024, MET.z + MET.d / 2 + 0.012);
+    this.heatPortPos = new THREE.Vector3(MET.x - 0.070, 0.024, MET.z + MET.d / 2 + 0.010);
+
+    this._label('数字测试仪', MET.x - 0.02, 0.145, MET.z - 0.02, 0.0070, 0xa8c6d8, ['iso', 'meter']);
   }
 
-  setSampleMat(mat) {
-    const s = this.samples[1];
-    if (!s) return;
-    s.mat = mat;
-    const c = BASE_COLOR[mat] || BASE_COLOR.Fe;
-    s.base.setHex(c);
-    this._paintSample(s);
-  }
+  _paintPanel(force = false) {
+    const s = this.state;
+    const key = `${s.E.toFixed(3)}|${s.tRun.toFixed(2)}|${s.phase}|${s.heat.toFixed(2)}`;
+    if (!force && key === this.pKey) return;
+    this.pKey = key;
 
-  _paintSample(s) {
-    if (!s) return;
-    const light = theme.name === 'light';
-    const base = s.base.clone();
-    if (light) base.lerp(new THREE.Color(0xffffff), 0.08);
-    const T = s.mat === 'Cu' ? this.state.tCu : this.state.tx;
-    const k = clamp((T - 45) / 55, 0, 1);          // 45 ℃ 起才看得出红
-    // ★ 100 ℃ 的金属不会发红：只做极轻的暖色偏移，不做自发光，
-    //   否则"冷却到 50 ℃ 还在发红光"，物理上完全不对。
-    s.bodyMat.color.copy(base).lerp(new THREE.Color(0xffc9a8), k * 0.10);
-    s.bodyMat.emissiveIntensity = 0;
-    s.bodyMat.metalness = light ? 0.38 : 0.58;
-    s.temp = T;
-  }
+    const c = this.pCvs.getContext('2d');
+    const W = this.pCvs.width, H = this.pCvs.height;
+    c.fillStyle = '#d7dce0';
+    c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(30,40,48,0.28)';
+    c.lineWidth = 3;
+    c.strokeRect(8, 8, W - 16, H - 16);
 
-  // ═══════════════════════════════════════════ 热电偶线
-  _buildCables() {
-    const mk = (pts, r = 0.0016) => {
-      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
-      const m = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 60, r, 6, false),
-        new THREE.MeshStandardMaterial({ color: 0x2a333a, roughness: 0.8 })
-      );
-      m.castShadow = true;
-      this.scene.add(m);
-      return m;
+    const win = (x, y, w, h) => {
+      c.fillStyle = '#05100b';
+      c.fillRect(x, y, w, h);
+      c.strokeStyle = 'rgba(20,30,26,0.9)';
+      c.lineWidth = 4;
+      c.strokeRect(x, y, w, h);
     };
-    // 从温度计背面绕到冷却架后面（样品上的热电偶只是示意，不接这段线）
-    this.cableA = mk([
-      new THREE.Vector3(MET.x - 0.05, 0.055, MET.z - 0.04),
-      new THREE.Vector3(0.27, 0.012, -0.13),
-      new THREE.Vector3(0.20, 0.006, -0.02),
-      new THREE.Vector3(0.14, 0.006, 0.08),
-      new THREE.Vector3(0.12, 0.010, 0.13),
-    ]);
-    this.cableB = mk([
-      new THREE.Vector3(MET.x - 0.02, 0.055, MET.z - 0.05),
-      new THREE.Vector3(0.30, 0.010, -0.16),
-      new THREE.Vector3(0.24, 0.005, -0.05),
-      new THREE.Vector3(0.17, 0.005, 0.06),
-      new THREE.Vector3(0.15, 0.009, 0.12),
-    ]);
+    // 左：热电势（三位半）
+    win(30, 34, 282, 132);
+    c.fillStyle = '#22303a';
+    c.font = '600 23px ui-sans-serif, "Microsoft YaHei", sans-serif';
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.fillText('热电势 / mV', 44, 62);
+    c.fillStyle = '#7dffc0';
+    c.font = '700 74px ui-monospace, Consolas, monospace';
+    c.textAlign = 'right';
+    c.fillText(s.E.toFixed(3), 296, 142);
+
+    // 右：计时（0.01 s）
+    win(328, 34, 282, 132);
+    c.fillStyle = '#22303a';
+    c.font = '600 23px ui-sans-serif, "Microsoft YaHei", sans-serif';
+    c.textAlign = 'left';
+    c.fillText('计时 / s', 342, 62);
+    c.fillStyle = '#ffd166';
+    c.font = '700 74px ui-monospace, Consolas, monospace';
+    c.textAlign = 'right';
+    c.fillText(s.tRun.toFixed(2), 594, 142);
+
+    // 底部丝印
+    c.fillStyle = '#2b3742';
+    c.font = '600 19px ui-monospace, Consolas, monospace';
+    c.textAlign = 'left';
+    c.fillText('HEAT', 36, 188);
+    c.fillText('INPUT', 214, 188);
+    c.textAlign = 'right';
+    c.fillText('RESET', 470, 188);
+    c.fillText('START', 606, 188);
+
+    this.pTex.needsUpdate = true;
   }
 
-  // ═══════════════════════════════════════════ 移动
-  /** 折线移动：pts 是目标路点（最后一站是终点） */
-  _walk(s, pts, dur = 900) {
-    const list = [s.group.position.clone(), ...pts.map((p) => new THREE.Vector3(...p))];
-    const cum = [0];
-    for (let i = 1; i < list.length; i++) cum.push(cum[i - 1] + list[i].distanceTo(list[i - 1]));
-    s.walk = { list, cum, total: cum[cum.length - 1] || 1e-6, t0: performance.now(), dur };
-    this.moving = true;
-  }
+  // ═══════════════════════════════════════════ 保温杯（冰水冷端）
+  _buildCup() {
+    const g = new THREE.Group();
+    g.position.set(CUP.x, 0, CUP.z);
+    this.scene.add(g);
 
-  toPan(animate = true) {
-    this.samples.forEach((s, i) => {
-      const p = SPOT.pan[i];
-      if (animate) this._walk(s, [p], 700);
-      else s.group.position.set(...p);
+    // 杯壁做成半透明 —— 否则"冰水"在模型里完全看不见，学生不知道冷端在哪
+    const shell = new THREE.Mesh(
+      new THREE.CylinderGeometry(CUP.r, CUP.r * 0.90, CUP.h, 36, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0x93a7b6, roughness: 0.28, metalness: 0.30,
+        transparent: true, opacity: 0.40, side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    this.cupShellMat = shell.material;
+    shell.position.y = CUP.h / 2;
+    shell.castShadow = false;
+    g.add(shell);
+
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(CUP.r * 0.90, CUP.r * 0.82, CUP.h - 0.012, 30, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0xdfe9f0, roughness: 0.3, metalness: 0.1,
+        transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    inner.position.y = CUP.h / 2;
+    g.add(inner);
+
+    const bottom = new THREE.Mesh(
+      new THREE.CircleGeometry(CUP.r * 0.92, 30),
+      new THREE.MeshStandardMaterial({ color: 0x8fa2b0, roughness: 0.45, metalness: 0.3 })
+    );
+    bottom.rotation.x = -Math.PI / 2;
+    bottom.position.y = 0.004;
+    g.add(bottom);
+
+    // 冰水（蓝一点，看得清液面）
+    this.waterMat = new THREE.MeshStandardMaterial({
+      color: 0x2f86b8, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.80,
     });
-    this.setLid(false);
-  }
+    const water = new THREE.Mesh(
+      new THREE.CylinderGeometry(CUP.r * 0.86, CUP.r * 0.78, CUP.h * 0.62, 30), this.waterMat);
+    water.position.y = 0.006 + CUP.h * 0.31;
+    g.add(water);
 
-  /** 放入炉膛：先抬到炉口上方，再落下 */
-  toFurnace() {
-    this.setLid(true);
-    this.samples.forEach((s, i) => {
-      const p = SPOT.furnace[i];
-      const cur = s.group.position;
-      this._walk(s, [
-        [cur.x, 0.33, cur.z],
-        [FUR.x, 0.33, FUR.z + (i ? 0.015 : -0.015)],
-        p,
-      ], 1400);
+    // 冰块：浮在液面上，白的、有棱角
+    const iceMat = new THREE.MeshStandardMaterial({
+      color: 0xf7fdff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.92,
     });
-    setTimeout(() => this.setLid(false), 900);
+    for (let i = 0; i < 5; i++) {
+      const s = 0.0105 + (i % 3) * 0.0024;
+      const ice = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.75, s * 0.9), iceMat);
+      const a = i * 1.55;
+      ice.position.set(Math.cos(a) * 0.011, CUP.h * 0.55 + (i % 3) * 0.006, Math.sin(a) * 0.011);
+      ice.rotation.set(i * 0.6, i * 1.2, i * 0.5);
+      g.add(ice);
+    }
+
+    // 上沿（厚一点，看得出是保温杯口）
+    const rim = new THREE.Mesh(
+      new THREE.CylinderGeometry(CUP.r + 0.0016, CUP.r + 0.0016, 0.007, 36, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x9fb0bd, roughness: 0.32, metalness: 0.35, side: THREE.DoubleSide })
+    );
+    rim.position.y = CUP.h;
+    g.add(rim);
+    const rimTop = new THREE.Mesh(
+      new THREE.RingGeometry(CUP.r * 0.86, CUP.r + 0.0016, 36),
+      new THREE.MeshStandardMaterial({ color: 0xb9c8d3, roughness: 0.35, metalness: 0.3, side: THREE.DoubleSide })
+    );
+    rimTop.rotation.x = -Math.PI / 2;
+    rimTop.position.y = CUP.h + 0.0035;
+    g.add(rimTop);
+
+    // 中心孔：冷端接线从这里插进去
+    const hole = this._cyl(0.0055, 0.007, this._plastic(0x2b333a, 0.7), 'y', 16);
+    hole.position.set(-0.008, CUP.h + 0.004, 0);
+    g.add(hole);
+
+    this.cupMouth = new THREE.Vector3(CUP.x - 0.008, CUP.h + 0.010, CUP.z);
+    // ★ 冷端必须真浸在冰水里：探头从杯口斜插到液面下 3 cm 处汇合
+    this.cupDip = new THREE.Vector3(CUP.x - 0.002, 0.034, CUP.z + 0.003);
+    const probe = this._cyl(0.0016, 0.105, this._metal(0xc9d6df, 0.35, 0.5), 'y', 12);
+    probe.position.set(CUP.x - 0.005, 0.082, CUP.z + 0.002);
+    probe.rotation.z = 0.10;
+    this.scene.add(probe);
+    // 两线绞合的冷端结点
+    const bead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.0028, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x8d6a4a, roughness: 0.5, metalness: 0.6 })
+    );
+    bead.position.copy(this.cupDip);
+    this.scene.add(bead);
+    this._label('冰水（冷端 0 ℃）', CUP.x - 0.030, 0.176, CUP.z + 0.012, 0.0056, 0xa8c6d8, ['iso', 'cup']);
   }
 
-  /** 取出 → 冷却架 */
-  toRack() {
-    this.setLid(true);
-    this.samples.forEach((s, i) => {
-      const p = SPOT.rack[i];
-      this._walk(s, [
-        [FUR.x, 0.33, FUR.z + (i ? 0.015 : -0.015)],
-        [p[0], 0.30, p[2]],
-        p,
-      ], 1200);
-    });
-    setTimeout(() => this.setLid(false), 700);
+  // ═══════════════════════════════════════════ 接线
+  _wire(pts, color, r = 0.0013, seg = 48) {
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.35);
+    const m = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, seg, r, 6, false),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.78, metalness: 0.1 })
+    );
+    m.castShadow = true;
+    this.scene.add(m);
+    return m;
   }
 
-  setLid(open) {
-    this.lidTarget = open ? 1 : 0;
+  _buildWires() {
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const sock = this.tcSocket;
+
+    // ① 热电偶针 → 插座（补偿导线）
+    this._wire([
+      new THREE.Vector3(AX, PLATE_Y + 0.004, AZ),
+      V(AX + 0.008, 0.030, AZ + 0.002),
+      V(AX + 0.020, 0.030, AZ + 0.004),
+      sock,
+    ], 0x1d2327, 0.0011);
+
+    // ② 插座 → 杯口 → 浸入冰水（冷端结点）
+    this._wire([
+      sock.clone(),
+      V(AX + 0.026, 0.090, AZ + 0.030),
+      V(AX + 0.090, 0.130, AZ + 0.090),
+      V(-0.040, 0.150, 0.120),
+      V(CUP.x - 0.010, CUP.h + 0.014, CUP.z - 0.004),
+      this.cupDip.clone(),
+    ], 0x1d2327, 0.0013);
+
+    // ③ 冰水冷端 → 出杯口 → 测试仪黑端子（蓝）
+    this._wire([
+      this.cupDip.clone(),
+      V(CUP.x - 0.004, CUP.h + 0.010, CUP.z + 0.004),
+      V(CUP.x + 0.020, 0.140, CUP.z + 0.010),
+      V(0.100, 0.060, 0.115),
+      V(0.170, 0.030, 0.110),
+      this.termBlackPos.clone(),
+    ], 0x2b56b8, 0.0014);
+
+    // ④ 插座 → 测试仪红端子（红）
+    this._wire([
+      sock.clone(),
+      V(AX + 0.040, 0.024, AZ + 0.070),
+      V(-0.070, 0.016, 0.075),
+      V(0.060, 0.018, 0.092),
+      this.termRedPos.clone(),
+    ], 0xa52e26, 0.0014);
+
+    // ⑤ 加热四芯线：测试仪加热插座 → 加热筒（随升降重建）
+    this.heatWireMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.75, metalness: 0.1 });
+    this.heatWire = new THREE.Mesh(new THREE.BufferGeometry(), this.heatWireMat);
+    this.heatWire.castShadow = true;
+    this.scene.add(this.heatWire);
+    this._rebuildHeatWire();
   }
 
-  // ═══════════════════════════════════════════ 状态更新
+  _rebuildHeatWire() {
+    const p0 = this.heatPortPos;
+    const p1 = new THREE.Vector3(AX + 0.010, this.heaterY + HEAT_H - 0.012, AZ + 0.006);
+    const pts = [
+      p0.clone(),
+      new THREE.Vector3(MET.x - 0.090, 0.020, MET.z + 0.115),
+      new THREE.Vector3(0.020, 0.014, 0.105),
+      new THREE.Vector3(-0.100, 0.014, 0.060),
+      new THREE.Vector3(AX + 0.034, this.heaterY * 0.55 + 0.024, 0.034),
+      new THREE.Vector3(AX + 0.016, this.heaterY + HEAT_H * 0.62, 0.016),
+      p1,
+    ];
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.3);
+    const geo = new THREE.TubeGeometry(curve, 64, 0.0018, 6, false);
+    this.heatWire.geometry.dispose();
+    this.heatWire.geometry = geo;
+  }
+
+  // ═══════════════════════════════════════════ 状态
   update(s = {}) {
     Object.assign(this.state, s);
-    const st = this.state;
 
-    // 炉盖开合
-    const want = this.lidTarget ?? 0;
-    st.lid += (want - st.lid) * 0.16;
-    this.lid.position.y = 0.245 + st.lid * 0.075;
-    this.lid.rotation.y = st.lid * 0.9;
+    // 加热装置升降（手轮随之转动）
+    const targetY = this.state.heaterDown ? HEAT_DOWN : HEAT_UP;
+    const prev = this.heaterY;
+    this.heaterY += (targetY - this.heaterY) * 0.12;
+    if (Math.abs(targetY - this.heaterY) < 0.0006) this.heaterY = targetY;
+    this.carriage.position.y = this.heaterY;
+    const dY = this.heaterY - prev;
+    this.wheelAngle -= dY * 60;              // 升降 1 cm ≈ 转 0.6 rad
+    this.wheelSpin.rotation.z = this.wheelAngle;
+    if (Math.abs(dY) > 1e-5) this._rebuildHeatWire();
 
-    // 炉膛亮度
-    const h = clamp(st.heat, 0, 1);
-    this.boreMat.color.setRGB(
-      0.09 + 0.20 * h, 0.055 + 0.10 * h, 0.04 + 0.04 * h
-    );
-    this.boreBottom.material.color.setRGB(0.13 + 0.18 * h, 0.08 + 0.09 * h, 0.055 + 0.035 * h);
-    this.heatLight.intensity = 0.22 * h;
-    this.fLed.material.color.setHex(st.heat > 0.05 ? 0xffb347 : 0x2a3a44);
-    this._paintFurnace();
+    // 隔热盖：台面 ↔ 防风筒口
+    const tgt = this.state.coverOn ? this.coverShield : this.coverTable;
+    this.cover.position.lerp(tgt, 0.14);
+    if (this.cover.position.distanceTo(tgt) < 0.0008) this.cover.position.copy(tgt);
 
-    // 样品
-    for (const sm of this.samples) this._paintSample(sm);
-    this._paintDisplay();
-    this._paintBalance();
+    // 电热丝通电：暗红 → 橙红（样品本身不发光）
+    const h = clamp(this.state.heat, 0, 1);
+    this.coilMat.emissiveIntensity = h * 1.6;
+    this.coilMat.color.setHex(h > 0.02 ? 0x8a3a1c : 0x6b4a34);
+    this.heatLight.intensity = 0.10 * h;
+    this.boreMat.color.setRGB(0.08 + 0.22 * h, 0.055 + 0.07 * h, 0.045 + 0.03 * h);
+    this.ledMat.color.setHex(h > 0.05 ? 0xff3b30 : 0x3a1414);
 
+    this._paintSample();
+    this._paintPanel();
   }
 
   animate = () => {
     if (this.disposed) return;
     this._raf = requestAnimationFrame(this.animate);
-    this.time += 1 / 60;
-
-    let moving = false;
-    for (const s of this.samples) {
-      const w = s.walk;
-      if (!w) continue;
-      const k = clamp((performance.now() - w.t0) / w.dur, 0, 1);
-      const e = k * k * (3 - 2 * k);          // smoothstep
-      const d = e * w.total;
-      let i = 1;
-      while (i < w.cum.length - 1 && w.cum[i] < d) i++;
-      const seg = w.cum[i] - w.cum[i - 1] || 1;
-      const f = clamp((d - w.cum[i - 1]) / seg, 0, 1);
-      s.group.position.lerpVectors(w.list[i - 1], w.list[i], f);
-      if (k >= 1) { s.group.position.copy(w.list[w.list.length - 1]); s.walk = null; }
-      else moving = true;
-    }
-    this.moving = moving;
-
     if (this.camAnim) {
       const a = this.camAnim;
       const k = Math.min(1, (performance.now() - a.t0) / a.dur);
@@ -58570,7 +58707,6 @@ class HeatBench {
       this.controls.target.lerpVectors(a.tFrom, a.tTo, e);
       if (k >= 1) this.camAnim = null;
     }
-
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   };
@@ -58581,22 +58717,19 @@ class HeatBench {
       if (d.sp && d.views) d.sp.visible = d.views.includes(name);
     }
     const V = {
-      iso: { p: [0.60, 0.48, 1.02], t: [0.04, 0.09, 0.01] },
-      furnace: { p: [-0.03, 0.38, 0.52], t: [-0.30, 0.13, -0.08] },
-      rack: { p: [0.52, 0.40, 0.84], t: [0.23, 0.05, 0.03] },
-      meter: { p: [0.50, 0.26, 0.24], t: [0.33, 0.07, -0.14] },
+      iso: { p: [0.62, 0.50, 1.16], t: [-0.01, 0.16, 0.03] },
+      heater: { p: [0.17, 0.46, 0.70], t: [AX, 0.20, AZ + 0.01] },
+      meter: { p: [0.30, 0.30, 0.56], t: [MET.x - 0.02, 0.09, MET.z + 0.02] },
+      cup: { p: [0.26, 0.34, 0.66], t: [CUP.x - 0.01, 0.055, CUP.z] },
     }[name];
     if (!V) return;
-    // ★ 画布越窄（小笔记本、竖屏），水平视野越小 → 把机位按比例往后拉，
-    //   否则 1.1 m 长的台面两头会被切掉。
+    // ★ 画布越窄（小笔记本、竖屏），水平视野越小 → 机位按比例往后拉，免得台面两头被切掉
     const tgt = new THREE.Vector3(...V.t);
     const k = clamp(1.40 / Math.max(0.6, this.camera.aspect), 1, 1.62);
     const to = new THREE.Vector3(...V.p).sub(tgt).multiplyScalar(k).add(tgt);
     this.camAnim = {
-      from: this.camera.position.clone(),
-      to,
-      tFrom: this.controls.target.clone(),
-      tTo: tgt,
+      from: this.camera.position.clone(), to,
+      tFrom: this.controls.target.clone(), tTo: tgt,
       t0: performance.now(), dur: 460,
     };
   }
@@ -59051,51 +59184,51 @@ return { MiniChart: MiniChart, linearFit: linearFit };
 var __m_main = (function () {
 'use strict';
 /**
- * 冷却法测金属的比热容 —— 主控制器
- * 物理引擎（core/calorimetry.js）→ 3D 装置（scene/bench.js）→ 数据表 / 曲线 / 判据
+ * 用冷却法测金属的比热容 —— 主控制器（教材 4.7 / 热电偶 + Δt 法）
  *
- * 四个子实验
- *   01 装样与加热：选样品 → 称质量 → 入炉 → 升温到 100 ℃ → 取出放上冷却架
- *   02 冷却曲线：每 30 s 同时读两只样品的温度，30~540 s 共 18 组
- *   03 比热容：在 T* 处对两条曲线作切线，c_x = c_Cu·(m_Cu/m_x)·(dT/dt)_Cu/(dT/dt)_x
- *   04 结果：与公认值比较、不确定度、误差来源
+ *   01 装样与加热：选样品 → 降下加热装置 → 加热到 140 ℃（热电势约 6.2 mV）
+ *                  → 自动断电、升起加热装置、盖上隔热盖
+ *   02 冷却计时：热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV，测这段时间 Δt；每种样品 6 次
+ *   03 比热容：三种样品的平均 Δt → C_x = C_Cu·(M_Cu/M_x)·(Δt_x/Δt_Cu)
+ *   04 结果：铁、铝与教材值比较，不确定度与误差来源
  */
-const { INSTR, MAT_NAME, SAMPLE_MATS, VOL, areaOf, massOf, massReading, tempAt,
-  samplePoint, fitCooling, tangentOf, specificHeat, relErr, heatCapacity, clamp, } = __m_core_calorimetry;
+const { INSTR, MATS, MAT_NAME, VOL, massOf, cOf, heatCap, volHeat, tauOf,
+  tempAt, voltAt, tToMv, mvToT, deltaT, measureDeltaT, statOf,
+  specificHeat, uncertainty, toSI, relErr, sensitivity, tempSpan, clamp, } = __m_core_calorimetry;
 const { HeatBench } = __m_scene_bench;
 const { MiniChart } = __m_ui_chart;
 const { theme, applyTokens, savedTheme, saveTheme } = __m_ui_theme;
 
-const HEAT_SEC = 4;                    // 升温演示 4 s（真实 5~8 min）
-const MAT_TXT = { Fe: '铁', Al: '铝' };
+const HEAT_SEC = 4.5;                 // 升温演示 4.5 s（真实十几分钟）
+const NAME = (m) => MAT_NAME[m] || m;
 
 // ═══════════════════════════════════════════ 状态
 const state = {
   exp: 'setup',
-  mat: 'Al',
-  phase: 'pan',        // pan | furnace | heating | soak | cooling | done
-  weighed: false,
-  weighing: false,
-  mCu: 0,              // g
-  mx: 0,               // g
-  Tfurn: INSTR.Tamb,
-  heat: 0,
+  mat: 'Cu',
+  phase: 'idle',        // idle | heating | ready | cooling
+  heat: 0,              // 电热丝通电 0~1
+  T: INSTR.Tamb,
+  E: 0,
+  tCool: 0,             // 冷却物理时间 s
+  tRun: 0,              // 计时器读数 s
+  timing: false,
+  heaterDown: false,
+  coverOn: false,
   heatT0: 0,
-  t: 0,                // 冷却时间 s（记录到哪）
-  tDisp: 0,            // 屏显时间（缓动）
-  Tstar: INSTR.Tstar,
-  mText: '',
-  tCu: INSTR.Tamb,
-  tx: INSTR.Tamb,
+  run: null,            // 本次测量的触发阈值（含跳字）
 };
 
-/** rec.pts = [{ t, TCu, Tx }] */
-const rec = { pts: [] };
+/** 全部测量记录：[{ mat, n, dt }] */
+const rec = { runs: [] };
+/** 本次测量的 E–t 采样 */
+let curvePts = [];
+let curveInfo = null;
 
 const EXP_META = {
-  setup: { title: '实验 01 · 装样与加热', ctrl: '样品与加热', view: 'iso' },
-  cool: { title: '实验 02 · 冷却曲线', ctrl: '冷却与记录', view: 'rack' },
-  calc: { title: '实验 03 · 比热容', ctrl: '取切线、算结果', view: 'rack' },
+  setup: { title: '实验 01 · 装样与加热', ctrl: '装样与加热', view: 'heater' },
+  cool: { title: '实验 02 · 冷却计时', ctrl: '冷却与计时', view: 'iso' },
+  calc: { title: '实验 03 · 比热容', ctrl: '算比热容', view: 'meter' },
   result: { title: '实验 04 · 结果', ctrl: '结果与误差', view: 'iso' },
 };
 
@@ -59107,41 +59240,36 @@ const setH = (k, html) => $$(`[data-t="${k}"]`).forEach((el) => { el.innerHTML =
 
 const bench = new HeatBench($('#stage'));
 const chart = new MiniChart($('[data-chart="main"]'), {
-  xLabel: 't / s', yLabel: 'T / ℃', color: 'mint',
+  xLabel: 't / s', yLabel: 'E / mV', color: 'mint',
   autoScale: true, xZero: true,
   xTickFormat: (v) => v.toFixed(0),
-  yTickFormat: (v) => v.toFixed(0),
+  yTickFormat: (v) => v.toFixed(1),
 });
 
 // ═══════════════════════════════════════════ 派生
-const nPts = () => rec.pts.length;
-const full = () => nPts() >= INSTR.nPts;
+const runsOf = (m) => rec.runs.filter((r) => r.mat === m);
+const nOf = (m) => runsOf(m).length;
+const allFull = () => MATS.every((m) => nOf(m) >= INSTR.nRep);
+const totalRuns = () => rec.runs.length;
 
-/** 两条曲线（按记录顺序） */
-function seriesCu() { return rec.pts.map((p) => ({ t: p.t, T: p.TCu })); }
-function seriesX() { return rec.pts.map((p) => ({ t: p.t, T: p.Tx })); }
-
-/** 两条曲线的指数拟合 + T* 处的切线 */
-function tangents() {
-  const fitCu = fitCooling(seriesCu());
-  const fitX = fitCooling(seriesX());
-  return {
-    fitCu, fitX,
-    cu: tangentOf(fitCu, state.Tstar),
-    x: tangentOf(fitX, state.Tstar),
-  };
+function statsOf(m) {
+  return { mat: m, ...statOf(runsOf(m).map((r) => r.dt)) };
 }
 
-/** 比热容（含不确定度） */
-function result() {
-  const { cu, x } = tangents();
-  const has = Number.isFinite(cu.slope) && Number.isFinite(x.slope) && state.mCu > 0 && state.mx > 0;
-  if (!has) return { cu, x, c: NaN, u: NaN, relU: NaN, ratio: NaN, err: NaN, ok: false };
-  const r = specificHeat({
-    mCu: state.mCu, mx: state.mx,
-    sCu: cu.slope, sx: x.slope, seCu: cu.se || 0, sex: x.se || 0,
-  });
-  return { cu, x, ...r, err: relErr(r.c, INSTR.cRef[state.mat]), ok: true };
+/** 某一待测样品的比热容（以铜为标准） */
+function resultFor(mat) {
+  const cu = statsOf('Cu');
+  const x = statsOf(mat);
+  const mCu = massOf('Cu');
+  const mx = massOf(mat);
+  const r = specificHeat({ mCu, mx, dtCu: cu.mean, dtx: x.mean });
+  const u = uncertainty({ c: r.c, dtX: x.mean, dtCu: cu.mean, mx, mCu, seX: x.se, seCu: cu.se });
+  return {
+    mat, cu, x, mCu, mx, ...r, ...u,
+    err: relErr(r.c, INSTR.cRef[mat]),
+    si: toSI(r.c),
+    ok: r.ok && cu.n >= 1 && x.n >= 1,
+  };
 }
 
 // ═══════════════════════════════════════════ 渲染
@@ -59149,7 +59277,7 @@ function renderAll() {
   renderReadout();
   renderParams();
   renderTable();
-  renderTangent();
+  renderCalc();
   renderResult();
   renderJudges();
   renderControls();
@@ -59157,108 +59285,102 @@ function renderAll() {
 }
 
 function renderReadout() {
-  setT('rd-Tcu', state.tCu.toFixed(1));
-  setT('rd-Tx', state.tx.toFixed(1));
-  setT('rd-Tf', state.Tfurn.toFixed(0));
-  setT('rd-t', String(Math.round(state.t)));
-  const st = state.phase === 'pan' ? (state.weighed ? '待装炉' : '待称量')
-    : state.phase === 'furnace' ? '已装炉'
-      : state.phase === 'heating' ? '升温中'
-        : state.phase === 'soak' ? '已到温'
-          : state.phase === 'cooling' ? (nPts() ? '冷却测量中' : '冷却中')
-            : '测量完成';
+  setT('rd-E', state.E.toFixed(3));
+  setT('rd-T', state.T.toFixed(1));
+  setT('rd-t', state.tRun.toFixed(2));
+  const st = state.phase === 'heating' ? '加热中'
+    : state.phase === 'cooling' ? (state.timing ? '计时中' : '冷却中')
+      : state.phase === 'ready' ? (nOf(state.mat) ? '已测一次' : '已到温')
+        : (nOf(state.mat) ? `已测 ${nOf(state.mat)} 次` : '待加热');
   setT('rd-st', st);
 }
 
 function renderParams() {
-  setT('p-mat', MAT_TXT[state.mat]);
-  setT('p-vol', (VOL * 1e6).toFixed(3));
-  setT('p-mcu', state.weighed ? state.mCu.toFixed(2) : '—');
-  setT('p-mx', state.weighed ? state.mx.toFixed(2) : '—');
-  setT('p-area', (areaOf() * 1e4).toFixed(2));
-  setT('p-tamb', INSTR.Tamb.toFixed(1));
-  const step = $('[data-step]');
-  if (step && !state.weighed) {
-    step.innerHTML = '① 先点「称量」，把两只样品的质量记下来；② 放入炉膛、升温到 100 ℃；'
-      + '③ 取出放上冷却架，进入 02 记录冷却曲线。';
-  } else if (step) {
-    step.innerHTML = state.phase === 'pan' ? '质量记好了，下一步「放入炉膛」。'
-      : state.phase === 'furnace' ? '样品已在炉膛里，点「升温到 100 ℃」。'
-        : state.phase === 'heating' ? '炉子在升温，等样品透热。'
-          : state.phase === 'soak' ? '到温了，点「取出，放上冷却架」——取出即开始计时。'
-            : state.phase === 'cooling' ? '去 02 逐组记录（每 30 s 一组）。'
-              : '数据齐了，去 03 取切线算比热容。';
+  setT('p-mat', NAME(state.mat));
+  setT('p-vol', VOL.toFixed(2));
+  for (const m of MATS) {
+    setT(`p-m-${m}`, massOf(m).toFixed(2));
+    setT(`p-c-${m}`, cOf(m).toFixed(4));
   }
+  setT('p-tamb', INSTR.Tamb.toFixed(1));
+  setT('p-tamb2', INSTR.Tamb.toFixed(1));
+  setT('p-sens', sensitivity().toFixed(4));
+  setT('p-sens2', sensitivity().toFixed(4));
+  setT('p-span', tempSpan().toFixed(2));
+
+  const step = $('[data-step]');
+  if (!step) return;
+  const n = nOf(state.mat);
+  step.innerHTML = state.phase === 'heating'
+    ? `加热装置已降下、电热丝通电，升到 140 ℃ 会自动断电并升起。<span class="j-sub">这一步真实实验要十几分钟。</span>`
+    : state.phase === 'cooling'
+      ? `正在冷却：热电势掉到 <b>4.20 mV</b> 自动开始计时，到 <b>4.00 mV</b> 自动停止。`
+      : state.phase === 'ready'
+        ? `样品在 ${NAME(state.mat)}，已测 <b>${n} / ${INSTR.nRep}</b> 次。${n >= INSTR.nRep ? '这个样品测满了，换下一个样品。' : '再点「加热到 140 ℃」做下一次。'}`
+        : `① 先点「加热到 140 ℃」（自动降下加热装置、升温、断电、升起、盖隔热盖）；② 再点「测一次 Δt」；`
+          + `③ 每种样品测 6 次，按 铜 → 铁 → 铝 的顺序做完。`;
 }
 
 function renderTable() {
-  const tb = $('[data-rows="rec"]');
+  const tb = $('[data-rows="runs"]');
   if (tb) {
-    tb.innerHTML = rec.pts.map((p, i) => {
-      const cur = Math.abs(p.t - state.tDisp) < 1;
-      const d = p.TCu - p.Tx;
-      return `<tr class="${cur ? 'is-current' : ''}">
-        <td class="mono">${p.t}</td>
-        <td class="mono">${p.TCu.toFixed(1)}</td>
-        <td class="mono">${p.Tx.toFixed(1)}</td>
-        <td class="mono">${(d >= 0 ? '+' : '') + d.toFixed(1)}</td>
-      </tr>`;
-    }).join('') || '<tr><td colspan="4" style="color:var(--txt-2)">还没有记录</td></tr>';
+    tb.innerHTML = rec.runs.map((r, i) => `<tr class="${r.mat === state.mat ? 'is-current' : ''}">
+      <td class="mono">${i + 1}</td>
+      <td class="mono">${NAME(r.mat)}</td>
+      <td class="mono">${r.n}</td>
+      <td class="mono">${r.dt.toFixed(2)}</td>
+    </tr>`).join('') || '<tr><td colspan="4" style="color:var(--txt-2)">还没有测量</td></tr>';
   }
-  setT('rec-badge', `${nPts()} / ${INSTR.nPts}`);
+  setT('run-badge', `${totalRuns()} / ${INSTR.nRep * 3}`);
+  setT('mat-badge', `${NAME(state.mat)} ${nOf(state.mat)} / ${INSTR.nRep}`);
 }
 
-function renderTangent() {
-  const { cu, x, fitCu, fitX } = tangents();
-  const tb = $('[data-rows="tan"]');
+function renderCalc() {
+  const tb = $('[data-rows="avg"]');
   if (tb) {
-    const row = (name, fit, r) => `<tr>
-      <td class="mono">${name}</td>
-      <td class="mono">${Number.isFinite(fit.tau) ? fit.n : '—'}</td>
-      <td class="mono">${Number.isFinite(fit.tau) ? fit.tau.toFixed(0) : '—'}</td>
-      <td class="mono">${Number.isFinite(r.slope) ? r.slope.toFixed(4) : '—'}</td>
-      <td class="mono">${Number.isFinite(fit.r2) ? fit.r2.toFixed(5) : '—'}</td>
-    </tr>`;
-    tb.innerHTML = row('铜（标准）', fitCu, cu) + row(MAT_TXT[state.mat], fitX, x);
+    tb.innerHTML = MATS.map((m) => {
+      const s = statsOf(m);
+      const has = s.n > 0;
+      return `<tr class="${m === state.mat ? 'is-current' : ''}">
+        <td class="mono">${NAME(m)}${m === 'Cu' ? '（标准）' : ''}</td>
+        <td class="mono">${has ? s.mean.toFixed(2) : '—'}</td>
+        <td class="mono">${has && s.n > 1 ? s.sd.toFixed(2) : '—'}</td>
+        <td class="mono">${s.n} / ${INSTR.nRep}</td>
+      </tr>`;
+    }).join('');
   }
-  setT('win-badge', `T* = ${state.Tstar.toFixed(0)} ℃`);
+  setT('avg-badge', allFull() ? '数据齐全' : `${totalRuns()} / ${INSTR.nRep * 3}`);
 
-  const r = result();
-  setT('q-mr', state.mx > 0 ? (state.mCu / state.mx).toFixed(4) : '—');
-  setT('q-sr', Number.isFinite(r.cu.slope) ? (r.cu.slope / r.x.slope).toFixed(4) : '—');
-  setT('q-c', r.ok ? r.c.toFixed(1) : '—');
+  for (const m of ['Fe', 'Al']) {
+    const r = resultFor(m);
+    setT(`c-mr-${m}`, r.ok ? r.ratioM.toFixed(4) : '—');
+    setT(`c-tr-${m}`, r.ok ? r.ratioT.toFixed(4) : '—');
+    setT(`c-val-${m}`, r.ok ? r.c.toFixed(4) : '—');
+    setT(`c-si-${m}`, r.ok ? r.si.toFixed(0) : '—');
+  }
 }
 
 function renderResult() {
-  const r = result();
-  const ref = INSTR.cRef[state.mat] || NaN;
-  const name = MAT_TXT[state.mat];
-  setT('r-mat', name);
-  setT('r-mat2', name);
-  for (const [k, v] of [['r-c', r.c], ['r-c2', r.c], ['r-u', r.u], ['r-u2', r.u]]) {
-    setT(k, Number.isFinite(v) ? v.toFixed(1) : '—');
+  for (const m of ['Fe', 'Al']) {
+    const r = resultFor(m);
+    setT(`r-mat-${m}`, NAME(m));
+    setT(`r-c-${m}`, r.ok ? r.c.toFixed(4) : '—');
+    setT(`r-si-${m}`, r.ok ? r.si.toFixed(0) : '—');
+    setT(`r-u-${m}`, r.ok ? r.u.toFixed(4) : '—');
+    setT(`r-ru-${m}`, r.ok ? (r.rel * 100).toFixed(2) : '—');
+    setT(`r-ref-${m}`, cOf(m).toFixed(4));
+    setT(`r-err-${m}`, r.ok ? r.err.toFixed(2) : '—');
+    setT(`r-dt-${m}`, r.ok ? r.x.mean.toFixed(2) : '—');
   }
-  setT('r-ru2', Number.isFinite(r.relU) ? (r.relU * 100).toFixed(2) : '—');
-  setT('r-ref', String(ref));
-  setT('r-ref2', String(ref));
-  setT('r-err', Number.isFinite(r.err) ? r.err.toFixed(2) : '—');
-  setT('r-err2', Number.isFinite(r.err) ? r.err.toFixed(2) : '—');
-  setT('r-mc', Number.isFinite(heatCapacity(state.mat)) ? (heatCapacity(state.mat)).toFixed(1) : '—');
-
-  const c1 = $('[data-concl]');
-  const c2 = $('[data-concl2]');
-  const txt = r.ok
-    ? `${name}的比热容 <b>c = ${r.c.toFixed(1)} ± ${r.u.toFixed(1)} J/(kg·K)</b>`
-      + `（u<sub>r</sub> = ${(r.relU * 100).toFixed(2)} %），公认值 ${ref} J/(kg·K)，`
-      + `相对误差 <b>${r.err.toFixed(2)} %</b>。`
-    : '测完 02、再在 03 里取切线，这里就会给出比热容。';
-  if (c1) c1.innerHTML = txt;
-  if (c2) {
-    c2.innerHTML = r.ok
-      ? `在 T* = ${state.Tstar} ℃ 处，铜降 ${Math.abs(r.cu.slope).toFixed(4)} ℃/s、`
-        + `${name}降 ${Math.abs(r.x.slope).toFixed(4)} ℃/s，斜率比 ${(r.cu.slope / r.x.slope).toFixed(4)}；`
-        + `再乘质量比 ${(state.mCu / state.mx).toFixed(4)} 与 c<sub>Cu</sub> = 385，得 ${r.c.toFixed(1)} J/(kg·K)。`
-      : '还没有结果。';
+  const concl = $('[data-concl]');
+  if (concl) {
+    const f = resultFor('Fe');
+    const a = resultFor('Al');
+    concl.innerHTML = (f.ok && a.ok)
+      ? `铁 <b>${f.c.toFixed(4)} cal/(g·℃)</b>（${f.err >= 0 ? '+' : ''}${f.err.toFixed(2)} %）、`
+        + `铝 <b>${a.c.toFixed(4)} cal/(g·℃)</b>（${a.err >= 0 ? '+' : ''}${a.err.toFixed(2)} %）；`
+        + `换成 SI 单位分别是 ${f.si.toFixed(0)} 与 ${a.si.toFixed(0)} J/(kg·K)。`
+      : '两种样品各测满 6 次，这里就给出结果。';
   }
 }
 
@@ -59271,70 +59393,65 @@ function setJudge(key, html, kind = '') {
 }
 
 function renderJudges() {
-  // 称量
-  if (state.weighing) setJudge('weigh', '正在称量……', '');
-  else if (!state.weighed) setJudge('weigh', '还没称质量<span class="j-sub">先称，才能按质量折算</span>', 'bad');
-  else setJudge('weigh', `铜 <b>${state.mCu.toFixed(2)} g</b> ／ ${MAT_TXT[state.mat]} <b>${state.mx.toFixed(2)} g</b>`, 'ok');
-
+  const n = nOf(state.mat);
   // 加热
-  if (state.phase === 'pan') setJudge('heat', '样品还在天平上：先「放入炉膛」');
-  else if (state.phase === 'furnace') setJudge('heat', '加热炉还没通电<span class="j-sub">点「升温到 100 ℃」</span>');
-  else if (state.phase === 'heating') setJudge('heat', `升温中…… 炉温 ${state.Tfurn.toFixed(0)} ℃`);
-  else if (state.phase === 'soak') setJudge('heat', '炉温 100 ℃，样品已透热 ✓<span class="j-sub">可以取出了</span>', 'ok');
-  else setJudge('heat', `加热已完成<span class="j-sub">炉温已回落到 ${state.Tfurn.toFixed(0)} ℃</span>`, 'ok');
+  if (state.phase === 'heating') setJudge('heat', `升温中…… 热电势 ${state.E.toFixed(2)} mV`);
+  else if (state.phase === 'cooling') setJudge('heat', '冷却中，加热装置已断电', 'ok');
+  else if (state.phase === 'ready') setJudge('heat', `样品在 ${NAME(state.mat)}，已测 ${n} 次`, 'ok');
+  else setJudge('heat', '加热装置在上方：先点「加热到 140 ℃」');
 
-  // 取出
-  if (state.phase === 'pan' || state.phase === 'furnace') setJudge('take', '样品还在炉外／炉内，未到温');
-  else if (state.phase === 'heating') setJudge('take', '还没到温，再等等', 'bad');
-  else if (state.phase === 'soak') setJudge('take', '已到温：可以取出放上冷却架', 'ok');
-  else setJudge('take', `样品已在冷却架上，冷却 ${Math.round(state.t)} s`, 'ok');
+  // 测量
+  setJudge('run', state.phase === 'cooling'
+    ? (state.timing ? `计时中：已 ${state.tRun.toFixed(2)} s<span class="j-sub">到 4.00 mV 自动停止</span>` : '等待热电势降到 4.20 mV')
+    : n >= INSTR.nRep
+      ? `${NAME(state.mat)}已测满 ${INSTR.nRep} 次 ✓<span class="j-sub">换样品继续</span>`
+      : (n ? `已测 ${n} / ${INSTR.nRep} 次<span class="j-sub">再加热一次做下一次</span>`
+        : `还没有数据<span class="j-sub">每种样品要测 ${INSTR.nRep} 次</span>`),
+  n >= INSTR.nRep ? 'ok' : '');
 
-  // 记录
-  setJudge('rec', full()
-    ? `18 组都记完了 ✓<span class="j-sub">去 03 取切线</span>`
-    : (nPts() ? `已记 <b>${nPts()}</b> / ${INSTR.nPts} 组<span class="j-sub">t = ${Math.round(state.t)} s</span>`
-      : '还没有数据<span class="j-sub">点「记录一组」，每次前进 30 s</span>'),
-  full() ? 'ok' : '');
-
-  // 拟合与切线
-  const { cu, x, fitCu, fitX } = tangents();
-  if (nPts() < 3) setJudge('win', '继续做完 02 的测量');
-  else if (!Number.isFinite(cu.slope) || !Number.isFinite(x.slope)) {
-    setJudge('win', '曲线拟合失败：检查数据是否覆盖 90 ℃ 以下', 'bad');
+  // 汇总
+  const cu = statsOf('Cu');
+  if (!allFull()) {
+    setJudge('avg', `还差 ${MATS.reduce((s, m) => s + Math.max(0, INSTR.nRep - nOf(m)), 0)} 次测量`
+      + `<span class="j-sub">铜、铁、铝各 ${INSTR.nRep} 次</span>`);
   } else {
-    setJudge('win', `铜 τ = ${fitCu.tau.toFixed(0)} s，${MAT_TXT[state.mat]} τ = ${fitX.tau.toFixed(0)} s`
-      + `<span class="j-sub">T* 处切线：${cu.slope.toFixed(4)} / ${x.slope.toFixed(4)} ℃/s</span>`, 'ok');
+    setJudge('avg', `三种样品各 ${INSTR.nRep} 次，Δ̄t<sub>Cu</sub> = ${cu.mean.toFixed(2)} s`, 'ok');
   }
 
-  const r = result();
-  setJudge('res', r.ok
-    ? `c<sub>x</sub> = <b>${r.c.toFixed(1)}</b> J/(kg·K)<span class="j-sub">误差 ${r.err.toFixed(2)} %</span>`
-    : '继续做完 02 的测量', r.ok ? 'ok' : '');
+  const f = resultFor('Fe');
+  const a = resultFor('Al');
+  setJudge('res', (f.ok || a.ok)
+    ? `${f.ok ? `铁 ${f.c.toFixed(4)}` : ''}${f.ok && a.ok ? ' ／ ' : ''}${a.ok ? `铝 ${a.c.toFixed(4)}` : ''}`
+      + `<span class="j-sub">cal/(g·℃)</span>`
+    : '测满 6 次后自动计算', (f.ok && a.ok) ? 'ok' : '');
 
-  setJudge('final', r.ok
-    ? `c<sub>x</sub> = ${r.c.toFixed(1)} ± ${r.u.toFixed(1)} J/(kg·K)<span class="j-sub">与 ${INSTR.cRef[state.mat]} J/(kg·K) 相差 ${r.err.toFixed(2)} %</span>`
-    : '还没有结果', r.ok ? 'ok' : '');
+  setJudge('final', (f.ok && a.ok)
+    ? `铁 ${f.c.toFixed(4)}、铝 ${a.c.toFixed(4)} cal/(g·℃)`
+      + `<span class="j-sub">误差 ${f.err.toFixed(2)} % / ${a.err.toFixed(2)} %</span>`
+    : '还没有结果', (f.ok && a.ok) ? 'ok' : '');
 }
 
 function renderControls() {
-  $$('[data-slider="Tstar"]').forEach((el) => { el.value = String(state.Tstar); });
-  $$('[data-val="Tstar"]').forEach((el) => { el.textContent = String(state.Tstar); });
-  $$('[data-val="t"]').forEach((el) => { el.textContent = String(Math.round(state.tDisp)); });
   $$('[data-mat]').forEach((b) => {
     const on = b.dataset.mat === state.mat;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.querySelector('[data-n]')?.replaceChildren(document.createTextNode(`${nOf(b.dataset.mat)}/${INSTR.nRep}`));
   });
 
-  $$('[data-action="load"]').forEach((b) => { b.disabled = !(state.weighed && state.phase === 'pan'); });
+  const busy = state.phase === 'heating' || state.phase === 'cooling';
   $$('[data-action="heat"]').forEach((b) => {
-    b.disabled = state.phase !== 'furnace';
-    b.textContent = state.phase === 'heating' ? '升温中…' : '升温到 100 ℃';
+    b.disabled = busy;
+    b.textContent = state.phase === 'heating' ? '升温中…' : '加热到 140 ℃';
     b.classList.toggle('is-on', state.phase === 'heating');
   });
-  $$('[data-action="take"]').forEach((b) => { b.disabled = state.phase !== 'soak'; });
-  $$('[data-action="record"]').forEach((b) => { b.disabled = !(state.phase === 'cooling') || full(); });
-  $$('[data-action="weigh"]').forEach((b) => { b.disabled = state.weighed || state.phase !== 'pan'; });
+  $$('[data-action="measure"]').forEach((b) => {
+    b.disabled = state.phase !== 'ready' || nOf(state.mat) >= INSTR.nRep;
+  });
+  $$('[data-action="auto6"]').forEach((b) => {
+    b.disabled = busy || nOf(state.mat) >= INSTR.nRep;
+  });
+  $$('[data-action="clearMat"]').forEach((b) => { b.disabled = busy || !nOf(state.mat); });
 }
 
 // ═══════════════════════════════════════════ 曲线
@@ -59356,91 +59473,62 @@ function renderChart() {
   const howto = $('[data-chart-howto]');
 
   chart.opts.xLabel = 't / s';
-  chart.opts.yLabel = 'T / ℃';
+  chart.opts.yLabel = 'E / mV';
   chart.opts.xTickFormat = (v) => v.toFixed(0);
-  chart.opts.yTickFormat = (v) => v.toFixed(0);
+  chart.opts.yTickFormat = (v) => v.toFixed(1);
   chart.opts.xZero = true;
   chart.opts.color = 'mint';
-  chart.opts.xTicks = [0, 90, 180, 270, 360, 450, 540];
-  chart.opts.yFixed = [20, 100];
+  chart.opts.xTicks = [0, 60, 120, 180, 240];
+  chart.opts.yFixed = [3.70, 6.40];
 
-  if (!rec.pts.length) {
+  const live = [...curvePts];
+  if (state.phase === 'cooling') live.push({ x: state.tCool, y: state.E });
+
+  if (!live.length) {
     setLegend([]);
-    // 空图也要给一个有意义的坐标域（否则 y 轴显示 1/1/1/0/0）
-    Object.assign(chart.opts, { xMin: 0, xMax: 540, yMin: 20, yMax: 100 });
+    Object.assign(chart.opts, { xMin: 0, xMax: 240, yMin: 3.7, yMax: 6.4 });
     chart.setPoints([]);
     chart.setExtraSeries([]);
     chart.setOverlays([]);
     chart.setHLines([]);
-    if (title) title.textContent = 'T – t 冷却曲线';
-    if (note) note.textContent = '还没有数据：先在 02 里逐组记录。';
-    if (howto) howto.innerHTML = '横轴是冷却时间，纵轴是温度。两条曲线都是"先陡后缓"的指数形 —— '
-      + '温差越大散热越快，所以越冷降得越慢。';
+    chart.setVLines([]);
+    if (title) title.textContent = 'E – t 冷却曲线';
+    if (note) note.textContent = '还没有数据：先在 02 里测一次（要先加热）。';
+    if (howto) howto.innerHTML = '横轴是冷却时间，纵轴是热电势。曲线是"先陡后缓"的指数形 —— '
+      + '温差越大散热越快，所以越冷降得越慢。两条虚线标出 4.20 mV 与 4.00 mV，'
+      + '这两条线之间的横向跨度就是测出来的 Δt。';
     return;
   }
 
-  const cu = seriesCu().map((p) => ({ x: p.t, y: p.T }));
-  const xx = seriesX().map((p) => ({ x: p.t, y: p.T }));
-
-  chart.setPoints(cu);
-  const extras = [{ points: xx, color: 'amber', width: 1.8 }];
-
-  // 03 / 04：画 T* 水平线与两条切线
-  if ((state.exp === 'calc' || state.exp === 'result') && rec.pts.length >= 3) {
-    const { cu: a, x: b } = tangents();
-    const seg = (r, color) => {
-      if (!Number.isFinite(r.slope)) return null;
-      const t0 = r.tstar - 100;
-      const t1 = r.tstar + 100;
-      return {
-        points: [
-          { x: t0, y: state.Tstar + r.slope * (t0 - r.tstar) },
-          { x: r.tstar, y: state.Tstar },
-          { x: t1, y: state.Tstar + r.slope * (t1 - r.tstar) },
-        ],
-        color, dash: [7, 4], width: 2.4, mark: true,
-      };
-    };
-    const s1 = seg(a, 'violet');
-    const s2 = seg(b, 'violet');
-    if (s1) extras.push(s1);
-    if (s2) extras.push(s2);
-  }
-  chart.setExtraSeries(extras);
-  // 切线画在最后（图表的 overlays 层），否则被两条曲线压住看不见
-  chart.setOverlays((state.exp === 'calc' || state.exp === 'result') && rec.pts.length >= 3
-    ? extras.filter((e) => e.dash) : []);
-  chart.setHLines(state.exp === 'calc' || state.exp === 'result'
-    ? [{ y: state.Tstar, color: 'rose', label: `T* = ${state.Tstar} ℃` }]
-    : []);
-
-  setLegend([
-    { label: '铜（标准）', color: 'mint' },
-    { label: `${MAT_TXT[state.mat]}（待测）`, color: 'amber' },
-    ...(state.exp === 'calc' || state.exp === 'result' ? [{ label: 'T* 处切线', color: 'violet' }] : []),
+  chart.setPoints(live);
+  chart.setExtraSeries([]);
+  chart.setOverlays([]);
+  chart.setHLines([
+    { y: INSTR.E1, color: 'rose' },
+    { y: INSTR.E2, color: 'rose' },
   ]);
+  chart.setVLines(curveInfo
+    ? [
+      { x: curveInfo.t1, color: 'rose', label: 'E₁' },
+      { x: curveInfo.t2, color: 'rose', label: 'E₂' },
+    ]
+    : []);
+  setLegend([{ label: '热电势 E', color: 'mint' }]);
 
-  if (title) title.textContent = 'T – t 冷却曲线';
+  if (title) title.textContent = `E – t 冷却曲线（${NAME(state.mat)}）`;
   if (note) {
-    const last = rec.pts[rec.pts.length - 1];
-    note.innerHTML = `已记 ${rec.pts.length} 组，末点 t = ${last.t} s：铜 ${last.TCu.toFixed(1)} ℃、`
-      + `${MAT_TXT[state.mat]} ${last.Tx.toFixed(1)} ℃。`
-      + (state.exp === 'calc' || state.exp === 'result'
-        ? ` 虚线是 T* = <b>${state.Tstar} ℃</b> 处的切线：斜率绝对值越小、热容 mc 越大，两条切线的斜率之比就是热容之比。` : '');
+    const last = live[live.length - 1];
+    note.innerHTML = curveInfo
+      ? `E 从 <b>4.20 mV</b> 降到 <b>4.00 mV</b> 用了 <b>${curveInfo.dt.toFixed(2)} s</b>；`
+        + `对应温度 ${mvToT(INSTR.E1).toFixed(1)} → ${mvToT(INSTR.E2).toFixed(1)} ℃（只差 ${tempSpan().toFixed(1)} ℃，`
+        + '所以这一小段可以按线性处理）。'
+      : `正在冷却：t = ${last.x.toFixed(0)} s，E = ${last.y.toFixed(3)} mV。`;
   }
   if (howto) {
-    const mcX = heatCapacity(state.mat);
-    const mcCu = heatCapacity('Cu');
-    const up = mcX > mcCu ? '上' : '下';
-    const cmp = Math.abs(mcX - mcCu) / mcCu;
-    howto.innerHTML = `两只样品的热容 mc：铜 ${mcCu.toFixed(1)}、${MAT_TXT[state.mat]} ${mcX.toFixed(1)} J/K —— `
-      + `${MAT_TXT[state.mat]}的曲线在${up}面。`
-      + (cmp < 0.08
-        ? ` 两者的体积热容只差 ${(cmp * 100).toFixed(0)} %，曲线几乎重合：<b>这才是"铁和铜差不多"的真相</b>，`
-          + '光看曲线很难分辨，必须靠斜率比算出来。'
-        : '')
-      + ' 注意两条曲线<b>起点几乎相同</b>（出炉温度只差 0.8 ℃），所以"谁降得快"完全是热容决定的。'
-      + ' 在 03 里把 T* 拖到 58~84 ℃ 之间任何位置，算出的比热容都不变 —— 这就是比较法。';
+    howto.innerHTML = '同一台仪器、同一个防风筒、同形状同表面的样品，在<b>同一温度区间</b>里散热功率相同，'
+      + '于是冷却所需时间正比于热容 <b>MC</b>。把三种样品的 Δt 相比，再乘上质量比，'
+      + '就能用铜的标准值 0.0940 cal/(g·℃) 算出铁和铝 —— 这就是比较法：'
+      + '<b>h、A、室温全都不用测</b>。';
   }
 }
 
@@ -59455,7 +59543,7 @@ function setExp(name) {
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = EXP_META[name].title;
   // ★ 页签先设好，再由 renderAll 填内容（否则会被顶回默认页）
-  setTab(name === 'calc' || name === 'result' ? 'curve' : 'data');
+  setTab(name === 'setup' ? 'data' : name === 'cool' ? 'curve' : name === 'calc' ? 'data' : 'data');
   setView(EXP_META[name].view);
   renderAll();
 }
@@ -59469,142 +59557,137 @@ function setTab(name) {
 function setView(name) {
   bench.setView(name);
   $$('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === name));
-  // 只有在特写机位（炉子 / 温度计）才把浮窗收起来，免得压住装置；
-  // 冷却架视角要同时看到读数。
   const inset = $('[data-inset]');
-  if (inset) inset.classList.toggle('is-folded', name === 'furnace' || name === 'meter');
+  if (inset) inset.classList.toggle('is-folded', name === 'meter');
   $$('[data-fold]').forEach((b) => {
     const box = b.closest('.tp-inset');
     b.textContent = box?.classList.contains('is-folded') ? '▸' : '▾';
   });
 }
 
-/** ① 称量：天平上依次显示两只样品的质量 */
-function doWeigh() {
-  if (state.weighed || state.phase !== 'pan') return;
-  state.weighing = true;
-  state.mCu = massReading('Cu');
-  state.mx = massReading(state.mat);
-  renderAll();
-  flash('正在称量……样品放上天平');
-  setTimeout(() => { state.mText = state.mCu.toFixed(2); }, 400);
-  setTimeout(() => { state.mText = state.mx.toFixed(2); }, 1100);
-  setTimeout(() => {
-    state.weighing = false;
-    state.weighed = true;
-    state.mText = state.mx.toFixed(2);
-    renderAll();
-    flash(`铜 ${state.mCu.toFixed(2)} g，${MAT_TXT[state.mat]} ${state.mx.toFixed(2)} g`, 'ok', 2600);
-  }, 1750);
-}
-
-/** ② 放入炉膛 */
-function doLoad() {
-  if (!state.weighed) { flash('先称质量', 'off'); return; }
-  if (state.phase !== 'pan') return;
-  state.phase = 'furnace';
-  state.Tfurn = INSTR.Tamb;
-  state.heat = 0;
-  bench.toFurnace();
-  setView('furnace');
-  renderAll();
-  flash('样品已放入炉膛，盖上炉盖');
-}
-
-/** ③ 升温到 100 ℃ */
+/** 加热一次：移开隔热盖 → 降下加热装置 → 通电升温 → 断电 → 升起 → 盖隔热盖 */
 function doHeat() {
-  if (state.phase !== 'furnace') return;
+  if (state.phase === 'heating' || state.phase === 'cooling') return;
+  if (nOf(state.mat) >= INSTR.nRep) { flash('这个样品已经测满 6 次，换一个样品', 'off'); return; }
   state.phase = 'heating';
   state.heatT0 = performance.now();
+  state.heaterDown = true;
+  state.coverOn = false;
+  state.tRun = 0;
+  state.timing = false;
+  curveInfo = null;
+  curvePts = [];
   renderAll();
-  flash('加热炉通电，开始升温');
+  flash(`加热装置降下，${NAME(state.mat)}开始升温`);
 }
 
-/** ④ 取出 */
-function doTake() {
-  if (state.phase !== 'soak') return;
+function finishHeat() {
+  state.phase = 'ready';
+  state.heat = 0;
+  state.heaterDown = false;
+  state.coverOn = true;
+  state.T = INSTR.Tstart;
+  state.E = tToMv(INSTR.Tstart);
+  state.tRun = 0;
+  state.timing = false;
+  renderAll();
+  flash('到 140 ℃ 自动断电：加热装置升起、盖上隔热盖', 'ok', 3000);
+}
+
+/** 测一次：热电势 4.20 → 4.00 mV 的 Δt */
+function doMeasure() {
+  if (state.phase !== 'ready') { flash('先把样品加热到 140 ℃', 'off'); return false; }
+  if (nOf(state.mat) >= INSTR.nRep) { flash('这个样品已经测满 6 次', 'off'); return false; }
+  const jump = () => (Math.random() * 2 - 1) * INSTR.eJump;
+  state.run = { e1: INSTR.E1 + jump(), e2: INSTR.E2 + jump(), react: (Math.random() * 2 - 1) * INSTR.tRes / 2 };
   state.phase = 'cooling';
-  state.t = 0;
-  state.tDisp = 0;
-  state.tCu = INSTR.T0.Cu;
-  state.tx = INSTR.T0[state.mat] ?? INSTR.T0.Fe;
-  bench.toRack();
-  setView('rack');
-  renderAll();
-  flash('样品已放上冷却架，t = 0，可以开始记录', 'ok', 2600);
-}
-
-/** 记录一组 */
-function recordPoint(quiet = false) {
-  if (state.phase !== 'cooling' && state.phase !== 'done') {
-    flash('还没有开始冷却：先装炉、加热、取出', 'off');
-    return false;
-  }
-  if (full()) { if (!quiet) flash('18 组已经记满了', 'off'); return false; }
-  state.t += INSTR.dt;
-  rec.pts.push(samplePoint(state.t, state.mat));
-  if (full()) {
-    state.phase = 'done';
-    if (!quiet) flash('18 组记录完毕，去 03 取切线', 'ok', 2800);
-  } else if (!quiet) {
-    flash(`t = ${state.t} s：铜 ${rec.pts[rec.pts.length - 1].TCu.toFixed(1)} ℃`, 'ok', 1600);
-  }
+  state.tCool = 0;
+  state.tRun = 0;
+  state.timing = false;
+  state.E = tToMv(INSTR.Tstart);
+  state.T = INSTR.Tstart;
+  curvePts = [{ x: 0, y: state.E }];
   renderAll();
   return true;
 }
 
-function autoRun() {
-  if (state.phase !== 'cooling' && state.phase !== 'done') { flash('还没有开始冷却', 'off'); return; }
-  if (full()) { flash('已经记满了', 'off'); return; }
-  while (!full()) {
-    state.t += INSTR.dt;
-    rec.pts.push(samplePoint(state.t, state.mat));
-  }
-  state.tDisp = state.t;
-  state.phase = 'done';
+/** 一次测量结束 */
+function finishRun(dt) {
+  const n = nOf(state.mat) + 1;
+  rec.runs.push({ mat: state.mat, n, dt });
+  state.phase = 'ready';
+  state.timing = false;
+  state.tRun = dt;
+  curveInfo = { dt, t1: curveInfo?.t1 ?? 0, t2: curveInfo?.t2 ?? 0 };
   renderAll();
-  flash('18 组数据一次记完', 'ok', 2400);
+  const done = n >= INSTR.nRep;
+  flash(`${NAME(state.mat)}第 ${n} 次：Δt = ${dt.toFixed(2)} s${done ? ' —— 该样品测满 6 次' : ''}`,
+    done ? 'ok' : 'ok', 3000);
 }
 
-function clearData() {
-  rec.pts = [];
-  state.t = 0;
-  state.tDisp = 0;
-  if (state.phase === 'done') state.phase = 'cooling';
+/** 自动把当前样品补满 6 次 */
+function autoSix() {
+  if (state.phase === 'heating' || state.phase === 'cooling') return;
+  let guard = 0;
+  while (nOf(state.mat) < INSTR.nRep && guard++ < 12) {
+    rec.runs.push({ mat: state.mat, n: nOf(state.mat) + 1, dt: measureDeltaT(state.mat) });
+  }
+  state.phase = 'ready';
+  state.coverOn = true;
+  state.heaterDown = false;
+  state.T = INSTR.Tstart;
+  state.E = tToMv(INSTR.Tstart);
+  state.tRun = 0;
   renderAll();
-  flash('已清空冷却数据');
+  flash(`${NAME(state.mat)}补满 ${INSTR.nRep} 次`, 'ok', 2600);
+}
+
+function clearMat() {
+  rec.runs = rec.runs.filter((r) => r.mat !== state.mat);
+  MATS.forEach((m) => {
+    let i = 0;
+    rec.runs.filter((r) => r.mat === m).forEach((r) => { r.n = ++i; });
+  });
+  curvePts = [];
+  curveInfo = null;
+  state.tRun = 0;
+  renderAll();
+  flash(`已清空${NAME(state.mat)}的数据`);
 }
 
 function resetAll() {
-  rec.pts = [];
+  rec.runs = [];
+  curvePts = [];
+  curveInfo = null;
   Object.assign(state, {
-    phase: 'pan', weighed: false, weighing: false, mCu: 0, mx: 0,
-    Tfurn: INSTR.Tamb, heat: 0, t: 0, tDisp: 0,
-    Tstar: INSTR.Tstar, mText: '',
-    tCu: INSTR.Tamb, tx: INSTR.Tamb,
+    mat: 'Cu', phase: 'idle', heat: 0, T: INSTR.Tamb, E: 0,
+    tCool: 0, tRun: 0, timing: false, heaterDown: false, coverOn: false, run: null,
   });
-  bench.toPan();
-  bench.setSampleMat(state.mat);
-  setView('iso');
+  bench.setMat('Cu');
+  setView('heater');
   setExp('setup');
-  flash('已全部重来');
+  flash('已全部重来：先装铜样品（标准）');
 }
 
 function setMat(mat) {
-  if (!MAT_TXT[mat]) return;
-  if (state.phase !== 'pan') {
-    flash('先「全部重来」，再换样品', 'off');
+  if (!MAT_NAME[mat]) return;
+  if (state.phase === 'heating' || state.phase === 'cooling') {
+    flash('正在加热 / 冷却，等这一次做完再换样品', 'off');
     return;
   }
   state.mat = mat;
-  state.weighed = false;
-  state.mCu = 0;
-  state.mx = 0;
-  state.mText = '';
-  rec.pts = [];
-  bench.setSampleMat(mat);
+  state.phase = 'idle';
+  state.T = INSTR.Tamb;
+  state.E = 0;
+  state.tRun = 0;
+  state.timing = false;
+  state.heaterDown = false;
+  state.coverOn = false;
+  curvePts = [];
+  curveInfo = null;
+  bench.setMat(mat);
   renderAll();
-  flash(`待测样品换成${MAT_TXT[mat]}`);
+  flash(`换上${NAME(mat)}样品（${massOf(mat).toFixed(2)} g）`);
 }
 
 // ═══════════════════════════════════════════ 提示条
@@ -59637,21 +59720,11 @@ function applyTheme(name) {
 // ═══════════════════════════════════════════ 绑定
 function bindControls() {
   $$('[data-mat]').forEach((b) => b.addEventListener('click', () => setMat(b.dataset.mat)));
-  $$('[data-action="weigh"]').forEach((b) => b.addEventListener('click', doWeigh));
-  $$('[data-action="load"]').forEach((b) => b.addEventListener('click', doLoad));
   $$('[data-action="heat"]').forEach((b) => b.addEventListener('click', doHeat));
-  $$('[data-action="take"]').forEach((b) => b.addEventListener('click', doTake));
-  $$('[data-action="record"]').forEach((b) => b.addEventListener('click', () => recordPoint()));
-  $$('[data-action="autorun"]').forEach((b) => b.addEventListener('click', autoRun));
-  $$('[data-action="clear"]').forEach((b) => b.addEventListener('click', clearData));
+  $$('[data-action="measure"]').forEach((b) => b.addEventListener('click', () => doMeasure()));
+  $$('[data-action="auto6"]').forEach((b) => b.addEventListener('click', autoSix));
+  $$('[data-action="clearMat"]').forEach((b) => b.addEventListener('click', clearMat));
   $$('[data-action="reset"]').forEach((b) => b.addEventListener('click', resetAll));
-
-  $$('[data-slider="Tstar"]').forEach((el) => {
-    el.addEventListener('input', () => {
-      state.Tstar = clamp(Number(el.value), 58, 84);
-      renderAll();
-    });
-  });
 
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
   $$('.exp-btn').forEach((b) => b.addEventListener('click', () => setExp(b.dataset.exp)));
@@ -59680,54 +59753,84 @@ function bindHelp() {
 
 // ═══════════════════════════════════════════ 主循环
 let lastFrame = 0;
+let lastNow = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   if (now - lastFrame < 12) return;
+  const dtReal = Math.min(0.1, (now - lastNow) / 1000);
   lastFrame = now;
+  lastNow = now;
 
   // 升温
   if (state.phase === 'heating') {
     const k = clamp((now - state.heatT0) / (HEAT_SEC * 1000), 0, 1);
-    state.Tfurn = INSTR.Tamb + (100 - INSTR.Tamb) * k;
     state.heat = k;
-    // 样品跟着炉温走，但比炉温低几度（炉膛温度不均匀）
-    state.tCu = INSTR.Tamb + (INSTR.T0.Cu - INSTR.Tamb) * k;
-    state.tx = INSTR.Tamb + ((INSTR.T0[state.mat] ?? 95.2) - INSTR.Tamb) * k;
-    if (k >= 1) {
-      state.phase = 'soak';
-      flash('炉温 100 ℃，样品已透热', 'ok', 2600);
-      renderAll();
-    } else if (Math.round(k * 100) % 5 === 0) {
-      setT('rd-Tf', state.Tfurn.toFixed(0));
-      setT('rd-Tcu', state.tCu.toFixed(1));
-      setT('rd-Tx', state.tx.toFixed(1));
+    state.T = INSTR.Tamb + (INSTR.Ttarget - INSTR.Tamb) * k;
+    state.E = tToMv(state.T);
+    if (k >= 1) finishHeat();
+    else if (Math.round(k * 100) % 4 === 0) {
+      setT('rd-E', state.E.toFixed(3));
+      setT('rd-T', state.T.toFixed(1));
     }
   }
 
-  // 冷却阶段：屏显时间缓动 + 温度跟随
-  if (state.phase === 'cooling' || state.phase === 'done') {
-    state.tDisp += (state.t - state.tDisp) * 0.14;
-    if (Math.abs(state.t - state.tDisp) < 0.05) state.tDisp = state.t;
-    state.tCu = tempAt('Cu', state.tDisp);
-    state.tx = tempAt(state.mat, state.tDisp);
-    // 炉子余温慢慢散掉
-    state.Tfurn = INSTR.Tamb + (100 - INSTR.Tamb) * Math.exp(-state.tDisp / 160);
-    state.heat = clamp((state.Tfurn - INSTR.Tamb) / 60, 0, 1);
-    setT('rd-t', String(Math.round(state.tDisp)));
-    $$('[data-val="t"]').forEach((el) => { el.textContent = String(Math.round(state.tDisp)); });
-    setT('rd-Tf', state.Tfurn.toFixed(0));
+  // 冷却
+  if (state.phase === 'cooling' && state.run) {
+    const sp = state.timing ? INSTR.speedTiming : INSTR.speedFree;
+    const tPrev = state.tCool;
+    const ePrev = state.E;
+    state.tCool += dtReal * sp;
+    state.T = tempAt(state.mat, state.tCool);
+    const eTrue = voltAt(state.mat, state.tCool);
+    state.E = eTrue + (Math.random() * 2 - 1) * INSTR.eRes;
+
+    // ★ 过线时刻要在帧内插值：一帧就是 0.8 物理秒（8× 时），
+    //   直接取帧时间会让 Δt 系统性偏短，而且散布很大。
+    const cross = (target) => {
+      const d0 = ePrev - target;
+      const d1 = state.E - target;
+      if (d0 > 0 && d1 <= 0) return tPrev + (d0 / (d0 - d1)) * (state.tCool - tPrev);
+      return null;
+    };
+
+    const lastPt = curvePts[curvePts.length - 1];
+    if (!lastPt || state.tCool - lastPt.x > 1.2) curvePts.push({ x: state.tCool, y: state.E });
+
+    if (!state.timing) {
+      const t1 = cross(state.run.e1);
+      if (t1 != null) {
+        state.timing = true;
+        state.t0 = t1;
+        curveInfo = { t1, t2: 0, dt: 0 };
+      }
+    }
+    if (state.timing) {
+      state.tRun = state.tCool - state.t0;
+      const t2 = cross(state.run.e2);
+      if (t2 != null) {
+        const dt = t2 - state.t0 + state.run.react;
+        if (curveInfo) { curveInfo.dt = dt; curveInfo.t2 = t2; }
+        curvePts.push({ x: t2, y: state.run.e2 });
+        finishRun(dt);
+      } else if (curveInfo) {
+        curveInfo.t2 = state.tCool;
+      }
+    }
+    setT('rd-E', state.E.toFixed(3));
+    setT('rd-T', state.T.toFixed(1));
+    setT('rd-t', state.tRun.toFixed(2));
   }
 
   bench.update({
     mat: state.mat,
-    phase: state.phase === 'soak' ? 'furnace' : state.phase,
-    Tfurn: state.Tfurn,
+    phase: state.phase,
     heat: state.heat,
-    tCu: state.tCu,
-    tx: state.tx,
-    t: state.t,
-    mText: state.mText,
-    weighing: state.weighing,
+    T: state.T,
+    E: state.E,
+    tRun: state.tRun,
+    heaterDown: state.heaterDown,
+    coverOn: state.coverOn,
+    timing: state.timing,
   });
 }
 requestAnimationFrame(loop);
@@ -59746,16 +59849,27 @@ function boot() {
   const deep = q.get('exp');
   if (deep && EXP_META[deep]) {
     if (deep === 'calc' || deep === 'result' || deep === 'cool') {
-      // 深链接直接看数据处理：先造一组数据，免得空白
-      state.weighed = true;
-      state.mCu = massOf('Cu') * 1000;
-      state.mx = massOf(state.mat) * 1000;
-      state.phase = 'cooling';
-      state.t = 0;
-      while (!full()) { state.t += INSTR.dt; rec.pts.push(samplePoint(state.t, state.mat)); }
-      state.phase = 'done';
-      state.tDisp = state.t;
-      bench.toRack();
+      // 深链接直接看数据处理：三种样品各补满 6 次
+      rec.runs = [];
+      for (const m of MATS) {
+        for (let i = 0; i < INSTR.nRep; i++) {
+          rec.runs.push({ mat: m, n: i + 1, dt: measureDeltaT(m) });
+        }
+      }
+      state.mat = 'Fe';
+      state.phase = 'ready';
+      state.coverOn = true;
+      state.T = INSTR.Tstart;
+      state.E = tToMv(INSTR.Tstart);
+      bench.setMat('Fe');
+      curvePts = [];
+      for (let t = 0; t <= 220; t += 2) curvePts.push({ x: t, y: voltAt('Fe', t) });
+      curveInfo = { t1: 0, t2: 0, dt: statsOf('Fe').mean };
+      const t1 = Math.log((INSTR.Tstart - INSTR.Tamb) / (mvToT(INSTR.E1) - INSTR.Tamb)) * tauOf('Fe');
+      const t2 = Math.log((INSTR.Tstart - INSTR.Tamb) / (mvToT(INSTR.E2) - INSTR.Tamb)) * tauOf('Fe');
+      curveInfo.t1 = t1;
+      curveInfo.t2 = t2;
+      curvePts = curvePts.filter((p) => p.x <= t2 + 40);
     }
     setExp(deep);
   }
@@ -59769,23 +59883,27 @@ window.__sh = {
   get bench() { return bench; },
   get chart() { return chart; },
   renderAll, setExp, setTab, setView, applyTheme,
-  doWeigh, doLoad, doHeat, doTake, recordPoint, autoRun, clearData, resetAll, setMat,
-  result, tangents, seriesCu, seriesX,
-  INSTR, tempAt, massOf, heatCapacity,
-  /** 测试用：一路走到可记录状态 */
-  quick(mat = 'Fe') {
-    resetAll();
-    setMat(mat);
-    state.weighed = true;
-    state.mCu = massReading('Cu');
-    state.mx = massReading(mat);
-    state.phase = 'soak';
-    state.Tfurn = 100;
-    state.heat = 1;
-    state.tCu = INSTR.T0.Cu;
-    state.tx = INSTR.T0[mat];
-    bench.toRack();
-    doTake();
+  doHeat, doMeasure, autoSix, clearMat, resetAll, setMat,
+  resultFor, statsOf, runsOf, curvePts: () => curvePts,
+  INSTR, MATS, massOf, cOf, deltaT, measureDeltaT, tempAt, voltAt, toSI,
+  /** 测试用：把三种样品都补满，直接进数据处理 */
+  fillAll() {
+    rec.runs = [];
+    for (const m of MATS) {
+      for (let i = 0; i < INSTR.nRep; i++) rec.runs.push({ mat: m, n: i + 1, dt: measureDeltaT(m) });
+    }
+    state.phase = 'ready';
+    state.coverOn = true;
+    renderAll();
+  },
+  /** 测试用：加热到 ready */
+  quick() {
+    state.phase = 'ready';
+    state.heat = 0;
+    state.heaterDown = false;
+    state.coverOn = true;
+    state.T = INSTR.Tstart;
+    state.E = tToMv(INSTR.Tstart);
     renderAll();
   },
 };

@@ -28,13 +28,13 @@
     </div>
     <div class="brand-text">
       <h1>冷却法测金属的比热容</h1>
-      <p>Newton's Law of Cooling · 比较法 · 虚拟仿真实验</p>
+      <p>牛顿冷却定律 · 铜-康铜热电偶 · 比较法 · 虚拟仿真实验</p>
     </div>
   </div>
 
   <nav class="exp-switch" data-exp-switch>
     <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>装样与加热</button>
-    <button class="exp-btn" data-exp="cool"><span class="num">02</span>冷却曲线</button>
+    <button class="exp-btn" data-exp="cool"><span class="num">02</span>冷却计时</button>
     <button class="exp-btn" data-exp="calc"><span class="num">03</span>比热容</button>
     <button class="exp-btn" data-exp="result"><span class="num">04</span>结果</button>
   </nav>
@@ -54,7 +54,7 @@
   <!-- ═════════════════ 左栏 ═════════════════ -->
   <aside class="panel panel-left">
     <div class="panel-head">
-      <span class="panel-title" data-ctrl-title>样品与加热</span>
+      <span class="panel-title" data-ctrl-title>装样与加热</span>
       <span class="panel-tag">SH-1</span>
     </div>
     <div class="panel-body">
@@ -62,81 +62,68 @@
       <!-- ───────── 01 装样与加热 ───────── -->
       <div class="exp-pane is-active" data-exp-pane="setup">
         <section class="ctrl-group">
-          <div class="group-title">待测样品</div>
-          <div class="seg-meter mat-bar" data-seg="mat" role="radiogroup" aria-label="待测样品">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mat="Al">铝</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Fe">铁</button>
+          <div class="group-title">① 选样品</div>
+          <div class="seg-meter mat-bar three" data-seg="mat" role="radiogroup" aria-label="样品">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mat="Cu">铜 <i data-n>0/6</i></button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Fe">铁 <i data-n>0/6</i></button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Al">铝 <i data-n>0/6</i></button>
           </div>
           <p class="note">
-            两只样品形状尺寸<b>完全相同</b>（φ20×30 圆柱）、表面都镀铬：一只是
-            <b>纯铜</b>（标准，c = 385 J/(kg·K)），一只待测。形状相同，同一温度下的散热功率才相同 ——
-            这是整个实验能成立的前提。
+            三种样品<b>同体积 2 cm³</b>（φ12×18 圆柱），质量 17.86 / 15.68 / 5.40 g。
+            铜是<b>标准样品</b>（C = 0.0940 cal/(g·℃)），铁、铝待测。按 <b>铜 → 铁 → 铝</b> 的顺序各测 6 次。
           </p>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">① 称质量</div>
+          <div class="group-title">② 加热到 140 ℃</div>
           <div class="btn-row">
-            <button class="btn btn-primary" data-action="weigh">称 量</button>
+            <button class="btn btn-primary" data-action="heat">加热到 140 ℃</button>
           </div>
-          <div class="judge" data-judge="weigh">还没称质量</div>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">② 装炉 · 加热</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="load">放入炉膛</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="heat">升温到 100 ℃</button>
-          </div>
-          <div class="judge" data-judge="heat">加热炉还没通电</div>
+          <div class="judge" data-judge="heat">加热装置在上方：先点「加热到 140 ℃」</div>
           <p class="note">
-            炉子从室温升到 100 ℃ 要几分钟（这里按 4 s 演示）。到温后再等样品<b>透热</b>，
-            内外温度一致才能取出来 —— 否则测的是"表皮"的冷却。
+            点一次会连着做完：<b>移开隔热盖 → 手轮降下加热装置 → 电热丝通电 → 到 140 ℃ 自动断电 →
+            升起加热装置 → 盖上隔热盖</b>。仪器带限温保护，升温到 200 ℃ 会自动切断。
           </p>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">③ 取出样品</div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="take">取出，放上冷却架</button>
+          <div class="group-title">仪器参数</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">室温</span><span class="ctrl-val"><b data-t="p-tamb2">24.6</b> ℃</span></label>
           </div>
-          <div class="judge" data-judge="take">样品还在炉里</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">热电偶灵敏度</span><span class="ctrl-val"><b data-t="p-sens2">0.0410</b> mV/℃</span></label>
+          </div>
           <p class="note">
-            取出的一刻就是 <b>t = 0</b>。两只样品先后取出，温度差 0.8 ℃ 左右；
-            后面是在<b>同一温度</b>下比较斜率，这点差别不影响结果。
+            铜-康铜热电偶冷端泡在<b>冰水混合物</b>里（0 ℃），热电势查表即得温度。
+            E = 4.20 mV 对应 98.3 ℃，E = 4.00 mV 对应 94.0 ℃ —— 计时区间只有约 4.3 ℃ 宽。
           </p>
         </section>
       </div>
 
-      <!-- ───────── 02 冷却曲线 ───────── -->
+      <!-- ───────── 02 冷却计时 ───────── -->
       <div class="exp-pane" data-exp-pane="cool">
         <section class="ctrl-group">
-          <div class="group-title">冷却计时</div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">已冷却时间 t</span><span class="ctrl-val"><b data-val="t">0</b> s</span></label>
+          <div class="group-title">测 Δt <span class="badge" data-t="mat-badge">铜 0 / 6</span></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="measure">测一次 Δt</button>
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary" data-action="record">记录一组（+30 s）</button>
+            <button class="btn btn-ghost" data-action="auto6">自动补满 6 次</button>
+            <button class="btn btn-ghost" data-action="clearMat">清空本样品</button>
           </div>
-          <div class="btn-row">
-            <button class="btn btn-ghost" data-action="autorun">自动记完 18 组</button>
-            <button class="btn btn-ghost" data-action="clear">清空</button>
-          </div>
-          <div class="judge" data-judge="rec">还没有数据</div>
+          <div class="judge" data-judge="run">还没有数据</div>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">怎么记</div>
+          <div class="group-title">怎么测</div>
           <p class="note" style="margin-top:0">
-            每隔 <b>30 s</b> 同时读两只样品的温度，一直记到 <b>540 s</b>（18 组）。
-            数字温度计分辨力 0.1 ℃，读数会有 ±0.1 ℃ 的跳动 —— 这是正常的，
-            后面用一段数据<b>作切线</b>而不是取单点，就是为了压掉这点噪声。
+            盖上隔热盖后样品在防风筒里自然冷却。热电势<b>掉到 4.20 mV 自动开始计时、到 4.00 mV 自动停止</b>，
+            这一段时间就是 Δt。冷却过程按演示倍率快放（到 E₁ 之前 40×，计时区间 8×）。
           </p>
           <p class="note">
-            铝合金样品只有 25 g，铜样品 84 g，铝的曲线明显更陡 ——
-            但"降得快"并不等于"比热容小"，这一点在 03 里会算清楚。
+            数字表末位会跳，所以教材说 E₁、E₂ <b>只能取附近的值</b> —— 这正是 6 次测量结果不完全一样的原因。
+            真实实验里按「计时 / 暂停」要靠人反应，这里也保留了 ±0.05 s 的人为误差。
           </p>
         </section>
       </div>
@@ -144,26 +131,29 @@
       <!-- ───────── 03 比热容 ───────── -->
       <div class="exp-pane" data-exp-pane="calc">
         <section class="ctrl-group">
-          <div class="group-title">比较温度</div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">T*（取切线的温度）</span><span class="ctrl-val"><b data-val="Tstar">70</b> ℃</span></label>
-            <input type="range" data-slider="Tstar" min="58" max="84" step="1" value="70" />
-          </div>
-          <div class="judge" data-judge="win">还未取到切线</div>
-          <p class="note">
-            在两条曲线上<b>同一温度</b>处各作一条切线，取斜率比。选 58~84 ℃ 之间任何一个温度，
-            结果都应当相同（只要两条曲线在该温度附近都有数据）。这正是"比较法"的关键。
-          </p>
+          <div class="group-title">平均 Δt <span class="badge" data-t="avg-badge">0 / 18</span></div>
+          <table class="dtable compact c-table">
+            <thead><tr><th>样品</th><th>Δ̄t / s</th><th>σ / s</th><th>次数</th></tr></thead>
+            <tbody data-rows="avg"></tbody>
+          </table>
+          <div class="judge" data-judge="avg">铜、铁、铝各 6 次</div>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">算法</div>
-          <p class="note" style="margin-top:0">
-            先对两条曲线各做一次<b>指数拟合</b>（牛顿冷却定律的解），得到 τ；再在 T* 处读出
-            切线斜率 dT/dt = −(T* − T<sub>0</sub>)/τ。代入
+          <div class="group-title">代入公式</div>
+          <p class="inline-eq">C<sub>x</sub> = C<sub>Cu</sub> · (M<sub>Cu</sub>/M<sub>x</sub>) · (Δt<sub>x</sub>/Δt<sub>Cu</sub>)</p>
+          <table class="dtable compact c-table">
+            <thead><tr><th>样品</th><th>M<sub>Cu</sub>/M<sub>x</sub></th><th>Δt<sub>x</sub>/Δt<sub>Cu</sub></th><th>C<sub>x</sub></th></tr></thead>
+            <tbody>
+              <tr><td>铁</td><td class="mono"><b data-t="c-mr-Fe">—</b></td><td class="mono"><b data-t="c-tr-Fe">—</b></td><td class="mono"><b data-t="c-val-Fe">—</b></td></tr>
+              <tr><td>铝</td><td class="mono"><b data-t="c-mr-Al">—</b></td><td class="mono"><b data-t="c-tr-Al">—</b></td><td class="mono"><b data-t="c-val-Al">—</b></td></tr>
+            </tbody>
+          </table>
+          <div class="judge" data-judge="res">测满 6 次后自动计算</div>
+          <p class="note">
+            单位是 cal/(g·℃)。1 cal/(g·℃) = 4186.8 J/(kg·K)，所以 0.110 cal/(g·℃) ≈ 460 J/(kg·K)。
+            同体积的铝只有铜的 30 % 重，虽然比热容是铁的 2 倍，Δt 却最短 —— 比的是 <b>MC</b>，不是 C。
           </p>
-          <p class="inline-eq">c<sub>x</sub> = c<sub>Cu</sub> · (m<sub>Cu</sub>/m<sub>x</sub>) · (dT/dt)<sub>Cu</sub> / (dT/dt)<sub>x</sub></p>
-          <div class="judge" data-judge="res">继续做完 02 的测量</div>
         </section>
       </div>
 
@@ -172,17 +162,8 @@
         <section class="ctrl-group">
           <div class="group-title">结论</div>
           <div class="judge" data-judge="final">还没有结果</div>
-          <table class="dtable compact">
-            <tbody>
-              <tr><td>待测样品</td><td class="mono"><b data-t="r-mat">铁</b></td></tr>
-              <tr><td>比热容 c<sub>x</sub></td><td class="mono"><b data-t="r-c">—</b> J/(kg·K)</td></tr>
-              <tr><td>不确定度 u</td><td class="mono"><b data-t="r-u">—</b> J/(kg·K)</td></tr>
-              <tr><td>公认值</td><td class="mono"><b data-t="r-ref">—</b> J/(kg·K)</td></tr>
-              <tr><td>相对误差</td><td class="mono"><b data-t="r-err">—</b> %</td></tr>
-            </tbody>
-          </table>
           <p class="mnote" data-concl>
-            测完 02、再在 03 里取切线，这里就会给出比热容。
+            两种样品各测满 6 次，这里就给出结果。
           </p>
         </section>
 
@@ -192,7 +173,7 @@
             <button class="btn btn-ghost" data-action="reset">全部重来</button>
           </div>
           <p class="note">
-            换一只样品（铁 ↔ 铝）会清空数据，需要重新称量、加热、冷却。
+            换样品用 01 里的三个按钮（正在加热 / 冷却时不能换）。「全部重来」会清空三种样品的全部数据。
           </p>
         </section>
       </div>
@@ -207,9 +188,9 @@
     <div class="vp-tag tl" data-hud-tag>实验 01 · 装样与加热</div>
     <div class="view-chips" data-view-btns>
       <button class="chip is-active" data-view="iso">立体</button>
-      <button class="chip" data-view="furnace">加热炉</button>
-      <button class="chip" data-view="rack">冷却架</button>
-      <button class="chip" data-view="meter">温度计</button>
+      <button class="chip" data-view="heater">加热仪</button>
+      <button class="chip" data-view="meter">测试仪</button>
+      <button class="chip" data-view="cup">保温杯</button>
     </div>
 
     <div class="tp-inset" data-inset>
@@ -220,11 +201,10 @@
       <div class="inset-body">
         <table class="dtable compact">
           <tbody>
-            <tr><td>CH1 铜</td><td class="mono"><b data-t="rd-Tcu">24.6</b> <i>℃</i></td></tr>
-            <tr><td>CH2 待测</td><td class="mono"><b data-t="rd-Tx">24.6</b> <i>℃</i></td></tr>
-            <tr><td>炉温</td><td class="mono"><b data-t="rd-Tf">24.6</b> <i>℃</i></td></tr>
-            <tr><td>冷却时间</td><td class="mono"><b data-t="rd-t">0</b> <i>s</i></td></tr>
-            <tr><td>状态</td><td class="mono"><b data-t="rd-st">待称量</b></td></tr>
+            <tr><td>热电势 E</td><td class="mono"><b data-t="rd-E">0.000</b> <i>mV</i></td></tr>
+            <tr><td>样品温度</td><td class="mono"><b data-t="rd-T">24.6</b> <i>℃</i></td></tr>
+            <tr><td>计时</td><td class="mono"><b data-t="rd-t">0.00</b> <i>s</i></td></tr>
+            <tr><td>状态</td><td class="mono"><b data-t="rd-st">待加热</b></td></tr>
           </tbody>
         </table>
       </div>
@@ -247,41 +227,49 @@
           <section class="card">
             <h3>样品参数</h3>
             <table class="dtable compact">
+              <thead><tr><th>样品</th><th>体积 / cm³</th><th>质量 / g</th><th>C / cal·g⁻¹·℃⁻¹</th></tr></thead>
               <tbody>
-                <tr><td>标准样品</td><td class="mono"><b>纯铜</b> 385 J/(kg·K)</td></tr>
-                <tr><td>待测样品</td><td class="mono"><b data-t="p-mat">铁</b></td></tr>
-                <tr><td>尺寸（直径 × 高）</td><td class="mono"><b>20.00 × 30.00</b> mm</td></tr>
-                <tr><td>体积</td><td class="mono"><b data-t="p-vol">9.425</b> cm³</td></tr>
-                <tr><td>铜样品质量</td><td class="mono"><b data-t="p-mcu">—</b> g</td></tr>
-                <tr><td>待测样品质量</td><td class="mono"><b data-t="p-mx">—</b> g</td></tr>
-                <tr><td>散热面积（单只）</td><td class="mono"><b data-t="p-area">25.13</b> cm²</td></tr>
-                <tr><td>室温</td><td class="mono"><b data-t="p-tamb">24.6</b> ℃</td></tr>
+                <tr><td>铜（标准）</td><td class="mono"><b data-t="p-vol">2.00</b></td><td class="mono"><b data-t="p-m-Cu">17.86</b></td><td class="mono"><b data-t="p-c-Cu">0.0940</b></td></tr>
+                <tr><td>铁</td><td class="mono">2.00</td><td class="mono"><b data-t="p-m-Fe">15.68</b></td><td class="mono"><b data-t="p-c-Fe">0.1100</b></td></tr>
+                <tr><td>铝</td><td class="mono">2.00</td><td class="mono"><b data-t="p-m-Al">5.40</b></td><td class="mono"><b data-t="p-c-Al">0.2300</b></td></tr>
               </tbody>
             </table>
             <p class="mnote">
-              两只样品的<b>表面积一样</b>，所以同一温度下的对流 + 辐射散热功率一样。
-              密度不同 → 质量不同，这一步必须称，不能用体积代替。
+              三种样品<b>形状、尺寸、表面状态都相同</b>，所以同一温度下的散热系数 h 与表面积 A 都相同 ——
+              这是比较法能成立的全部前提。<b>M<sub>Cu</sub> &gt; M<sub>Fe</sub> &gt; M<sub>Al</sub></b>，据此也能把三只样品区分开。
             </p>
+          </section>
+
+          <section class="card">
+            <h3>仪器与环境</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>室温 θ₀</td><td class="mono"><b data-t="p-tamb">24.6</b> ℃</td></tr>
+                <tr><td>热电偶</td><td class="mono">铜-康铜，冷端 0 ℃（冰水）</td></tr>
+                <tr><td>灵敏度</td><td class="mono"><b data-t="p-sens">0.0410</b> mV/℃</td></tr>
+                <tr><td>计时区间</td><td class="mono">4.20 → 4.00 mV（<b data-t="p-span">4.31</b> ℃）</td></tr>
+                <tr><td>每种样品次数</td><td class="mono">6 次</td></tr>
+              </tbody>
+            </table>
           </section>
 
           <section class="card">
             <h3>现在该做什么</h3>
             <p class="mnote" data-step>
-              ① 先点「称量」，把两只样品的质量记下来；② 放入炉膛、升温到 100 ℃；
-              ③ 取出放上冷却架，进入 02 记录冷却曲线。
+              ① 选铜样品，点「加热到 140 ℃」；② 去 02 点「测一次 Δt」；③ 每种样品各测 6 次。
             </p>
           </section>
 
           <section class="card prose">
-            <h3>为什么两只样品要"长得一样"</h3>
+            <h3>为什么三只样品要"同体积、同表面"</h3>
             <p>
-              冷却法不是测"放热多少"，而是<b>比散热速度</b>。同一温度下，两只形状、
-              表面状态相同的样品，向环境的散热功率 P 完全相同；而
+              冷却法比的不是"放热多少"，而是<b>降到同一温度所用的时间</b>。样品在防风筒里自然冷却，
+              散热功率 P 只与温差和表面状况有关；而热容 MC 越大，同样散热下温度降得越慢：
             </p>
-            <p class="inline-eq">mc · dT/dt = −P(T)</p>
+            <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup>　⇒　Δt ∝ MC</p>
             <p>
-              所以谁的热容 mc 大，谁就降得慢。把两只样品放在同样的环境里同时冷却，
-              在<b>同一温度</b>处比较降速，就能把 P(T) 这个未知量消掉。
+              三只样品同形状、同表面、同一个筒里，αS 完全相同，相除就消掉了。
+              所以只要量出 Δt 的比值，再乘质量比，就能从铜的标准值算出铁和铝。
             </p>
           </section>
         </div>
@@ -289,30 +277,30 @@
         <!-- 02 -->
         <div class="exp-pane" data-exp-pane="cool">
           <section class="card">
-            <h3>表 1 冷却曲线 <span class="badge" data-t="rec-badge">0 / 18</span></h3>
+            <h3>表 1 测量记录 <span class="badge" data-t="run-badge">0 / 18</span></h3>
             <div class="scroll-table tall">
               <table class="dtable compact">
                 <thead>
-                  <tr><th>t / s</th><th>T<sub>Cu</sub> / ℃</th><th>T<sub>x</sub> / ℃</th><th>ΔT / ℃</th></tr>
+                  <tr><th>#</th><th>样品</th><th>该样品第几次</th><th>Δt / s</th></tr>
                 </thead>
-                <tbody data-rows="rec"></tbody>
+                <tbody data-rows="runs"></tbody>
               </table>
             </div>
             <p class="mnote">
-              ΔT 是两只样品的温度差。它一开始很小（出炉时只差 0.8 ℃），随着冷却慢慢变大 ——
-              这正是两条曲线斜率不同（热容不同）的直接表现。
+              教材表 4-10 就是这张表：铁、铜、铝各 6 次，最后取平均值。同一只样品 6 次的结果会在
+              1~2 s 内跳动，那是数字表跳字加上人按表的反应差，取平均就压下去了。
             </p>
           </section>
 
           <section class="card">
-            <h3>取样要求</h3>
+            <h3>计时为什么取 4.20 → 4.00 mV</h3>
             <p class="mnote">
-              起点在 <b>90 ℃ 以上</b>（出炉温度 95 ℃ 左右），终点铜约 54 ℃、铝约 44 ℃。
-              两只样品都覆盖了 58~84 ℃ 这个比较区间，03 里无论选哪个 T* 都有数据。
+              样品从 140 ℃ 一路冷到室温要十几分钟，全程记录既慢又没必要。<b>只取一小段</b>：
+              4.20 → 4.00 mV 对应 98.3 → 94.0 ℃，跨度只有 4.3 ℃。在这一小段里
+              θ 变化不大，冷却速率可以看作常数，Δt 才正比于热容。
             </p>
             <p class="mnote">
-              记录过程中<b>不要开窗、不要对着样品吹气</b>：气流一变，两样品的散热系数同时变，
-              曲线会出现拐点。
+              取更宽的区间（比如 5.0 → 3.5 mV）会让不同样品的"平均温度"错开，比较就不公平了。
             </p>
           </section>
         </div>
@@ -320,35 +308,32 @@
         <!-- 03 -->
         <div class="exp-pane" data-exp-pane="calc">
           <section class="card">
-            <h3>切线斜率 <span class="badge" data-t="win-badge">T* = 70 ℃</span></h3>
+            <h3>表 2 三种样品的平均 Δt</h3>
             <div class="scroll-table">
-              <table class="dtable compact">
-                <thead>
-                  <tr><th>曲线</th><th>点数</th><th>τ / s</th><th>dT/dt / (℃/s)</th><th>R²</th></tr>
-                </thead>
-                <tbody data-rows="tan"></tbody>
+              <table class="dtable compact c-table">
+                <thead><tr><th>样品</th><th>Δ̄t / s</th><th>σ / s</th><th>次数</th></tr></thead>
+                <tbody data-rows="avg"></tbody>
               </table>
             </div>
             <p class="mnote">
-              先按 T = T<sub>0</sub> + A·e<sup>−t/τ</sup> 拟合整条曲线（对 ln(T−T<sub>0</sub>) 作直线，
-              18 个点一起用），得到时间常数 τ；再在 T* 处取 dT/dt = −(T* − T<sub>0</sub>)/τ。
-              R² 是 ln(T−T<sub>0</sub>)–t 直线的相关系数。
+              σ 是 6 次测量的样本标准差。它主要来自数字表末位跳动导致的 E₁、E₂ 触发点偏差 ——
+              教材特别说明"E₁、E₂ 只能取附近的值"，就是这个意思。
             </p>
           </section>
 
           <section class="card">
             <h3>代入公式</h3>
-            <table class="dtable compact">
+            <p class="inline-eq">C<sub>x</sub> = C<sub>Cu</sub> · (M<sub>Cu</sub>/M<sub>x</sub>) · (Δt<sub>x</sub>/Δt<sub>Cu</sub>)</p>
+            <table class="dtable compact c-table">
+              <thead><tr><th>样品</th><th>M<sub>Cu</sub>/M<sub>x</sub></th><th>Δt<sub>x</sub>/Δt<sub>Cu</sub></th><th>C<sub>x</sub> / cal·g⁻¹·℃⁻¹</th></tr></thead>
               <tbody>
-                <tr><td>c<sub>Cu</sub></td><td class="mono"><b>385</b> J/(kg·K)</td></tr>
-                <tr><td>m<sub>Cu</sub> / m<sub>x</sub></td><td class="mono"><b data-t="q-mr">—</b></td></tr>
-                <tr><td>(dT/dt)<sub>Cu</sub> / (dT/dt)<sub>x</sub></td><td class="mono"><b data-t="q-sr">—</b></td></tr>
-                <tr class="emph"><td>c<sub>x</sub></td><td class="mono"><b data-t="q-c">—</b> J/(kg·K)</td></tr>
+                <tr><td>铁</td><td class="mono"><b data-t="c-mr-Fe">—</b></td><td class="mono"><b data-t="c-tr-Fe">—</b></td><td class="mono"><b data-t="c-val-Fe">—</b></td></tr>
+                <tr><td>铝</td><td class="mono"><b data-t="c-mr-Al">—</b></td><td class="mono"><b data-t="c-tr-Al">—</b></td><td class="mono"><b data-t="c-val-Al">—</b></td></tr>
               </tbody>
             </table>
             <p class="mnote">
-              两个斜率都是负的，相除得正。注意是<b>斜率之比</b>，不是斜率之差 ——
-              所以两条曲线的绝对陡缓并不重要，重要的是"同样温度下降得谁快"。
+              换算成 SI：铁 <b data-t="c-si-Fe">—</b> J/(kg·K)，铝 <b data-t="c-si-Al">—</b> J/(kg·K)。
+              公式里没有 h、没有 A、也没有室温 —— 这些"测不准"的量被比值消掉了。
             </p>
           </section>
         </div>
@@ -357,31 +342,42 @@
         <div class="exp-pane" data-exp-pane="result">
           <section class="card">
             <h3>结果</h3>
-            <table class="dtable compact">
+            <table class="dtable compact res-table">
+              <thead><tr><th>样品</th><th>Δ̄t / s</th><th>C<sub>x</sub></th><th>教材值</th><th>误差</th></tr></thead>
               <tbody>
-                <tr><td>待测样品</td><td class="mono"><b data-t="r-mat2">铁</b></td></tr>
-                <tr><td>测得比热容</td><td class="mono"><b data-t="r-c2">—</b> J/(kg·K)</td></tr>
-                <tr><td>标准不确定度 u</td><td class="mono"><b data-t="r-u2">—</b> J/(kg·K)</td></tr>
-                <tr><td>相对不确定度</td><td class="mono"><b data-t="r-ru2">—</b> %</td></tr>
-                <tr><td>公认值</td><td class="mono"><b data-t="r-ref2">—</b> J/(kg·K)</td></tr>
-                <tr><td>相对误差</td><td class="mono"><b data-t="r-err2">—</b> %</td></tr>
-                <tr><td>样品热容 mc</td><td class="mono"><b data-t="r-mc">—</b> J/K</td></tr>
+                <tr>
+                  <td>铁</td><td class="mono"><b data-t="r-dt-Fe">—</b></td><td class="mono"><b data-t="r-c-Fe">—</b></td>
+                  <td class="mono"><b data-t="r-ref-Fe">0.1100</b></td><td class="mono"><b data-t="r-err-Fe">—</b> %</td>
+                </tr>
+                <tr>
+                  <td>铝</td><td class="mono"><b data-t="r-dt-Al">—</b></td><td class="mono"><b data-t="r-c-Al">—</b></td>
+                  <td class="mono"><b data-t="r-ref-Al">0.2300</b></td><td class="mono"><b data-t="r-err-Al">—</b> %</td>
+                </tr>
               </tbody>
             </table>
-            <p class="mnote" data-concl2>还没有结果。</p>
+            <p class="mnote">
+              C<sub>x</sub> 与教材值都是 <b>cal/(g·℃)</b>。换成 SI：铁 <b data-t="r-si-Fe">—</b>、铝 <b data-t="r-si-Al">—</b> J/(kg·K)。
+              不确定度 u：铁 ±<b data-t="r-u-Fe">—</b>（u<sub>r</sub> = <b data-t="r-ru-Fe">—</b> %），
+              铝 ±<b data-t="r-u-Al">—</b>（u<sub>r</sub> = <b data-t="r-ru-Al">—</b> %）。
+              教材表 4-9 给的是 100 ℃ 的值，本实验的计时区间在 94~98 ℃，二者可以认为一致。
+            </p>
           </section>
 
           <section class="card prose">
             <h3>结果怎么读</h3>
             <p>
-              铝的比热容是铁的<b>近两倍</b>，但同体积的铝样品只有铁的 1/3 重，
-              所以它的热容 mc 反而最小、曲线最陡。如果直接"看谁降得快"就下结论，
-              会把铝判成"比热容小"—— 这正是本实验要做质量折算的原因。
+              铝的比热容是铁的<b>两倍多</b>，可是同体积的铝样品只有 5.40 g，热容 MC 反而最小，
+              Δt 也最短。如果直接"看谁冷得快"就下结论，会把铝判成比热容最小 —— 这正是本实验
+              必须测质量、必须用标准样品作比较的原因。
             </p>
             <p>
-              系统误差主要来自<b>表面状态</b>：两只样品虽然都镀铬，但粗糙度略有差别，
-              发射率差 0.3 % 左右 —— 铁的结果会偏小约 0.4 %、铝偏大约 0.3 %。
-              这是"比较法"消不掉的那一部分。
+              剩下的偏差主要来自<b>表面状态</b>：教材要求"表面状况相同（涂层、色泽等）"，
+              实际三只样品的氧化层和粗糙度略有差别，散热系数差 0.5 % 左右，会让铁偏小、铝偏大 ——
+              这是比值法消不掉的那一部分。
+            </p>
+            <p>
+              还有一条隐藏的系统误差：标准值取的是教材的 0.0940 cal/(g·℃)，比现代公认值
+              0.0920 高约 2 %，所以两个结果都会整体略微偏高。这是"标准值本身"的问题，不是操作问题。
             </p>
           </section>
         </div>
@@ -391,18 +387,18 @@
       <!-- ───────── 曲线 ───────── -->
       <div class="tab-pane" data-pane="curve">
         <section class="card">
-          <h3><span data-chart-title>T – t 冷却曲线</span></h3>
+          <h3><span data-chart-title>E – t 冷却曲线</span></h3>
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
-            还没有数据：先在 02 里逐组记录。
+            还没有数据：先在 02 里测一次（要先加热）。
           </p>
         </section>
         <section class="card prose">
           <h3>怎么读这张图</h3>
           <p data-chart-howto>
-            横轴是冷却时间，纵轴是温度。两条曲线都是"先陡后缓"的指数形 ——
-            温差越大散热越快，所以越冷降得越慢。
+            横轴是冷却时间，纵轴是热电势。两条虚线标出 4.20 mV 与 4.00 mV，
+            它们之间的横向跨度就是测出来的 Δt。
           </p>
         </section>
       </div>
@@ -411,74 +407,81 @@
       <div class="tab-pane" data-pane="theory">
         <section class="card prose">
           <h3>牛顿冷却定律</h3>
+          <p>样品在环境中自然冷却时，单位时间的散热与它和环境的温差有关：</p>
+          <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup></p>
           <p>
-            物体在环境中自然冷却时，散热功率正比于它和环境的温差：
-          </p>
-          <p class="inline-eq">dQ/dt = −hA (T − T<sub>0</sub>)</p>
-          <p>
-            又 dQ = mc dT，于是
-          </p>
-          <p class="inline-eq">mc · dT/dt = −hA (T − T<sub>0</sub>)</p>
-          <p class="inline-eq">T(t) = T<sub>0</sub> + (T<sub>初</sub> − T<sub>0</sub>)·e<sup>−t/τ</sup></p>
-          <p>
-            解出来就是指数衰减，时间常数 <b>τ = mc /(hA)</b>：热容越大、散热越差，降得越慢。
+            式中 α 是热交换系数，S 是样品外表面面积，m 是与散热方式有关的常数。
+            解出来是指数衰减，时间常数 τ = MC/(αS) —— <b>热容越大，冷得越慢</b>。
           </p>
         </section>
 
         <section class="card prose">
-          <h3>为什么要"比较"，不能直接算</h3>
+          <h3>比较法：把测不准的量消掉</h3>
           <p>
-            如果能准确知道 h、A，测一条曲线就能直接算出 c = hAτ/m。但 h 里混着对流和辐射，
-            跟表面粗糙度、气流、摆放姿态全有关，根本测不准。
+            α、S 都很难单独测准（表面氧化、气流、摆放姿态都会影响）。办法是<b>用两只形状、表面相同的样品</b>：
+          </p>
+          <p class="inline-eq">M₁C₁(dθ/dt)₁ = α₁S₁(θ−θ₀)<sup>m</sup>　，　M₂C₂(dθ/dt)₂ = α₂S₂(θ−θ₀)<sup>m</sup></p>
+          <p>
+            同形状、同表面、同一温度下 αS 相同，两式相除，αS(θ−θ₀)<sup>m</sup> 整个消掉，得
+          </p>
+          <p class="inline-eq">C₂ = C₁ · (M₁/M₂) · (dθ₂/dt)/(dθ₁/dt)</p>
+          <p>
+            热电偶在 94~98 ℃ 这一小段里，热电势与温度可看作线性（0.0410 mV/℃），
+            所以降温速率之比等于 Δt 的反比：
+          </p>
+          <p class="inline-eq">C₂ = C₁ · (M₁/M₂) · (Δt₂/Δt₁)</p>
+          <p class="note">这就是教材式（4-74），也是本实验最后要用的公式。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>热电偶测温和冰水冷端</h3>
+          <p>
+            铜-康铜热电偶的热电势只取决于<b>两端温度差</b>。把冷端泡在冰水混合物里（0 ℃），
+            热端插进样品小孔，读出的 mV 查分度表就是样品温度。
           </p>
           <p>
-            办法是<b>同时冷两只样品</b>：一只已知（纯铜），一只待测，形状与表面完全相同。
-            同一温度下 hA(T) 对两只样品是同一个数，相除就消掉了：
-          </p>
-          <p class="inline-eq">m<sub>x</sub>c<sub>x</sub>(dT/dt)<sub>x</sub> = m<sub>Cu</sub>c<sub>Cu</sub>(dT/dt)<sub>Cu</sub></p>
-          <p class="inline-eq">c<sub>x</sub> = c<sub>Cu</sub> · (m<sub>Cu</sub>/m<sub>x</sub>) · (dT/dt)<sub>Cu</sub> / (dT/dt)<sub>x</sub></p>
-          <p class="note">
-            这个式子里没有 h、没有 A、也没有时间常数 —— 只要两条曲线在<b>同一温度</b>处取斜率。
+            本实验 E = 4.20 mV → 98.3 ℃，E = 4.00 mV → 94.0 ℃。
+            若冷端不在 0 ℃（比如忘了加冰），所有读数都会平移，Δt 反而变化很小 ——
+            这也是为什么教材强调"冷端必须始终处在 0 ℃"。
           </p>
         </section>
 
         <section class="card prose">
-          <h3>为什么要在同一温度取斜率</h3>
+          <h3>为什么要在防风筒里冷却</h3>
           <p>
-            散热功率 P(T) 随温度变化（温差大、辐射强）。如果一只样品取 80 ℃ 的斜率、
-            另一只取 60 ℃ 的，比较的就不是同一个 P，公式不成立。
+            有气流时 α 会随气流变化，同一样品两次测量的 Δt 能差出好几秒。
+            防风筒（样品室）把样品与外界气流隔开，筒口再盖上隔热盖，使散热只靠自然对流和辐射，
+            条件才稳定可比。
           </p>
-          <p>
-            实验里统一在 <b>T*</b> 处作切线。因为两条曲线都满足 T(t) = T<sub>0</sub> + A e<sup>−t/τ</sup>，
-            在同一个 T 处 dT/dt = −(T − T<sub>0</sub>)/τ，比值恰好等于 τ 的反比 ——
-            所以<b>选哪个 T* 都不影响结果</b>，这也是检验数据是否可靠的一个办法。
-          </p>
+          <p>同理，测量过程中不要开窗、不要对着样品吹气、不要移动仪器。</p>
         </section>
 
         <section class="card prose">
           <h3>误差从哪来</h3>
-          <p>1. <b>表面状态不同</b>：镀层粗糙度、氧化程度不同 → 发射率差 0.3 % 左右（系统误差，比较法消不掉）。</p>
-          <p>2. <b>读数噪声</b>：0.1 ℃ 的分辨力，单点斜率会被噪声带偏；用一段数据拟合可压到 0.5 % 以内。</p>
-          <p>3. <b>出炉温度不一致</b>：两只样品差 0.8 ℃ 左右，但因为是在同一温度比较斜率，影响可忽略。</p>
-          <p>4. <b>气流扰动</b>：开窗、走动、对着样品呼气都会改变 h，曲线出现拐点。</p>
-          <p>5. <b>样品没有透热</b>：刚出炉时表面比内部冷，测到的是"表皮温度"，斜率偏大。</p>
+          <p>1. <b>数字表跳字</b>：末位跳动使 E₁、E₂ 的实际触发点偏离 ±0.006 mV，Δt 有 1~2 s 的散布 → 用 6 次平均压低。</p>
+          <p>2. <b>人为计时</b>：按「计时 / 暂停」的反应差约 ±0.05 s，应迅速准确。</p>
+          <p>3. <b>表面状态差异</b>：氧化、粗糙度不同 → α 差 0.5 %，属系统误差，比值法消不掉。</p>
+          <p>4. <b>冷端温度漂移</b>：冰化完没及时补，冷端升到 1~2 ℃，读数整体偏移。</p>
+          <p>5. <b>样品没透热</b>：加热时间不够就断电，样品内部比表面冷，Δt 偏短。</p>
+          <p>6. <b>标准值本身</b>：教材取 C<sub>Cu</sub> = 0.0940，比现代值 0.0920 高 2 %。</p>
         </section>
 
         <section class="card prose">
           <h3>思考题</h3>
-          <p>1. 铝的比热容比铁大，为什么它的冷却曲线反而更陡？</p>
-          <p>2. 如果两只样品的直径不同（比如一只 φ20、一只 φ16），公式还成立吗？误差有多大？</p>
-          <p>3. 把比较温度从 70 ℃ 改成 60 ℃，测得的 c 会变吗？为什么？</p>
-          <p>4. 为什么不用"混合法"（把热样品丢进水里测混合温度）？两种方法各有什么优缺点？</p>
-          <p>5. 如果在样品旁边开一台小风扇，两条曲线的斜率都会变大，测出的 c 会偏大还是偏小？</p>
+          <p>1. 为什么实验要在防风筒（样品室）里进行？</p>
+          <p>2. 三种样品的冷却曲线画在同一张图上，怎样求它们在同一温度点的冷却速率？</p>
+          <p>3. 铝的比热容最大，为什么它的 Δt 反而最短？</p>
+          <p>4. 若把计时区间改成 5.00 → 3.50 mV，测出的 C 会偏大还是偏小？为什么？</p>
+          <p>5. 热电偶冷端忘了放冰（升到 25 ℃），对 Δt 和 C 有什么影响？</p>
         </section>
 
         <section class="card prose">
           <h3>注意事项</h3>
-          <p>1. 取样品要用坩埚钳，戴手套；100 ℃ 的金属一碰就烫伤。</p>
-          <p>2. 样品要放在石棉板上，不要直接放台面（会烫坏台面、也会改变散热条件）。</p>
-          <p>3. 两只样品取出后要<b>并排、同高度</b>摆放，保证它们"看到"的环境一样。</p>
-          <p>4. 记录过程中不要移动冷却架，也不要碰热电偶。</p>
+          <p>1. 加热装置下降时要慢，样品必须竖直，才能让加热筒完全套进去。</p>
+          <p>2. 升到 140 ℃ 后要<b>先断电再升起</b>加热装置，仪器带 200 ℃ 限温保护。</p>
+          <p>3. 隔热盖要盖正，筒口不能留缝，否则对流一变 Δt 就漂。</p>
+          <p>4. 换样品前先等加热装置冷却，别用手直接碰加热筒。</p>
+          <p>5. 冰水杯里始终要有冰，冷端不能离开液面。</p>
         </section>
       </div>
 
@@ -491,17 +494,18 @@
   <div class="help-card">
     <div class="help-eyebrow">实验 · 热学</div>
     <h2>冷却法测金属的比热容 · 实验说明</h2>
-    <p class="sub">两只同形状的样品同时冷却，在同一温度处比较降温速率，用纯铜作标准算出待测金属的比热容</p>
+    <p class="sub">三种同体积样品在防风筒里自然冷却，测热电势从 4.20 mV 降到 4.00 mV 的时间，以铜为标准算出铁、铝的比热容</p>
     <ol class="help-steps">
-      <li><b>装样与加热</b><span>—— 选待测样品（铁 / 铝），称两只样品的质量，放进加热炉升温到 100 ℃，
-        等样品透热后取出、放上冷却架。</span></li>
-      <li><b>冷却曲线</b><span>—— 从取出那一刻计时，每 30 s 同时读两只样品的温度，共 18 组（30~540 s）。</span></li>
-      <li><b>比热容</b><span>—— 在选定的比较温度 T* 处对两条曲线作切线，代入
-        c<sub>x</sub> = c<sub>Cu</sub>·(m<sub>Cu</sub>/m<sub>x</sub>)·(dT/dt)<sub>Cu</sub>/(dT/dt)<sub>x</sub>。</span></li>
-      <li><b>结果</b><span>—— 与公认值比较，看相对误差与不确定度，想想误差从哪来。</span></li>
+      <li><b>装样与加热</b><span>—— 选样品（铜为标准，铁、铝待测），点「加热到 140 ℃」：
+        手轮降下加热装置、通电升温、到温自动断电并升起、盖上隔热盖。</span></li>
+      <li><b>冷却计时</b><span>—— 点「测一次 Δt」：热电势由 4.20 mV 降到 4.00 mV 自动计时；
+        每种样品测 6 次（也可一键补满）。</span></li>
+      <li><b>比热容</b><span>—— 三种样品的平均 Δt 代入
+        C<sub>x</sub> = C<sub>Cu</sub>·(M<sub>Cu</sub>/M<sub>x</sub>)·(Δt<sub>x</sub>/Δt<sub>Cu</sub>)。</span></li>
+      <li><b>结果</b><span>—— 铁、铝与教材表 4-9（0.110 / 0.230 cal/(g·℃)）比较，看误差从哪来。</span></li>
     </ol>
     <div class="help-foot">
-      <span>模型：φ20×30 镀铬圆柱 · 纯铜 385 J/(kg·K) · 室温 24.6 ℃ · 温度计 0.1 ℃ · 天平 0.01 g</span>
+      <span>样品 2 cm³（φ12×18）· 铜 17.86 / 铁 15.68 / 铝 5.40 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>
