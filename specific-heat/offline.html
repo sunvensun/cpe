@@ -58194,7 +58194,7 @@ class HeatBench {
 
     // 手轮：绕自身轴（世界 x）转
     this.wheelSpin = new THREE.Group();
-    this.wheelSpin.position.set(0.8 * S, 2.0 * S, -1.1 * S);
+    this.wheelSpin.position.set(0.8 * S, 1.85 * S, -1.1 * S);
     this.wheelSpin.rotation.y = Math.PI / 2;   // 局部 z 轴 → 世界 x
     car.add(this.wheelSpin);
 
@@ -58211,7 +58211,7 @@ class HeatBench {
     hub.rotation.x = Math.PI / 2;              // 轮毂轴也沿局部 z
     this.wheelSpin.add(hub);
     const axle = this._cyl(0.06 * S, 0.8 * S, this._metal(0x6b7783, 0.42, 0.7), 'x', 14);
-    axle.position.set(0.4 * S, 2.0 * S, -1.1 * S);
+    axle.position.set(0.4 * S, 1.85 * S, -1.1 * S);
     car.add(axle);
 
     // 加热装置：φ75 × 225 空心筒，筒壁内 8 圈电热丝
