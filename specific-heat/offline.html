@@ -1342,12 +1342,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <div class="judge" data-judge="heat">加热装置在上方：先点「加热到 140 ℃」</div>
           <p class="note">
             点一次会连着做完：<b>手轮降下加热装置 → 电热丝通电 → 到设定温度自动断电 → 升起加热装置 →
-            盖上隔热盖</b>。隔热盖不是凭空跳过去的：它先从台面上抬起、平移到筒口上方、再落下去（取下时原路返回）。
-            仪器带限温保护，升温到 200 ℃ 会自动切断。
-          </p>
-          <p class="note">
-            目标温度只影响"要等多久才降到计时区间"：<b>Δt 只由 4.20 → 4.00 mV 这两个点决定</b>，
-            起始温度在对数里相减时消掉了 —— 120 ℃ 和 140 ℃ 测出来的 Δt 是一样的。
+            盖上隔热盖</b>。
           </p>
         </section>
 
@@ -1364,10 +1359,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <p class="note">
             盖上隔热盖后样品在防风筒里自然冷却。热电势<b>掉到 4.20 mV 自动开始计时、到 4.00 mV 自动停止</b>，
             这一段时间就是 Δt。冷却过程按演示倍率快放（到 E₁ 之前 40×，计时区间 8×）。
-          </p>
-          <p class="note">
-            数字表末位会跳，所以教材说 E₁、E₂ <b>只能取附近的值</b> —— 这正是 6 次测量结果不完全一样的原因。
-            真实实验里按「计时 / 暂停」要靠人反应，这里也保留了 ±0.03 s 的人为误差。
           </p>
         </section>
 
@@ -58275,6 +58266,33 @@ class HeatBench {
     rimGlow.position.y = -HEAT_H / 2 + 0.004;
     heater.add(rimGlow);
 
+    // ★ 筒顶的接线柱：加热线原来是"飘在筒顶上方 8 mm"就断掉的（看着像虚接）。
+    //   这里做一只真正的接线柱（胶木底板 + 螺杆 + 上下两只螺母 + 顶帽），
+    //   导线末端垂直插进柱顶 —— 位置定在 +x/+z 一侧，正对导线爬上来的方向。
+    const tx = 0.0200, tz = 0.0200;
+    const bakelite = new THREE.MeshStandardMaterial({ color: 0x22282e, roughness: 0.86, metalness: 0.06 });
+    const nickel = this._metal(0x9aa3aa, 0.34, 0.9);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0020, 18), bakelite);
+    pad.position.set(tx, HEAT_H / 2 + 0.0010, tz);
+    pad.castShadow = true;
+    heater.add(pad);
+    const postH = 0.0125;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, postH, 12), nickel);
+    post.position.set(tx, HEAT_H / 2 + 0.0020 + postH / 2, tz);
+    post.castShadow = true;
+    heater.add(post);
+    const nutLow = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0034, 6), nickel);
+    nutLow.position.set(tx, HEAT_H / 2 + 0.0037, tz);
+    heater.add(nutLow);
+    const nutHigh = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0032, 6), nickel);
+    nutHigh.position.set(tx, HEAT_H / 2 + 0.0098, tz);
+    heater.add(nutHigh);
+    const termCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0030, 0.0030, 0.0022, 12), nickel);
+    termCap.position.set(tx, HEAT_H / 2 + 0.0126, tz);
+    heater.add(termCap);
+    // 柱顶（世界 y 由 _rebuildHeatWire 用 heaterY 叠上去）
+    this.heatTerm = { x: tx, z: tz, top: HEAT_H / 2 + 0.0145 };
+
     this._label('加热仪', HX + 0.004, 0.46, HZ + 0.03, 0.0068, 0xa8c6d8, ['iso', 'heater']);
   }
 
@@ -58840,10 +58858,15 @@ class HeatBench {
       new THREE.Vector3(sideX, midY, sideZ),
     ];
     for (let i = 1; i <= 4; i++) {
-      pts.push(new THREE.Vector3(sideX - i * 0.001, midY + (topY + 0.012 - midY) * (i / 4), sideZ - i * 0.001));
+      const t = i / 4;
+      pts.push(new THREE.Vector3(sideX, midY + (topY + 0.030 - midY) * t, sideZ));
     }
-    pts.push(new THREE.Vector3(HX + 0.048, topY + 0.044, HZ + 0.030));
-    pts.push(new THREE.Vector3(HX + 0.006, topY + 0.008, HZ + 0.006));
+    // 越过筒沿 → 走到接线柱正上方 → 竖直插进柱顶
+    const T = this.heatTerm || { x: 0.020, z: 0.020 };
+    pts.push(new THREE.Vector3(HX + 0.056, topY + 0.034, HZ + 0.034));
+    pts.push(new THREE.Vector3(HX + T.x + 0.001, topY + 0.033, HZ + T.z));
+    pts.push(new THREE.Vector3(HX + T.x, topY + 0.024, HZ + T.z));
+    pts.push(new THREE.Vector3(HX + T.x, topY + 0.0118, HZ + T.z));
     const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.38);
     const geo = new THREE.TubeGeometry(curve, 72, 0.0011, 6, false);
     this.heatWire.geometry.dispose();
@@ -58999,6 +59022,12 @@ class MiniChart {
       xMin: 0, xMax: 1, yMin: 0, yMax: 1,
       autoScale: true,
       xZero: false,
+      // 数据点的画法：半径、屏幕上的最小间距（0 = 不限制）、密集时是否仍画点。
+      // ★ 逐点记录型曲线（E–t 冷却曲线）需要"点"本身看得见：半径调小 + 按屏幕距离
+      //   等间距取样，否则几百个点会连成一条粗毛带，或者在点数超过阈值时突然全消失。
+      dotRadius: 3.2,
+      dotGap: 0,
+      dotsAlways: false,
       xTickFormat: (v) => v.toFixed(2),
       yTickFormat: (v) => v.toFixed(2),
     }, opts);
@@ -59223,7 +59252,8 @@ class MiniChart {
         ctx.font = '9px "JetBrains Mono", Consolas, monospace';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(l.label, Math.min(px + 4, padL + iw - 52), padT + 2);
+        // dy：两条标记线挨得很近时（E₁/E₂ 只差 Δt）标签会叠在一起，各自错开一行
+        ctx.fillText(l.label, Math.min(px + 4, padL + iw - 52), padT + 2 + (l.dy || 0));
       }
       ctx.restore();
     }
@@ -59297,7 +59327,7 @@ class MiniChart {
       // 连线
       if (this.points.length > 1) {
         ctx.strokeStyle = token(this.opts.color);
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = this.opts.lineWidth || 1.6;
         ctx.globalAlpha = 0.85;
         ctx.beginPath();
         this.points.forEach((p, i) => {
@@ -59309,15 +59339,23 @@ class MiniChart {
       }
       // 点：★ 曲线密采样（850 点）时**不画点**，否则 6.4 px 的圆点连成一坨粗带，
       //   把旁边做对比的细虚线全盖住了。1 V 逐点数据（91 点）才画点。
+      //   逐点记录型曲线用 dotsAlways + dotGap：点小、按屏幕间距等距落点，点数再多也不糊。
       const dense = this.points.length > 160;
-      if (!dense) {
+      const r = this.opts.dotRadius;
+      const gap = this.opts.dotGap;
+      if (!dense || this.opts.dotsAlways) {
+        let lx = Infinity, ly = Infinity;
         for (const p of this.points) {
           const px = X(p.x), py = Y(p.y);
+          if (gap > 0) {
+            if (Math.hypot(px - lx, py - ly) < gap) continue;
+            lx = px; ly = py;
+          }
           ctx.beginPath();
-          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.arc(px, py, r, 0, Math.PI * 2);
           ctx.fillStyle = token(this.opts.color);
-          ctx.shadowColor = token(this.opts.color);
-          ctx.shadowBlur = C.glow;
+          // ★ 小点别加辉光：shadowBlur 会把 r≈2 的点糊成一个亮团
+          if (r >= 2.6) { ctx.shadowColor = token(this.opts.color); ctx.shadowBlur = C.glow; }
           ctx.fill();
           ctx.shadowBlur = 0;
         }
@@ -59734,6 +59772,13 @@ function renderChart() {
   chart.opts.yTickFormat = (v) => v.toFixed(1);
   chart.opts.xZero = true;
   chart.opts.color = 'mint';
+  // ★ 逐点记录型曲线：小圆点 + 按屏幕距离等距落点。
+  //   半径 3.2 的时候几百个点会连成一条亮毛带；而且点数一过 160 点会突然全部消失
+  //   （MiniChart 的 dense 规则）—— 这里显式要"点"，并让它小到像记录笔落下的墨点。
+  chart.opts.dotRadius = 1.9;
+  chart.opts.dotGap = 7;
+  chart.opts.dotsAlways = true;
+  chart.opts.lineWidth = 1.3;
   // ★ y 轴上限跟着设定温度走：目标 120 ℃ 时热电势只有 5.23 mV，
   //   还按 6.40 画的话曲线会被压在图的下半截
   chart.opts.yFixed = [3.70, Math.max(4.80, Math.ceil(tToMv(state.Ttarget) * 2) / 2 + 0.2)];
@@ -59758,11 +59803,7 @@ function renderChart() {
   }
 
   // x 刻度：按数据跨度取整（50 / 100 / 200 s 一格），别写死到 400 s
-  const xMaxData = Math.max(...live.map((p) => p.x), 1);
-  const xStep = xMaxData > 600 ? 200 : xMaxData > 320 ? 100 : xMaxData > 160 ? 50 : 20;
-  const xTicks = [];
-  for (let v = 0; v <= xMaxData * 1.06; v += xStep) xTicks.push(v);
-  chart.opts.xTicks = xTicks;
+  syncXAxis(live);
 
   chart.setPoints(live);
   chart.setExtraSeries([]);
@@ -59771,29 +59812,68 @@ function renderChart() {
     { y: INSTR.E1, color: 'rose' },
     { y: INSTR.E2, color: 'rose' },
   ]);
-  chart.setVLines(curveInfo
-    ? [
-      { x: curveInfo.t1, color: 'rose', label: 'E₁' },
-      { x: curveInfo.t2, color: 'rose', label: 'E₂' },
-    ]
-    : []);
+  chart.setVLines(curveVLines());
   setLegend([{ label: '热电势 E', color: 'mint' }]);
 
   if (title) title.textContent = `E – t 冷却曲线（${NAME(state.mat)}）`;
-  if (note) {
-    const last = live[live.length - 1];
-    note.innerHTML = curveInfo
-      ? `E 从 <b>4.20 mV</b> 降到 <b>4.00 mV</b> 用了 <b>${curveInfo.dt.toFixed(2)} s</b>；`
-        + `对应温度 ${mvToT(INSTR.E1).toFixed(1)} → ${mvToT(INSTR.E2).toFixed(1)} ℃（只差 ${tempSpan().toFixed(1)} ℃，`
-        + '所以这一小段可以按线性处理）。'
-      : `正在冷却：t = ${last.x.toFixed(0)} s，E = ${last.y.toFixed(3)} mV。`;
-  }
+  paintChartNote(live);
   if (howto) {
     howto.innerHTML = '同一台仪器、同一个防风筒、同形状同表面的样品，在<b>同一温度区间</b>里散热功率相同，'
       + '于是冷却所需时间正比于热容 <b>MC</b>。把三种样品的 Δt 相比，再乘上质量比，'
       + '就能用铜的标准值 0.0940 cal/(g·℃) 算出铁和铝 —— 这就是比较法：'
       + '<b>h、A、室温全都不用测</b>。';
   }
+}
+
+/** x 刻度按当前数据跨度取整（冷却过程中轴要跟着向右长） */
+function syncXAxis(live) {
+  const xMaxData = Math.max(...live.map((p) => p.x), 1);
+  const xStep = xMaxData > 600 ? 200 : xMaxData > 320 ? 100 : xMaxData > 160 ? 50 : 20;
+  const xTicks = [];
+  for (let v = 0; v <= xMaxData * 1.06; v += xStep) xTicks.push(v);
+  chart.opts.xTicks = xTicks;
+}
+
+/** E₁ / E₂ 两条竖直标记线（计时开始前不画，计时中 E₂ 跟着当前时刻走） */
+function curveVLines() {
+  if (!curveInfo || !curveInfo.t1) return [];
+  return [
+    { x: curveInfo.t1, color: 'rose', label: 'E₁', dy: 0 },
+    { x: curveInfo.t2 || state.tCool, color: 'rose', label: 'E₂', dy: 13 },
+  ];
+}
+
+function paintChartNote(live) {
+  const note = $('[data-chart-note]');
+  if (!note || !live.length) return;
+  const last = live[live.length - 1];
+  if (curveInfo && curveInfo.dt > 0) {
+    note.innerHTML = `E 从 <b>4.20 mV</b> 降到 <b>4.00 mV</b> 用了 <b>${curveInfo.dt.toFixed(2)} s</b>；`
+      + `对应温度 ${mvToT(INSTR.E1).toFixed(1)} → ${mvToT(INSTR.E2).toFixed(1)} ℃（只差 ${tempSpan().toFixed(1)} ℃，`
+      + '所以这一小段可以按线性处理）。';
+  } else if (state.timing) {
+    // ★ 计时中不能写"用了 0.00 s"：Δt 还没停表，这里显示还在走的计时
+    note.innerHTML = `计时中：已过 <b>${state.tRun.toFixed(2)} s</b> —— E 现在是 ${last.y.toFixed(3)} mV，`
+      + '降到 4.00 mV 自动停表。';
+  } else {
+    note.innerHTML = `正在冷却：t = ${last.x.toFixed(0)} s，E = ${last.y.toFixed(3)} mV，`
+      + '降到 4.20 mV 开始计时。';
+  }
+}
+
+/**
+ * 冷却过程中让 E–t 曲线**逐点长出来**。
+ * ★ 只重画图表这一层（不动左栏、表格、判据），并且按 ~8 帧/秒节流：
+ *   冷却主循环每秒推进几十个物理秒，若不节流会每帧重画三次画布。
+ */
+function tickCurve() {
+  if (state.phase !== 'cooling' || !state.run) return;
+  const live = [...curvePts];
+  live.push({ x: state.tCool, y: state.E });
+  syncXAxis(live);
+  chart.setPoints(live);
+  chart.setVLines(curveVLines());
+  if (chart.w && chart.h) paintChartNote(live);
 }
 
 // ═══════════════════════════════════════════ 动作
@@ -60117,6 +60197,7 @@ function loop(now) {
         state.timing = true;
         state.t0 = t1;
         curveInfo = { t1, t2: 0, dt: 0 };
+        state._curveAt = 0;                    // 立刻把 E₁ 标记线画出来
       }
     }
     if (state.timing) {
@@ -60134,6 +60215,12 @@ function loop(now) {
     setT('rd-E', state.E.toFixed(3));
     setT('rd-T', state.T.toFixed(1));
     setT('rd-t', state.tRun.toFixed(2));
+
+    // E–t 曲线边冷却边长：约 8 帧/秒。放在 setT 之后，保证"读数先动、曲线再跟"。
+    if (!(now - (state._curveAt || 0) < 130)) {
+      state._curveAt = now;
+      tickCurve();
+    }
   }
 
   bench.update({

@@ -24,6 +24,12 @@ export class MiniChart {
       xMin: 0, xMax: 1, yMin: 0, yMax: 1,
       autoScale: true,
       xZero: false,
+      // 数据点的画法：半径、屏幕上的最小间距（0 = 不限制）、密集时是否仍画点。
+      // ★ 逐点记录型曲线（E–t 冷却曲线）需要"点"本身看得见：半径调小 + 按屏幕距离
+      //   等间距取样，否则几百个点会连成一条粗毛带，或者在点数超过阈值时突然全消失。
+      dotRadius: 3.2,
+      dotGap: 0,
+      dotsAlways: false,
       xTickFormat: (v) => v.toFixed(2),
       yTickFormat: (v) => v.toFixed(2),
     }, opts);
@@ -248,7 +254,8 @@ export class MiniChart {
         ctx.font = '9px "JetBrains Mono", Consolas, monospace';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(l.label, Math.min(px + 4, padL + iw - 52), padT + 2);
+        // dy：两条标记线挨得很近时（E₁/E₂ 只差 Δt）标签会叠在一起，各自错开一行
+        ctx.fillText(l.label, Math.min(px + 4, padL + iw - 52), padT + 2 + (l.dy || 0));
       }
       ctx.restore();
     }
@@ -322,7 +329,7 @@ export class MiniChart {
       // 连线
       if (this.points.length > 1) {
         ctx.strokeStyle = token(this.opts.color);
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = this.opts.lineWidth || 1.6;
         ctx.globalAlpha = 0.85;
         ctx.beginPath();
         this.points.forEach((p, i) => {
@@ -334,15 +341,23 @@ export class MiniChart {
       }
       // 点：★ 曲线密采样（850 点）时**不画点**，否则 6.4 px 的圆点连成一坨粗带，
       //   把旁边做对比的细虚线全盖住了。1 V 逐点数据（91 点）才画点。
+      //   逐点记录型曲线用 dotsAlways + dotGap：点小、按屏幕间距等距落点，点数再多也不糊。
       const dense = this.points.length > 160;
-      if (!dense) {
+      const r = this.opts.dotRadius;
+      const gap = this.opts.dotGap;
+      if (!dense || this.opts.dotsAlways) {
+        let lx = Infinity, ly = Infinity;
         for (const p of this.points) {
           const px = X(p.x), py = Y(p.y);
+          if (gap > 0) {
+            if (Math.hypot(px - lx, py - ly) < gap) continue;
+            lx = px; ly = py;
+          }
           ctx.beginPath();
-          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.arc(px, py, r, 0, Math.PI * 2);
           ctx.fillStyle = token(this.opts.color);
-          ctx.shadowColor = token(this.opts.color);
-          ctx.shadowBlur = C.glow;
+          // ★ 小点别加辉光：shadowBlur 会把 r≈2 的点糊成一个亮团
+          if (r >= 2.6) { ctx.shadowColor = token(this.opts.color); ctx.shadowBlur = C.glow; }
           ctx.fill();
           ctx.shadowBlur = 0;
         }

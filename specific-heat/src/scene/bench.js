@@ -450,6 +450,33 @@ export class HeatBench {
     rimGlow.position.y = -HEAT_H / 2 + 0.004;
     heater.add(rimGlow);
 
+    // ★ 筒顶的接线柱：加热线原来是"飘在筒顶上方 8 mm"就断掉的（看着像虚接）。
+    //   这里做一只真正的接线柱（胶木底板 + 螺杆 + 上下两只螺母 + 顶帽），
+    //   导线末端垂直插进柱顶 —— 位置定在 +x/+z 一侧，正对导线爬上来的方向。
+    const tx = 0.0200, tz = 0.0200;
+    const bakelite = new THREE.MeshStandardMaterial({ color: 0x22282e, roughness: 0.86, metalness: 0.06 });
+    const nickel = this._metal(0x9aa3aa, 0.34, 0.9);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0020, 18), bakelite);
+    pad.position.set(tx, HEAT_H / 2 + 0.0010, tz);
+    pad.castShadow = true;
+    heater.add(pad);
+    const postH = 0.0125;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0026, postH, 12), nickel);
+    post.position.set(tx, HEAT_H / 2 + 0.0020 + postH / 2, tz);
+    post.castShadow = true;
+    heater.add(post);
+    const nutLow = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0034, 6), nickel);
+    nutLow.position.set(tx, HEAT_H / 2 + 0.0037, tz);
+    heater.add(nutLow);
+    const nutHigh = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0032, 6), nickel);
+    nutHigh.position.set(tx, HEAT_H / 2 + 0.0098, tz);
+    heater.add(nutHigh);
+    const termCap = new THREE.Mesh(new THREE.CylinderGeometry(0.0030, 0.0030, 0.0022, 12), nickel);
+    termCap.position.set(tx, HEAT_H / 2 + 0.0126, tz);
+    heater.add(termCap);
+    // 柱顶（世界 y 由 _rebuildHeatWire 用 heaterY 叠上去）
+    this.heatTerm = { x: tx, z: tz, top: HEAT_H / 2 + 0.0145 };
+
     this._label('加热仪', HX + 0.004, 0.46, HZ + 0.03, 0.0068, 0xa8c6d8, ['iso', 'heater']);
   }
 
@@ -1015,10 +1042,15 @@ export class HeatBench {
       new THREE.Vector3(sideX, midY, sideZ),
     ];
     for (let i = 1; i <= 4; i++) {
-      pts.push(new THREE.Vector3(sideX - i * 0.001, midY + (topY + 0.012 - midY) * (i / 4), sideZ - i * 0.001));
+      const t = i / 4;
+      pts.push(new THREE.Vector3(sideX, midY + (topY + 0.030 - midY) * t, sideZ));
     }
-    pts.push(new THREE.Vector3(HX + 0.048, topY + 0.044, HZ + 0.030));
-    pts.push(new THREE.Vector3(HX + 0.006, topY + 0.008, HZ + 0.006));
+    // 越过筒沿 → 走到接线柱正上方 → 竖直插进柱顶
+    const T = this.heatTerm || { x: 0.020, z: 0.020 };
+    pts.push(new THREE.Vector3(HX + 0.056, topY + 0.034, HZ + 0.034));
+    pts.push(new THREE.Vector3(HX + T.x + 0.001, topY + 0.033, HZ + T.z));
+    pts.push(new THREE.Vector3(HX + T.x, topY + 0.024, HZ + T.z));
+    pts.push(new THREE.Vector3(HX + T.x, topY + 0.0118, HZ + T.z));
     const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.38);
     const geo = new THREE.TubeGeometry(curve, 72, 0.0011, 6, false);
     this.heatWire.geometry.dispose();

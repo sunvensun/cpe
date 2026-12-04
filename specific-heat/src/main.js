@@ -335,6 +335,13 @@ function renderChart() {
   chart.opts.yTickFormat = (v) => v.toFixed(1);
   chart.opts.xZero = true;
   chart.opts.color = 'mint';
+  // ★ 逐点记录型曲线：小圆点 + 按屏幕距离等距落点。
+  //   半径 3.2 的时候几百个点会连成一条亮毛带；而且点数一过 160 点会突然全部消失
+  //   （MiniChart 的 dense 规则）—— 这里显式要"点"，并让它小到像记录笔落下的墨点。
+  chart.opts.dotRadius = 1.9;
+  chart.opts.dotGap = 7;
+  chart.opts.dotsAlways = true;
+  chart.opts.lineWidth = 1.3;
   // ★ y 轴上限跟着设定温度走：目标 120 ℃ 时热电势只有 5.23 mV，
   //   还按 6.40 画的话曲线会被压在图的下半截
   chart.opts.yFixed = [3.70, Math.max(4.80, Math.ceil(tToMv(state.Ttarget) * 2) / 2 + 0.2)];
@@ -359,11 +366,7 @@ function renderChart() {
   }
 
   // x 刻度：按数据跨度取整（50 / 100 / 200 s 一格），别写死到 400 s
-  const xMaxData = Math.max(...live.map((p) => p.x), 1);
-  const xStep = xMaxData > 600 ? 200 : xMaxData > 320 ? 100 : xMaxData > 160 ? 50 : 20;
-  const xTicks = [];
-  for (let v = 0; v <= xMaxData * 1.06; v += xStep) xTicks.push(v);
-  chart.opts.xTicks = xTicks;
+  syncXAxis(live);
 
   chart.setPoints(live);
   chart.setExtraSeries([]);
@@ -372,29 +375,68 @@ function renderChart() {
     { y: INSTR.E1, color: 'rose' },
     { y: INSTR.E2, color: 'rose' },
   ]);
-  chart.setVLines(curveInfo
-    ? [
-      { x: curveInfo.t1, color: 'rose', label: 'E₁' },
-      { x: curveInfo.t2, color: 'rose', label: 'E₂' },
-    ]
-    : []);
+  chart.setVLines(curveVLines());
   setLegend([{ label: '热电势 E', color: 'mint' }]);
 
   if (title) title.textContent = `E – t 冷却曲线（${NAME(state.mat)}）`;
-  if (note) {
-    const last = live[live.length - 1];
-    note.innerHTML = curveInfo
-      ? `E 从 <b>4.20 mV</b> 降到 <b>4.00 mV</b> 用了 <b>${curveInfo.dt.toFixed(2)} s</b>；`
-        + `对应温度 ${mvToT(INSTR.E1).toFixed(1)} → ${mvToT(INSTR.E2).toFixed(1)} ℃（只差 ${tempSpan().toFixed(1)} ℃，`
-        + '所以这一小段可以按线性处理）。'
-      : `正在冷却：t = ${last.x.toFixed(0)} s，E = ${last.y.toFixed(3)} mV。`;
-  }
+  paintChartNote(live);
   if (howto) {
     howto.innerHTML = '同一台仪器、同一个防风筒、同形状同表面的样品，在<b>同一温度区间</b>里散热功率相同，'
       + '于是冷却所需时间正比于热容 <b>MC</b>。把三种样品的 Δt 相比，再乘上质量比，'
       + '就能用铜的标准值 0.0940 cal/(g·℃) 算出铁和铝 —— 这就是比较法：'
       + '<b>h、A、室温全都不用测</b>。';
   }
+}
+
+/** x 刻度按当前数据跨度取整（冷却过程中轴要跟着向右长） */
+function syncXAxis(live) {
+  const xMaxData = Math.max(...live.map((p) => p.x), 1);
+  const xStep = xMaxData > 600 ? 200 : xMaxData > 320 ? 100 : xMaxData > 160 ? 50 : 20;
+  const xTicks = [];
+  for (let v = 0; v <= xMaxData * 1.06; v += xStep) xTicks.push(v);
+  chart.opts.xTicks = xTicks;
+}
+
+/** E₁ / E₂ 两条竖直标记线（计时开始前不画，计时中 E₂ 跟着当前时刻走） */
+function curveVLines() {
+  if (!curveInfo || !curveInfo.t1) return [];
+  return [
+    { x: curveInfo.t1, color: 'rose', label: 'E₁', dy: 0 },
+    { x: curveInfo.t2 || state.tCool, color: 'rose', label: 'E₂', dy: 13 },
+  ];
+}
+
+function paintChartNote(live) {
+  const note = $('[data-chart-note]');
+  if (!note || !live.length) return;
+  const last = live[live.length - 1];
+  if (curveInfo && curveInfo.dt > 0) {
+    note.innerHTML = `E 从 <b>4.20 mV</b> 降到 <b>4.00 mV</b> 用了 <b>${curveInfo.dt.toFixed(2)} s</b>；`
+      + `对应温度 ${mvToT(INSTR.E1).toFixed(1)} → ${mvToT(INSTR.E2).toFixed(1)} ℃（只差 ${tempSpan().toFixed(1)} ℃，`
+      + '所以这一小段可以按线性处理）。';
+  } else if (state.timing) {
+    // ★ 计时中不能写"用了 0.00 s"：Δt 还没停表，这里显示还在走的计时
+    note.innerHTML = `计时中：已过 <b>${state.tRun.toFixed(2)} s</b> —— E 现在是 ${last.y.toFixed(3)} mV，`
+      + '降到 4.00 mV 自动停表。';
+  } else {
+    note.innerHTML = `正在冷却：t = ${last.x.toFixed(0)} s，E = ${last.y.toFixed(3)} mV，`
+      + '降到 4.20 mV 开始计时。';
+  }
+}
+
+/**
+ * 冷却过程中让 E–t 曲线**逐点长出来**。
+ * ★ 只重画图表这一层（不动左栏、表格、判据），并且按 ~8 帧/秒节流：
+ *   冷却主循环每秒推进几十个物理秒，若不节流会每帧重画三次画布。
+ */
+function tickCurve() {
+  if (state.phase !== 'cooling' || !state.run) return;
+  const live = [...curvePts];
+  live.push({ x: state.tCool, y: state.E });
+  syncXAxis(live);
+  chart.setPoints(live);
+  chart.setVLines(curveVLines());
+  if (chart.w && chart.h) paintChartNote(live);
 }
 
 // ═══════════════════════════════════════════ 动作
@@ -718,6 +760,7 @@ function loop(now) {
         state.timing = true;
         state.t0 = t1;
         curveInfo = { t1, t2: 0, dt: 0 };
+        state._curveAt = 0;                    // 立刻把 E₁ 标记线画出来
       }
     }
     if (state.timing) {
@@ -735,6 +778,12 @@ function loop(now) {
     setT('rd-E', state.E.toFixed(3));
     setT('rd-T', state.T.toFixed(1));
     setT('rd-t', state.tRun.toFixed(2));
+
+    // E–t 曲线边冷却边长：约 8 帧/秒。放在 setT 之后，保证"读数先动、曲线再跟"。
+    if (!(now - (state._curveAt || 0) < 130)) {
+      state._curveAt = now;
+      tickCurve();
+    }
   }
 
   bench.update({
