@@ -1253,10 +1253,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   </div>
 
   <nav class="exp-switch" data-exp-switch>
-    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>装样与加热</button>
-    <button class="exp-btn" data-exp="cool"><span class="num">02</span>冷却计时</button>
-    <button class="exp-btn" data-exp="calc"><span class="num">03</span>比热容</button>
-    <button class="exp-btn" data-exp="result"><span class="num">04</span>结果</button>
+    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>装样与计时</button>
+    <button class="exp-btn" data-exp="calc"><span class="num">02</span>比热容与结果</button>
   </nav>
 
   <div class="topbar-right">
@@ -1291,7 +1289,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <p class="note">
             样品台上默认只有一根<b>热电偶针</b>。点上面的按钮把样品放上去（会从上方落进台面），
             样品会套住热电偶针 —— 热端就在样品中心。
-            三种样品<b>同体积 9.42 cm³</b>（φ20×30 圆柱），质量 84.12 / 73.85 / 25.43 g。
+            三种样品<b>同体积 9.42 cm³</b>（φ18×37 圆柱），质量 84.12 / 73.85 / 25.43 g。
             铜是<b>标准样品</b>（C = 0.0940 cal/(g·℃)），铁、铝待测。按 <b>铜 → 铁 → 铝</b> 的顺序各测 6 次。
           </p>
         </section>
@@ -1310,6 +1308,26 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         </section>
 
         <section class="ctrl-group">
+          <div class="group-title">③ 冷却计时（测 Δt） <span class="badge" data-t="mat-badge">铜 0 / 6</span></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="measure">测一次 Δt</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="auto6">自动补满 6 次</button>
+            <button class="btn btn-ghost" data-action="clearMat">清空本样品</button>
+          </div>
+          <div class="judge" data-judge="run">还没有数据</div>
+          <p class="note">
+            盖上隔热盖后样品在防风筒里自然冷却。热电势<b>掉到 4.20 mV 自动开始计时、到 4.00 mV 自动停止</b>，
+            这一段时间就是 Δt。冷却过程按演示倍率快放（到 E₁ 之前 40×，计时区间 8×）。
+          </p>
+          <p class="note">
+            数字表末位会跳，所以教材说 E₁、E₂ <b>只能取附近的值</b> —— 这正是 6 次测量结果不完全一样的原因。
+            真实实验里按「计时 / 暂停」要靠人反应，这里也保留了 ±0.05 s 的人为误差。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
           <div class="group-title">仪器参数</div>
           <div class="ctrl">
             <label><span class="ctrl-name">室温</span><span class="ctrl-val"><b data-t="p-tamb2">24.6</b> ℃</span></label>
@@ -1324,34 +1342,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         </section>
       </div>
 
-      <!-- ───────── 02 冷却计时 ───────── -->
-      <div class="exp-pane" data-exp-pane="cool">
-        <section class="ctrl-group">
-          <div class="group-title">测 Δt <span class="badge" data-t="mat-badge">铜 0 / 6</span></div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="measure">测一次 Δt</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-ghost" data-action="auto6">自动补满 6 次</button>
-            <button class="btn btn-ghost" data-action="clearMat">清空本样品</button>
-          </div>
-          <div class="judge" data-judge="run">还没有数据</div>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">怎么测</div>
-          <p class="note" style="margin-top:0">
-            盖上隔热盖后样品在防风筒里自然冷却。热电势<b>掉到 4.20 mV 自动开始计时、到 4.00 mV 自动停止</b>，
-            这一段时间就是 Δt。冷却过程按演示倍率快放（到 E₁ 之前 40×，计时区间 8×）。
-          </p>
-          <p class="note">
-            数字表末位会跳，所以教材说 E₁、E₂ <b>只能取附近的值</b> —— 这正是 6 次测量结果不完全一样的原因。
-            真实实验里按「计时 / 暂停」要靠人反应，这里也保留了 ±0.05 s 的人为误差。
-          </p>
-        </section>
-      </div>
-
-      <!-- ───────── 03 比热容 ───────── -->
+      <!-- ───────── 02 比热容与结果 ───────── -->
       <div class="exp-pane" data-exp-pane="calc">
         <section class="ctrl-group">
           <div class="group-title">平均 Δt <span class="badge" data-t="avg-badge">0 / 18</span></div>
@@ -1378,10 +1369,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             同体积的铝只有铜的 30 % 重，虽然比热容是铁的 2 倍，Δt 却最短 —— 比的是 <b>MC</b>，不是 C。
           </p>
         </section>
-      </div>
 
-      <!-- ───────── 04 结果 ───────── -->
-      <div class="exp-pane" data-exp-pane="result">
         <section class="ctrl-group">
           <div class="group-title">结论</div>
           <div class="judge" data-judge="final">还没有结果</div>
@@ -1408,7 +1396,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   <section class="stage-wrap">
     <canvas id="stage"></canvas>
 
-    <div class="vp-tag tl" data-hud-tag>实验 01 · 装样与加热</div>
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 装样与计时</div>
     <div class="view-chips" data-view-btns>
       <button class="chip is-active" data-view="iso">立体</button>
       <button class="chip" data-view="heater">加热仪</button>
@@ -1477,29 +1465,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </section>
 
           <section class="card">
-            <h3>现在该做什么</h3>
-            <p class="mnote" data-step>
-              ① 选铜样品，点「加热到 140 ℃」；② 去 02 点「测一次 Δt」；③ 每种样品各测 6 次。
-            </p>
-          </section>
-
-          <section class="card prose">
-            <h3>为什么三只样品要"同体积、同表面"</h3>
-            <p>
-              冷却法比的不是"放热多少"，而是<b>降到同一温度所用的时间</b>。样品在防风筒里自然冷却，
-              散热功率 P 只与温差和表面状况有关；而热容 MC 越大，同样散热下温度降得越慢：
-            </p>
-            <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup>　⇒　Δt ∝ MC</p>
-            <p>
-              三只样品同形状、同表面、同一个筒里，αS 完全相同，相除就消掉了。
-              所以只要量出 Δt 的比值，再乘质量比，就能从铜的标准值算出铁和铝。
-            </p>
-          </section>
-        </div>
-
-        <!-- 02 -->
-        <div class="exp-pane" data-exp-pane="cool">
-          <section class="card">
             <h3>表 1 测量记录 <span class="badge" data-t="run-badge">0 / 18</span></h3>
             <div class="scroll-table tall">
               <table class="dtable compact">
@@ -1515,6 +1480,25 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             </p>
           </section>
 
+          <section class="card">
+            <h3>现在该做什么</h3>
+            <p class="mnote" data-step>
+              ① 选铜样品，点「加热到 140 ℃」；② 再点「测一次 Δt」；③ 每种样品各测 6 次。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么三只样品要"同体积、同表面"</h3>
+            <p>
+              冷却法比的不是"放热多少"，而是<b>降到同一温度所用的时间</b>。样品在防风筒里自然冷却，
+              散热功率 P 只与温差和表面状况有关；而热容 MC 越大，同样散热下温度降得越慢：
+            </p>
+            <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup>　⇒　Δt ∝ MC</p>
+            <p>
+              三只样品同形状、同表面、同一个筒里，αS 完全相同，相除就消掉了。
+              所以只要量出 Δt 的比值，再乘质量比，就能从铜的标准值算出铁和铝。
+            </p>
+          </section>
           <section class="card">
             <h3>计时为什么取 4.20 → 4.00 mV</h3>
             <p class="mnote">
@@ -1559,10 +1543,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               公式里没有 h、没有 A、也没有室温 —— 这些"测不准"的量被比值消掉了。
             </p>
           </section>
-        </div>
 
-        <!-- 04 -->
-        <div class="exp-pane" data-exp-pane="result">
           <section class="card">
             <h3>结果</h3>
             <table class="dtable compact res-table">
@@ -1614,7 +1595,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
-            还没有数据：先在 02 里测一次（要先加热）。
+            还没有数据：先在 01 里测一次（要先加热）。
           </p>
         </section>
         <section class="card prose">
@@ -1719,16 +1700,15 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     <h2>冷却法测金属的比热容 · 实验说明</h2>
     <p class="sub">三种同体积样品在防风筒里自然冷却，测热电势从 4.20 mV 降到 4.00 mV 的时间，以铜为标准算出铁、铝的比热容</p>
     <ol class="help-steps">
-      <li><b>装样与加热</b><span>—— 选样品（铜为标准，铁、铝待测），点「加热到 140 ℃」：
-        手轮降下加热装置、通电升温、到温自动断电并升起、盖上隔热盖。</span></li>
-      <li><b>冷却计时</b><span>—— 点「测一次 Δt」：热电势由 4.20 mV 降到 4.00 mV 自动计时；
-        每种样品测 6 次（也可一键补满）。</span></li>
-      <li><b>比热容</b><span>—— 三种样品的平均 Δt 代入
-        C<sub>x</sub> = C<sub>Cu</sub>·(M<sub>Cu</sub>/M<sub>x</sub>)·(Δt<sub>x</sub>/Δt<sub>Cu</sub>)。</span></li>
-      <li><b>结果</b><span>—— 铁、铝与教材表 4-9（0.110 / 0.230 cal/(g·℃)）比较，看误差从哪来。</span></li>
+      <li><b>装样与计时</b><span>—— 选样品（铜为标准，铁、铝待测），点「加热到 140 ℃」：
+        手轮降下加热装置、通电升温、到温自动断电并升起、盖上隔热盖；
+        再点「测一次 Δt」，热电势由 4.20 mV 降到 4.00 mV 自动计时。每种样品测 6 次（也可一键补满）。</span></li>
+      <li><b>比热容与结果</b><span>—— 三种样品的平均 Δt 代入
+        C<sub>x</sub> = C<sub>Cu</sub>·(M<sub>Cu</sub>/M<sub>x</sub>)·(Δt<sub>x</sub>/Δt<sub>Cu</sub>)，
+        再与教材表 4-9（0.110 / 0.230 cal/(g·℃)）比较，看误差从哪来。</span></li>
     </ol>
     <div class="help-foot">
-      <span>样品 9.42 cm³（φ20×30）· 铜 84.12 / 铁 73.85 / 铝 25.43 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
+      <span>样品 9.42 cm³（φ18×37）· 铜 84.12 / 铁 73.85 / 铝 25.43 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>
@@ -57465,7 +57445,7 @@ const INSTR = {
   // 真实样品做不到 —— 这是比较法消不掉的那部分系统误差。
   alpha: { Cu: 1.000, Fe: 1.006, Al: 0.995 },
   // 铜在 96 ℃ 附近的时间常数 s（由铜标定，决定演示快慢）。
-  // φ20×30 的样品比 φ12×18 的 M 大 4.63 倍、散热面积大 2.78 倍 → τ 放大 1.67 倍
+  // τ 只用来定演示节奏：三种样品同形状同表面，τ ∝ M·C，比值法把它整个消掉。
   tauCu: 867,
   eRes: 0.001,         // 数字表分辨力 mV
   eJump: 0.0025,       // 数字表"跳字"导致的触发阈值不确定 mV（教材：E1、E2 只能取附近值）
@@ -57474,7 +57454,7 @@ const INSTR = {
   speedTiming: 8,      // 计时区间（E1→E2）的演示倍率，慢一点才看得清
 };
 
-const VOL = 9.42;                    // 样品体积 cm³（φ20 × 30 圆柱）
+const VOL = 9.42;                    // 样品体积 cm³（φ18 × 37 圆柱）
 const MATS = ['Cu', 'Fe', 'Al'];
 const MAT_NAME = { Cu: '铜', Fe: '铁', Al: '铝' };
 const MAT_ROLE = { Cu: '标准样品', Fe: '待测', Al: '待测' };
@@ -57791,7 +57771,7 @@ var __m_scene_bench = (function () {
  *   7—热电偶插座 8—隔热盖  9—数字测试仪  10—保温杯（冰水冷端 0 ℃）
  *
  *   加热装置挂在车架上，转手轮沿立柱升降：降下时套住立在样品台上的样品。
- *   样品 φ12×18（同体积 2 cm³），热电偶针从台下穿进样品中心。
+ *   样品 φ18×37（同体积 9.41 cm³），热电偶针从台下穿进样品中心。
  */
 const THREE = __THREE__;
 const { OrbitControls } = __ORBIT__;
@@ -57827,8 +57807,8 @@ const PLAT_Y = LIFT + 0.5 * S;   // 样品台中心
 const PLAT_H = 0.1 * S;
 const PLAT_R = 0.33 * S;      // 样品台 φ50（原来 φ60 比加热筒内腔 φ57 还大，降下时会顶住）
 const PLAT_TOP = PLAT_Y + PLAT_H / 2;
-const SAMPLE_R = 0.010;       // 样品 φ20
-const SAMPLE_H = 0.030;       // 高 30 → 9.42 cm³
+const SAMPLE_R = 0.009;       // 样品 φ18（同体积下加高：φ18×37）
+const SAMPLE_H = 0.037;       // 高 37 → 9.41 cm³
 const COVER_R = 0.78 * S;
 const COVER_T = 0.08 * S;
 const MET = { x: MX, z: MZ, w: 3.5 * S, h: 1.2 * S, d: 2.0 * S };
@@ -58064,7 +58044,14 @@ class HeatBench {
   _paintLabel(def) {
     const c = def.cv.getContext('2d');
     c.clearRect(0, 0, 256, 64);
-    c.font = '700 38px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
+    // ★ 长标签（如「冰水（冷端 0 ℃）」）按 38 px 会超出 256 画布被裁掉头一个字 → 自动缩字号
+    let fs = 38;
+    c.font = `700 ${fs}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
+    const w = c.measureText(def.text).width;
+    if (w > 236) {
+      fs = Math.max(16, Math.floor((fs * 236) / w));
+      c.font = `700 ${fs}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
+    }
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const col = theme.name === 'light' ? new THREE.Color(0x2f4454) : def.color.clone();
@@ -58274,18 +58261,20 @@ class HeatBench {
     needleBase.castShadow = true;
     g.add(needleBase);
 
-    // 热电偶针：与样品等高（30 mm），装样时正好被样品套住 —— 参考版就是这样
+    // 热电偶针：比样品矮 4 mm（装样时被样品整个套住，针尖不会从顶面冒出来 ——
+    // 之前针和样品等高，样品顶上会露一个金色小球）
     const needleMat = this._metal(0xc79a52, 0.32, 0.72);
+    const NEEDLE_H = SAMPLE_H - 0.004;
     const needle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0018, 0.0025, SAMPLE_H, 16), needleMat);
-    needle.position.y = PLAT_TOP + SAMPLE_H / 2;
+      new THREE.CylinderGeometry(0.0018, 0.0025, NEEDLE_H, 16), needleMat);
+    needle.position.y = PLAT_TOP + NEEDLE_H / 2;
     needle.castShadow = true;
     g.add(needle);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0020, 14, 10), needleMat);
-    tip.position.y = PLAT_TOP + SAMPLE_H;
+    tip.position.y = PLAT_TOP + NEEDLE_H;
     g.add(tip);
 
-    // 样品（φ20×30）：默认不装，放在台上后从上方落位
+    // 样品（φ18×37）：默认不装，放在台上后从上方落位
     this.sampleBaseY = PLAT_TOP;
     this.sampleDrop = 0;
     this.sampleGroup = new THREE.Group();
@@ -58433,16 +58422,17 @@ class HeatBench {
     led.position.set(-1.16 * S, 0.026, MET.d / 2 + 0.0016);
     g.add(led);
 
-    // 加热输出插座（四芯）
+    // 加热输出插座（四芯）—— 原来贴在面板最左边会被机壳切掉一半，往内挪 1.7 cm
+    const SOCK_X = -1.45 * S;
     const sock = this._cyl(0.08 * S, 0.06 * S, this._metal(0x1e252b, 0.6, 0.4), 'z', 18);
-    sock.position.set(-1.62 * S, 0.030, MET.d / 2 + 0.004);
+    sock.position.set(SOCK_X, 0.030, MET.d / 2 + 0.004);
     g.add(sock);
     const sockRing = new THREE.Mesh(new THREE.TorusGeometry(0.08 * S, 0.015 * S, 8, 18), this._metal(0x8d9aa5, 0.4, 0.6));
     sockRing.position.copy(sock.position);
     g.add(sockRing);
     for (let i = 0; i < 4; i++) {
       const pin = this._cyl(0.012 * S, 0.03 * S, this._metal(0xb9c4cd, 0.35, 0.8), 'z', 8);
-      pin.position.set(-1.62 * S + ((i % 2) - 0.5) * 0.06 * S,
+      pin.position.set(SOCK_X + ((i % 2) - 0.5) * 0.06 * S,
         0.030 + (Math.floor(i / 2) - 0.5) * 0.06 * S, MET.d / 2 + 0.006);
       g.add(pin);
     }
@@ -58477,7 +58467,7 @@ class HeatBench {
 
     this.termRedPos = new THREE.Vector3(MET.x - 0.34 * S, LIFT + 0.024, MET.z + MET.d / 2 + 0.012);
     this.termBlackPos = new THREE.Vector3(MET.x + 0.06 * S, LIFT + 0.024, MET.z + MET.d / 2 + 0.012);
-    this.heatPortPos = new THREE.Vector3(MET.x - 1.62 * S, LIFT + 0.030, MET.z + MET.d / 2 + 0.010);
+    this.heatPortPos = new THREE.Vector3(MET.x - 1.45 * S, LIFT + 0.030, MET.z + MET.d / 2 + 0.010);
 
     this._label('数字测试仪', MET.x - 0.02, 0.155, MET.z - 0.05, 0.0068, 0xa8c6d8, ['iso', 'meter']);
   }
@@ -58496,45 +58486,49 @@ class HeatBench {
     c.lineWidth = 3;
     c.strokeRect(8, 8, W - 16, H - 16);
 
+    // ★ 两个显示窗收窄（228×84，原来是 288×116）：窗口离开机壳边框，
+    //   下方给硬件接线端子留出一整条位置，读数也不会再挤到面板边
     const win = (x, y, w, h) => {
       c.fillStyle = '#05100b';
       c.fillRect(x, y, w, h);
       c.strokeStyle = 'rgba(20,30,26,0.9)';
-      c.lineWidth = 4;
+      c.lineWidth = 3;
       c.strokeRect(x, y, w, h);
     };
+    const WX = 74, WY = 20, WW = 228, WH = 84, WGAP = 36;
+
     // 左：热电势（三位小数）
-    win(26, 16, 288, 116);
-    c.fillStyle = '#22303a';
-    c.font = '600 21px ui-sans-serif, "Microsoft YaHei", sans-serif';
+    win(WX, WY, WW, WH);
+    c.fillStyle = '#6f9b8c';
+    c.font = '600 17px ui-sans-serif, "Microsoft YaHei", sans-serif';
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
-    c.fillText('热电势 / mV', 40, 42);
+    c.fillText('热电势 / mV', WX + 12, WY + 24);
     c.fillStyle = '#7dffc0';
-    c.font = '700 62px ui-monospace, Consolas, monospace';
+    c.font = '700 42px ui-monospace, Consolas, monospace';
     c.textAlign = 'right';
-    c.fillText(s.E.toFixed(3), 296, 116);
+    c.fillText(s.E.toFixed(3), WX + WW - 12, WY + WH - 12);
 
     // 右：计时（0.01 s）
-    win(326, 16, 288, 116);
-    c.fillStyle = '#22303a';
-    c.font = '600 21px ui-sans-serif, "Microsoft YaHei", sans-serif';
+    const RX = WX + WW + WGAP;
+    win(RX, WY, WW, WH);
+    c.fillStyle = '#6f9b8c';
+    c.font = '600 17px ui-sans-serif, "Microsoft YaHei", sans-serif';
     c.textAlign = 'left';
-    c.fillText('计时 / s', 340, 42);
+    c.fillText('计时 / s', RX + 12, WY + 24);
     c.fillStyle = '#ffd166';
-    c.font = '700 62px ui-monospace, Consolas, monospace';
+    c.font = '700 42px ui-monospace, Consolas, monospace';
     c.textAlign = 'right';
-    c.fillText(s.tRun.toFixed(2), 596, 116);
+    c.fillText(s.tRun.toFixed(2), RX + WW - 12, WY + WH - 12);
 
-    // 下半区丝印（硬件就装在这一带）
+    // ★ 丝印：写在**各自硬件正下方**（原来一行排开，RESET / START 正好被按钮压住）
     c.fillStyle = '#2b3742';
-    c.font = '600 17px ui-monospace, Consolas, monospace';
-    c.textAlign = 'left';
-    c.fillText('HEAT', 40, 186);
-    c.fillText('INPUT', 196, 186);
-    c.textAlign = 'right';
-    c.fillText('RESET', 452, 186);
-    c.fillText('START', 604, 186);
+    c.font = '600 15px ui-monospace, Consolas, monospace';
+    c.textAlign = 'center';
+    c.fillText('HEAT', 40, 190);
+    c.fillText('INPUT', 293, 190);
+    c.fillText('RESET', 448, 190);
+    c.fillText('START', 525, 190);
 
     this.pTex.needsUpdate = true;
   }
@@ -58602,16 +58596,34 @@ class HeatBench {
     rimTop.position.y = CUP.h + 0.004;
     g.add(rimTop);
 
+    // ★ 杯盖：不透明金属盖（真实的保温杯盖），压在杯口的厚沿上
+    const lidY0 = CUP.h + 0.004;
+    const lidT = 0.010;
+    const lidMat = this._metal(0x77828d, 0.34, 0.55);
+    const lid = this._cyl(CUP.r * 0.99, lidT, lidMat, 'y', 44);
+    lid.position.y = lidY0 + lidT / 2;
+    g.add(lid);
+    const lidEdge = new THREE.Mesh(
+      new THREE.TorusGeometry(CUP.r * 0.99, 0.0018, 8, 44), lidMat);
+    lidEdge.rotation.x = Math.PI / 2;
+    lidEdge.position.y = lidY0 + lidT - 0.0018;
+    g.add(lidEdge);
+    // 盖面中央凸台：热电偶冷端的接头从这里出来
+    const boss = this._cyl(CUP.r * 0.30, 0.007, this._metal(0x8b97a2, 0.30, 0.6), 'y', 24);
+    boss.position.y = lidY0 + lidT + 0.0035;
+    g.add(boss);
+    const bossTop = lidY0 + lidT + 0.007;
+
     // 中心孔接头：热电偶冷端从这里插进冰水
     const hole = this._cyl(0.05 * S, 0.06 * S, this._plastic(0x2b333a, 0.7), 'y', 16);
-    hole.position.set(0, CUP.h + 0.004, 0);
+    hole.position.set(0, bossTop + 0.002, 0);
     g.add(hole);
 
-    // 冷端探头：从接头插到液面以下
-    this.cupMouth = new THREE.Vector3(CUP.x, CUP.h + 0.020, CUP.z);
+    // 冷端探头：穿过杯盖插到液面以下
+    this.cupMouth = new THREE.Vector3(CUP.x, bossTop + 0.008, CUP.z);
     this.cupDip = new THREE.Vector3(CUP.x, CUP.h * 0.40, CUP.z);
-    const probe = this._cyl(0.0015, CUP.h * 0.70, this._metal(0xc9d6df, 0.35, 0.5), 'y', 12);
-    probe.position.set(CUP.x, CUP.h * 0.66, CUP.z);
+    const probe = this._cyl(0.0015, 0.100, this._metal(0xc9d6df, 0.35, 0.5), 'y', 12);
+    probe.position.set(CUP.x, 0.095, CUP.z);
     g.add(probe);
     const bead = new THREE.Mesh(
       new THREE.SphereGeometry(0.0024, 12, 10),
@@ -58619,7 +58631,7 @@ class HeatBench {
     bead.position.copy(this.cupDip);
     g.add(bead);
 
-    this._label('冰水（冷端 0 ℃）', CUP.x - 0.040, CUP.h + 0.040, CUP.z + 0.016, 0.0072, 0xa8c6d8, ['iso', 'cup']);
+    this._label('冰水（冷端 0 ℃）', CUP.x - 0.040, CUP.h + 0.056, CUP.z + 0.016, 0.0072, 0xa8c6d8, ['iso', 'cup']);
   }
 
   // ═══════════════════════════════════════════ 接线
@@ -59266,11 +59278,11 @@ var __m_main = (function () {
 /**
  * 用冷却法测金属的比热容 —— 主控制器（教材 4.7 / 热电偶 + Δt 法）
  *
- *   01 装样与加热：选样品 → 降下加热装置 → 加热到 140 ℃（热电势约 6.2 mV）
+ *   01 装样与计时：选样品 → 降下加热装置 → 加热到 140 ℃（热电势约 6.2 mV）
  *                  → 自动断电、升起加热装置、盖上隔热盖
- *   02 冷却计时：热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV，测这段时间 Δt；每种样品 6 次
- *   03 比热容：三种样品的平均 Δt → C_x = C_Cu·(M_Cu/M_x)·(Δt_x/Δt_Cu)
- *   04 结果：铁、铝与教材值比较，不确定度与误差来源
+ *                  → 测 Δt：热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV 的时间，每种样品 6 次
+ *   02 比热容与结果：三种样品的平均 Δt → C_x = C_Cu·(M_Cu/M_x)·(Δt_x/Δt_Cu)
+ *                  → 铁、铝与教材值比较，不确定度与误差来源
  */
 const { INSTR, MATS, MAT_NAME, VOL, massOf, cOf, heatCap, volHeat, tauOf,
   tempAt, voltAt, tToMv, mvToT, deltaT, measureDeltaT, statOf,
@@ -59285,6 +59297,7 @@ const NAME = (m) => MAT_NAME[m] || m;
 // ═══════════════════════════════════════════ 状态
 const state = {
   exp: 'setup',
+  view: 'heater',       // iso | heater | meter | cup（测 Δt 时自动切到 iso 看冷却）
   mat: 'Cu',
   phase: 'idle',        // idle | heating | ready | cooling
   heat: 0,              // 电热丝通电 0~1
@@ -59307,10 +59320,8 @@ let curvePts = [];
 let curveInfo = null;
 
 const EXP_META = {
-  setup: { title: '实验 01 · 装样与加热', ctrl: '装样与加热', view: 'heater' },
-  cool: { title: '实验 02 · 冷却计时', ctrl: '冷却与计时', view: 'iso' },
-  calc: { title: '实验 03 · 比热容', ctrl: '算比热容', view: 'meter' },
-  result: { title: '实验 04 · 结果', ctrl: '结果与误差', view: 'iso' },
+  setup: { title: '实验 01 · 装样与计时', ctrl: '装样与计时', view: 'heater' },
+  calc: { title: '实验 02 · 比热容与结果', ctrl: '比热容与结果', view: 'meter' },
 };
 
 // ═══════════════════════════════════════════ DOM
@@ -59578,7 +59589,7 @@ function renderChart() {
     chart.setHLines([]);
     chart.setVLines([]);
     if (title) title.textContent = 'E – t 冷却曲线';
-    if (note) note.textContent = '还没有数据：先在 02 里测一次（要先加热）。';
+    if (note) note.textContent = '还没有数据：先在 01 里测一次（要先加热）。';
     if (howto) howto.innerHTML = '横轴是冷却时间，纵轴是热电势。曲线是"先陡后缓"的指数形 —— '
       + '温差越大散热越快，所以越冷降得越慢。两条虚线标出 4.20 mV 与 4.00 mV，'
       + '这两条线之间的横向跨度就是测出来的 Δt。';
@@ -59628,7 +59639,7 @@ function setExp(name) {
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = EXP_META[name].title;
   // ★ 页签先设好，再由 renderAll 填内容（否则会被顶回默认页）
-  setTab(name === 'setup' ? 'data' : name === 'cool' ? 'curve' : name === 'calc' ? 'data' : 'data');
+  setTab('data');
   setView(EXP_META[name].view);
   renderAll();
 }
@@ -59640,6 +59651,7 @@ function setTab(name) {
 }
 
 function setView(name) {
+  state.view = name;
   bench.setView(name);
   $$('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === name));
   const inset = $('[data-inset]');
@@ -59693,6 +59705,10 @@ function doMeasure() {
   state.E = tToMv(INSTR.Tstart);
   state.T = INSTR.Tstart;
   curvePts = [{ x: 0, y: state.E }];
+  // 01 里也能看冷却：在加热仪特写下看不到样品，就退到立体视角；
+  // 右栏若停在「数据」就顺手切到「曲线」（原来是单独的 02 页干这件事）
+  if (state.view === 'heater') setView('iso');
+  if ($('[data-pane].is-active')?.dataset.pane === 'data') setTab('curve');
   renderAll();
   return true;
 }
@@ -59936,10 +59952,13 @@ function boot() {
   setExp('setup');
 
   // ★ 深链接要在 setExp 之后再设，否则被顶回 01
+  //   ?exp=cool / result 是合并页签之前的旧链接，映射到 01 / 02
   const q = new URLSearchParams(location.search);
-  const deep = q.get('exp');
-  if (deep && EXP_META[deep]) {
-    if (deep === 'calc' || deep === 'result' || deep === 'cool') {
+  const raw = q.get('exp');
+  const deep = raw === 'setup' || raw === 'cool' ? 'setup'
+    : raw === 'calc' || raw === 'result' ? 'calc' : null;
+  if (deep) {
+    if (deep === 'calc') {
       // 深链接直接看数据处理：三种样品各补满 6 次
       rec.runs = [];
       for (const m of MATS) {

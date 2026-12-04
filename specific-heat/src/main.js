@@ -1,11 +1,11 @@
 /**
  * 用冷却法测金属的比热容 —— 主控制器（教材 4.7 / 热电偶 + Δt 法）
  *
- *   01 装样与加热：选样品 → 降下加热装置 → 加热到 140 ℃（热电势约 6.2 mV）
+ *   01 装样与计时：选样品 → 降下加热装置 → 加热到 140 ℃（热电势约 6.2 mV）
  *                  → 自动断电、升起加热装置、盖上隔热盖
- *   02 冷却计时：热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV，测这段时间 Δt；每种样品 6 次
- *   03 比热容：三种样品的平均 Δt → C_x = C_Cu·(M_Cu/M_x)·(Δt_x/Δt_Cu)
- *   04 结果：铁、铝与教材值比较，不确定度与误差来源
+ *                  → 测 Δt：热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV 的时间，每种样品 6 次
+ *   02 比热容与结果：三种样品的平均 Δt → C_x = C_Cu·(M_Cu/M_x)·(Δt_x/Δt_Cu)
+ *                  → 铁、铝与教材值比较，不确定度与误差来源
  */
 import {
   INSTR, MATS, MAT_NAME, VOL, massOf, cOf, heatCap, volHeat, tauOf,
@@ -22,6 +22,7 @@ const NAME = (m) => MAT_NAME[m] || m;
 // ═══════════════════════════════════════════ 状态
 const state = {
   exp: 'setup',
+  view: 'heater',       // iso | heater | meter | cup（测 Δt 时自动切到 iso 看冷却）
   mat: 'Cu',
   phase: 'idle',        // idle | heating | ready | cooling
   heat: 0,              // 电热丝通电 0~1
@@ -44,10 +45,8 @@ let curvePts = [];
 let curveInfo = null;
 
 const EXP_META = {
-  setup: { title: '实验 01 · 装样与加热', ctrl: '装样与加热', view: 'heater' },
-  cool: { title: '实验 02 · 冷却计时', ctrl: '冷却与计时', view: 'iso' },
-  calc: { title: '实验 03 · 比热容', ctrl: '算比热容', view: 'meter' },
-  result: { title: '实验 04 · 结果', ctrl: '结果与误差', view: 'iso' },
+  setup: { title: '实验 01 · 装样与计时', ctrl: '装样与计时', view: 'heater' },
+  calc: { title: '实验 02 · 比热容与结果', ctrl: '比热容与结果', view: 'meter' },
 };
 
 // ═══════════════════════════════════════════ DOM
@@ -315,7 +314,7 @@ function renderChart() {
     chart.setHLines([]);
     chart.setVLines([]);
     if (title) title.textContent = 'E – t 冷却曲线';
-    if (note) note.textContent = '还没有数据：先在 02 里测一次（要先加热）。';
+    if (note) note.textContent = '还没有数据：先在 01 里测一次（要先加热）。';
     if (howto) howto.innerHTML = '横轴是冷却时间，纵轴是热电势。曲线是"先陡后缓"的指数形 —— '
       + '温差越大散热越快，所以越冷降得越慢。两条虚线标出 4.20 mV 与 4.00 mV，'
       + '这两条线之间的横向跨度就是测出来的 Δt。';
@@ -365,7 +364,7 @@ function setExp(name) {
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = EXP_META[name].title;
   // ★ 页签先设好，再由 renderAll 填内容（否则会被顶回默认页）
-  setTab(name === 'setup' ? 'data' : name === 'cool' ? 'curve' : name === 'calc' ? 'data' : 'data');
+  setTab('data');
   setView(EXP_META[name].view);
   renderAll();
 }
@@ -377,6 +376,7 @@ function setTab(name) {
 }
 
 function setView(name) {
+  state.view = name;
   bench.setView(name);
   $$('[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === name));
   const inset = $('[data-inset]');
@@ -430,6 +430,10 @@ function doMeasure() {
   state.E = tToMv(INSTR.Tstart);
   state.T = INSTR.Tstart;
   curvePts = [{ x: 0, y: state.E }];
+  // 01 里也能看冷却：在加热仪特写下看不到样品，就退到立体视角；
+  // 右栏若停在「数据」就顺手切到「曲线」（原来是单独的 02 页干这件事）
+  if (state.view === 'heater') setView('iso');
+  if ($('[data-pane].is-active')?.dataset.pane === 'data') setTab('curve');
   renderAll();
   return true;
 }
@@ -673,10 +677,13 @@ function boot() {
   setExp('setup');
 
   // ★ 深链接要在 setExp 之后再设，否则被顶回 01
+  //   ?exp=cool / result 是合并页签之前的旧链接，映射到 01 / 02
   const q = new URLSearchParams(location.search);
-  const deep = q.get('exp');
-  if (deep && EXP_META[deep]) {
-    if (deep === 'calc' || deep === 'result' || deep === 'cool') {
+  const raw = q.get('exp');
+  const deep = raw === 'setup' || raw === 'cool' ? 'setup'
+    : raw === 'calc' || raw === 'result' ? 'calc' : null;
+  if (deep) {
+    if (deep === 'calc') {
       // 深链接直接看数据处理：三种样品各补满 6 次
       rec.runs = [];
       for (const m of MATS) {

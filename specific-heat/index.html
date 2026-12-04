@@ -33,10 +33,8 @@
   </div>
 
   <nav class="exp-switch" data-exp-switch>
-    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>装样与加热</button>
-    <button class="exp-btn" data-exp="cool"><span class="num">02</span>冷却计时</button>
-    <button class="exp-btn" data-exp="calc"><span class="num">03</span>比热容</button>
-    <button class="exp-btn" data-exp="result"><span class="num">04</span>结果</button>
+    <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>装样与计时</button>
+    <button class="exp-btn" data-exp="calc"><span class="num">02</span>比热容与结果</button>
   </nav>
 
   <div class="topbar-right">
@@ -71,7 +69,7 @@
           <p class="note">
             样品台上默认只有一根<b>热电偶针</b>。点上面的按钮把样品放上去（会从上方落进台面），
             样品会套住热电偶针 —— 热端就在样品中心。
-            三种样品<b>同体积 9.42 cm³</b>（φ20×30 圆柱），质量 84.12 / 73.85 / 25.43 g。
+            三种样品<b>同体积 9.42 cm³</b>（φ18×37 圆柱），质量 84.12 / 73.85 / 25.43 g。
             铜是<b>标准样品</b>（C = 0.0940 cal/(g·℃)），铁、铝待测。按 <b>铜 → 铁 → 铝</b> 的顺序各测 6 次。
           </p>
         </section>
@@ -90,6 +88,26 @@
         </section>
 
         <section class="ctrl-group">
+          <div class="group-title">③ 冷却计时（测 Δt） <span class="badge" data-t="mat-badge">铜 0 / 6</span></div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="measure">测一次 Δt</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="auto6">自动补满 6 次</button>
+            <button class="btn btn-ghost" data-action="clearMat">清空本样品</button>
+          </div>
+          <div class="judge" data-judge="run">还没有数据</div>
+          <p class="note">
+            盖上隔热盖后样品在防风筒里自然冷却。热电势<b>掉到 4.20 mV 自动开始计时、到 4.00 mV 自动停止</b>，
+            这一段时间就是 Δt。冷却过程按演示倍率快放（到 E₁ 之前 40×，计时区间 8×）。
+          </p>
+          <p class="note">
+            数字表末位会跳，所以教材说 E₁、E₂ <b>只能取附近的值</b> —— 这正是 6 次测量结果不完全一样的原因。
+            真实实验里按「计时 / 暂停」要靠人反应，这里也保留了 ±0.05 s 的人为误差。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
           <div class="group-title">仪器参数</div>
           <div class="ctrl">
             <label><span class="ctrl-name">室温</span><span class="ctrl-val"><b data-t="p-tamb2">24.6</b> ℃</span></label>
@@ -104,34 +122,7 @@
         </section>
       </div>
 
-      <!-- ───────── 02 冷却计时 ───────── -->
-      <div class="exp-pane" data-exp-pane="cool">
-        <section class="ctrl-group">
-          <div class="group-title">测 Δt <span class="badge" data-t="mat-badge">铜 0 / 6</span></div>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="measure">测一次 Δt</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-ghost" data-action="auto6">自动补满 6 次</button>
-            <button class="btn btn-ghost" data-action="clearMat">清空本样品</button>
-          </div>
-          <div class="judge" data-judge="run">还没有数据</div>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">怎么测</div>
-          <p class="note" style="margin-top:0">
-            盖上隔热盖后样品在防风筒里自然冷却。热电势<b>掉到 4.20 mV 自动开始计时、到 4.00 mV 自动停止</b>，
-            这一段时间就是 Δt。冷却过程按演示倍率快放（到 E₁ 之前 40×，计时区间 8×）。
-          </p>
-          <p class="note">
-            数字表末位会跳，所以教材说 E₁、E₂ <b>只能取附近的值</b> —— 这正是 6 次测量结果不完全一样的原因。
-            真实实验里按「计时 / 暂停」要靠人反应，这里也保留了 ±0.05 s 的人为误差。
-          </p>
-        </section>
-      </div>
-
-      <!-- ───────── 03 比热容 ───────── -->
+      <!-- ───────── 02 比热容与结果 ───────── -->
       <div class="exp-pane" data-exp-pane="calc">
         <section class="ctrl-group">
           <div class="group-title">平均 Δt <span class="badge" data-t="avg-badge">0 / 18</span></div>
@@ -158,10 +149,7 @@
             同体积的铝只有铜的 30 % 重，虽然比热容是铁的 2 倍，Δt 却最短 —— 比的是 <b>MC</b>，不是 C。
           </p>
         </section>
-      </div>
 
-      <!-- ───────── 04 结果 ───────── -->
-      <div class="exp-pane" data-exp-pane="result">
         <section class="ctrl-group">
           <div class="group-title">结论</div>
           <div class="judge" data-judge="final">还没有结果</div>
@@ -188,7 +176,7 @@
   <section class="stage-wrap">
     <canvas id="stage"></canvas>
 
-    <div class="vp-tag tl" data-hud-tag>实验 01 · 装样与加热</div>
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 装样与计时</div>
     <div class="view-chips" data-view-btns>
       <button class="chip is-active" data-view="iso">立体</button>
       <button class="chip" data-view="heater">加热仪</button>
@@ -257,29 +245,6 @@
           </section>
 
           <section class="card">
-            <h3>现在该做什么</h3>
-            <p class="mnote" data-step>
-              ① 选铜样品，点「加热到 140 ℃」；② 去 02 点「测一次 Δt」；③ 每种样品各测 6 次。
-            </p>
-          </section>
-
-          <section class="card prose">
-            <h3>为什么三只样品要"同体积、同表面"</h3>
-            <p>
-              冷却法比的不是"放热多少"，而是<b>降到同一温度所用的时间</b>。样品在防风筒里自然冷却，
-              散热功率 P 只与温差和表面状况有关；而热容 MC 越大，同样散热下温度降得越慢：
-            </p>
-            <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup>　⇒　Δt ∝ MC</p>
-            <p>
-              三只样品同形状、同表面、同一个筒里，αS 完全相同，相除就消掉了。
-              所以只要量出 Δt 的比值，再乘质量比，就能从铜的标准值算出铁和铝。
-            </p>
-          </section>
-        </div>
-
-        <!-- 02 -->
-        <div class="exp-pane" data-exp-pane="cool">
-          <section class="card">
             <h3>表 1 测量记录 <span class="badge" data-t="run-badge">0 / 18</span></h3>
             <div class="scroll-table tall">
               <table class="dtable compact">
@@ -295,6 +260,25 @@
             </p>
           </section>
 
+          <section class="card">
+            <h3>现在该做什么</h3>
+            <p class="mnote" data-step>
+              ① 选铜样品，点「加热到 140 ℃」；② 再点「测一次 Δt」；③ 每种样品各测 6 次。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>为什么三只样品要"同体积、同表面"</h3>
+            <p>
+              冷却法比的不是"放热多少"，而是<b>降到同一温度所用的时间</b>。样品在防风筒里自然冷却，
+              散热功率 P 只与温差和表面状况有关；而热容 MC 越大，同样散热下温度降得越慢：
+            </p>
+            <p class="inline-eq">MC · dθ/dt = −α S (θ − θ₀)<sup>m</sup>　⇒　Δt ∝ MC</p>
+            <p>
+              三只样品同形状、同表面、同一个筒里，αS 完全相同，相除就消掉了。
+              所以只要量出 Δt 的比值，再乘质量比，就能从铜的标准值算出铁和铝。
+            </p>
+          </section>
           <section class="card">
             <h3>计时为什么取 4.20 → 4.00 mV</h3>
             <p class="mnote">
@@ -339,10 +323,7 @@
               公式里没有 h、没有 A、也没有室温 —— 这些"测不准"的量被比值消掉了。
             </p>
           </section>
-        </div>
 
-        <!-- 04 -->
-        <div class="exp-pane" data-exp-pane="result">
           <section class="card">
             <h3>结果</h3>
             <table class="dtable compact res-table">
@@ -394,7 +375,7 @@
           <div class="chart-legend" data-chart-legend hidden></div>
           <div class="chart-box"><canvas data-chart="main"></canvas></div>
           <p class="mnote" data-chart-note>
-            还没有数据：先在 02 里测一次（要先加热）。
+            还没有数据：先在 01 里测一次（要先加热）。
           </p>
         </section>
         <section class="card prose">
@@ -499,16 +480,15 @@
     <h2>冷却法测金属的比热容 · 实验说明</h2>
     <p class="sub">三种同体积样品在防风筒里自然冷却，测热电势从 4.20 mV 降到 4.00 mV 的时间，以铜为标准算出铁、铝的比热容</p>
     <ol class="help-steps">
-      <li><b>装样与加热</b><span>—— 选样品（铜为标准，铁、铝待测），点「加热到 140 ℃」：
-        手轮降下加热装置、通电升温、到温自动断电并升起、盖上隔热盖。</span></li>
-      <li><b>冷却计时</b><span>—— 点「测一次 Δt」：热电势由 4.20 mV 降到 4.00 mV 自动计时；
-        每种样品测 6 次（也可一键补满）。</span></li>
-      <li><b>比热容</b><span>—— 三种样品的平均 Δt 代入
-        C<sub>x</sub> = C<sub>Cu</sub>·(M<sub>Cu</sub>/M<sub>x</sub>)·(Δt<sub>x</sub>/Δt<sub>Cu</sub>)。</span></li>
-      <li><b>结果</b><span>—— 铁、铝与教材表 4-9（0.110 / 0.230 cal/(g·℃)）比较，看误差从哪来。</span></li>
+      <li><b>装样与计时</b><span>—— 选样品（铜为标准，铁、铝待测），点「加热到 140 ℃」：
+        手轮降下加热装置、通电升温、到温自动断电并升起、盖上隔热盖；
+        再点「测一次 Δt」，热电势由 4.20 mV 降到 4.00 mV 自动计时。每种样品测 6 次（也可一键补满）。</span></li>
+      <li><b>比热容与结果</b><span>—— 三种样品的平均 Δt 代入
+        C<sub>x</sub> = C<sub>Cu</sub>·(M<sub>Cu</sub>/M<sub>x</sub>)·(Δt<sub>x</sub>/Δt<sub>Cu</sub>)，
+        再与教材表 4-9（0.110 / 0.230 cal/(g·℃)）比较，看误差从哪来。</span></li>
     </ol>
     <div class="help-foot">
-      <span>样品 9.42 cm³（φ20×30）· 铜 84.12 / 铁 73.85 / 铝 25.43 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
+      <span>样品 9.42 cm³（φ18×37）· 铜 84.12 / 铁 73.85 / 铝 25.43 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>

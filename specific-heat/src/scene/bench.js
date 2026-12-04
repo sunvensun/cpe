@@ -10,7 +10,7 @@
  *   7—热电偶插座 8—隔热盖  9—数字测试仪  10—保温杯（冰水冷端 0 ℃）
  *
  *   加热装置挂在车架上，转手轮沿立柱升降：降下时套住立在样品台上的样品。
- *   样品 φ12×18（同体积 2 cm³），热电偶针从台下穿进样品中心。
+ *   样品 φ18×37（同体积 9.41 cm³），热电偶针从台下穿进样品中心。
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -46,8 +46,8 @@ const PLAT_Y = LIFT + 0.5 * S;   // 样品台中心
 const PLAT_H = 0.1 * S;
 const PLAT_R = 0.33 * S;      // 样品台 φ50（原来 φ60 比加热筒内腔 φ57 还大，降下时会顶住）
 const PLAT_TOP = PLAT_Y + PLAT_H / 2;
-const SAMPLE_R = 0.010;       // 样品 φ20
-const SAMPLE_H = 0.030;       // 高 30 → 9.42 cm³
+const SAMPLE_R = 0.009;       // 样品 φ18（同体积下加高：φ18×37）
+const SAMPLE_H = 0.037;       // 高 37 → 9.41 cm³
 const COVER_R = 0.78 * S;
 const COVER_T = 0.08 * S;
 const MET = { x: MX, z: MZ, w: 3.5 * S, h: 1.2 * S, d: 2.0 * S };
@@ -283,7 +283,14 @@ export class HeatBench {
   _paintLabel(def) {
     const c = def.cv.getContext('2d');
     c.clearRect(0, 0, 256, 64);
-    c.font = '700 38px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif';
+    // ★ 长标签（如「冰水（冷端 0 ℃）」）按 38 px 会超出 256 画布被裁掉头一个字 → 自动缩字号
+    let fs = 38;
+    c.font = `700 ${fs}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
+    const w = c.measureText(def.text).width;
+    if (w > 236) {
+      fs = Math.max(16, Math.floor((fs * 236) / w));
+      c.font = `700 ${fs}px ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif`;
+    }
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const col = theme.name === 'light' ? new THREE.Color(0x2f4454) : def.color.clone();
@@ -493,18 +500,20 @@ export class HeatBench {
     needleBase.castShadow = true;
     g.add(needleBase);
 
-    // 热电偶针：与样品等高（30 mm），装样时正好被样品套住 —— 参考版就是这样
+    // 热电偶针：比样品矮 4 mm（装样时被样品整个套住，针尖不会从顶面冒出来 ——
+    // 之前针和样品等高，样品顶上会露一个金色小球）
     const needleMat = this._metal(0xc79a52, 0.32, 0.72);
+    const NEEDLE_H = SAMPLE_H - 0.004;
     const needle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0018, 0.0025, SAMPLE_H, 16), needleMat);
-    needle.position.y = PLAT_TOP + SAMPLE_H / 2;
+      new THREE.CylinderGeometry(0.0018, 0.0025, NEEDLE_H, 16), needleMat);
+    needle.position.y = PLAT_TOP + NEEDLE_H / 2;
     needle.castShadow = true;
     g.add(needle);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0020, 14, 10), needleMat);
-    tip.position.y = PLAT_TOP + SAMPLE_H;
+    tip.position.y = PLAT_TOP + NEEDLE_H;
     g.add(tip);
 
-    // 样品（φ20×30）：默认不装，放在台上后从上方落位
+    // 样品（φ18×37）：默认不装，放在台上后从上方落位
     this.sampleBaseY = PLAT_TOP;
     this.sampleDrop = 0;
     this.sampleGroup = new THREE.Group();
@@ -652,16 +661,17 @@ export class HeatBench {
     led.position.set(-1.16 * S, 0.026, MET.d / 2 + 0.0016);
     g.add(led);
 
-    // 加热输出插座（四芯）
+    // 加热输出插座（四芯）—— 原来贴在面板最左边会被机壳切掉一半，往内挪 1.7 cm
+    const SOCK_X = -1.45 * S;
     const sock = this._cyl(0.08 * S, 0.06 * S, this._metal(0x1e252b, 0.6, 0.4), 'z', 18);
-    sock.position.set(-1.62 * S, 0.030, MET.d / 2 + 0.004);
+    sock.position.set(SOCK_X, 0.030, MET.d / 2 + 0.004);
     g.add(sock);
     const sockRing = new THREE.Mesh(new THREE.TorusGeometry(0.08 * S, 0.015 * S, 8, 18), this._metal(0x8d9aa5, 0.4, 0.6));
     sockRing.position.copy(sock.position);
     g.add(sockRing);
     for (let i = 0; i < 4; i++) {
       const pin = this._cyl(0.012 * S, 0.03 * S, this._metal(0xb9c4cd, 0.35, 0.8), 'z', 8);
-      pin.position.set(-1.62 * S + ((i % 2) - 0.5) * 0.06 * S,
+      pin.position.set(SOCK_X + ((i % 2) - 0.5) * 0.06 * S,
         0.030 + (Math.floor(i / 2) - 0.5) * 0.06 * S, MET.d / 2 + 0.006);
       g.add(pin);
     }
@@ -696,7 +706,7 @@ export class HeatBench {
 
     this.termRedPos = new THREE.Vector3(MET.x - 0.34 * S, LIFT + 0.024, MET.z + MET.d / 2 + 0.012);
     this.termBlackPos = new THREE.Vector3(MET.x + 0.06 * S, LIFT + 0.024, MET.z + MET.d / 2 + 0.012);
-    this.heatPortPos = new THREE.Vector3(MET.x - 1.62 * S, LIFT + 0.030, MET.z + MET.d / 2 + 0.010);
+    this.heatPortPos = new THREE.Vector3(MET.x - 1.45 * S, LIFT + 0.030, MET.z + MET.d / 2 + 0.010);
 
     this._label('数字测试仪', MET.x - 0.02, 0.155, MET.z - 0.05, 0.0068, 0xa8c6d8, ['iso', 'meter']);
   }
@@ -715,45 +725,49 @@ export class HeatBench {
     c.lineWidth = 3;
     c.strokeRect(8, 8, W - 16, H - 16);
 
+    // ★ 两个显示窗收窄（228×84，原来是 288×116）：窗口离开机壳边框，
+    //   下方给硬件接线端子留出一整条位置，读数也不会再挤到面板边
     const win = (x, y, w, h) => {
       c.fillStyle = '#05100b';
       c.fillRect(x, y, w, h);
       c.strokeStyle = 'rgba(20,30,26,0.9)';
-      c.lineWidth = 4;
+      c.lineWidth = 3;
       c.strokeRect(x, y, w, h);
     };
+    const WX = 74, WY = 20, WW = 228, WH = 84, WGAP = 36;
+
     // 左：热电势（三位小数）
-    win(26, 16, 288, 116);
-    c.fillStyle = '#22303a';
-    c.font = '600 21px ui-sans-serif, "Microsoft YaHei", sans-serif';
+    win(WX, WY, WW, WH);
+    c.fillStyle = '#6f9b8c';
+    c.font = '600 17px ui-sans-serif, "Microsoft YaHei", sans-serif';
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
-    c.fillText('热电势 / mV', 40, 42);
+    c.fillText('热电势 / mV', WX + 12, WY + 24);
     c.fillStyle = '#7dffc0';
-    c.font = '700 62px ui-monospace, Consolas, monospace';
+    c.font = '700 42px ui-monospace, Consolas, monospace';
     c.textAlign = 'right';
-    c.fillText(s.E.toFixed(3), 296, 116);
+    c.fillText(s.E.toFixed(3), WX + WW - 12, WY + WH - 12);
 
     // 右：计时（0.01 s）
-    win(326, 16, 288, 116);
-    c.fillStyle = '#22303a';
-    c.font = '600 21px ui-sans-serif, "Microsoft YaHei", sans-serif';
+    const RX = WX + WW + WGAP;
+    win(RX, WY, WW, WH);
+    c.fillStyle = '#6f9b8c';
+    c.font = '600 17px ui-sans-serif, "Microsoft YaHei", sans-serif';
     c.textAlign = 'left';
-    c.fillText('计时 / s', 340, 42);
+    c.fillText('计时 / s', RX + 12, WY + 24);
     c.fillStyle = '#ffd166';
-    c.font = '700 62px ui-monospace, Consolas, monospace';
+    c.font = '700 42px ui-monospace, Consolas, monospace';
     c.textAlign = 'right';
-    c.fillText(s.tRun.toFixed(2), 596, 116);
+    c.fillText(s.tRun.toFixed(2), RX + WW - 12, WY + WH - 12);
 
-    // 下半区丝印（硬件就装在这一带）
+    // ★ 丝印：写在**各自硬件正下方**（原来一行排开，RESET / START 正好被按钮压住）
     c.fillStyle = '#2b3742';
-    c.font = '600 17px ui-monospace, Consolas, monospace';
-    c.textAlign = 'left';
-    c.fillText('HEAT', 40, 186);
-    c.fillText('INPUT', 196, 186);
-    c.textAlign = 'right';
-    c.fillText('RESET', 452, 186);
-    c.fillText('START', 604, 186);
+    c.font = '600 15px ui-monospace, Consolas, monospace';
+    c.textAlign = 'center';
+    c.fillText('HEAT', 40, 190);
+    c.fillText('INPUT', 293, 190);
+    c.fillText('RESET', 448, 190);
+    c.fillText('START', 525, 190);
 
     this.pTex.needsUpdate = true;
   }
@@ -821,16 +835,34 @@ export class HeatBench {
     rimTop.position.y = CUP.h + 0.004;
     g.add(rimTop);
 
+    // ★ 杯盖：不透明金属盖（真实的保温杯盖），压在杯口的厚沿上
+    const lidY0 = CUP.h + 0.004;
+    const lidT = 0.010;
+    const lidMat = this._metal(0x77828d, 0.34, 0.55);
+    const lid = this._cyl(CUP.r * 0.99, lidT, lidMat, 'y', 44);
+    lid.position.y = lidY0 + lidT / 2;
+    g.add(lid);
+    const lidEdge = new THREE.Mesh(
+      new THREE.TorusGeometry(CUP.r * 0.99, 0.0018, 8, 44), lidMat);
+    lidEdge.rotation.x = Math.PI / 2;
+    lidEdge.position.y = lidY0 + lidT - 0.0018;
+    g.add(lidEdge);
+    // 盖面中央凸台：热电偶冷端的接头从这里出来
+    const boss = this._cyl(CUP.r * 0.30, 0.007, this._metal(0x8b97a2, 0.30, 0.6), 'y', 24);
+    boss.position.y = lidY0 + lidT + 0.0035;
+    g.add(boss);
+    const bossTop = lidY0 + lidT + 0.007;
+
     // 中心孔接头：热电偶冷端从这里插进冰水
     const hole = this._cyl(0.05 * S, 0.06 * S, this._plastic(0x2b333a, 0.7), 'y', 16);
-    hole.position.set(0, CUP.h + 0.004, 0);
+    hole.position.set(0, bossTop + 0.002, 0);
     g.add(hole);
 
-    // 冷端探头：从接头插到液面以下
-    this.cupMouth = new THREE.Vector3(CUP.x, CUP.h + 0.020, CUP.z);
+    // 冷端探头：穿过杯盖插到液面以下
+    this.cupMouth = new THREE.Vector3(CUP.x, bossTop + 0.008, CUP.z);
     this.cupDip = new THREE.Vector3(CUP.x, CUP.h * 0.40, CUP.z);
-    const probe = this._cyl(0.0015, CUP.h * 0.70, this._metal(0xc9d6df, 0.35, 0.5), 'y', 12);
-    probe.position.set(CUP.x, CUP.h * 0.66, CUP.z);
+    const probe = this._cyl(0.0015, 0.100, this._metal(0xc9d6df, 0.35, 0.5), 'y', 12);
+    probe.position.set(CUP.x, 0.095, CUP.z);
     g.add(probe);
     const bead = new THREE.Mesh(
       new THREE.SphereGeometry(0.0024, 12, 10),
@@ -838,7 +870,7 @@ export class HeatBench {
     bead.position.copy(this.cupDip);
     g.add(bead);
 
-    this._label('冰水（冷端 0 ℃）', CUP.x - 0.040, CUP.h + 0.040, CUP.z + 0.016, 0.0072, 0xa8c6d8, ['iso', 'cup']);
+    this._label('冰水（冷端 0 ℃）', CUP.x - 0.040, CUP.h + 0.056, CUP.z + 0.016, 0.0072, 0xa8c6d8, ['iso', 'cup']);
   }
 
   // ═══════════════════════════════════════════ 接线

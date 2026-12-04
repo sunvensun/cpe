@@ -28,7 +28,7 @@ export const INSTR = {
   // 真实样品做不到 —— 这是比较法消不掉的那部分系统误差。
   alpha: { Cu: 1.000, Fe: 1.006, Al: 0.995 },
   // 铜在 96 ℃ 附近的时间常数 s（由铜标定，决定演示快慢）。
-  // φ20×30 的样品比 φ12×18 的 M 大 4.63 倍、散热面积大 2.78 倍 → τ 放大 1.67 倍
+  // τ 只用来定演示节奏：三种样品同形状同表面，τ ∝ M·C，比值法把它整个消掉。
   tauCu: 867,
   eRes: 0.001,         // 数字表分辨力 mV
   eJump: 0.0025,       // 数字表"跳字"导致的触发阈值不确定 mV（教材：E1、E2 只能取附近值）
@@ -37,7 +37,7 @@ export const INSTR = {
   speedTiming: 8,      // 计时区间（E1→E2）的演示倍率，慢一点才看得清
 };
 
-export const VOL = 9.42;                    // 样品体积 cm³（φ20 × 30 圆柱）
+export const VOL = 9.42;                    // 样品体积 cm³（φ18 × 37 圆柱）
 export const MATS = ['Cu', 'Fe', 'Al'];
 export const MAT_NAME = { Cu: '铜', Fe: '铁', Al: '铝' };
 export const MAT_ROLE = { Cu: '标准样品', Fe: '待测', Al: '待测' };
