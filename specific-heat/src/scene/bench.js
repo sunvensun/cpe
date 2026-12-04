@@ -37,16 +37,18 @@ const COL_D = 0.5 * S;
 const COL_H = 6.5 * S;
 const HEAT_R = 0.5 * S;       // 加热筒半径（φ75）
 const HEAT_H = 3.0 * S;       // 加热筒高（225）
-const HEAT_UP = 4.75 * S;     // 车架升起（筒底让开筒口 + 隔热盖厚度）
-const HEAT_DOWN = 2.0 * S;    // 车架降下（筒底降到样品台面）
+const HEAT_UP = 5.00 * S;     // 车架升起（筒底要让开隔热盖 + 提手）
+const HEAT_DOWN = LIFT + 2.05 * S;  // 车架降下（筒底停在样品台面）
 const SHIELD_R = 1.2 * S;     // 防风筒半径（φ180）
 const SHIELD_H = 2.5 * S;
 const SHIELD_TOP = LIFT + 2.8 * S;
 const PLAT_Y = LIFT + 0.5 * S;   // 样品台中心
 const PLAT_H = 0.1 * S;
-const SAMPLE_R = 0.006;       // 样品 φ12
-const SAMPLE_H = 0.018;       // 高 18 → 2.03 cm³
-const COVER_R = 0.65 * S;
+const PLAT_R = 0.33 * S;      // 样品台 φ50（原来 φ60 比加热筒内腔 φ57 还大，降下时会顶住）
+const PLAT_TOP = PLAT_Y + PLAT_H / 2;
+const SAMPLE_R = 0.010;       // 样品 φ20
+const SAMPLE_H = 0.030;       // 高 30 → 9.42 cm³
+const COVER_R = 0.78 * S;
 const COVER_T = 0.08 * S;
 const MET = { x: MX, z: MZ, w: 3.5 * S, h: 1.2 * S, d: 2.0 * S };
 const CUP = { x: CX, z: CZ, r: 0.5 * S, h: 1.6 * S };
@@ -70,6 +72,7 @@ export class HeatBench {
       heaterDown: false,
       coverOn: false,
       timing: false,
+      loaded: false,        // 样品台上有没有样品（默认只有热电偶针）
     };
 
     this.heaterY = HEAT_UP;
@@ -199,20 +202,16 @@ export class HeatBench {
     for (const m of this._mats) {
       if (!m.userData.base) continue;
       m.color.copy(m.userData.base);
-      // ★ 白底上"提亮"就是"消失"：只提 0.12，金属度压到 0.40×
-      if (light) m.color.lerp(new THREE.Color(0xffffff), 0.12);
-      if ('metalness' in m) m.metalness = light ? m.userData.metal * 0.40 : m.userData.metal;
+      // ★ 白底上"提亮"就是"消失"：颜色一律保留本色，只压金属度 ——
+      //   金属度高的件会把亮白的环境映成一片白，立柱/筒壁当场和背景糊掉
+      if ('metalness' in m) m.metalness = light ? m.userData.metal * 0.28 : m.userData.metal;
+      if ('roughness' in m) m.roughness = light ? Math.min(1, m.userData.rough + 0.08) : m.userData.rough;
     }
     // 防风筒玻璃：暗场里 0.10 刚好，白底上等于没有墙 → 浅色主题加深、加一点镜面
     if (this.shieldGlass) {
       this.shieldGlass.material.opacity = light ? 0.15 : 0.13;
       this.shieldGlass.material.color.set(light ? 0x6f93aa : 0x9fc4d8);
       this.shieldGlass.material.metalness = light ? 0.35 : 0.12;
-    }
-    if (this.cupShellMat) {
-      this.cupShellMat.opacity = light ? 0.26 : 0.40;
-      this.cupShellMat.metalness = light ? 0.10 : 0.30;
-      this.cupShellMat.color.set(light ? 0x7d97a9 : 0x93a7b6);
     }
     this._paintSample();
     for (const d of this.labels || []) this._paintLabel(d);
@@ -223,6 +222,7 @@ export class HeatBench {
   _reg(mat, baseHex) {
     mat.userData.base = new THREE.Color(baseHex);
     mat.userData.metal = 'metalness' in mat ? mat.metalness : 0;
+    mat.userData.rough = 'roughness' in mat ? mat.roughness : 0.5;
     this._mats.push(mat);
     return mat;
   }
@@ -474,42 +474,55 @@ export class HeatBench {
     this._label('防风筒', HX - 0.085, 0.145, HZ + 0.055, 0.0060, 0xa8c6d8, ['iso', 'heater']);
   }
 
-  // ═══════════════════════════════════════════ 样品台 / 样品 / 热电偶针
+  // ═══════════════════════════════════════════ 样品台 / 热电偶针 / 样品
   _buildSample() {
     const g = new THREE.Group();
     g.position.set(HX, 0, HZ);
     this.scene.add(g);
 
-    // 样品台 φ120 × 7.5
-    const plate = this._cyl(0.40 * S, PLAT_H, this._metal(0x4a4a5a, 0.52, 0.35), 'y', 40);
+    // 样品台 φ50 × 7.5（参考版是 φ120 —— 那么大的台面会把样品衬得几乎看不见）
+    const plate = this._cyl(PLAT_R, PLAT_H, this._metal(0x4a4a5a, 0.52, 0.35), 'y', 40);
     plate.position.y = PLAT_Y;
+    plate.castShadow = true;
+    plate.receiveShadow = true;
     g.add(plate);
 
-    // 热电偶针：从台下穿进样品中心
-    const needleMat = this._metal(0xb9a184, 0.38, 0.7);
-    const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.0011, 0.0019, 0.016, 10), needleMat);
-    needle.position.y = PLAT_Y + PLAT_H / 2 + 0.008;
-    g.add(needle);
-    const needleBase = this._cyl(0.06 * S, 0.05 * S, this._metal(0x8d9aa5, 0.44, 0.5), 'y', 14);
-    needleBase.position.y = LIFT + 0.55 * S;
+    // 热电偶针座（台面中心，针从座里伸出来）
+    const needleBase = this._cyl(0.095 * S, 0.075 * S, this._metal(0x9aa5b0, 0.42, 0.55), 'y', 18);
+    needleBase.position.y = PLAT_TOP + 0.037 * S;
+    needleBase.castShadow = true;
     g.add(needleBase);
 
-    // 样品（φ12×18）：立在样品台上
+    // 热电偶针：与样品等高（30 mm），装样时正好被样品套住 —— 参考版就是这样
+    const needleMat = this._metal(0xc79a52, 0.32, 0.72);
+    const needle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0018, 0.0025, SAMPLE_H, 16), needleMat);
+    needle.position.y = PLAT_TOP + SAMPLE_H / 2;
+    needle.castShadow = true;
+    g.add(needle);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0020, 14, 10), needleMat);
+    tip.position.y = PLAT_TOP + SAMPLE_H;
+    g.add(tip);
+
+    // 样品（φ20×30）：默认不装，放在台上后从上方落位
+    this.sampleBaseY = PLAT_TOP;
+    this.sampleDrop = 0;
     this.sampleGroup = new THREE.Group();
-    this.sampleGroup.position.set(0, PLAT_Y + PLAT_H / 2, 0);
+    this.sampleGroup.position.set(0, PLAT_TOP, 0);
+    this.sampleGroup.visible = false;
     g.add(this.sampleGroup);
 
     this.bodyMat = new THREE.MeshStandardMaterial({
       color: BASE_COLOR.Cu, roughness: 0.38, metalness: 0.55,
     });
     this._reg(this.bodyMat, BASE_COLOR.Cu);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(SAMPLE_R, SAMPLE_R, SAMPLE_H, 32), this.bodyMat);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(SAMPLE_R, SAMPLE_R, SAMPLE_H, 36), this.bodyMat);
     body.position.y = SAMPLE_H / 2;
     body.castShadow = true;
     body.receiveShadow = true;
     this.sampleGroup.add(body);
-    for (const y of [0.0005, SAMPLE_H - 0.0005]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(SAMPLE_R - 0.0003, 0.00035, 6, 26), this.bodyMat);
+    for (const y of [0.0006, SAMPLE_H - 0.0006]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(SAMPLE_R - 0.0004, 0.0005, 6, 30), this.bodyMat);
       ring.rotation.x = Math.PI / 2;
       ring.position.y = y;
       this.sampleGroup.add(ring);
@@ -534,8 +547,22 @@ export class HeatBench {
     this.bodyMat.metalness = theme.name === 'light' ? 0.36 : 0.55;
   }
 
+  /** 把样品从台上取下来（回到"只有热电偶针"的初始状态） */
+  unloadSample() {
+    this.state.loaded = false;
+    this.sampleGroup.visible = false;
+    this.sampleDrop = 0;
+    this.sampleDropT0 = 0;
+    this.sampleGroup.position.y = this.sampleBaseY;
+  }
+
   setMat(mat) {
+    const fresh = !this.state.loaded || this.state.mat !== mat;
     this.state.mat = mat;
+    this.state.loaded = true;
+    this.sampleGroup.visible = true;
+    if (fresh) { this.sampleDrop = 0.048; this.sampleDropT0 = performance.now(); }
+    else this.sampleDropT0 = 0;
     this._paintSample();
   }
 
@@ -545,28 +572,48 @@ export class HeatBench {
     this.scene.add(g);
     this.cover = g;
 
-    const mat = this._metal(0x3f4a54, 0.5, 0.5);
+    const mat = this._metal(0x76818d, 0.42, 0.5);
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(COVER_R, COVER_R, COVER_T, 40), mat);
     disc.castShadow = true;
     disc.receiveShadow = true;
     g.add(disc);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(COVER_R, 0.02 * S, 8, 40), this._metal(0x59646e, 0.42, 0.6));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(COVER_R, 0.02 * S, 8, 40), this._metal(0x9aa5b0, 0.34, 0.62));
     ring.rotation.x = Math.PI / 2;
     ring.position.y = COVER_T / 2;
     g.add(ring);
-    const handle = this._cyl(0.055 * S, 0.16 * S, this._metal(0x8d9aa5, 0.36, 0.7), 'y', 14);
+    const handle = this._cyl(0.065 * S, 0.13 * S, this._metal(0xb0bcc7, 0.32, 0.72), 'y', 14);
     handle.position.y = COVER_T / 2 + 0.06 * S;
     g.add(handle);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07 * S, 14, 10), this._plastic(0x2b333a, 0.6));
-    knob.position.y = COVER_T / 2 + 0.13 * S;
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.085 * S, 16, 12), this._plastic(0x2b333a, 0.6));
+    knob.position.y = COVER_T / 2 + 0.185 * S;
     g.add(knob);
 
     // 台面左侧停放位 → 防风筒口
     this.coverTable = new THREE.Vector3(HX - 0.098, LIFT + COVER_T / 2, HZ + 0.185);
     this.coverShield = new THREE.Vector3(HX, SHIELD_TOP + COVER_T / 2 + 0.0012, HZ);
     g.position.copy(this.coverTable);
+    this.coverT = 0;
 
     this._label('隔热盖', HX - 0.098, 0.075, HZ + 0.185, 0.0055, 0xa8c6d8, ['iso', 'heater']);
+  }
+
+  /** 隔热盖的搬运路径：抬起 → 平移到筒口上方 → 落下（取下时原路返回） */
+  _coverPath(t) {
+    const a = this.coverTable, b = this.coverShield;
+    if (t <= 0) return a.clone();
+    if (t >= 1) return b.clone();
+    const yTop = b.y + 0.072;                  // 抬到筒口上方 7 cm，够越过筒口蓝圈
+    const ease = (u) => u * u * (3 - 2 * u);
+    if (t < 0.40) {
+      const u = ease(t / 0.40);
+      return new THREE.Vector3(a.x, a.y + (yTop - a.y) * u, a.z);
+    }
+    if (t < 0.74) {
+      const u = ease((t - 0.40) / 0.34);
+      return new THREE.Vector3(a.x + (b.x - a.x) * u, yTop, a.z + (b.z - a.z) * u);
+    }
+    const u = ease((t - 0.74) / 0.26);
+    return new THREE.Vector3(b.x, yTop + (b.y - yTop) * u, b.z);
   }
 
   // ═══════════════════════════════════════════ 数字测试仪
@@ -717,92 +764,81 @@ export class HeatBench {
     g.position.set(CUP.x, 0, CUP.z);
     this.scene.add(g);
 
-    // 杯壁半透明 —— 否则"冰水"看不见，学生不知道冷端在哪
+    // 杯壁：不透明（参考版就是一个灰色金属筒，只是没有敞口）
+    const shellMat = this._metal(0x6e7883, 0.34, 0.55);
+    this.cupShellMat = shellMat;
     const shell = new THREE.Mesh(
-      new THREE.CylinderGeometry(CUP.r, CUP.r * 0.92, CUP.h, 36, 1, true),
-      new THREE.MeshStandardMaterial({
-        color: 0x93a7b6, roughness: 0.28, metalness: 0.30,
-        transparent: true, opacity: 0.40, side: THREE.DoubleSide, depthWrite: false,
-      })
-    );
-    this.cupShellMat = shell.material;
+      new THREE.CylinderGeometry(CUP.r, CUP.r * 0.90, CUP.h, 40, 1, true), shellMat);
     shell.position.y = CUP.h / 2;
+    shell.castShadow = true;
+    shell.receiveShadow = true;
     g.add(shell);
 
-    const inner = new THREE.Mesh(
-      new THREE.CylinderGeometry(CUP.r * 0.90, CUP.r * 0.84, CUP.h - 0.01, 30, 1, true),
-      new THREE.MeshStandardMaterial({
-        color: 0xdfe9f0, roughness: 0.3, metalness: 0.1,
-        transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false,
-      })
-    );
-    inner.position.y = CUP.h / 2;
-    g.add(inner);
-
-    const bottom = new THREE.Mesh(
-      new THREE.CircleGeometry(CUP.r * 0.92, 30),
-      new THREE.MeshStandardMaterial({ color: 0x8fa2b0, roughness: 0.45, metalness: 0.3 })
-    );
-    bottom.rotation.x = -Math.PI / 2;
+    const bottom = this._cyl(CUP.r * 0.90, 0.008, shellMat, 'y', 40);
     bottom.position.y = 0.004;
     g.add(bottom);
 
-    // 冰水
+    // 内壁（深色，BackSide）：敞口俯视时杯里是暗的，冰水才显得"在下面"
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(CUP.r * 0.92, CUP.r * 0.83, CUP.h - 0.004, 36, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0x2b3a46, roughness: 0.55, metalness: 0.2, side: THREE.BackSide }));
+    inner.position.y = CUP.h / 2 + 0.002;
+    g.add(inner);
+
+    // 冰水（从杯口俯视可见）
     this.waterMat = new THREE.MeshStandardMaterial({
-      color: 0x2f86b8, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.80,
-    });
+      color: 0x2f86b8, roughness: 0.05, metalness: 0.0,
+      transparent: true, opacity: 0.88 });
     const water = new THREE.Mesh(
-      new THREE.CylinderGeometry(CUP.r * 0.86, CUP.r * 0.80, CUP.h * 0.62, 30), this.waterMat);
-    water.position.y = 0.005 + CUP.h * 0.31;
+      new THREE.CylinderGeometry(CUP.r * 0.84, CUP.r * 0.79, CUP.h * 0.70, 32), this.waterMat);
+    water.position.y = 0.006 + CUP.h * 0.35;
     g.add(water);
 
     // 浮冰
     const iceMat = new THREE.MeshStandardMaterial({
-      color: 0xf7fdff, roughness: 0.05, metalness: 0.0, transparent: true, opacity: 0.92,
-    });
-    for (let i = 0; i < 5; i++) {
-      const s = CUP.r * 0.30 + (i % 3) * CUP.r * 0.07;
-      const ice = new THREE.Mesh(new THREE.BoxGeometry(s, s * 0.75, s * 0.9), iceMat);
-      const a = i * 1.55;
-      ice.position.set(Math.cos(a) * CUP.r * 0.32, CUP.h * 0.55 + (i % 3) * CUP.h * 0.05, Math.sin(a) * CUP.r * 0.32);
+      color: 0xf7fdff, roughness: 0.06, metalness: 0.0, transparent: true, opacity: 0.95 });
+    for (let i = 0; i < 6; i++) {
+      const a = CUP.r * 0.30 + (i % 3) * CUP.r * 0.08;
+      const ice = new THREE.Mesh(new THREE.BoxGeometry(a, a * 0.7, a * 0.9), iceMat);
+      const th = i * 1.55;
+      ice.position.set(Math.cos(th) * CUP.r * 0.34, CUP.h * 0.60 + (i % 3) * CUP.h * 0.045,
+        Math.sin(th) * CUP.r * 0.34);
       ice.rotation.set(i * 0.6, i * 1.2, i * 0.5);
       g.add(ice);
     }
 
-    // 杯口厚沿
+    // 杯口厚沿（外圈 + 内圈台阶，看得到杯壁有厚度）
+    const rimMat = this._metal(0x7e8a96, 0.30, 0.50);
     const rim = new THREE.Mesh(
-      new THREE.CylinderGeometry(CUP.r + 0.0015, CUP.r + 0.0015, 0.006, 36, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x9fb0bd, roughness: 0.32, metalness: 0.35, side: THREE.DoubleSide })
-    );
+      new THREE.CylinderGeometry(CUP.r + 0.0012, CUP.r + 0.0012, 0.008, 40, 1, true), rimMat);
     rim.position.y = CUP.h;
     g.add(rim);
     const rimTop = new THREE.Mesh(
-      new THREE.RingGeometry(CUP.r * 0.86, CUP.r + 0.0015, 36),
-      new THREE.MeshStandardMaterial({ color: 0xb9c8d3, roughness: 0.35, metalness: 0.3, side: THREE.DoubleSide })
-    );
+      new THREE.RingGeometry(CUP.r * 0.90, CUP.r + 0.0012, 40),
+      new THREE.MeshStandardMaterial({ color: 0x94a2ae, roughness: 0.32, metalness: 0.42, side: THREE.DoubleSide }));
     rimTop.rotation.x = -Math.PI / 2;
-    rimTop.position.y = CUP.h + 0.003;
+    rimTop.position.y = CUP.h + 0.004;
     g.add(rimTop);
 
-    // 中心孔：冷端从这里插进去
-    const hole = this._cyl(0.04 * S, 0.1 * S, this._plastic(0x2b333a, 0.7), 'y', 16);
+    // 中心孔接头：热电偶冷端从这里插进冰水
+    const hole = this._cyl(0.05 * S, 0.06 * S, this._plastic(0x2b333a, 0.7), 'y', 16);
     hole.position.set(0, CUP.h + 0.004, 0);
     g.add(hole);
 
-    // 冷端浸在冰水里
-    this.cupMouth = new THREE.Vector3(CUP.x, CUP.h + 0.012, CUP.z);
-    this.cupDip = new THREE.Vector3(CUP.x + 0.002, CUP.h * 0.42, CUP.z + 0.002);
-    const probe = this._cyl(0.0016, CUP.h * 0.78, this._metal(0xc9d6df, 0.35, 0.5), 'y', 12);
-    probe.position.set(CUP.x + 0.001, CUP.h * 0.72, CUP.z + 0.0015);
-    this.scene.add(probe);
+    // 冷端探头：从接头插到液面以下
+    this.cupMouth = new THREE.Vector3(CUP.x, CUP.h + 0.020, CUP.z);
+    this.cupDip = new THREE.Vector3(CUP.x, CUP.h * 0.40, CUP.z);
+    const probe = this._cyl(0.0015, CUP.h * 0.70, this._metal(0xc9d6df, 0.35, 0.5), 'y', 12);
+    probe.position.set(CUP.x, CUP.h * 0.66, CUP.z);
+    g.add(probe);
     const bead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0026, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0x8d6a4a, roughness: 0.5, metalness: 0.6 })
-    );
+      new THREE.SphereGeometry(0.0024, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x8d6a4a, roughness: 0.5, metalness: 0.6 }));
     bead.position.copy(this.cupDip);
-    this.scene.add(bead);
+    g.add(bead);
 
-    this._label('冰水（冷端 0 ℃）', CUP.x - 0.03, CUP.h + 0.035, CUP.z + 0.012, 0.0054, 0xa8c6d8, ['iso', 'cup']);
+    this._label('冰水（冷端 0 ℃）', CUP.x - 0.040, CUP.h + 0.040, CUP.z + 0.016, 0.0072, 0xa8c6d8, ['iso', 'cup']);
   }
 
   // ═══════════════════════════════════════════ 接线
@@ -834,11 +870,13 @@ export class HeatBench {
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     const sock = this.tcSocket;
 
-    // ① 热电偶针 → 插座（黑红相间的补偿导线）
+    // ① 热电偶针 → 插座（黑红相间的补偿导线）：从针座底下引出，沿台面下方绕到插座，
+    //    不要从台面正中心垂下来（会像一根断掉的线头）
     this._stripedWire([
-      V(HX, LIFT + 0.03, HZ),
-      V(HX + 0.030, LIFT + 0.010, HZ + 0.020),
-      V(HX + 0.080, LIFT + 0.006, HZ + 0.038),
+      V(HX, PLAT_TOP - 0.002, HZ),
+      V(HX + 0.014, 0.0415, HZ + 0.011),
+      V(HX + 0.030, 0.0335, HZ + 0.026),
+      V(HX + 0.070, 0.0315, HZ + 0.038),
       sock.clone(),
     ], 0.0012, 14);
 
@@ -872,7 +910,7 @@ export class HeatBench {
     ], 0xa52e26, 0.0014);
 
     // ⑤ 加热线：测试仪加热插座 → 加热筒顶（随升降重建）
-    this.heatWireMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.75, metalness: 0.1 });
+    this.heatWireMat = new THREE.MeshStandardMaterial({ color: 0x54341f, roughness: 0.82, metalness: 0.06 });
     this.heatWire = new THREE.Mesh(new THREE.BufferGeometry(), this.heatWireMat);
     this.heatWire.castShadow = true;
     this.scene.add(this.heatWire);
@@ -880,19 +918,27 @@ export class HeatBench {
   }
 
   _rebuildHeatWire() {
+    // 参考版的做法：从测试仪前面的输出口出来，沿前侧（z 固定）悬空升起，
+    // 最后从上前方垂到加热筒顶 —— 不是顺着地面/立柱爬上去
     const p0 = this.heatPortPos;
-    const top = this.heaterY + HEAT_H / 2;
-    const pts = [
-      p0.clone(),
-      new THREE.Vector3(MET.x - 0.070, LIFT + 0.020, MET.z + MET.d / 2 + 0.045),
-      new THREE.Vector3(-0.060, LIFT + 0.016, 0.085),
-      new THREE.Vector3(HX + 0.085, LIFT + 0.016, 0.030),
-      new THREE.Vector3(HX + 0.062, top * 0.55, 0.022),
-      new THREE.Vector3(HX + 0.030, top - 0.020, 0.012),
-      new THREE.Vector3(HX + 0.010, top - 0.004, 0.004),
-    ];
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.3);
-    const geo = new THREE.TubeGeometry(curve, 64, 0.0018, 6, false);
+    const topY = this.heaterY + HEAT_H / 2;
+    const apexY = Math.min(topY + 0.052, LIFT + COL_H - 0.006);   // 弧顶不越过立柱
+    const frontZ = MET.z + MET.d / 2 + 0.026;
+    const pts = [p0.clone()];
+    const n = 9;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const w = (1 - t) * (1 - t);                      // 靠近加热仪时 x 收拢
+      pts.push(new THREE.Vector3(
+        p0.x * w + HX * (1 - w),
+        p0.y + (apexY - p0.y) * t,
+        p0.z + (frontZ - p0.z) * Math.min(1, t * 4),
+      ));
+    }
+    pts.push(new THREE.Vector3(HX, topY + 0.034, HZ + 0.048));
+    pts.push(new THREE.Vector3(HX, topY + 0.004, HZ + 0.009));
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.38);
+    const geo = new THREE.TubeGeometry(curve, 72, 0.0011, 6, false);
     this.heatWire.geometry.dispose();
     this.heatWire.geometry = geo;
   }
@@ -902,20 +948,40 @@ export class HeatBench {
     Object.assign(this.state, s);
 
     // 加热装置升降（手轮随之转动）
+    // ★ 时间驱动：按帧插值在 6 fps 的无头/弱机上一帧只走 12 %，升降会慢 5 倍
     const targetY = this.state.heaterDown ? HEAT_DOWN : HEAT_UP;
+    const nowH = performance.now();
+    const dth = Math.min(0.5, (nowH - (this._heatPrev || nowH)) / 1000);
+    this._heatPrev = nowH;
     const prev = this.heaterY;
-    this.heaterY += (targetY - this.heaterY) * 0.12;
-    if (Math.abs(targetY - this.heaterY) < 0.0006) this.heaterY = targetY;
+    const diff = targetY - this.heaterY;
+    const maxStep = 0.22 * dth;                 // 0.22 m/s ≈ 1 s 走完全程
+    this.heaterY += Math.abs(diff) <= maxStep ? diff : Math.sign(diff) * maxStep;
     this.carriage.position.y = this.heaterY;
     const dY = this.heaterY - prev;
     this.wheelAngle -= dY * 26;              // 升降 1 m ≈ 转 4.1 rad
     this.wheelSpin.rotation.z = this.wheelAngle;
     if (Math.abs(dY) > 1e-5) this._rebuildHeatWire();
 
-    // 隔热盖：台面 ↔ 防风筒口
-    const tgt = this.state.coverOn ? this.coverShield : this.coverTable;
-    this.cover.position.lerp(tgt, 0.14);
-    if (this.cover.position.distanceTo(tgt) < 0.0008) this.cover.position.copy(tgt);
+    // 装样：默认台上只有热电偶针；放上样品后从上方落到台面
+    this.sampleGroup.visible = !!this.state.loaded;
+    if (this.sampleDropT0) {
+      const k = Math.min(1, (performance.now() - this.sampleDropT0) / 420);
+      this.sampleDrop = 0.048 * (1 - k) * (1 - k);
+      if (k >= 1) { this.sampleDrop = 0; this.sampleDropT0 = 0; }
+    }
+    this.sampleGroup.position.y = this.sampleBaseY + this.sampleDrop;
+
+    // 隔热盖：台面停放位 → 抬起 → 平移到筒口 → 落下（不是一条直线穿墙）
+    // ★ 用时间推进而不是按帧插值：无头/低帧率下按帧插值会慢好几倍
+    const now = performance.now();
+    const dtc = Math.min(0.5, (now - (this._coverPrev || now)) / 1000);
+    this._coverPrev = now;
+    const tgtT = this.state.coverOn ? 1 : 0;
+    const step = dtc / 0.85;
+    if (this.coverT < tgtT) this.coverT = Math.min(tgtT, this.coverT + step);
+    else if (this.coverT > tgtT) this.coverT = Math.max(tgtT, this.coverT - step);
+    this.cover.position.copy(this._coverPath(this.coverT));
 
     // 电热丝通电：暗红 → 橙红（样品本身不发光）
     const h = clamp(this.state.heat, 0, 1);
@@ -935,10 +1001,10 @@ export class HeatBench {
       if (d.sp && d.views) d.sp.visible = d.views.includes(name);
     }
     const V = {
-      iso: { p: [0.52, 0.56, 0.92], t: [0.01, 0.19, 0.0] },
-      heater: { p: [0.20, 0.46, 0.80], t: [HX + 0.01, 0.22, HZ + 0.01] },
+      iso: { p: [0.46, 0.50, 0.84], t: [0.035, 0.185, 0.01] },
+      heater: { p: [0.30, 0.66, 1.00], t: [HX + 0.01, 0.26, HZ + 0.02] },
       meter: { p: [0.36, 0.31, 0.62], t: [MET.x - 0.01, 0.055, MET.z + 0.03] },
-      cup: { p: [0.19, 0.35, 0.76], t: [CUP.x - 0.01, 0.06, CUP.z] },
+      cup: { p: [0.12, 0.44, 0.62], t: [CUP.x - 0.005, 0.055, CUP.z] },
     }[name];
     if (!V) return;
     // ★ 画布越窄（小笔记本、竖屏），水平视野越小 → 机位按比例往后拉

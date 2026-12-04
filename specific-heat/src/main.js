@@ -32,6 +32,7 @@ const state = {
   timing: false,
   heaterDown: false,
   coverOn: false,
+  loaded: false,        // 样品台上有没有样品（默认只有热电偶针）
   heatT0: 0,
   run: null,            // 本次测量的触发阈值（含跳字）
 };
@@ -105,7 +106,8 @@ function renderReadout() {
   setT('rd-E', state.E.toFixed(3));
   setT('rd-T', state.T.toFixed(1));
   setT('rd-t', state.tRun.toFixed(2));
-  const st = state.phase === 'heating' ? '加热中'
+  const st = !state.loaded ? '待装样'
+    : state.phase === 'heating' ? '加热中'
     : state.phase === 'cooling' ? (state.timing ? '计时中' : '冷却中')
       : state.phase === 'ready' ? (nOf(state.mat) ? '已测一次' : '已到温')
         : (nOf(state.mat) ? `已测 ${nOf(state.mat)} 次` : '待加热');
@@ -133,9 +135,12 @@ function renderParams() {
     : state.phase === 'cooling'
       ? `正在冷却：热电势掉到 <b>4.20 mV</b> 自动开始计时，到 <b>4.00 mV</b> 自动停止。`
       : state.phase === 'ready'
-        ? `样品在 ${NAME(state.mat)}，已测 <b>${n} / ${INSTR.nRep}</b> 次。${n >= INSTR.nRep ? '这个样品测满了，换下一个样品。' : '再点「加热到 140 ℃」做下一次。'}`
-        : `① 先点「加热到 140 ℃」（自动降下加热装置、升温、断电、升起、盖隔热盖）；② 再点「测一次 Δt」；`
-          + `③ 每种样品测 6 次，按 铜 → 铁 → 铝 的顺序做完。`;
+        ? `正在测${NAME(state.mat)}，已测 <b>${n} / ${INSTR.nRep}</b> 次。${n >= INSTR.nRep ? '这个样品测满了，换下一个样品。' : '再点「加热到 140 ℃」做下一次。'}`
+        : !state.loaded
+          ? `① 先在左栏选一只样品（<b>铜</b>作标准，先测铜）放进样品台；② 点「加热到 140 ℃」；`
+            + `③ 再点「测一次 Δt」。每种样品测 6 次。`
+          : `① 点「加热到 140 ℃」（自动降下加热装置、升温、断电、升起、盖隔热盖）；② 再点「测一次 Δt」；`
+            + `③ 每种样品测 6 次，按 铜 → 铁 → 铝 的顺序做完。`;
 }
 
 function renderTable() {
@@ -186,7 +191,7 @@ function renderResult() {
     setT(`r-u-${m}`, r.ok ? r.u.toFixed(4) : '—');
     setT(`r-ru-${m}`, r.ok ? (r.rel * 100).toFixed(2) : '—');
     setT(`r-ref-${m}`, cOf(m).toFixed(4));
-    setT(`r-err-${m}`, r.ok ? r.err.toFixed(2) : '—');
+    setT(`r-err-${m}`, r.ok ? (r.err >= 0 ? '+' : '') + r.err.toFixed(2) : '—');
     setT(`r-dt-${m}`, r.ok ? r.x.mean.toFixed(2) : '—');
   }
   const concl = $('[data-concl]');
@@ -250,7 +255,7 @@ function renderJudges() {
 
 function renderControls() {
   $$('[data-mat]').forEach((b) => {
-    const on = b.dataset.mat === state.mat;
+    const on = state.loaded && b.dataset.mat === state.mat;
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
     b.querySelector('[data-n]')?.replaceChildren(document.createTextNode(`${nOf(b.dataset.mat)}/${INSTR.nRep}`));
@@ -258,7 +263,7 @@ function renderControls() {
 
   const busy = state.phase === 'heating' || state.phase === 'cooling';
   $$('[data-action="heat"]').forEach((b) => {
-    b.disabled = busy;
+    b.disabled = busy || !state.loaded;
     b.textContent = state.phase === 'heating' ? '升温中…' : '加热到 140 ℃';
     b.classList.toggle('is-on', state.phase === 'heating');
   });
@@ -266,7 +271,7 @@ function renderControls() {
     b.disabled = state.phase !== 'ready' || nOf(state.mat) >= INSTR.nRep;
   });
   $$('[data-action="auto6"]').forEach((b) => {
-    b.disabled = busy || nOf(state.mat) >= INSTR.nRep;
+    b.disabled = busy || !state.loaded || nOf(state.mat) >= INSTR.nRep;
   });
   $$('[data-action="clearMat"]').forEach((b) => { b.disabled = busy || !nOf(state.mat); });
 }
@@ -295,7 +300,7 @@ function renderChart() {
   chart.opts.yTickFormat = (v) => v.toFixed(1);
   chart.opts.xZero = true;
   chart.opts.color = 'mint';
-  chart.opts.xTicks = [0, 60, 120, 180, 240];
+  chart.opts.xTicks = [0, 100, 200, 300, 400];
   chart.opts.yFixed = [3.70, 6.40];
 
   const live = [...curvePts];
@@ -385,6 +390,7 @@ function setView(name) {
 /** 加热一次：移开隔热盖 → 降下加热装置 → 通电升温 → 断电 → 升起 → 盖隔热盖 */
 function doHeat() {
   if (state.phase === 'heating' || state.phase === 'cooling') return;
+  if (!state.loaded) { flash('样品台上还没有样品：先在左栏选一只样品放上去', 'off', 2600); return; }
   if (nOf(state.mat) >= INSTR.nRep) { flash('这个样品已经测满 6 次，换一个样品', 'off'); return; }
   state.phase = 'heating';
   state.heatT0 = performance.now();
@@ -445,6 +451,7 @@ function finishRun(dt) {
 /** 自动把当前样品补满 6 次 */
 function autoSix() {
   if (state.phase === 'heating' || state.phase === 'cooling') return;
+  if (!state.loaded) { flash('先选一只样品放到样品台上', 'off', 2400); return; }
   let guard = 0;
   while (nOf(state.mat) < INSTR.nRep && guard++ < 12) {
     rec.runs.push({ mat: state.mat, n: nOf(state.mat) + 1, dt: measureDeltaT(state.mat) });
@@ -477,10 +484,10 @@ function resetAll() {
   curvePts = [];
   curveInfo = null;
   Object.assign(state, {
-    mat: 'Cu', phase: 'idle', heat: 0, T: INSTR.Tamb, E: 0,
+    mat: 'Cu', phase: 'idle', heat: 0, T: INSTR.Tamb, E: 0, loaded: false,
     tCool: 0, tRun: 0, timing: false, heaterDown: false, coverOn: false, run: null,
   });
-  bench.setMat('Cu');
+  bench.unloadSample();
   setView('heater');
   setExp('setup');
   flash('已全部重来：先装铜样品（标准）');
@@ -492,7 +499,9 @@ function setMat(mat) {
     flash('正在加热 / 冷却，等这一次做完再换样品', 'off');
     return;
   }
+  const first = !state.loaded;
   state.mat = mat;
+  state.loaded = true;
   state.phase = 'idle';
   state.T = INSTR.Tamb;
   state.E = 0;
@@ -504,7 +513,8 @@ function setMat(mat) {
   curveInfo = null;
   bench.setMat(mat);
   renderAll();
-  flash(`换上${NAME(mat)}样品（${massOf(mat).toFixed(2)} g）`);
+  flash(first ? `把${NAME(mat)}样品放到样品台上（${massOf(mat).toFixed(2)} g）`
+    : `换上${NAME(mat)}样品（${massOf(mat).toFixed(2)} g）`);
 }
 
 // ═══════════════════════════════════════════ 提示条
@@ -647,6 +657,7 @@ function loop(now) {
     tRun: state.tRun,
     heaterDown: state.heaterDown,
     coverOn: state.coverOn,
+    loaded: state.loaded,
     timing: state.timing,
   });
 }
@@ -675,12 +686,13 @@ function boot() {
       }
       state.mat = 'Fe';
       state.phase = 'ready';
+      state.loaded = true;
       state.coverOn = true;
       state.T = INSTR.Tstart;
       state.E = tToMv(INSTR.Tstart);
       bench.setMat('Fe');
       curvePts = [];
-      for (let t = 0; t <= 220; t += 2) curvePts.push({ x: t, y: voltAt('Fe', t) });
+      for (let t = 0; t <= 520; t += 2) curvePts.push({ x: t, y: voltAt('Fe', t) });
       curveInfo = { t1: 0, t2: 0, dt: statsOf('Fe').mean };
       const t1 = Math.log((INSTR.Tstart - INSTR.Tamb) / (mvToT(INSTR.E1) - INSTR.Tamb)) * tauOf('Fe');
       const t2 = Math.log((INSTR.Tstart - INSTR.Tamb) / (mvToT(INSTR.E2) - INSTR.Tamb)) * tauOf('Fe');

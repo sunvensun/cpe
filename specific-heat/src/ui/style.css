@@ -283,6 +283,7 @@ input[type="range"].slider-violet::-webkit-slider-thumb {
 .btn:hover { border-color: var(--cyan-dim); color: var(--txt-0); background: var(--bg-3); }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary:disabled { opacity: 0.38; filter: saturate(0.2); }
 .btn:disabled:hover { border-color: var(--line); background: var(--bg-2); }
 
 .btn-primary {
@@ -1205,6 +1206,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   width: 20%; text-align: center; padding: 3px 2px; font-size: 9.5px;
 }
 .dtable.res-table thead th { font-size: 8px; letter-spacing: 0; text-transform: none; }
+.dtable.res-table + .mnote,
+.dtable.c-table + .mnote { margin-top: 7px; }
+.mnote { line-height: 1.72; }
+.btn-primary:disabled { opacity: 0.45; filter: grayscale(0.85); }
 
 /* 03 代入公式表 4 列 */
 .dtable.c-table { table-layout: fixed; }

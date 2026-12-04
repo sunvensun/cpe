@@ -62,14 +62,16 @@
       <!-- ───────── 01 装样与加热 ───────── -->
       <div class="exp-pane is-active" data-exp-pane="setup">
         <section class="ctrl-group">
-          <div class="group-title">① 选样品</div>
+          <div class="group-title">① 选样品（放到样品台上）</div>
           <div class="seg-meter mat-bar three" data-seg="mat" role="radiogroup" aria-label="样品">
             <button type="button" class="seg is-on" role="radio" aria-checked="true" data-mat="Cu">铜 <i data-n>0/6</i></button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Fe">铁 <i data-n>0/6</i></button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-mat="Al">铝 <i data-n>0/6</i></button>
           </div>
           <p class="note">
-            三种样品<b>同体积 2 cm³</b>（φ12×18 圆柱），质量 17.86 / 15.68 / 5.40 g。
+            样品台上默认只有一根<b>热电偶针</b>。点上面的按钮把样品放上去（会从上方落进台面），
+            样品会套住热电偶针 —— 热端就在样品中心。
+            三种样品<b>同体积 9.42 cm³</b>（φ20×30 圆柱），质量 84.12 / 73.85 / 25.43 g。
             铜是<b>标准样品</b>（C = 0.0940 cal/(g·℃)），铁、铝待测。按 <b>铜 → 铁 → 铝</b> 的顺序各测 6 次。
           </p>
         </section>
@@ -81,8 +83,9 @@
           </div>
           <div class="judge" data-judge="heat">加热装置在上方：先点「加热到 140 ℃」</div>
           <p class="note">
-            点一次会连着做完：<b>移开隔热盖 → 手轮降下加热装置 → 电热丝通电 → 到 140 ℃ 自动断电 →
-            升起加热装置 → 盖上隔热盖</b>。仪器带限温保护，升温到 200 ℃ 会自动切断。
+            点一次会连着做完：<b>手轮降下加热装置 → 电热丝通电 → 到 140 ℃ 自动断电 → 升起加热装置 →
+            盖上隔热盖</b>。隔热盖不是凭空跳过去的：它先从台面上抬起、平移到筒口上方、再落下去（取下时原路返回）。
+            仪器带限温保护，升温到 200 ℃ 会自动切断。
           </p>
         </section>
 
@@ -229,9 +232,9 @@
             <table class="dtable compact">
               <thead><tr><th>样品</th><th>体积 / cm³</th><th>质量 / g</th><th>C / cal·g⁻¹·℃⁻¹</th></tr></thead>
               <tbody>
-                <tr><td>铜（标准）</td><td class="mono"><b data-t="p-vol">2.00</b></td><td class="mono"><b data-t="p-m-Cu">17.86</b></td><td class="mono"><b data-t="p-c-Cu">0.0940</b></td></tr>
-                <tr><td>铁</td><td class="mono">2.00</td><td class="mono"><b data-t="p-m-Fe">15.68</b></td><td class="mono"><b data-t="p-c-Fe">0.1100</b></td></tr>
-                <tr><td>铝</td><td class="mono">2.00</td><td class="mono"><b data-t="p-m-Al">5.40</b></td><td class="mono"><b data-t="p-c-Al">0.2300</b></td></tr>
+                <tr><td>铜（标准）</td><td class="mono"><b data-t="p-vol">9.42</b></td><td class="mono"><b data-t="p-m-Cu">84.12</b></td><td class="mono"><b data-t="p-c-Cu">0.0940</b></td></tr>
+                <tr><td>铁</td><td class="mono">9.42</td><td class="mono"><b data-t="p-m-Fe">73.85</b></td><td class="mono"><b data-t="p-c-Fe">0.1100</b></td></tr>
+                <tr><td>铝</td><td class="mono">9.42</td><td class="mono"><b data-t="p-m-Al">25.43</b></td><td class="mono"><b data-t="p-c-Al">0.2300</b></td></tr>
               </tbody>
             </table>
             <p class="mnote">
@@ -366,7 +369,7 @@
           <section class="card prose">
             <h3>结果怎么读</h3>
             <p>
-              铝的比热容是铁的<b>两倍多</b>，可是同体积的铝样品只有 5.40 g，热容 MC 反而最小，
+              铝的比热容是铁的<b>两倍多</b>，可是同体积的铝样品只有 25.43 g，热容 MC 反而最小，
               Δt 也最短。如果直接"看谁冷得快"就下结论，会把铝判成比热容最小 —— 这正是本实验
               必须测质量、必须用标准样品作比较的原因。
             </p>
@@ -505,7 +508,7 @@
       <li><b>结果</b><span>—— 铁、铝与教材表 4-9（0.110 / 0.230 cal/(g·℃)）比较，看误差从哪来。</span></li>
     </ol>
     <div class="help-foot">
-      <span>样品 2 cm³（φ12×18）· 铜 17.86 / 铁 15.68 / 铝 5.40 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
+      <span>样品 9.42 cm³（φ20×30）· 铜 84.12 / 铁 73.85 / 铝 25.43 g · 室温 24.6 ℃ · 热电偶 0.0410 mV/℃</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>
