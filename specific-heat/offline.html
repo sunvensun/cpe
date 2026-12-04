@@ -1128,7 +1128,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 [data-theme="light"] .seg-meter .seg:nth-child(2) { --seg: #0a7fa3; }
 [data-theme="light"] .seg-meter .seg:nth-child(3) { --seg: #6a4fc4; }
 [data-theme="light"] .seg-meter .seg:nth-child(4) { --seg: #0c8a62; }
-[data-theme="light"] .seg-meter .seg.is-on { color: #ffffff; box-shadow: none; }
+/* ★ 选中态：底是压过亮度的实色（琥珀 #a5691a / 青 #0a7fa3…），白字压上去
+   对比度只有 2.1:1，小字号的「铜 0/6」几乎糊成一片 → 用近黑字（≥6:1）。 */
+[data-theme="light"] .seg-meter .seg.is-on { color: #08131a; box-shadow: none; }
+[data-theme="light"] .seg-meter .seg.is-on::before { background: #08131a; opacity: 0.38; }
 
 
 /* ══════════════ 滑杆两端的步进箭头 ══════════════ */
