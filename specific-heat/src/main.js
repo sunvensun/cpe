@@ -1,22 +1,23 @@
 /**
  * 用冷却法测金属的比热容 —— 主控制器（教材 4.7 / 热电偶 + Δt 法）
  *
- *   01 装样与计时：选样品 → 降下加热装置 → 加热到 140 ℃（热电势约 6.2 mV）
- *                  → 自动断电、升起加热装置、盖上隔热盖
+ *   01 装样与计时：选样品 → 设定目标温度（120~140 ℃ 可调）→ 降下加热装置
+ *                  → 通电升温 → 到温自动断电、升起加热装置、盖上隔热盖
  *                  → 测 Δt：热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV 的时间，每种样品 6 次
  *   02 比热容与结果：三种样品的平均 Δt → C_x = C_Cu·(M_Cu/M_x)·(Δt_x/Δt_Cu)
  *                  → 铁、铝与教材值比较，不确定度与误差来源
  */
 import {
   INSTR, MATS, MAT_NAME, VOL, massOf, cOf, heatCap, volHeat, tauOf,
-  tempAt, voltAt, tToMv, mvToT, deltaT, measureDeltaT, statOf,
+  tempAt, voltAt, tToMv, mvToT, deltaT, measureDeltaT, statOf, startFor,
   specificHeat, uncertainty, toSI, relErr, sensitivity, tempSpan, clamp,
 } from './core/calorimetry.js';
 import { HeatBench } from './scene/bench.js';
 import { MiniChart } from './ui/chart.js';
 import { theme, applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 
-const HEAT_SEC = 4.5;                 // 升温演示 4.5 s（真实十几分钟）
+const HEAT_DELAY = 1.3;              // 点按钮后加热装置先降下来（盖子在退开），再通电
+const HEAT_SEC = 10.0;               // 升温演示 10 s（真实十几分钟；原来 4.5 s 太快看不清）
 const NAME = (m) => MAT_NAME[m] || m;
 
 // ═══════════════════════════════════════════ 状态
@@ -28,6 +29,8 @@ const state = {
   heat: 0,              // 电热丝通电 0~1
   T: INSTR.Tamb,
   E: 0,
+  Ttarget: INSTR.Ttarget,   // 加热目标温度（120~140 可调）
+  Tstart: INSTR.Tstart,     // 开盖后真正的起始温度 = Ttarget − 1.8
   tCool: 0,             // 冷却物理时间 s
   tRun: 0,              // 计时器读数 s
   timing: false,
@@ -125,32 +128,57 @@ function renderParams() {
   setT('p-sens', sensitivity().toFixed(4));
   setT('p-sens2', sensitivity().toFixed(4));
   setT('p-span', tempSpan().toFixed(2));
+  setT('p-tgt', state.Ttarget.toFixed(0));
+  setT('p-tgt2', state.Ttarget.toFixed(0));
+  setT('p-tgtE', tToMv(state.Ttarget).toFixed(2));
+  setT('p-start', state.Tstart.toFixed(1));
+  if (state.phase !== 'heating') setHeatBar(0);
 
   const step = $('[data-step]');
   if (!step) return;
   const n = nOf(state.mat);
+  const T = state.Ttarget.toFixed(0);
   step.innerHTML = state.phase === 'heating'
-    ? `加热装置已降下、电热丝通电，升到 140 ℃ 会自动断电并升起。<span class="j-sub">这一步真实实验要十几分钟。</span>`
+    ? `加热装置已降下、电热丝通电，升到 ${T} ℃ 会自动断电并升起。<span class="j-sub">这一步真实实验要十几分钟，这里压缩到约 ${HEAT_SEC.toFixed(0)} s。</span>`
     : state.phase === 'cooling'
       ? `正在冷却：热电势掉到 <b>4.20 mV</b> 自动开始计时，到 <b>4.00 mV</b> 自动停止。`
       : state.phase === 'ready'
-        ? `正在测${NAME(state.mat)}，已测 <b>${n} / ${INSTR.nRep}</b> 次。${n >= INSTR.nRep ? '这个样品测满了，换下一个样品。' : '再点「加热到 140 ℃」做下一次。'}`
+        ? `正在测${NAME(state.mat)}，已测 <b>${n} / ${INSTR.nRep}</b> 次。${n >= INSTR.nRep ? '这个样品测满了，换下一个样品。' : `再点「加热到 ${T} ℃」做下一次。`}`
         : !state.loaded
-          ? `① 先在左栏选一只样品（<b>铜</b>作标准，先测铜）放进样品台；② 点「加热到 140 ℃」；`
+          ? `① 先在左栏选一只样品（<b>铜</b>作标准，先测铜）放进样品台；② 点「加热到 ${T} ℃」；`
             + `③ 再点「测一次 Δt」。每种样品测 6 次。`
-          : `① 点「加热到 140 ℃」（自动降下加热装置、升温、断电、升起、盖隔热盖）；② 再点「测一次 Δt」；`
+          : `① 点「加热到 ${T} ℃」（自动降下加热装置、升温、断电、升起、盖隔热盖）；② 再点「测一次 Δt」；`
             + `③ 每种样品测 6 次，按 铜 → 铁 → 铝 的顺序做完。`;
 }
 
+/**
+ * 表 1：教材表 4-10 的样子 —— 一行一次测量，一列一只样品
+ *   次数 | 铜 Δt | 铁 Δt | 铝 Δt
+ * 这样三种样品的并行关系和离散程度一眼就能比出来，比"一行一条记录"清楚得多。
+ */
 function renderTable() {
   const tb = $('[data-rows="runs"]');
   if (tb) {
-    tb.innerHTML = rec.runs.map((r, i) => `<tr class="${r.mat === state.mat ? 'is-current' : ''}">
-      <td class="mono">${i + 1}</td>
-      <td class="mono">${NAME(r.mat)}</td>
-      <td class="mono">${r.n}</td>
-      <td class="mono">${r.dt.toFixed(2)}</td>
-    </tr>`).join('') || '<tr><td colspan="4" style="color:var(--txt-2)">还没有测量</td></tr>';
+    let html = '';
+    for (let i = 1; i <= INSTR.nRep; i++) {
+      html += `<tr><td class="mono">${i}</td>`;
+      for (const m of MATS) {
+        const r = runsOf(m)[i - 1];
+        const cls = ['mono', m === state.mat ? 'is-cur' : ''].filter(Boolean).join(' ');
+        html += `<td class="${cls}">${r ? r.dt.toFixed(2) : '—'}</td>`;
+      }
+      html += '</tr>';
+    }
+    tb.innerHTML = html;
+  }
+  const tf = $('[data-rows="runavg"]');
+  if (tf) {
+    const cells = MATS.map((m) => {
+      const s = statsOf(m);
+      if (!s.n) return '<td class="mono">—</td>';
+      return `<td class="mono"><b>${s.mean.toFixed(2)}</b>${s.n > 1 ? `<i>±${s.sd.toFixed(2)}</i>` : ''}</td>`;
+    }).join('');
+    tf.innerHTML = `<tr><td class="mono">平均</td>${cells}</tr>`;
   }
   setT('run-badge', `${totalRuns()} / ${INSTR.nRep * 3}`);
   setT('mat-badge', `${NAME(state.mat)} ${nOf(state.mat)} / ${INSTR.nRep}`);
@@ -215,11 +243,15 @@ function setJudge(key, html, kind = '') {
 
 function renderJudges() {
   const n = nOf(state.mat);
+  const T = state.Ttarget.toFixed(0);
   // 加热
-  if (state.phase === 'heating') setJudge('heat', `升温中…… 热电势 ${state.E.toFixed(2)} mV`);
-  else if (state.phase === 'cooling') setJudge('heat', '冷却中，加热装置已断电', 'ok');
+  if (state.phase === 'heating') {
+    const pct = clamp((state.T - INSTR.Tamb) / Math.max(1, state.Ttarget - INSTR.Tamb), 0, 1) * 100;
+    setJudge('heat', `升温中 <b>${pct.toFixed(0)} %</b>：${state.T.toFixed(1)} ℃ / ${state.E.toFixed(2)} mV`
+      + `<span class="j-sub">目标 ${T} ℃（${tToMv(state.Ttarget).toFixed(2)} mV）</span>`);
+  } else if (state.phase === 'cooling') setJudge('heat', '冷却中，加热装置已断电', 'ok');
   else if (state.phase === 'ready') setJudge('heat', `样品在 ${NAME(state.mat)}，已测 ${n} 次`, 'ok');
-  else setJudge('heat', '加热装置在上方：先点「加热到 140 ℃」');
+  else setJudge('heat', `加热装置在上方：先点「加热到 ${T} ℃」`);
 
   // 测量
   setJudge('run', state.phase === 'cooling'
@@ -263,8 +295,12 @@ function renderControls() {
   const busy = state.phase === 'heating' || state.phase === 'cooling';
   $$('[data-action="heat"]').forEach((b) => {
     b.disabled = busy || !state.loaded;
-    b.textContent = state.phase === 'heating' ? '升温中…' : '加热到 140 ℃';
+    b.textContent = state.phase === 'heating' ? '升温中…' : `加热到 ${state.Ttarget} ℃`;
     b.classList.toggle('is-on', state.phase === 'heating');
+  });
+  $$('[data-heat-t]').forEach((el) => {
+    el.disabled = busy;
+    if (+el.value !== state.Ttarget) el.value = String(state.Ttarget);
   });
   $$('[data-action="measure"]').forEach((b) => {
     b.disabled = state.phase !== 'ready' || nOf(state.mat) >= INSTR.nRep;
@@ -299,15 +335,16 @@ function renderChart() {
   chart.opts.yTickFormat = (v) => v.toFixed(1);
   chart.opts.xZero = true;
   chart.opts.color = 'mint';
-  chart.opts.xTicks = [0, 100, 200, 300, 400];
-  chart.opts.yFixed = [3.70, 6.40];
+  // ★ y 轴上限跟着设定温度走：目标 120 ℃ 时热电势只有 5.23 mV，
+  //   还按 6.40 画的话曲线会被压在图的下半截
+  chart.opts.yFixed = [3.70, Math.max(4.80, Math.ceil(tToMv(state.Ttarget) * 2) / 2 + 0.2)];
 
   const live = [...curvePts];
   if (state.phase === 'cooling') live.push({ x: state.tCool, y: state.E });
 
   if (!live.length) {
     setLegend([]);
-    Object.assign(chart.opts, { xMin: 0, xMax: 240, yMin: 3.7, yMax: 6.4 });
+    Object.assign(chart.opts, { xMin: 0, xMax: 240, yMin: chart.opts.yFixed[0], yMax: chart.opts.yFixed[1] });
     chart.setPoints([]);
     chart.setExtraSeries([]);
     chart.setOverlays([]);
@@ -320,6 +357,13 @@ function renderChart() {
       + '这两条线之间的横向跨度就是测出来的 Δt。';
     return;
   }
+
+  // x 刻度：按数据跨度取整（50 / 100 / 200 s 一格），别写死到 400 s
+  const xMaxData = Math.max(...live.map((p) => p.x), 1);
+  const xStep = xMaxData > 600 ? 200 : xMaxData > 320 ? 100 : xMaxData > 160 ? 50 : 20;
+  const xTicks = [];
+  for (let v = 0; v <= xMaxData * 1.06; v += xStep) xTicks.push(v);
+  chart.opts.xTicks = xTicks;
 
   chart.setPoints(live);
   chart.setExtraSeries([]);
@@ -394,6 +438,9 @@ function doHeat() {
   if (nOf(state.mat) >= INSTR.nRep) { flash('这个样品已经测满 6 次，换一个样品', 'off'); return; }
   state.phase = 'heating';
   state.heatT0 = performance.now();
+  state.heat = 0;
+  state.T = INSTR.Tamb;
+  state.E = tToMv(INSTR.Tamb);
   state.heaterDown = true;
   state.coverOn = false;
   state.tRun = 0;
@@ -401,7 +448,7 @@ function doHeat() {
   curveInfo = null;
   curvePts = [];
   renderAll();
-  flash(`加热装置降下，${NAME(state.mat)}开始升温`);
+  flash(`加热装置降下，${NAME(state.mat)}开始升温到 ${state.Ttarget} ℃`);
 }
 
 function finishHeat() {
@@ -409,17 +456,18 @@ function finishHeat() {
   state.heat = 0;
   state.heaterDown = false;
   state.coverOn = true;
-  state.T = INSTR.Tstart;
-  state.E = tToMv(INSTR.Tstart);
+  state.Tstart = startFor(state.Ttarget);   // 断电、开盖掉 1.8 ℃
+  state.T = state.Tstart;
+  state.E = tToMv(state.Tstart);
   state.tRun = 0;
   state.timing = false;
   renderAll();
-  flash('到 140 ℃ 自动断电：加热装置升起、盖上隔热盖', 'ok', 3000);
+  flash(`到 ${state.Ttarget} ℃ 自动断电：加热装置升起、盖上隔热盖`, 'ok', 3000);
 }
 
 /** 测一次：热电势 4.20 → 4.00 mV 的 Δt */
 function doMeasure() {
-  if (state.phase !== 'ready') { flash('先把样品加热到 140 ℃', 'off'); return false; }
+  if (state.phase !== 'ready') { flash(`先把样品加热到 ${state.Ttarget} ℃`, 'off'); return false; }
   if (nOf(state.mat) >= INSTR.nRep) { flash('这个样品已经测满 6 次', 'off'); return false; }
   const jump = () => (Math.random() * 2 - 1) * INSTR.eJump;
   state.run = { e1: INSTR.E1 + jump(), e2: INSTR.E2 + jump(), react: (Math.random() * 2 - 1) * INSTR.tRes / 2 };
@@ -427,8 +475,8 @@ function doMeasure() {
   state.tCool = 0;
   state.tRun = 0;
   state.timing = false;
-  state.E = tToMv(INSTR.Tstart);
-  state.T = INSTR.Tstart;
+  state.E = tToMv(state.Tstart);
+  state.T = state.Tstart;
   curvePts = [{ x: 0, y: state.E }];
   // 01 里也能看冷却：在加热仪特写下看不到样品，就退到立体视角；
   // 右栏若停在「数据」就顺手切到「曲线」（原来是单独的 02 页干这件事）
@@ -463,8 +511,8 @@ function autoSix() {
   state.phase = 'ready';
   state.coverOn = true;
   state.heaterDown = false;
-  state.T = INSTR.Tstart;
-  state.E = tToMv(INSTR.Tstart);
+  state.T = state.Tstart;
+  state.E = tToMv(state.Tstart);
   state.tRun = 0;
   renderAll();
   flash(`${NAME(state.mat)}补满 ${INSTR.nRep} 次`, 'ok', 2600);
@@ -508,7 +556,7 @@ function setMat(mat) {
   state.loaded = true;
   state.phase = 'idle';
   state.T = INSTR.Tamb;
-  state.E = 0;
+  state.E = tToMv(INSTR.Tamb);      // 样品就在室温：热电偶已经给出约 0.98 mV
   state.tRun = 0;
   state.timing = false;
   state.heaterDown = false;
@@ -521,8 +569,34 @@ function setMat(mat) {
     : `换上${NAME(mat)}样品（${massOf(mat).toFixed(2)} g）`);
 }
 
+/**
+ * 目标温度（120~140 ℃）
+ * ★ 改温度只改"要等多久才降到计时区间"，不改变 Δt：
+ *   Δt = τ·ln[(T1−θ₀)/(T2−θ₀)]，只跟 E1、E2 两个点有关，起始温度在相减时消掉了。
+ */
+function setHeatTarget(v) {
+  if (state.phase === 'heating' || state.phase === 'cooling') return;
+  const t = clamp(Math.round(v), INSTR.tMin, INSTR.tMax);
+  state.Ttarget = t;
+  // ★ 只有还没加热时才换算起始温度：样品已经 138 ℃ 时改设定值，
+  //   不能把"当前温度"一起改掉（否则曲线从 118 ℃ 起画，读数却还写着 138 ℃）
+  if (state.phase === 'idle') {
+    state.Tstart = startFor(t);
+    state.T = INSTR.Tamb;
+    state.E = state.loaded ? tToMv(INSTR.Tamb) : 0;
+  }
+  renderAll();
+  chart.refresh();
+}
+
 // ═══════════════════════════════════════════ 提示条
 let flashTimer = null;
+
+function setHeatBar(h) {
+  const bar = $('[data-heat-bar] i');
+  if (bar) bar.style.width = `${(clamp(h, 0, 1) * 100).toFixed(1)}%`;
+}
+
 function flash(msg, kind = 'ok', ms = 2000) {
   const el = $('[data-status-text]');
   const chip = $('[data-status]');
@@ -551,6 +625,10 @@ function applyTheme(name) {
 // ═══════════════════════════════════════════ 绑定
 function bindControls() {
   $$('[data-mat]').forEach((b) => b.addEventListener('click', () => setMat(b.dataset.mat)));
+  $$('[data-heat-t]').forEach((el) => {
+    el.addEventListener('input', () => setHeatTarget(+el.value));
+    el.addEventListener('change', () => setHeatTarget(+el.value));
+  });
   $$('[data-action="heat"]').forEach((b) => b.addEventListener('click', doHeat));
   $$('[data-action="measure"]').forEach((b) => b.addEventListener('click', () => doMeasure()));
   $$('[data-action="auto6"]').forEach((b) => b.addEventListener('click', autoSix));
@@ -588,20 +666,27 @@ let lastNow = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
   if (now - lastFrame < 12) return;
-  const dtReal = Math.min(0.1, (now - lastNow) / 1000);
+  // ★ 上限别卡太死：弱机 / 无头下 1~2 fps，0.1 s 上限会把 40× 演示拖成 4×
+  const dtReal = Math.min(0.25, (now - lastNow) / 1000);
   lastFrame = now;
   lastNow = now;
 
-  // 升温
+  // 升温：先让加热装置降下来（HEAT_DELAY），再按 S 形曲线升到设定温度
   if (state.phase === 'heating') {
-    const k = clamp((now - state.heatT0) / (HEAT_SEC * 1000), 0, 1);
-    state.heat = k;
-    state.T = INSTR.Tamb + (INSTR.Ttarget - INSTR.Tamb) * k;
+    const el = (now - state.heatT0) / 1000 - HEAT_DELAY;
+    const k = clamp(el / HEAT_SEC, 0, 1);
+    const kk = k * (1.35 - 0.35 * k);          // 到温前变缓（真实加热器接近设定值时会减速）
+    state.heat = el <= 0 ? 0 : kk;
+    state.T = INSTR.Tamb + (state.Ttarget - INSTR.Tamb) * kk;
     state.E = tToMv(state.T);
+    setHeatBar(el <= 0 ? 0 : kk);
     if (k >= 1) finishHeat();
-    else if (Math.round(k * 100) % 4 === 0) {
+    else {
       setT('rd-E', state.E.toFixed(3));
       setT('rd-T', state.T.toFixed(1));
+      // ★ 判据文字按时限刷新，不能按百分比取整：低帧率时 k 一帧跳 10 % 以上，
+      //   `round(k*100) % 5 === 0` 会一路跳过去，进度永远停在 0 %
+      if (now - (state._judgeAt || 0) > 240) { state._judgeAt = now; renderJudges(); }
     }
   }
 
@@ -611,8 +696,8 @@ function loop(now) {
     const tPrev = state.tCool;
     const ePrev = state.E;
     state.tCool += dtReal * sp;
-    state.T = tempAt(state.mat, state.tCool);
-    const eTrue = voltAt(state.mat, state.tCool);
+    state.T = tempAt(state.mat, state.tCool, state.Tstart);
+    const eTrue = voltAt(state.mat, state.tCool, state.Tstart);
     state.E = eTrue + (Math.random() * 2 - 1) * INSTR.eRes;
 
     // ★ 过线时刻要在帧内插值：一帧就是 0.8 物理秒（8× 时），
@@ -695,14 +780,14 @@ function boot() {
       state.phase = 'ready';
       state.loaded = true;
       state.coverOn = true;
-      state.T = INSTR.Tstart;
-      state.E = tToMv(INSTR.Tstart);
+      state.T = state.Tstart;
+      state.E = tToMv(state.Tstart);
       bench.setMat('Fe');
       curvePts = [];
-      for (let t = 0; t <= 520; t += 2) curvePts.push({ x: t, y: voltAt('Fe', t) });
+      for (let t = 0; t <= 520; t += 2) curvePts.push({ x: t, y: voltAt('Fe', t, state.Tstart) });
       curveInfo = { t1: 0, t2: 0, dt: statsOf('Fe').mean };
-      const t1 = Math.log((INSTR.Tstart - INSTR.Tamb) / (mvToT(INSTR.E1) - INSTR.Tamb)) * tauOf('Fe');
-      const t2 = Math.log((INSTR.Tstart - INSTR.Tamb) / (mvToT(INSTR.E2) - INSTR.Tamb)) * tauOf('Fe');
+      const t1 = Math.log((state.Tstart - INSTR.Tamb) / (mvToT(INSTR.E1) - INSTR.Tamb)) * tauOf('Fe');
+      const t2 = Math.log((state.Tstart - INSTR.Tamb) / (mvToT(INSTR.E2) - INSTR.Tamb)) * tauOf('Fe');
       curveInfo.t1 = t1;
       curveInfo.t2 = t2;
       curvePts = curvePts.filter((p) => p.x <= t2 + 40);
@@ -738,8 +823,8 @@ window.__sh = {
     state.heat = 0;
     state.heaterDown = false;
     state.coverOn = true;
-    state.T = INSTR.Tstart;
-    state.E = tToMv(INSTR.Tstart);
+    state.T = state.Tstart;
+    state.E = tToMv(state.Tstart);
     renderAll();
   },
 };

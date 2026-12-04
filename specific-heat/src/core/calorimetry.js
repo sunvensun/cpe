@@ -4,7 +4,7 @@
  * 装置：加热仪（手轮升降的加热装置）+ 防风筒 + 隔热盖 + 铜-康铜热电偶
  *       + 冰水保温杯（冷端 0 ℃）+ 数字测试仪（热电势 mV / 计时 s）
  *
- * 方法：三种同体积（9.42 cm³）样品依次加热到 140 ℃，在防风筒内自然冷却，
+ * 方法：三种同体积（9.42 cm³）样品依次加热到 120~140 ℃（可调，默认 140 ℃），在防风筒内自然冷却，
  *       用秒表测热电势由 E1 = 4.20 mV 降到 E2 = 4.00 mV 所需时间 Δt。
  *       同一温度区间内，Δt ∝ M·C（同形状、同表面 → 散热系数相同），故
  *          C₂ = C₁ · (M₁/M₂) · (Δt₂/Δt₁)
@@ -15,8 +15,11 @@
 // ═══════════════════════════════════════════ 仪器常数
 export const INSTR = {
   Tamb: 24.6,          // 室温 ℃
-  Ttarget: 140,        // 加热目标温度 ℃（此时热电势约 6.2 mV）
-  Tstart: 138.2,       // 升起加热器、盖上隔热盖后的实际起始温度 ℃
+  Ttarget: 140,        // 默认加热目标温度 ℃（此时热电势约 6.20 mV）
+  tMin: 120,           // 目标温度可调下限 ℃
+  tMax: 140,           // 目标温度可调上限 ℃
+  dropT: 1.8,          // 断电、升起加热器、开盖这几步里样品掉的温度 ℃
+  Tstart: 138.2,       // 盖上隔热盖后的实际起始温度 ℃（= Ttarget − dropT）
   E1: 4.20,            // 计时起点热电势 mV
   E2: 4.00,            // 计时终点热电势 mV
   nRep: 6,             // 每种样品重复次数（教材要求 6 次）
@@ -36,6 +39,11 @@ export const INSTR = {
   speedFree: 40,       // 冷却到 E1 之前的演示倍率
   speedTiming: 8,      // 计时区间（E1→E2）的演示倍率，慢一点才看得清
 };
+
+/** 设定目标温度 → 盖上隔热盖之后真正的起始温度 ℃ */
+export function startFor(target) {
+  return target - INSTR.dropT;
+}
 
 export const VOL = 9.42;                    // 样品体积 cm³（φ18 × 37 圆柱）
 export const MATS = ['Cu', 'Fe', 'Al'];
@@ -112,26 +120,33 @@ export function heatCap(mat) {
   return massOf(mat) * cOf(mat);
 }
 
-/** 冷却 t 秒后的温度 ℃（t 从 Tstart 起算） */
-export function tempAt(mat, t) {
-  return INSTR.Tamb + (INSTR.Tstart - INSTR.Tamb) * Math.exp(-Math.max(0, t) / tauOf(mat));
+/**
+ * 冷却 t 秒后的温度 ℃（t 从 t0 起算）
+ * ★ t0 可传：目标温度可调，盖子盖上那一刻的温度不是固定的 138.2 ℃
+ */
+export function tempAt(mat, t, t0 = INSTR.Tstart) {
+  return INSTR.Tamb + (t0 - INSTR.Tamb) * Math.exp(-Math.max(0, t) / tauOf(mat));
 }
 
 /** 冷却 t 秒后的热电势 mV */
-export function voltAt(mat, t) {
-  return tToMv(tempAt(mat, t));
+export function voltAt(mat, t, t0 = INSTR.Tstart) {
+  return tToMv(tempAt(mat, t, t0));
 }
 
-/** 从 Tstart 冷到热电势 E 需要的时间 s */
-export function timeToVolt(mat, E) {
+/** 从 t0 冷到热电势 E 需要的时间 s */
+export function timeToVolt(mat, E, t0 = INSTR.Tstart) {
   const T = mvToT(E);
-  const d0 = INSTR.Tstart - INSTR.Tamb;
+  const d0 = t0 - INSTR.Tamb;
   const d1 = T - INSTR.Tamb;
   if (d1 <= 1e-6) return Infinity;
   return tauOf(mat) * Math.log(d0 / d1);
 }
 
-/** 理论 Δt（E1 → E2）s */
+/**
+ * 理论 Δt（E1 → E2）s
+ * ★ 与起始温度无关：两个时刻相减时 ln t0 消掉了 —— 所以把目标温度从 140 ℃
+ *   调到 120 ℃ 只改变"等多久才降下来"，不会改变 Δt（牛顿冷却下）。
+ */
 export function deltaT(mat) {
   return timeToVolt(mat, INSTR.E2) - timeToVolt(mat, INSTR.E1);
 }

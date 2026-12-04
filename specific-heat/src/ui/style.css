@@ -264,6 +264,23 @@ input[type="range"].slider-violet::-webkit-slider-thumb {
   border-color: var(--violet);
   box-shadow: 0 0 0 3px rgba(167,139,250,0.18), 0 0 10px rgba(167,139,250,0.5);
 }
+/* 滑杆下面的刻度（120 — 130 — 140） */
+.rng-scale {
+  display: flex; justify-content: space-between;
+  margin-top: -6px;
+  font-family: var(--font-mono); font-size: 9px; color: var(--txt-2);
+}
+
+/* 升温进度条：加热那 9 s 里看得出"在动" */
+.heat-bar {
+  height: 3px; border-radius: 2px; overflow: hidden;
+  background: var(--line-soft);
+}
+.heat-bar i {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--amber), #ff6b3d);
+  transition: width 0.1s linear;
+}
 
 /* 按钮 */
 .btn {
@@ -507,6 +524,17 @@ input[type="range"].slider-violet::-webkit-slider-thumb {
 .dtable thead th:last-child { text-align: right; }
 .dtable tbody tr.is-current { background: rgba(53,214,255,0.09); }
 .dtable tbody tr.is-current td b { color: var(--cyan); }
+
+/* ★ 表 1：次数 | 铜 | 铁 | 铝 —— 全是数字，居中比右对齐好读；
+   必须写在 .dtable 之后，否则被 `.dtable td:last-child` 的右对齐压回去 */
+.dtable.rec-table td, .dtable.rec-table thead th,
+.dtable.rec-table td:last-child, .dtable.rec-table thead th:last-child { text-align: center; }
+.dtable.rec-table td.is-cur { background: rgba(53,214,255,0.10); color: var(--cyan); }
+.dtable.rec-table tfoot td {
+  border-top: 1px solid var(--line); color: var(--txt-0); padding-top: 7px;
+}
+.dtable.rec-table tfoot td b { color: var(--mint); }
+.dtable.rec-table tfoot tr { border-bottom: none; }
 
 /* 图表 */
 .chart-wrap {

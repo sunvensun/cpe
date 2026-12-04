@@ -69,7 +69,7 @@ export const THEMES = {
       gridMajor: 0x6d94ab,
       gridMinor: 0x9db8c8,
       gridOpacity: 0.50,
-      exposure: 1.16,
+      exposure: 1.00,
       hemi: 1.30,
       key: 1.55,
       rim: 0.55,
