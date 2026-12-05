@@ -1201,3 +1201,37 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 
 /* 光杠杆小示意图 */
 .lever-fig { display: block; width: 100%; height: auto; margin-top: 6px; }
+
+/* ══════════════ 望远镜目镜视场（右下画中画） ══════════════ */
+.tele-view {
+  position: absolute; right: 13px; bottom: 74px;
+  width: 148px; height: 148px;
+  border-radius: 50%;
+  border: 9px solid #2d3742;
+  box-sizing: content-box;
+  box-shadow: inset 0 0 34px rgba(0,0,0,0.55), 0 10px 26px rgba(0,0,0,0.5);
+  background: #10161b;
+  pointer-events: none;
+  z-index: 6;
+}
+.tele-view canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.tele-tag {
+  position: absolute; left: 50%; transform: translateX(-50%); top: -22px;
+  font-size: 9.5px; letter-spacing: 1.2px; color: var(--txt-2);
+  white-space: nowrap;
+}
+.tele-read {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: -22px;
+  font-family: var(--font-mono); font-size: 11px; color: var(--txt-1);
+  white-space: nowrap; background: rgba(8,15,21,0.72);
+  border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px;
+}
+.tele-read b { color: var(--mint); font-weight: 600; font-size: 12px; }
+[data-theme="light"] .tele-view { border-color: #c3ccd4; }
+[data-theme="light"] .tele-read { background: rgba(255,255,255,0.92); }
+[data-theme="light"] .tele-tag { color: #55697a; }
+
+/* 窄屏：视场缩小，别把装置压住 */
+@media (max-width: 1360px) {
+  .tele-view { width: 122px; height: 122px; border-width: 7px; }
+}

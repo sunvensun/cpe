@@ -9,11 +9,12 @@
  *   04 数据处理：E = 8mgLH/(πd²DΔx̄)，误差分析
  */
 import {
-  INSTR, dxPerKg, dLperKg, readScale, successiveDiff, youngsE, relUncertainty,
+  INSTR, dxPerKg, dLperKg, readScale, scaleReading, successiveDiff, youngsE, relUncertainty,
   micrometerReading, meanStdev, mirrorAngle, magnification, clamp, fmt, sci, gpa, relErr,
 } from './core/youngs.js';
 import { YoungsBench } from './scene/bench.js';
 import { MiniChart } from './ui/chart.js';
+import { TelescopeView } from './ui/telescope.js';
 import { theme, applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 
 const D2R = Math.PI / 180;
@@ -52,6 +53,7 @@ const setT = (k, txt) => $$(`[data-t="${k}"]`).forEach((el) => { el.textContent 
 const setH = (k, html) => $$(`[data-t="${k}"]`).forEach((el) => { el.innerHTML = html; });
 
 const bench = new YoungsBench($('#stage'));
+const teleView = new TelescopeView($('#tele-canvas'));
 const chart = new MiniChart($('[data-chart="main"]'), {
   xLabel: 'n / 只', yLabel: '标尺读数 / mm', color: 'cyan',
   xZero: false, autoScale: true,
@@ -89,11 +91,20 @@ function analysis() {
 // ═══════════════════════════════════════ 渲染
 function renderAll() {
   renderReadout();
+  renderTelescope();
   renderTables();
   renderResults();
   renderJudges();
   renderChart();
   bench.update({ n: state.n, dir: state.dir, dx: currentDx() });
+}
+
+/** 望远镜视场：叉丝处的读数 = 当前标尺读数（与左栏同源） */
+function renderTelescope() {
+  const mm = scaleReading(state.n, state.dir, state.zero) * 1e3;
+  const found = state.foot === 'on' && state.mirrorFound;
+  teleView.draw({ readingMm: mm, focus: state.focus, found });
+  setT('tele-x', found ? fmt(readScale(state.n, state.dir, state.zero) * 1e3, 2) : '——');
 }
 
 function renderReadout() {
@@ -102,7 +113,7 @@ function renderReadout() {
   setT('rd-dir', state.dir === 'up' ? '加力' : '减力');
   setT('rd-dx', fmt(dx * 1e3, 2));
   setT('rd-dL', fmt(dx * INSTR.D / (2 * INSTR.H) * 1e6, 1));
-  setT('rd-time', fmt(currentDx() * 1e3, 2));
+  setT('rd-time', fmt((state.zero + dx) * 1e3, 2));
   const a = analysis();
   setT('rd-E', a.ok && isFinite(a.E) ? gpa(a.E) : '—');
 }
@@ -299,7 +310,7 @@ function bind() {
     toast(`E = ${gpa(a.E)} GPa`);
   });
   // 窗口
-  window.addEventListener('resize', () => bench.resize());
+  window.addEventListener('resize', () => { bench.resize(); renderTelescope(); });
 }
 
 // ═══════════════════════════════════════ 启动

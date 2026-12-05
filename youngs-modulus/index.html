@@ -113,10 +113,10 @@
           <div class="group-title">千分尺测直径 d</div>
           <p class="note">
             在金属丝的不同位置测 <b>6 次</b>（每次换一个方位，别在同一处反复量）。
-            读数 = 主尺（0.5 mm/格） + 鼓轮（0.01 mm/格） − 零点。
+            读数 = 主尺 + 鼓轮 × 0.01 mm − 零点。主尺只有 0.5 mm 的整格，鼓轮估读到 0.1 格。
           </p>
           <div class="mic-grid">
-            <div><label>主尺读数 / mm</label><input type="number" data-input="micMain" value="1.0" step="0.5" min="0" max="2" /></div>
+            <div><label>主尺读数 / mm</label><input type="number" data-input="micMain" value="0.5" step="0.5" min="0" max="2" /></div>
             <div><label>鼓轮读数 / 格</label><input type="number" data-input="micDrum" value="2.5" step="0.1" min="0" max="50" /></div>
           </div>
           <div class="btn-row" style="margin-top:8px">
@@ -231,6 +231,13 @@
           </tbody>
         </table>
       </div>
+    </div>
+
+    <!-- 望远镜目镜视场：读数就在这里发生 -->
+    <div class="tele-view" data-tele>
+      <canvas id="tele-canvas"></canvas>
+      <span class="tele-tag">望远镜视场</span>
+      <span class="tele-read"><b data-t="tele-x">12.50</b> mm</span>
     </div>
   </section>
 

@@ -178,13 +178,13 @@ export function relUncertainty(u = {}) {
 
 // ═══════════════════════════════════════════════════ 千分尺测直径
 /**
- * 千分尺读数（mm 或 m）：整毫米 + 半毫米 + 鼓轮读数 − 零点
- * 返回以 m 为单位
+ * 千分尺读数（m）：主尺整格 + 鼓轮读数 − 零点
+ * @param {number} mainMm  主尺读数（mm），只能是 0.5 mm 的整格（0、0.5、1.0 …）
+ * @param {number} drumDiv 鼓轮读数（格，估读到 0.1 格），50 格 = 0.5 mm → 0.01 mm/格
  */
 export function micrometerReading(mainMm, drumDiv, zero = INSTR.micZero) {
-  const pitch = 0.5;                       // 主尺每格 0.5 mm
-  const perDiv = pitch / 50;               // 鼓轮 50 格 → 0.01 mm
-  return (mainMm * pitch + drumDiv * perDiv) * 1e-3 - zero;
+  const perDiv = 0.01;                     // 鼓轮 50 格转一圈 = 0.5 mm → 0.01 mm/格
+  return (mainMm + drumDiv * perDiv) * 1e-3 - zero;
 }
 
 /** 一组直径读数的平均值与标准偏差（样本） */
