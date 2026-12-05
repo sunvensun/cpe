@@ -2,10 +2,9 @@
  * 拉伸法测金属丝的杨氏模量 —— 主控制器
  * 物理引擎（core/youngs.js）→ 3D 装置（scene/bench.js）→ 数据表 / 曲线 / 判据
  *
- * 三个子实验（教材 实验 5-1）
+ * 两个子实验（教材 实验 5-1）
  *   01 仪器调整：放光杠杆 → 调镜面俯仰让标尺像进望远镜 → 调焦 → 读数清晰
- *   02 加减力测读数：0~7 kg 逐级加、再逐级减，逐差法求 Δx̄
- *   03 数据处理：E = 8mgLH/(πd²DΔx̄)，误差分析
+ *   02 加减力测读数：0~7 kg 逐级加、再逐级减；本页最下面直接做逐差法求 Δx̄ 与 E
  *
  * 金属丝直径 d 由实验室用千分尺预先给出（多次测量的平均值），不占用实验步骤。
  */
@@ -43,7 +42,6 @@ const rec = { up: {}, down: {} };
 const EXP_META = {
   setup: { title: '实验 01 · 仪器调整', ctrl: '仪器调整', view: 'iso' },
   read: { title: '实验 02 · 加减力测读数', ctrl: '加减力测读数', view: 'lever' },
-  calc: { title: '实验 03 · 数据处理', ctrl: '数据处理', view: 'iso' },
 };
 
 // ═══════════════════════════════════════ DOM
@@ -127,7 +125,6 @@ function teleTip() {
 function renderReadout() {
   const dx = currentDx();
   setT('rd-n', String(state.n));
-  setT('rd-dir', state.dir === 'up' ? '加力' : '减力');
   setT('rd-dx', fmt(dx * 1e3, 2));
   setT('rd-dL', fmt(dx * INSTR.D / (2 * INSTR.H) * 1e6, 1));
   setT('rd-time', fmt(scaleNow() * 1e3, 2));
@@ -194,6 +191,14 @@ function renderChart() {
   chart.setPoints(pts);
 }
 
+// ═══════════════════════════════════════ 视角 / 浮窗
+/** 立体与望远镜视角下，浮窗会压住正前方的望远镜 → 自动折叠；其它视角展开 */
+function syncInset(view) {
+  const inset = $('[data-inset]');
+  if (!inset) return;
+  inset.classList.toggle('is-folded', view === 'tele' || view === 'iso');
+}
+
 // ═══════════════════════════════════════ 交互
 function setExp(name) {
   state.exp = name;
@@ -206,6 +211,7 @@ function setExp(name) {
     if (tag) tag.textContent = m.title;
     $$('[data-view]').forEach((x) => x.classList.toggle('is-active', x.dataset.view === m.view));
     bench.setView(m.view);
+    syncInset(m.view);
   }
   renderAll();
 }
@@ -274,6 +280,20 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('is-on'), 2800);
 }
 
+// ═══════════════════════════════════════ 开场说明弹窗
+function bindHelp() {
+  const help = $('[data-help]');
+  const open = () => { if (help) { help.hidden = false; $('[data-help-close]')?.focus(); } };
+  const close = () => { if (help) help.hidden = true; };
+  $('[data-toggle-help]')?.addEventListener('click', open);
+  $('[data-help-close]')?.addEventListener('click', close);
+  help?.addEventListener('click', (e) => { if (e.target === help) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && help && !help.hidden) close();
+  });
+  return { open, close };
+}
+
 // ═══════════════════════════════════════ 绑定
 function bind() {
   // 页签
@@ -283,7 +303,10 @@ function bind() {
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-view]').forEach((x) => x.classList.toggle('is-active', x === b));
     bench.setView(b.dataset.view);
+    syncInset(b.dataset.view);
   }));
+  // 读数浮窗折叠
+  $('[data-fold]')?.addEventListener('click', () => $('[data-inset]')?.classList.toggle('is-folded'));
   // 主题
   $('[data-toggle-theme]').addEventListener('click', () => {
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
@@ -319,13 +342,13 @@ function bind() {
   $('[data-action="remove"]')?.addEventListener('click', removeWeight);
   $('[data-action="record"]')?.addEventListener('click', recordRead);
   $('[data-action="clear"]')?.addEventListener('click', clearRead);
-  // 03 计算
+  // 02 计算（数据处理已并入本页）
   $('[data-action="compute"]')?.addEventListener('click', () => {
     const a = analysis();
     if (!a.ok) { toast(`还缺 ${a.missing} kg 的加力程读数`); return; }
     state.done = true;
     renderResults();
-    setTab('calc');
+    setTab('data');
     toast(`E = ${gpa(a.E)} GPa（相对误差 ${relErr(a.E, INSTR.Eref).toFixed(2)} %）`);
   });
 
@@ -336,6 +359,7 @@ function bind() {
 function main() {
   applyTheme(savedTheme() || 'dark');
   bind();
+  const helpApi = bindHelp();
   // 滑杆初值与状态对齐（HTML 里的 value 只是骨架）
   if ($('[data-slider="aim"]')) $('[data-slider="aim"]').value = String(state.aim);
   setT('aim-val', (state.aim >= 0 ? '+' : '') + fmt(state.aim, 1));
@@ -346,7 +370,11 @@ function main() {
   bench.update({ n: 0, dir: 'up', dx: 0, aim: state.aim, focus: 0, foot: 'off' });
 
   const q = new URLSearchParams(location.search);
-  if (q.get('exp')) setExp(q.get('exp'));
+  // 旧链接 ?exp=calc（数据处理已并入 02）照样能开
+  const exp = q.get('exp') === 'calc' ? 'read' : q.get('exp');
+  if (exp) setExp(exp);
+
+  if (!location.search.includes('skipintro')) setTimeout(() => helpApi.open(), 260);
 }
 
 main();

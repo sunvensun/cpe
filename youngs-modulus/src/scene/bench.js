@@ -76,9 +76,12 @@ const SCALE_MM = Math.round(SCALE_LEN * 1000);   // 量程的分度格数：90
 //   一路向前扫到 50 mm 左右（7 kg），这也是真实仪器"从近端往远端走"的样子。
 const ZERO_MM = 10;
 
-// 望远镜
+// 望远镜：正对仪器（x=0），水平看镜心
+//   ★ 放在 x=0 之后，入射方向 D_IN 就在 y-z 平面里，镜面法线 N45 = (0,1,0)−D_IN
+//     自动成为 (0,1,1)/√2 —— 镜子正好与水平面成 45°、正面朝上前方，把标尺的光
+//     水平折进望远镜。这就是真实光杠杆"望远镜摆在仪器正前方"的样子。
 const TELE_Y = MIRROR_Y;
-const TELE_X = 0.160;               // 望远镜偏右，免得挡住镜面与标尺
+const TELE_X = 0;
 const TELE_Z = 0.440;
 
 const D2R = Math.PI / 180;
@@ -263,6 +266,9 @@ export class YoungsBench {
     // 标尺刻度面：暗背景靠一点自发光提亮，白背景就别发光了
     if (this.scaleFaceMat) this.scaleFaceMat.emissiveIntensity = light ? 0.05 : 0.30;
     if (this.mirrorGlareMat) this.mirrorGlareMat.opacity = light ? 0.45 : 0.85;
+    // 光路示意线：亮青绿在白底上几乎看不见 → 浅色换成深绿
+    if (this.sightMat) this.sightMat.color.set(light ? 0x0c8a62 : 0x53ffc4);
+    if (this.sightDotMat) this.sightDotMat.color.set(light ? 0x0a7d58 : 0x53ffc4);
     if (this.renderer) this.renderer.toneMappingExposure = S.exposure || 1.10;
     this._makeEnv();
     this._makeGrid();
@@ -282,6 +288,12 @@ export class YoungsBench {
   }
   _brass(color = 0x8f8158, rough = 0.42) {
     return this._reg(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.9 }), color);
+  }
+  /** 透镜/镜片：深色、低粗糙，靠 scene.environment 反出一点"玻璃"的层次 */
+  _glassMat(color = 0x101c24) {
+    return this._reg(new THREE.MeshStandardMaterial({
+      color, roughness: 0.12, metalness: 0.55, envMapIntensity: 1.4,
+    }), color);
   }
   _cyl(r, len, mat, axis = 'y', seg = 24, r2 = null) {
     // r2 给了就是锥形：r 在 +y 端（顶）、r2 在 −y 端（底）
@@ -754,8 +766,8 @@ export class YoungsBench {
     const objRing = this._cyl(0.0275, 0.020, this._metal(0x4c565e, 0.35), 'z', 24);
     objRing.position.z = 0.098;
     tele.add(objRing);
-    const objCap = this._cyl(0.021, 0.004, this._plastic(0x121a20, 0.35), 'z', 20);
-    objCap.position.z = 0.109;
+    const objCap = this._cyl(0.0255, 0.003, this._glassMat(), 'z', 24);
+    objCap.position.z = 0.1085;
     tele.add(objCap);
 
     // 目镜组（调焦时沿镜筒滑进滑出）
@@ -768,8 +780,8 @@ export class YoungsBench {
     const diopter = this._cyl(0.0178, 0.013, this._metal(0x333c44, 0.45), 'z', 20);
     diopter.position.z = -0.024;
     eyepiece.add(diopter);
-    const eyeCap = this._cyl(0.0125, 0.006, this._plastic(0x0e151a, 0.4), 'z', 18);
-    eyeCap.position.z = -0.032;
+    const eyeCap = this._cyl(0.0172, 0.010, this._plastic(0x0b1014, 0.85), 'z', 20);
+    eyeCap.position.z = -0.034;
     eyepiece.add(eyeCap);
 
     // 调焦手轮（镜筒侧面，转起来能看到滚花）
@@ -992,9 +1004,11 @@ export class YoungsBench {
   // ═══════════════════════════════════════ 视角
   setView(name) {
     const V = {
-      iso: { p: [1.58, 1.02, 1.36], t: [0.00, 0.56, Z_RIG] },
+      // 望远镜挪到正前方后，机位要往"正面"靠、并退远一点：
+      // 否则望远镜（z=0.44，离相机最近）会被放大挤到画面边上、还压到读数浮窗
+      iso: { p: [1.02, 0.94, 1.72], t: [0.00, 0.52, 0.10] },
       lever: { p: [0.185, 0.455, 0.295], t: [0.00, 0.348, -0.002] },
-      tele: { p: [0.42, 0.50, 0.66], t: [0.00, 0.37, Z_RIG] },
+      tele: { p: [0.68, 0.62, 1.06], t: [0.00, 0.38, 0.30] },
       wire: { p: [0.46, 0.90, 0.80], t: [0.00, 0.70, Z_RIG] },
       scale: { p: [0.09, 0.80, 0.245], t: [0.00, 1.00, SCALE_ZC] },
       weight: { p: [0.58, 0.36, 0.92], t: [0.00, 0.18, Z_RIG] },

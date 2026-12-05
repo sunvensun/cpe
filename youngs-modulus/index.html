@@ -37,7 +37,6 @@
   <nav class="exp-switch" data-exp-switch>
     <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>仪器调整</button>
     <button class="exp-btn" data-exp="read"><span class="num">02</span>加减力测读数</button>
-    <button class="exp-btn" data-exp="calc"><span class="num">03</span>数据处理</button>
   </nav>
 
   <div class="topbar-right">
@@ -45,6 +44,7 @@
       <span class="dot"></span>
       <span data-status-text>系统就绪</span>
     </div>
+    <button class="btn btn-ghost" data-toggle-help title="重新查看实验说明">实验说明</button>
     <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">深色主题</span></button>
   </div>
 </header>
@@ -136,40 +136,24 @@
           </div>
           <div class="judge" data-t="j-read">加力 0/8 · 减力 0/8</div>
           <p class="mnote">
-            从 <b>0 kg</b> 开始逐级加到 <b>7 kg</b>（每级记一次），再逐级减回 <b>0 kg</b>。
-            加力程记满后自动转到减力程：此时仍挂 7 只，先记减力程第一点再往下取。
+            0 kg 起逐级加到 <b>7 kg</b> 记 8 点，再逐级减回 <b>0 kg</b> 记 8 点；
+            加满后自动转减力程（仍挂 7 只，先记第一点再取）。
           </p>
         </section>
 
-        <section class="ctrl-group">
-          <div class="group-title">当前读数</div>
-          <table class="dtable compact">
-            <tbody>
-              <tr><td>砝码 n</td><td class="mono"><b data-t="rd-n">0</b> <i>只</i></td></tr>
-              <tr><td>阶段</td><td class="mono"><b data-t="rd-dir">加力</b></td></tr>
-              <tr><td>标尺读数</td><td class="mono"><b data-t="rd-time">10.00</b> <i>mm</i></td></tr>
-              <tr><td>相对零点位移 Δx</td><td class="mono"><b data-t="rd-dx">0.00</b> <i>mm</i></td></tr>
-              <tr><td>钢丝伸长 ΔL</td><td class="mono"><b data-t="rd-dL">0.0</b> <i>µm</i></td></tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
+        <!-- 当前读数交给左下角「实时读数」浮窗，这里只留砝码与结果两组 -->
 
-      <!-- ───────── 03 数据处理 ───────── -->
-      <div class="exp-pane" data-exp-pane="calc">
+        <!-- 数据处理并入本页：读数一测完就能直接算 -->
         <section class="ctrl-group">
-          <div class="group-title">逐差法</div>
+          <div class="group-title">逐差法与结果</div>
           <p class="note">
             8 个读数分成前后两半：<b>Δx̄ = [(x₄−x₀)+(x₅−x₁)+(x₆−x₂)+(x₇−x₃)] / (4×4)</b>。
-            这样每一对都跨 4 kg，把 4 个差值平均，比简单相减更稳。
+            每一对都跨 4 kg，4 个差值再平均——8 个读数全都用上，比首尾相减稳得多。
           </p>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="compute">计算杨氏模量</button>
           </div>
-        </section>
-        <section class="ctrl-group">
-          <div class="group-title">结果</div>
-          <table class="dtable compact">
+          <table class="dtable compact" style="margin-top:9px">
             <tbody>
               <tr><td>逐差法 Δx̄</td><td class="mono"><b data-t="r-dx">—</b> <i>mm/kg</i></td></tr>
               <tr><td>杨氏模量 E</td><td class="mono"><span data-t="r-E">—</span></td></tr>
@@ -177,7 +161,7 @@
               <tr><td>相对不确定度</td><td class="mono"><span data-t="r-u">—</span></td></tr>
             </tbody>
           </table>
-          <p class="mnote">E = 8mgLH / (π d² D Δx̄)</p>
+          <p class="mnote">E = 8mgLH / (π d² D Δx̄)，减力程测完再点</p>
         </section>
       </div>
 
@@ -244,7 +228,6 @@
               <tr><td>杠杆常数 D</td><td class="mono"><b>38.60</b> <i>mm</i></td></tr>
             </tbody>
           </table>
-          <p class="mnote">d 由实验室用千分尺多次测量取平均给出，实验里不再重复测。</p>
         </section>
 
         <section class="card">
@@ -319,6 +302,30 @@
 </main>
 
 <div data-toast></div>
+
+<!-- ═════════════════ 开场说明 ═════════════════ -->
+<div class="modal" data-help hidden>
+  <div class="modal-card">
+    <h2>拉伸法测金属丝的杨氏模量 · 实验说明</h2>
+    <p class="sub">钢丝受力只伸长零点几毫米，米尺根本量不出来；光杠杆把它放大 34 倍，标尺上就能读出每公斤 5.8 mm 的位移</p>
+    <ol>
+      <li><b>仪器调整</b><span> —— 先把光杠杆放稳（后足落进下夹头顶面的凹槽、前两足踩在固定台板上），
+        再拖「镜面俯仰微调」把标尺的像送进右下角望远镜视场，最后拖「调焦手轮」把刻度调清晰。
+        三足就位、像居叉丝、刻度清晰，三项判据都变绿才能读数。</span></li>
+      <li><b>加减力测读数</b><span> —— 望远镜视场里叉丝压着的那条刻度就是标尺读数。从 0 kg 起逐级加到 7 kg，
+        每加一只记一次（8 点）；加满后转减力程，仍挂 7 只先记一点，再逐只取下，同样记 8 点。
+        加力与减力取平均，可抵消弹性滞后。</span></li>
+      <li><b>逐差法与结果</b><span> —— 8 个读数分前后两半、两两跨 4 kg 作差再平均得 Δx̄，
+        代入 E = 8mgLH/(πd²DΔx̄)，与钢的 200 GPa 比较，看误差从哪儿来。
+        这一步就在 02 页签最下面，测完直接点「计算杨氏模量」。</span></li>
+    </ol>
+    <div class="modal-foot">
+      d 0.522 mm（实验室用千分尺多次测量取平均，直接给出）· L 750.0 mm · H 660.0 mm ·
+      D 38.60 mm · 放大 2H/D ≈ 34 倍 · 标尺 0~90 mm
+    </div>
+    <button class="btn btn-primary" data-help-close>开始实验</button>
+  </div>
+</div>
 
 <script type="module" src="./src/main.js"></script>
 </body>

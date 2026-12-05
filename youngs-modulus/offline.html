@@ -1276,7 +1276,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   <nav class="exp-switch" data-exp-switch>
     <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>仪器调整</button>
     <button class="exp-btn" data-exp="read"><span class="num">02</span>加减力测读数</button>
-    <button class="exp-btn" data-exp="calc"><span class="num">03</span>数据处理</button>
   </nav>
 
   <div class="topbar-right">
@@ -1284,6 +1283,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <span class="dot"></span>
       <span data-status-text>系统就绪</span>
     </div>
+    <button class="btn btn-ghost" data-toggle-help title="重新查看实验说明">实验说明</button>
     <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">深色主题</span></button>
   </div>
 </header>
@@ -1375,40 +1375,24 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </div>
           <div class="judge" data-t="j-read">加力 0/8 · 减力 0/8</div>
           <p class="mnote">
-            从 <b>0 kg</b> 开始逐级加到 <b>7 kg</b>（每级记一次），再逐级减回 <b>0 kg</b>。
-            加力程记满后自动转到减力程：此时仍挂 7 只，先记减力程第一点再往下取。
+            0 kg 起逐级加到 <b>7 kg</b> 记 8 点，再逐级减回 <b>0 kg</b> 记 8 点；
+            加满后自动转减力程（仍挂 7 只，先记第一点再取）。
           </p>
         </section>
 
-        <section class="ctrl-group">
-          <div class="group-title">当前读数</div>
-          <table class="dtable compact">
-            <tbody>
-              <tr><td>砝码 n</td><td class="mono"><b data-t="rd-n">0</b> <i>只</i></td></tr>
-              <tr><td>阶段</td><td class="mono"><b data-t="rd-dir">加力</b></td></tr>
-              <tr><td>标尺读数</td><td class="mono"><b data-t="rd-time">10.00</b> <i>mm</i></td></tr>
-              <tr><td>相对零点位移 Δx</td><td class="mono"><b data-t="rd-dx">0.00</b> <i>mm</i></td></tr>
-              <tr><td>钢丝伸长 ΔL</td><td class="mono"><b data-t="rd-dL">0.0</b> <i>µm</i></td></tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
+        <!-- 当前读数交给左下角「实时读数」浮窗，这里只留砝码与结果两组 -->
 
-      <!-- ───────── 03 数据处理 ───────── -->
-      <div class="exp-pane" data-exp-pane="calc">
+        <!-- 数据处理并入本页：读数一测完就能直接算 -->
         <section class="ctrl-group">
-          <div class="group-title">逐差法</div>
+          <div class="group-title">逐差法与结果</div>
           <p class="note">
             8 个读数分成前后两半：<b>Δx̄ = [(x₄−x₀)+(x₅−x₁)+(x₆−x₂)+(x₇−x₃)] / (4×4)</b>。
-            这样每一对都跨 4 kg，把 4 个差值平均，比简单相减更稳。
+            每一对都跨 4 kg，4 个差值再平均——8 个读数全都用上，比首尾相减稳得多。
           </p>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="compute">计算杨氏模量</button>
           </div>
-        </section>
-        <section class="ctrl-group">
-          <div class="group-title">结果</div>
-          <table class="dtable compact">
+          <table class="dtable compact" style="margin-top:9px">
             <tbody>
               <tr><td>逐差法 Δx̄</td><td class="mono"><b data-t="r-dx">—</b> <i>mm/kg</i></td></tr>
               <tr><td>杨氏模量 E</td><td class="mono"><span data-t="r-E">—</span></td></tr>
@@ -1416,7 +1400,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <tr><td>相对不确定度</td><td class="mono"><span data-t="r-u">—</span></td></tr>
             </tbody>
           </table>
-          <p class="mnote">E = 8mgLH / (π d² D Δx̄)</p>
+          <p class="mnote">E = 8mgLH / (π d² D Δx̄)，减力程测完再点</p>
         </section>
       </div>
 
@@ -1483,7 +1467,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <tr><td>杠杆常数 D</td><td class="mono"><b>38.60</b> <i>mm</i></td></tr>
             </tbody>
           </table>
-          <p class="mnote">d 由实验室用千分尺多次测量取平均给出，实验里不再重复测。</p>
         </section>
 
         <section class="card">
@@ -1558,6 +1541,30 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 </main>
 
 <div data-toast></div>
+
+<!-- ═════════════════ 开场说明 ═════════════════ -->
+<div class="modal" data-help hidden>
+  <div class="modal-card">
+    <h2>拉伸法测金属丝的杨氏模量 · 实验说明</h2>
+    <p class="sub">钢丝受力只伸长零点几毫米，米尺根本量不出来；光杠杆把它放大 34 倍，标尺上就能读出每公斤 5.8 mm 的位移</p>
+    <ol>
+      <li><b>仪器调整</b><span> —— 先把光杠杆放稳（后足落进下夹头顶面的凹槽、前两足踩在固定台板上），
+        再拖「镜面俯仰微调」把标尺的像送进右下角望远镜视场，最后拖「调焦手轮」把刻度调清晰。
+        三足就位、像居叉丝、刻度清晰，三项判据都变绿才能读数。</span></li>
+      <li><b>加减力测读数</b><span> —— 望远镜视场里叉丝压着的那条刻度就是标尺读数。从 0 kg 起逐级加到 7 kg，
+        每加一只记一次（8 点）；加满后转减力程，仍挂 7 只先记一点，再逐只取下，同样记 8 点。
+        加力与减力取平均，可抵消弹性滞后。</span></li>
+      <li><b>逐差法与结果</b><span> —— 8 个读数分前后两半、两两跨 4 kg 作差再平均得 Δx̄，
+        代入 E = 8mgLH/(πd²DΔx̄)，与钢的 200 GPa 比较，看误差从哪儿来。
+        这一步就在 02 页签最下面，测完直接点「计算杨氏模量」。</span></li>
+    </ol>
+    <div class="modal-foot">
+      d 0.522 mm（实验室用千分尺多次测量取平均，直接给出）· L 750.0 mm · H 660.0 mm ·
+      D 38.60 mm · 放大 2H/D ≈ 34 倍 · 标尺 0~90 mm
+    </div>
+    <button class="btn btn-primary" data-help-close>开始实验</button>
+  </div>
+</div>
 
 <script>
 /* 本文件由 build-offline.mjs 自动生成，请勿手工修改。
@@ -57677,9 +57684,12 @@ const SCALE_MM = Math.round(SCALE_LEN * 1000);   // 量程的分度格数：90
 //   一路向前扫到 50 mm 左右（7 kg），这也是真实仪器"从近端往远端走"的样子。
 const ZERO_MM = 10;
 
-// 望远镜
+// 望远镜：正对仪器（x=0），水平看镜心
+//   ★ 放在 x=0 之后，入射方向 D_IN 就在 y-z 平面里，镜面法线 N45 = (0,1,0)−D_IN
+//     自动成为 (0,1,1)/√2 —— 镜子正好与水平面成 45°、正面朝上前方，把标尺的光
+//     水平折进望远镜。这就是真实光杠杆"望远镜摆在仪器正前方"的样子。
 const TELE_Y = MIRROR_Y;
-const TELE_X = 0.160;               // 望远镜偏右，免得挡住镜面与标尺
+const TELE_X = 0;
 const TELE_Z = 0.440;
 
 const D2R = Math.PI / 180;
@@ -57864,6 +57874,9 @@ class YoungsBench {
     // 标尺刻度面：暗背景靠一点自发光提亮，白背景就别发光了
     if (this.scaleFaceMat) this.scaleFaceMat.emissiveIntensity = light ? 0.05 : 0.30;
     if (this.mirrorGlareMat) this.mirrorGlareMat.opacity = light ? 0.45 : 0.85;
+    // 光路示意线：亮青绿在白底上几乎看不见 → 浅色换成深绿
+    if (this.sightMat) this.sightMat.color.set(light ? 0x0c8a62 : 0x53ffc4);
+    if (this.sightDotMat) this.sightDotMat.color.set(light ? 0x0a7d58 : 0x53ffc4);
     if (this.renderer) this.renderer.toneMappingExposure = S.exposure || 1.10;
     this._makeEnv();
     this._makeGrid();
@@ -57883,6 +57896,12 @@ class YoungsBench {
   }
   _brass(color = 0x8f8158, rough = 0.42) {
     return this._reg(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.9 }), color);
+  }
+  /** 透镜/镜片：深色、低粗糙，靠 scene.environment 反出一点"玻璃"的层次 */
+  _glassMat(color = 0x101c24) {
+    return this._reg(new THREE.MeshStandardMaterial({
+      color, roughness: 0.12, metalness: 0.55, envMapIntensity: 1.4,
+    }), color);
   }
   _cyl(r, len, mat, axis = 'y', seg = 24, r2 = null) {
     // r2 给了就是锥形：r 在 +y 端（顶）、r2 在 −y 端（底）
@@ -58355,8 +58374,8 @@ class YoungsBench {
     const objRing = this._cyl(0.0275, 0.020, this._metal(0x4c565e, 0.35), 'z', 24);
     objRing.position.z = 0.098;
     tele.add(objRing);
-    const objCap = this._cyl(0.021, 0.004, this._plastic(0x121a20, 0.35), 'z', 20);
-    objCap.position.z = 0.109;
+    const objCap = this._cyl(0.0255, 0.003, this._glassMat(), 'z', 24);
+    objCap.position.z = 0.1085;
     tele.add(objCap);
 
     // 目镜组（调焦时沿镜筒滑进滑出）
@@ -58369,8 +58388,8 @@ class YoungsBench {
     const diopter = this._cyl(0.0178, 0.013, this._metal(0x333c44, 0.45), 'z', 20);
     diopter.position.z = -0.024;
     eyepiece.add(diopter);
-    const eyeCap = this._cyl(0.0125, 0.006, this._plastic(0x0e151a, 0.4), 'z', 18);
-    eyeCap.position.z = -0.032;
+    const eyeCap = this._cyl(0.0172, 0.010, this._plastic(0x0b1014, 0.85), 'z', 20);
+    eyeCap.position.z = -0.034;
     eyepiece.add(eyeCap);
 
     // 调焦手轮（镜筒侧面，转起来能看到滚花）
@@ -58593,9 +58612,11 @@ class YoungsBench {
   // ═══════════════════════════════════════ 视角
   setView(name) {
     const V = {
-      iso: { p: [1.58, 1.02, 1.36], t: [0.00, 0.56, Z_RIG] },
+      // 望远镜挪到正前方后，机位要往"正面"靠、并退远一点：
+      // 否则望远镜（z=0.44，离相机最近）会被放大挤到画面边上、还压到读数浮窗
+      iso: { p: [1.02, 0.94, 1.72], t: [0.00, 0.52, 0.10] },
       lever: { p: [0.185, 0.455, 0.295], t: [0.00, 0.348, -0.002] },
-      tele: { p: [0.42, 0.50, 0.66], t: [0.00, 0.37, Z_RIG] },
+      tele: { p: [0.68, 0.62, 1.06], t: [0.00, 0.38, 0.30] },
       wire: { p: [0.46, 0.90, 0.80], t: [0.00, 0.70, Z_RIG] },
       scale: { p: [0.09, 0.80, 0.245], t: [0.00, 1.00, SCALE_ZC] },
       weight: { p: [0.58, 0.36, 0.92], t: [0.00, 0.18, Z_RIG] },
@@ -59186,10 +59207,9 @@ var __m_main = (function () {
  * 拉伸法测金属丝的杨氏模量 —— 主控制器
  * 物理引擎（core/youngs.js）→ 3D 装置（scene/bench.js）→ 数据表 / 曲线 / 判据
  *
- * 三个子实验（教材 实验 5-1）
+ * 两个子实验（教材 实验 5-1）
  *   01 仪器调整：放光杠杆 → 调镜面俯仰让标尺像进望远镜 → 调焦 → 读数清晰
- *   02 加减力测读数：0~7 kg 逐级加、再逐级减，逐差法求 Δx̄
- *   03 数据处理：E = 8mgLH/(πd²DΔx̄)，误差分析
+ *   02 加减力测读数：0~7 kg 逐级加、再逐级减；本页最下面直接做逐差法求 Δx̄ 与 E
  *
  * 金属丝直径 d 由实验室用千分尺预先给出（多次测量的平均值），不占用实验步骤。
  */
@@ -59225,7 +59245,6 @@ const rec = { up: {}, down: {} };
 const EXP_META = {
   setup: { title: '实验 01 · 仪器调整', ctrl: '仪器调整', view: 'iso' },
   read: { title: '实验 02 · 加减力测读数', ctrl: '加减力测读数', view: 'lever' },
-  calc: { title: '实验 03 · 数据处理', ctrl: '数据处理', view: 'iso' },
 };
 
 // ═══════════════════════════════════════ DOM
@@ -59309,7 +59328,6 @@ function teleTip() {
 function renderReadout() {
   const dx = currentDx();
   setT('rd-n', String(state.n));
-  setT('rd-dir', state.dir === 'up' ? '加力' : '减力');
   setT('rd-dx', fmt(dx * 1e3, 2));
   setT('rd-dL', fmt(dx * INSTR.D / (2 * INSTR.H) * 1e6, 1));
   setT('rd-time', fmt(scaleNow() * 1e3, 2));
@@ -59376,6 +59394,14 @@ function renderChart() {
   chart.setPoints(pts);
 }
 
+// ═══════════════════════════════════════ 视角 / 浮窗
+/** 立体与望远镜视角下，浮窗会压住正前方的望远镜 → 自动折叠；其它视角展开 */
+function syncInset(view) {
+  const inset = $('[data-inset]');
+  if (!inset) return;
+  inset.classList.toggle('is-folded', view === 'tele' || view === 'iso');
+}
+
 // ═══════════════════════════════════════ 交互
 function setExp(name) {
   state.exp = name;
@@ -59388,6 +59414,7 @@ function setExp(name) {
     if (tag) tag.textContent = m.title;
     $$('[data-view]').forEach((x) => x.classList.toggle('is-active', x.dataset.view === m.view));
     bench.setView(m.view);
+    syncInset(m.view);
   }
   renderAll();
 }
@@ -59456,6 +59483,20 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('is-on'), 2800);
 }
 
+// ═══════════════════════════════════════ 开场说明弹窗
+function bindHelp() {
+  const help = $('[data-help]');
+  const open = () => { if (help) { help.hidden = false; $('[data-help-close]')?.focus(); } };
+  const close = () => { if (help) help.hidden = true; };
+  $('[data-toggle-help]')?.addEventListener('click', open);
+  $('[data-help-close]')?.addEventListener('click', close);
+  help?.addEventListener('click', (e) => { if (e.target === help) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && help && !help.hidden) close();
+  });
+  return { open, close };
+}
+
 // ═══════════════════════════════════════ 绑定
 function bind() {
   // 页签
@@ -59465,7 +59506,10 @@ function bind() {
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-view]').forEach((x) => x.classList.toggle('is-active', x === b));
     bench.setView(b.dataset.view);
+    syncInset(b.dataset.view);
   }));
+  // 读数浮窗折叠
+  $('[data-fold]')?.addEventListener('click', () => $('[data-inset]')?.classList.toggle('is-folded'));
   // 主题
   $('[data-toggle-theme]').addEventListener('click', () => {
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
@@ -59501,13 +59545,13 @@ function bind() {
   $('[data-action="remove"]')?.addEventListener('click', removeWeight);
   $('[data-action="record"]')?.addEventListener('click', recordRead);
   $('[data-action="clear"]')?.addEventListener('click', clearRead);
-  // 03 计算
+  // 02 计算（数据处理已并入本页）
   $('[data-action="compute"]')?.addEventListener('click', () => {
     const a = analysis();
     if (!a.ok) { toast(`还缺 ${a.missing} kg 的加力程读数`); return; }
     state.done = true;
     renderResults();
-    setTab('calc');
+    setTab('data');
     toast(`E = ${gpa(a.E)} GPa（相对误差 ${relErr(a.E, INSTR.Eref).toFixed(2)} %）`);
   });
 
@@ -59518,6 +59562,7 @@ function bind() {
 function main() {
   applyTheme(savedTheme() || 'dark');
   bind();
+  const helpApi = bindHelp();
   // 滑杆初值与状态对齐（HTML 里的 value 只是骨架）
   if ($('[data-slider="aim"]')) $('[data-slider="aim"]').value = String(state.aim);
   setT('aim-val', (state.aim >= 0 ? '+' : '') + fmt(state.aim, 1));
@@ -59528,7 +59573,11 @@ function main() {
   bench.update({ n: 0, dir: 'up', dx: 0, aim: state.aim, focus: 0, foot: 'off' });
 
   const q = new URLSearchParams(location.search);
-  if (q.get('exp')) setExp(q.get('exp'));
+  // 旧链接 ?exp=calc（数据处理已并入 02）照样能开
+  const exp = q.get('exp') === 'calc' ? 'read' : q.get('exp');
+  if (exp) setExp(exp);
+
+  if (!location.search.includes('skipintro')) setTimeout(() => helpApi.open(), 260);
 }
 
 main();
