@@ -22,7 +22,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { INSTR } from '../core/youngs.js';
+import { INSTR, ZERO_MM } from '../core/youngs.js';
 import { theme } from '../ui/theme.js';
 
 // ══════════════ 关键位置（米）
@@ -57,7 +57,7 @@ const LEVER_D = INSTR.D;                     // 0.0386 后足到前两足连线
 const FOOT_HALF_W = 0.030;
 const FOOT_FRONT_Z = Z_RIG + LEVER_D;        // 0.0186 前两足 z
 const FOOT_H = 0.010;                        // 足高（锥形足）
-const LEVER_TILT = Math.atan2(LC_TOP - PLATE_TOP, LEVER_D);   // 14.5° 支架倾角
+const LEVER_TILT = Math.atan2(LC_TOP - PLATE_TOP, LEVER_D);   // 4.4° 支架倾角
 const LEVER_SPAN = Math.hypot(LC_TOP - PLATE_TOP, LEVER_D);   // 0.0399 后足→前足连线
 const LEVER_H = 0.050;                       // 镜心比后足支承面高
 const MIRROR_Y = LC_TOP + LEVER_H;           // 0.380
@@ -70,11 +70,13 @@ const SCALE_LEN = 0.090;                     // 沿 z：0~90 mm
 const SCALE_W = 0.042;
 const SCALE_BOT = SCALE_Y - SCALE_T / 2;     // 刻度面（朝下）
 const SCALE_MM = Math.round(SCALE_LEN * 1000);   // 量程的分度格数：90
-// ★ 空盘时的初始读数。这个值不是"板中点 45 mm"想当然定的：
+// ★ 空盘时的初始读数（mm）。这个值不是"板中点 45 mm"想当然定的：
 //   钢丝在 z = Z_RIG（尺板后端之**后**），尺板必须整体往前让开，否则钢丝会
-//   从板里穿过去。所以 0 刻度只能落在离镜心 10 mm 处 —— 光点从这里起、
+//   从板里穿过去。所以 0 刻度只能落在离镜心几毫米处 —— 光点从这里起、
 //   一路向前扫到 50 mm 左右（7 kg），这也是真实仪器"从近端往远端走"的样子。
-const ZERO_MM = 10;
+//   ★ 零点由 core 里的 ZERO_MM 给出（每次装夹在 8~12.5 mm 之间随机）：尺板装夹
+//     的位置随之平移同样的量，所以"当前读数"这个物理量始终自洽。
+//     ZERO_MM 只在这里和 main 的 state.zero 用到，别在别处再写死 10。
 
 // 望远镜：正对仪器（x=0），水平看镜心
 //   ★ 放在 x=0 之后，入射方向 D_IN 就在 y-z 平面里，镜面法线 N45 = (0,1,0)−D_IN
@@ -305,6 +307,20 @@ export class YoungsBench {
   }
   _box(w, h, d, mat) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+  /**
+   * 在两点之间摆一根圆柱（斜腿、连杆专用）
+   *   ★ 别再用"竖直圆柱 + 拧一点欧拉角"去凑斜面：长度、角度都得手算，
+   *     稍不留神下端就悬在半空（旧三脚架就是这样，腿根本没落到脚垫上）。
+   */
+  _strut(a, b, rTop, rBot, mat, seg = 10) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = Math.max(0.001, dir.length());
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, seg), mat);
+    m.position.copy(a).addScaledVector(dir, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     m.castShadow = true; m.receiveShadow = true;
     return m;
   }
@@ -803,52 +819,78 @@ export class YoungsBench {
       wheel.add(ridge);
     }
 
-    // 抱箍（镜筒下方）
+    // 抱箍：镜筒上套一圈箍带，箍带下方是托座（三脚架云台就顶在这块托座上）
+    const strap = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0250, 0.0028, 8, 32),
+      this._metal(0x5a646d, 0.42)
+    );
+    strap.position.set(0, 0, 0.012);          // 环面在 xy 平面 → 轴线正好是镜筒轴（z）
+    strap.castShadow = true;
+    tele.add(strap);
     const saddle = this._box(0.030, 0.024, 0.022, this._metal(0x5a646d, 0.42));
-    saddle.position.set(0, -0.028, 0.010);
+    saddle.position.set(0, -0.028, 0.012);
     tele.add(saddle);
+    this._edges(saddle, 0x10161b, 0.4);
 
-    // 三脚架（世界坐标，不随镜筒旋转）
+    // ── 三脚架（世界坐标，不随镜筒旋转）
+    // ★ 旧版这里"不太对"：三根腿是"立在云台附近的竖直圆柱 + 一点欧拉角倾斜"，
+    //   下端半径只有 47 mm、脚垫却摆在 85 mm 处 —— 腿悬空，根本没踩到脚垫；
+    //   中间的升降柱一路顶到镜筒上面，从镜筒里穿了出去；云台圆盘又跟抱箍错开一截。
+    //   现在改成：腿按"云台边缘 → 脚垫"两点连线摆（_strut 直接算方向与长度），
+    //   升降柱只顶到抱箍底面，抱箍位置就是竖轴的位置。
+    const STAND_Z = TELE_Z - 0.012;            // 与抱箍同 z（镜筒局部 +z 朝镜子 → 世界 z 要减）
     const stand = new THREE.Group();
-    stand.position.set(TELE_X, 0, TELE_Z);
+    stand.position.set(TELE_X, 0, STAND_Z);
     this.scene.add(stand);
 
-    const headY = TELE_Y - 0.040;              // 云台高度
+    const headY = TELE_Y - 0.080;              // 云台面（0.300）
     const legMat = this._metal(0x3a444c, 0.55);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
-      const leg = this._cyl(0.0044, headY, legMat, 'y', 10, 0.0032);
-      const cx = Math.cos(a) * 0.085, cz = Math.sin(a) * 0.085;
-      leg.position.set(cx * 0.55, headY / 2, cz * 0.55);
-      leg.rotation.z = -Math.cos(a) * 0.12;
-      leg.rotation.x = Math.sin(a) * 0.12;
-      stand.add(leg);
-    }
-    // 云台 + 中心升降柱
-    const head = this._cyl(0.026, 0.030, this._metal(0x4c565e, 0.45), 'y', 20);
-    head.position.y = headY;
+    const stemMat = this._metal(0x6b757e, 0.40);
+
+    // 云台圆盘 + 升降柱 + 托板（托住抱箍）
+    const head = this._cyl(0.0245, 0.016, this._metal(0x4c565e, 0.45), 'y', 20);
+    head.position.y = headY - 0.008;
     stand.add(head);
-    const column = this._cyl(0.009, 0.05, this._metal(0x6b757e, 0.4), 'y', 14);
-    column.position.y = headY + 0.030;
+    this._edges(head, 0x10161b, 0.35);
+    const column = this._cyl(0.0095, 0.032, stemMat, 'y', 14);
+    column.position.y = headY + 0.016;
     stand.add(column);
-    // 脚垫
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
-      const pad = this._cyl(0.012, 0.008, this._metal(0x2c343b, 0.7), 'y', 12);
-      pad.position.set(Math.cos(a) * 0.085, 0.004, Math.sin(a) * 0.085);
+    const plate = this._box(0.036, 0.008, 0.036, this._metal(0x5a646d, 0.42));
+    plate.position.y = headY + 0.036;           // 顶面 = 0.340 = 抱箍底面
+    stand.add(plate);
+    this._edges(plate, 0x10161b, 0.4);
+    // 升降锁紧手轮
+    const lock = this._cyl(0.0165, 0.007, this._brass(0x8f8158), 'y', 18);
+    lock.position.y = headY + 0.022;
+    stand.add(lock);
+    // 云台微调螺钉（左右各一：一俯仰、一方位）
+    for (const sx of [-1, 1]) {
+      const knob = this._cyl(0.0052, 0.009, this._brass(0x9a8a5e), 'x', 12);
+      knob.position.set(sx * 0.0205, headY + 0.038, 0);
+      stand.add(knob);
+    }
+
+    // 三根斜腿：云台边缘 → 脚垫（两点连线，腿绝不会再悬空）
+    const LEG_TOP_R = 0.017, LEG_FOOT_R = 0.104;
+    const legTopY = headY - 0.008, padTopY = 0.010;
+    /** 某根腿（方位角 a）从顶端往下走 t（0=云台边缘，1=脚垫）处的点 */
+    const legPt = (a, t) => {
+      const r = LEG_TOP_R + (LEG_FOOT_R - LEG_TOP_R) * t;
+      return new THREE.Vector3(Math.cos(a) * r, legTopY - (legTopY - padTopY) * t, Math.sin(a) * r);
+    };
+    const LEG_ANGLES = [0, 1, 2].map((i) => (i / 3) * Math.PI * 2 + 0.55);
+    for (const a of LEG_ANGLES) {
+      // 转动 0.55 rad：三根腿避开"正对相机"的方位，立体视角下不挡镜筒
+      stand.add(this._strut(legPt(a, 0), legPt(a, 1), 0.0036, 0.0052, legMat));
+      // 脚垫（腿尖正好落在垫面上）
+      const pad = this._cyl(0.0135, 0.010, this._metal(0x2c343b, 0.7), 'y', 14);
+      pad.position.set(Math.cos(a) * LEG_FOOT_R, 0.005, Math.sin(a) * LEG_FOOT_R);
       stand.add(pad);
     }
-    // 三根脚之间的连杆（看着稳）
+    // 三根腿之间的三角连杆（一来看得出"张开"，二来整副架子显得稳）
     for (let i = 0; i < 3; i++) {
-      const a0 = (i / 3) * Math.PI * 2 + Math.PI / 2;
-      const a1 = ((i + 1) / 3) * Math.PI * 2 + Math.PI / 2;
-      const x0 = Math.cos(a0) * 0.045, z0 = Math.sin(a0) * 0.045;
-      const x1 = Math.cos(a1) * 0.045, z1 = Math.sin(a1) * 0.045;
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      const bar = this._box(len, 0.004, 0.004, this._metal(0x4a545c, 0.5));
-      bar.position.set((x0 + x1) / 2, headY * 0.42, (z0 + z1) / 2);
-      bar.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
-      stand.add(bar);
+      const a0 = LEG_ANGLES[i], a1 = LEG_ANGLES[(i + 1) % 3];
+      stand.add(this._strut(legPt(a0, 0.34), legPt(a1, 0.34), 0.0018, 0.0018, stemMat, 6));
     }
   }
 

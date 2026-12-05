@@ -9,7 +9,7 @@
  * 金属丝直径 d 由实验室用千分尺预先给出（多次测量的平均值），不占用实验步骤。
  */
 import {
-  INSTR, dxPerKg, readScale, scaleReading, successiveDiff, youngsE, relUncertainty,
+  INSTR, ZERO_MM, dxPerKg, readScale, scaleReading, successiveDiff, youngsE, relUncertainty,
   fmt, gpa, relErr,
 } from './core/youngs.js';
 import { YoungsBench } from './scene/bench.js';
@@ -32,7 +32,7 @@ const state = {
   // 02 读数
   n: 0,
   dir: 'up',            // up 加力 / down 减力
-  zero: 0.010,          // 空盘时的标尺零点（m）—— 与 bench.js 的 ZERO_MM 同源
+  zero: ZERO_MM * 1e-3, // 空盘时的标尺零点（m）—— 每次装夹在 8~12.5 mm 间随机，与 bench 同源
   // 03
   done: false,
 };
@@ -219,6 +219,7 @@ function renderTables() {
 function renderResults() {
   const a = analysis();
   setT('r-d', fmt(INSTR.d * 1e3, 3));
+  setT('r-zero', fmt(ZERO_MM, 1));
   setT('r-dx', a.ok ? fmt(a.dxAvg * 1e3, 3) : '—');
   setH('r-E', a.ok && isFinite(a.E) ? `<b>${gpa(a.E)}</b> GPa` : '—');
   setH('r-err', a.ok && isFinite(a.E) ? `${relErr(a.E, INSTR.Eref).toFixed(2)} %` : '—');
