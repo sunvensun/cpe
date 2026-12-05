@@ -951,8 +951,19 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .no-mark { color: var(--txt-2); }
 
 /* 图表容器 */
-.chart-box { height: 180px; margin: 7px 0 2px; }
+.chart-box { position: relative; height: 180px; margin: 7px 0 2px; }
+/* 空图提示：叠在网格中间，而不是让 0~1 的空白坐标系独自待着 */
+.chart-empty {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  padding: 0 18px; text-align: center; pointer-events: none;
+  font-size: 11px; line-height: 1.5; color: var(--txt-2);
+}
+.chart-empty[hidden] { display: none; }
 .chart-box canvas { display: block; width: 100%; height: 100%; }
+/* 曲线页只有一张图，给高一点，8 个点 + 拟合虚线才不挤 */
+.chart-box.chart-tall { height: 232px; }
+/* ★ 画布必须由 CSS 定尺寸：没有 `.chart-box` 包着时 canvas 用 width 属性当 CSS 尺寸，
+   MiniChart 把 width 设成 dpr 倍 → 元素又被撑大 → ResizeObserver 再设一次，无限变大。 */
 
 /* 表 5-3 / 5-4：行多，压紧一档 */
 .tv-table td, .tv-table th,

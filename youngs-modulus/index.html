@@ -44,8 +44,8 @@
       <span class="dot"></span>
       <span data-status-text>系统就绪</span>
     </div>
-    <button class="btn btn-ghost" data-toggle-help title="重新查看实验说明">实验说明</button>
-    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">深色主题</span></button>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">浅色主题</span></button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
   </div>
 </header>
 
@@ -254,8 +254,14 @@
       <div class="tab-pane" data-pane="curve">
         <section class="card">
           <h3>标尺读数 – 砝码</h3>
-          <canvas data-chart="main" height="230"></canvas>
-          <p class="mnote">理论上是一条直线；拟合的斜率就是每公斤的标尺位移，与逐差法互为校核。</p>
+          <div class="chart-box chart-tall">
+            <canvas data-chart="main"></canvas>
+            <span class="chart-empty" data-t="chart-empty">还没有读数：到 02 加砝码、等读数稳住再「记录读数」</span>
+          </div>
+          <p class="mnote">
+            点：加力程的读数；虚线：最小二乘拟合直线。斜率 <b data-t="chart-slope">—</b> mm/只
+            就是每公斤的标尺位移，与逐差法互为校核。
+          </p>
         </section>
       </div>
 
@@ -312,9 +318,10 @@
       <li><b>仪器调整</b><span> —— 先把光杠杆放稳（后足落进下夹头顶面的凹槽、前两足踩在固定台板上），
         再拖「镜面俯仰微调」把标尺的像送进右下角望远镜视场，最后拖「调焦手轮」把刻度调清晰。
         三足就位、像居叉丝、刻度清晰，三项判据都变绿才能读数。</span></li>
-      <li><b>加减力测读数</b><span> —— 望远镜视场里叉丝压着的那条刻度就是标尺读数。从 0 kg 起逐级加到 7 kg，
-        每加一只记一次（8 点）；加满后转减力程，仍挂 7 只先记一点，再逐只取下，同样记 8 点。
-        加力与减力取平均，可抵消弹性滞后。</span></li>
+      <li><b>加减力测读数</b><span> —— 望远镜视场里叉丝压着的那条刻度就是标尺读数。砝码放上去托盘会弹一下，
+        视场里的读数和数字先抖约 1.5 s，稳住才能记（还在抖时点「记录读数」会被拦下）。
+        从 0 kg 起逐级加到 7 kg，每加一只等稳了记一次（8 点）；加满后转减力程，仍挂 7 只先记一点，
+        再逐只取下，同样记 8 点。加力与减力取平均，可抵消弹性滞后。</span></li>
       <li><b>逐差法与结果</b><span> —— 8 个读数分前后两半、两两跨 4 kg 作差再平均得 Δx̄，
         代入 E = 8mgLH/(πd²DΔx̄)，与钢的 200 GPa 比较，看误差从哪儿来。
         这一步就在 02 页签最下面，测完直接点「计算杨氏模量」。</span></li>

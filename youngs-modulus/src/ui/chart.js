@@ -114,9 +114,15 @@ export class MiniChart {
       for (const p of s.points || []) { xs.push(p.x); ys.push(p.y); }
     }
     if (this.curve) {
+      // ★ 拟合线只在**数据点的 x 范围**内采样。原来用 this.opts.xMin/xMax，
+      //   而这两个值本身就是上一次 autoScale 填过的（含 8 % 留白），采样点又被并入
+      //   数据域 → 每重绘一次坐标域膨胀 1.08 倍，几十次后横轴跑到几百、纵轴几千，
+      //   真实数据全挤在最左边（youngs 的曲线就是这么"显示不正常"的）。
       const n = 60;
+      const lo = xs.length ? Math.min(...xs) : this.opts.xMin;
+      const hi = xs.length ? Math.max(...xs) : this.opts.xMax;
       for (let i = 0; i <= n; i++) {
-        const x = this.opts.xMin + (i / n) * (this.opts.xMax - this.opts.xMin);
+        const x = lo + (i / n) * (hi - lo);
         xs.push(x); ys.push(this.curve.fn(x));
       }
     }
@@ -136,6 +142,12 @@ export class MiniChart {
     if (!this.w || !this.h) this._resize();
     const { ctx, w, h } = this;
     if (!w || !h) return;
+    // 一点数据都没有时只清屏：0~1 的默认坐标系会画出「0 0 1 1」这种怪刻度，
+    // 空图提示由页面上的 .chart-empty 文字负责。
+    if (!this.points.length && !this.curve && !this.extraSeries.length) {
+      ctx.clearRect(0, 0, w, h);
+      return;
+    }
     const { xMin, xMax, yMin, yMax, xLabel, yLabel } = this.opts;
 
     // ★ 左边距不能写死 42：刻度是 "2.238" 这种四位数时，刻度文字会顶到纵轴标题 "T / s" 上。

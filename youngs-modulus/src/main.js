@@ -54,7 +54,7 @@ const bench = new YoungsBench($('#stage'));
 const teleView = new TelescopeView($('#tele-canvas'));
 const chart = new MiniChart($('[data-chart="main"]'), {
   xLabel: 'n / 只', yLabel: '标尺读数 / mm', color: 'cyan',
-  xZero: false, autoScale: true,
+  xZero: true, autoScale: true,
   xTickFormat: (v) => v.toFixed(0),
   yTickFormat: (v) => v.toFixed(1),
 });
@@ -67,6 +67,48 @@ const ready = () => placed() && aimOK() && focusOK();
 const scaleNow = () => readScale(state.n, state.dir, state.zero);
 /** 当前砝码下的标尺位移（m），相对空盘零点 */
 const currentDx = () => state.n * dxPerKg();
+
+// ═══════════════════════════════════════ 读数稳定（砝码一放上去，标尺像要抖两下）
+/**
+ * 真实实验里把砝码放上托盘，托盘 + 钢丝会弹性振荡一阵：视场里的标尺像上下抖，
+ * 1.5 s 左右才稳住 —— 所以老师总说"等指针不晃了再读"。
+ * 这里只叠加在**显示**上（视场、浮窗、3D 光点），记录值仍取 scaleNow() 的真值。
+ */
+const settle = { t: 0, t0: 0, dur: 0, amp: 0, raf: 0 };
+const SETTLE_DUR = 1.6;
+const SETTLE_HZ = 2.4;
+
+function kickSettle(amp = 0.45) {
+  settle.t0 = performance.now();   // ★ 按墙钟计时：帧率再低也是 1.6 s 停住
+  settle.t = 0; settle.dur = SETTLE_DUR; settle.amp = amp;
+  startSettle();
+}
+/** 抖动偏移（mm，正 = 像往上跑） */
+function settleMm() {
+  if (settle.dur <= 0 || settle.t >= settle.dur) return 0;
+  const p = settle.t / settle.dur;
+  // sin 从 0 起振（突然加力不会瞬间跳到峰值），包络按 1.8 次幂衰减
+  return settle.amp * Math.pow(1 - p, 1.8) * Math.sin(2 * Math.PI * SETTLE_HZ * settle.t);
+}
+const settled = () => settle.dur <= 0 || settle.t >= settle.dur;
+/** 视场/浮窗上看到的读数 = 真值 + 抖动 */
+const shownMm = () => scaleNow() * 1e3 + settleMm();
+
+function startSettle() {
+  if (settle.raf) return;
+  const step = () => {
+    settle.t = (performance.now() - settle.t0) / 1000;
+    renderTelescope();
+    renderReadout();
+    bench.update({
+      n: state.n, dir: state.dir, dx: currentDx() + settleMm() * 1e-3,
+      aim: state.aim, focus: state.focus, foot: state.foot,
+    });
+    if (settle.t >= settle.dur) { settle.dur = 0; settle.raf = 0; renderAll(); }
+    else settle.raf = requestAnimationFrame(step);
+  };
+  settle.raf = requestAnimationFrame(step);
+}
 
 /** 逐差法：用加力程（up）的 8 个读数 */
 function analysis() {
@@ -97,7 +139,7 @@ function renderAll() {
 
 /** 望远镜视场：叉丝处的读数 = 当前标尺读数（与左栏、表格同源） */
 function renderTelescope() {
-  const mm = scaleNow() * 1e3;
+  const mm = shownMm();   // ★ 含抖动偏移：砝码刚放上去时数字会晃
   teleView.draw({
     readingMm: mm,
     focus: state.focus,
@@ -119,6 +161,7 @@ function teleTip() {
       : `像偏下 ${fmt(Math.abs(a), 1)} mm · 滑杆往 + 调`;
   }
   if (!focusOK()) return `还没调焦清楚（${fmt(state.focus * 100, 0)} %）`;
+  if (!settled()) return '像还在抖，等它稳住再记数';
   return '已对准叉丝，可以读数';
 }
 
@@ -127,7 +170,7 @@ function renderReadout() {
   setT('rd-n', String(state.n));
   setT('rd-dx', fmt(dx * 1e3, 2));
   setT('rd-dL', fmt(dx * INSTR.D / (2 * INSTR.H) * 1e6, 1));
-  setT('rd-time', fmt(scaleNow() * 1e3, 2));
+  setT('rd-time', fmt(shownMm(), 2));
   const a = analysis();
   setT('rd-E', a.ok && isFinite(a.E) ? gpa(a.E) : '—');
 }
@@ -189,6 +232,26 @@ function renderChart() {
     if (isFinite(v)) pts.push({ x: i, y: v * 1e3 });
   }
   chart.setPoints(pts);
+
+  // 最小二乘拟合 y = a + b·x：斜率 b（mm/只 = mm/kg）就是逐差法要的 Δx̄
+  let slope = NaN;
+  if (pts.length >= 2) {
+    const n = pts.length;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (const p of pts) { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; }
+    const den = n * sxx - sx * sx;
+    if (Math.abs(den) > 1e-9) {
+      const b = (n * sxy - sx * sy) / den;
+      const a = (sy - b * sx) / n;
+      slope = b;
+      chart.setCurve((x) => a + b * x, 'amber', [5, 4]);
+    }
+  }
+  if (!isFinite(slope)) chart.setCurve(null);
+  setT('chart-slope', isFinite(slope) ? fmt(slope, 3) : '—');
+  // 空图时盖一句提示，别让学生对着 0~1 的空白坐标系发呆
+  const empty = $('[data-t="chart-empty"]');
+  if (empty) empty.hidden = pts.length > 0;
 }
 
 // ═══════════════════════════════════════ 视角 / 浮窗
@@ -220,6 +283,7 @@ function addWeight() {
   if (state.dir === 'down') { toast('减力阶段：请取下砝码'); return; }
   if (state.n >= INSTR.nMax) { toast('已经挂满 7 只砝码'); return; }
   state.n++;
+  kickSettle(0.38 + 0.035 * state.n);   // 每加一只，托盘都弹一下
   renderAll();
   if (state.n === INSTR.nMax) toast('已挂满 7 只：记下加力程最后一点，再开始减力');
 }
@@ -228,6 +292,7 @@ function removeWeight() {
   if (state.dir === 'up') { toast('加力阶段：还没加满，请继续加'); return; }
   if (state.n <= 0) { toast('砝码已全部取下'); return; }
   state.n--;
+  kickSettle(0.38 + 0.035 * state.n);   // 取走一只同样会晃（反向）
   renderAll();
 }
 
@@ -236,6 +301,7 @@ function recordRead() {
     toast(!placed() ? '光杠杆还没放上去' : !aimOK() ? '标尺像没居叉丝，先到 01 调好' : '刻度还看不清，先调焦');
     return;
   }
+  if (!settled()) { toast('标尺像还在抖，等它稳住再记（约 1.5 s）'); return; }
   const v = scaleNow();
   rec[state.dir][state.n] = v;
   if (state.dir === 'up' && state.n === INSTR.nMax) {
@@ -252,6 +318,7 @@ function recordRead() {
 function clearRead() {
   rec.up = {}; rec.down = {};
   state.n = 0; state.dir = 'up'; state.done = false;
+  settle.dur = 0;
   renderAll();
 }
 
@@ -267,7 +334,9 @@ function applyTheme(name) {
   saveTheme(name);
   bench.applyTheme();
   chart.render();
-  setT('theme-label', name === 'dark' ? '深色主题' : '浅色主题');
+  // ★ 与系列其它实验一致：按钮文案写的是「点一下会切到哪个主题」，
+  //   所以深色时显示"浅色主题"、浅色时显示"深色主题"（原来写反了，同一行里也换了位置）。
+  setT('theme-label', name === 'light' ? '深色主题' : '浅色主题');
 }
 
 let toastTimer = null;
@@ -316,6 +385,7 @@ function bind() {
   const footBtn = $('[data-action="foot"]');
   footBtn?.addEventListener('click', () => {
     state.foot = state.foot === 'on' ? 'off' : 'on';
+    if (state.foot === 'on') kickSettle(0.24);   // 三足落位也会轻弹一下
     footBtn.textContent = state.foot === 'on' ? '取下光杠杆' : '放置光杠杆';
     renderAll();
     toast(state.foot === 'on'
@@ -382,5 +452,5 @@ main();
 // ★ 调试句柄：无头探针用
 window.__ym = {
   state, rec, bench, chart, setExp, renderAll, analysis, teleView,
-  ready, aimOK, focusOK,
+  ready, aimOK, focusOK, settle, kickSettle, settled, settleMm, shownMm,
 };
