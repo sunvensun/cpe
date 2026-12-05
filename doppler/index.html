@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>多普勒效应的研究与应用 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M6 16h20' stroke='%231d94b8' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='16' r='2.6' fill='none' stroke='%2353ffc4' stroke-width='1.5'/%3E%3Cpath d='M19 11a7 7 0 0 1 0 10M22.5 8.5a11 11 0 0 1 0 15' fill='none' stroke='%2353ffc4' stroke-width='1.5'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M5 16h22" stroke="currentColor" stroke-width="1.3" opacity="0.55" fill="none"/>
+        <circle cx="11" cy="16" r="2.8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="11" cy="16" r="1" fill="currentColor"/>
+        <path d="M19 11.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M23 8.5a10.5 10.5 0 0 1 0 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>多普勒效应的研究与应用</h1>
+      <p>Doppler Effect · 反射式超声多普勒 · 频差测速 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="cal"><span class="num">01</span>验证与测声速</button>
+    <button class="exp-btn" data-exp="speed"><span class="num">02</span>超声测速</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">浅色主题</span></button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>验证与测声速</span>
+      <span class="panel-tag">DPL-F</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ───────── 01 验证与测声速 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="cal">
+        <section class="ctrl-group">
+          <div class="group-title">① 开机与校直</div>
+          <p class="note">
+            主机电源打开后系统自检，小车回到<b>左侧限位</b>。导轨没靠到两端的定位销就会
+            摆歪一点 —— 歪了以后声束与运动方向不重合，频差偏小，测出的声速会系统性偏低。
+            用<b>导轨校直</b>把偏差压到 <b>0.3° 以内</b>再测。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="power">关闭电源</button>
+            <button class="btn btn-ghost" data-action="home">小车复位</button>
+          </div>
+          <div class="ctrl" style="margin-top:8px">
+            <label>
+              <span class="ctrl-name">导轨校直（端座微调）</span>
+              <span class="ctrl-val"><b data-t="tilt-val">+0.0</b> °</span>
+            </label>
+            <input type="range" data-slider="tilt" min="-6" max="6" step="0.1" value="2.6" />
+          </div>
+          <div class="judge" data-t-judge="j-align">导轨还没校直（偏 2.6°）</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 设定电机转速</div>
+          <p class="note">
+            转速可设 <b>20 %~80 %</b>（超出范围电机起不来）。转速决定小车速度，也就决定频差 ——
+            从 20 % 起每隔 10 % 测一次，7 档才画得出 k–v 直线。
+          </p>
+          <div class="ctrl">
+            <label>
+              <span class="ctrl-name">电机转速</span>
+              <span class="ctrl-val"><b data-t="pct-val">20</b> %</span>
+            </label>
+            <input type="range" data-slider="pct" min="20" max="80" step="10" value="20" />
+          </div>
+          <div class="judge" data-t-judge="j-pct">第 1 / 7 档 · 20 %</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 一次测量（靠近 / 远离）</div>
+          <p class="note">
+            按下「靠近测量」，小车从左侧限位奔向换能器；经过<b>光电门</b>时测得车速 v，
+            末端停在镜头前，屏幕上给出这一程的<b>频差 Δf</b>。再按「远离测量」让它跑回去。
+          </p>
+          <div class="lock-note" data-t="run-lock">导轨没校直，测出来也不准 —— 先把 ① 的偏差调到 0.3° 以内</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="near">靠近测量</button>
+            <button class="btn btn-ghost" data-action="far">远离测量</button>
+          </div>
+          <div class="judge" data-t-judge="j-run">小车停在左限位，等待测量</div>
+          <div class="lock-note" data-t="power-lock" hidden>电源是关的 —— 先按 ① 的「打开电源」</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">④ 环境温度</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>发射频率 f₀</td><td class="mono"><b>40.000</b> <i>kHz</i></td></tr>
+              <tr><td>挡光片宽 L</td><td class="mono"><b>12.0</b> <i>mm</i></td></tr>
+              <tr><td>环境温度 t</td><td class="mono"><b data-t="r-temp">20.0</b> <i>℃</i></td></tr>
+              <tr><td>理论声速 u</td><td class="mono"><b data-t="r-utheory">343.4</b> <i>m/s</i></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">
+            声速按教材式 u = 331.45·√(1 + t/273.15) 由温度算出；实验室空调常开，t 恒为 20 ℃。
+          </p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">⑤ 数据处理</div>
+          <p class="note">
+            由 <b>k = Δf/(2f₀+Δf)</b>、<b>k′ = Δf/(2f₀−Δf)</b> 算出 k，作 <b>k–v</b> 图：
+            直线过原点，<b>斜率就是声速</b>。也可以逐点用 u = v/k 求平均。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="compute">处理数据</button>
+            <button class="btn btn-ghost" data-action="clear">清空本表</button>
+          </div>
+          <div class="judge" data-t-judge="j-cal">还没有数据</div>
+          <table class="dtable compact" style="margin-top:9px">
+            <tbody>
+              <tr><td>拟合声速（斜率）</td><td class="mono"><b data-t="r-u">—</b> <i>m/s</i></td></tr>
+              <tr><td>公式声速</td><td class="mono"><b data-t="r-uref">—</b> <i>m/s</i></td></tr>
+              <tr><td>相对误差</td><td class="mono"><span data-t="r-err">—</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- ───────── 02 超声测速 ───────── -->
+      <div class="exp-pane" data-exp-pane="speed">
+        <section class="ctrl-group">
+          <div class="group-title">① 选择速度档</div>
+          <p class="note">
+            仪器按固定占空比跑三档"速度"。这一组<b>不看光电门</b>，只用实验一测出的声速
+            和频差反推车速 —— 这正是多普勒测速仪（雷达测速、D 超、声纳）的做法。
+          </p>
+          <div class="chip-row">
+            <button class="chip is-active" data-gear="0">速度 1</button>
+            <button class="chip" data-gear="1">速度 2</button>
+            <button class="chip" data-gear="2">速度 3</button>
+          </div>
+          <div class="judge" data-t-judge="j-gear">速度档 1 / 3</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 来回测量（记 6 次）</div>
+          <p class="note">
+            每按一次，小车在导轨上跑一趟：靠近记一次，远离记一次。屏幕给出频差 Δf，
+            用 <b>v = u·Δf/(2f₀±Δf)</b> 算出车速。同一档做 6 次，取平均。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="trip">跑一趟</button>
+            <button class="btn btn-ghost" data-action="back">返回 01</button>
+          </div>
+          <div class="judge" data-t-judge="j-trip">还没测</div>
+          <div class="lock-note" data-t="power-lock2" hidden>电源是关的 —— 先到 01 的 ① 打开电源</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 测量结果</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>实验一测出声速 u</td><td class="mono"><b data-t="r-uA">—</b> <i>m/s</i></td></tr>
+              <tr><td>本档标称速度</td><td class="mono"><b data-t="r-vnom">—</b> <i>cm/s</i></td></tr>
+              <tr><td>测得速度 v̄</td><td class="mono"><span data-t="r-vm">—</span></td></tr>
+              <tr><td>相对误差</td><td class="mono"><span data-t="r-verr">—</span></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">
+            标称速度是仪器给的"设定值"，实测与它的差异来自量化：Δf 只有 ±0.5 Hz 的读数分辨率。
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 验证与测声速</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="rail">导轨</button>
+      <button class="chip" data-view="gate">光电门</button>
+      <button class="chip" data-view="head">换能器</button>
+      <button class="chip" data-view="console">主机</button>
+      <button class="chip" data-view="top">俯视</button>
+    </div>
+
+    <!-- 左下：实时读数浮窗 -->
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>小车位置</td><td class="mono"><b data-t="rd-x">12.0</b> <i>cm</i></td></tr>
+            <tr><td>光电门车速 v</td><td class="mono"><b data-t="rd-v">—</b> <i>cm/s</i></td></tr>
+            <tr><td>声束夹角 θ</td><td class="mono"><b data-t="rd-theta">11.5</b> <i>°</i></td></tr>
+            <tr><td>频差 Δf</td><td class="mono"><b data-t="rd-df">—</b> <i>Hz</i></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 右下：主机面板镜像 -->
+    <div class="instr-inset" data-lcd>
+      <div class="inset-head">
+        <span>主机显示 <b>COC-DPL-F</b></span>
+      </div>
+      <div class="lcd-body">
+        <div class="lcd-line amber"><span>Δf</span><b data-t="lcd-df">------</b><i>Hz</i></div>
+        <div class="lcd-line"><span>v</span><b data-t="lcd-v">-----</b><i>cm/s</i></div>
+        <div class="lcd-line dim"><span>状态</span><b data-t="lcd-st">待测</b></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-cell"><span>转速</span><b data-t="hud-pct">20</b><i>%</i></div>
+      <div class="hud-cell"><span>频差 Δf</span><b data-t="hud-df">—</b><i>Hz</i></div>
+      <div class="hud-cell"><span>本程车速</span><b data-t="hud-v">—</b><i>cm/s</i></div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <div class="tab-pane is-active" data-pane="data">
+        <section class="card" data-card="cal">
+          <h3>测量记录 <span class="badge" data-t="badge-cal">0 / 14</span></h3>
+          <div class="scroll-table">
+            <table class="dtable dop-table">
+              <thead><tr><th>转速</th><th>v / cm·s⁻¹</th><th>Δf / Hz</th></tr></thead>
+              <tbody data-rows="cal"></tbody>
+            </table>
+          </div>
+          <p class="mnote">
+            k = Δf/(2f₀+Δf)，k–v 图的斜率就是声速；本表分「靠近」「远离」两段，分别按式 (4-114)、(4-115) 处理。
+          </p>
+        </section>
+
+        <section class="card" data-card="speed">
+          <h3>超声测速记录 <span class="badge" data-t="badge-speed">0 / 6</span></h3>
+          <div class="scroll-table">
+            <table class="dtable dop-table">
+              <thead><tr><th>次数</th><th>方向</th><th>Δf / Hz</th></tr></thead>
+              <tbody data-rows="speed"></tbody>
+            </table>
+          </div>
+          <p class="mnote">同一档来回 6 次，靠近、远离各 3 次。</p>
+        </section>
+
+        <section class="card">
+          <h3>结果</h3>
+          <div class="result-box">
+            <span class="rb-label">声速 u</span>
+            <span class="rb-value" data-t="r-u">—</span>
+            <span class="rb-sub">公式值 343.4 m/s（20 ℃ 干空气）</span>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3>k – v 关系</h3>
+          <div class="chart-legend">
+            <span><i style="background:var(--cyan)"></i>靠近（k）</span>
+            <span><i style="background:var(--violet)"></i>远离（k′）</span>
+            <span><i style="background:var(--amber)"></i>拟合直线</span>
+          </div>
+          <div class="chart-box chart-tall">
+            <canvas data-chart="k"></canvas>
+            <span class="chart-empty" data-t="chart-empty">还没有数据：到 01 校直导轨、逐档测靠近与远离</span>
+          </div>
+          <p class="mnote">
+            斜率的倒数就是声速：u = Δv/Δk。若两条线明显分开，说明"远离"那一段用了式 (4-115) 的 k′，
+            两式分母不同 —— 在 v ≪ u 时本该几乎重合。
+          </p>
+        </section>
+        <section class="card">
+          <h3>Δf – v 关系</h3>
+          <div class="chart-box">
+            <canvas data-chart="df"></canvas>
+          </div>
+          <p class="mnote">
+            Δf 与 v 成正比（Δf ≈ 2f₀v/u），这正是"多普勒测速"的原理：量出频差就知道速度。
+          </p>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="theory">
+        <section class="card">
+          <h3>反射式多普勒</h3>
+          <p class="mnote" style="line-height:1.75">
+            换能器既发又收，超声波经小车上的铝板反射回来，走<b>两遍</b>多普勒：<br>
+            ① 换能器 → 小车（观察者在动）：<b>f₁ = f₀(u+v)/u</b><br>
+            ② 小车 → 换能器（声源在动）：<b>f = f₁·u/(u−v)</b><br>
+            合起来 <b>f = f₀(u+v)/(u−v)</b>，于是<br>
+            <b>Δf = 2f₀v/(u−v)</b>，<b>v = u(f−f₀)/(f+f₀)</b>。<br>
+            v ≪ u 时 Δf ≈ 2f₀v/u —— 频差里那个 2 就是"一来一回"。
+          </p>
+        </section>
+        <section class="card">
+          <h3>为什么 k–v 的斜率是声速</h3>
+          <p class="mnote" style="line-height:1.75">
+            令 <b>k = Δf/(2f₀+Δf)</b>，则 v = k·u，即 <b>u = v/k</b>。<br>
+            小车靠近时用 (4-114) 的 k，远离时用 (4-115) 的 k′ = Δf/(2f₀−Δf)。
+            作 k–v 图应得一条过原点的直线，斜率 1/u，取倒数即声速。<br>
+            这也是为什么<b>必须用光电门另测一次 v</b>：没有独立的速度基准，k 就只是频差的另一种写法。
+          </p>
+        </section>
+        <section class="card">
+          <h3>径向分量与"摆歪"</h3>
+          <p class="mnote" style="line-height:1.75">
+            换能器装在导轨上方、偏出一侧，声束与小车运动方向差一个角 θ。
+            只有沿声束的分量 <b>v·cosθ</b> 参与频移。<br>
+            本机中段 θ ≈ 11.5°（cosθ ≈ 0.98）：直接把 v 代进式 (4-114) 算出的声速会偏大约 2 %；
+            再加上导轨若没校直（多歪几度），误差还要翻倍 —— 这就是"张工说导轨必须校直"的原因。
+          </p>
+        </section>
+        <section class="card">
+          <h3>操作要点</h3>
+          <p class="mnote" style="line-height:1.75">
+            ① 开机后小车先复位到左侧限位；<br>
+            ② <b>导轨校直</b>要把偏差压到 0.3° 以内，否则记录会被拦下（门禁在事件里也挡一道）；<br>
+            ③ 从 20 % 起每隔 10 % 测一次，靠近、远离都要测；<br>
+            ④ 每程只读最后一次光电门与末端的频差，别在车跑动过程中读；<br>
+            ⑤ 实验二直接用实验一测出的 u，别再拿公式值代。
+          </p>
+        </section>
+        <section class="card">
+          <h3>思考题</h3>
+          <p class="mnote" style="line-height:1.75">
+            1. 若把发射换能器固定在导轨上、接收换能器装在小车上，Δf 与 v 的关系怎么变？<br>
+            2. 本实验误差的主要来源有哪些？低速档为什么比高速档差？
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+</main>
+
+<div data-toast></div>
+
+<!-- ═════════════════ 开场说明 ═════════════════ -->
+<div class="modal" data-help hidden>
+  <div class="modal-card">
+    <h2>多普勒效应的研究与应用 · 实验说明</h2>
+    <p class="sub">超声波经运动小车反射回来，频差 Δf 与车速成正比 —— 量出频差就能测速</p>
+    <ol>
+      <li><b>验证与测声速</b><span> —— 开机、小车复位，先把<b>导轨校直</b>（偏差压到 0.3° 以内，
+        否则记录会被拦下）。电机转速从 20 % 起每隔 10 % 调到 80 %，每一档都做一次
+        「靠近测量」与「远离测量」：小车经过光电门时测得车速 v，停在换能器面前时屏幕给出频差 Δf。
+        共 7 档 × 2 方向。<b>误差全部来自读数分辨率</b>：Δf 是整数 Hz、v 到 0.01 cm/s，
+        所以低速档（Δf 只有 68 Hz）比高速档差。</span></li>
+      <li><b>算声速</b><span> —— 由 k = Δf/(2f₀+Δf)、k′ = Δf/(2f₀−Δf) 算出 k，作 k–v 图，
+        斜率的倒数就是声速 u；再与 20 ℃ 公式值 343.4 m/s 比较。
+        <b>注意</b>：v 要换成径向分量 v·cosθ（θ ≈ 11.5°），否则算出的 u 会恒偏大约 2 %。</span></li>
+      <li><b>超声测速</b><span> —— 用实验一测出的 u，只靠频差反推车速：v = u·Δf/(2f₀±Δf)。
+        三档速度各来回 3 次（共 6 次），与标称速度比较。这就是雷达测速仪、D 超、声纳的做法。</span></li>
+    </ol>
+    <div class="modal-foot">
+      f₀ 40.000 kHz · 挡光片 12.0 mm · 导轨 1.20 m · 转速 20~80 %（1.5 cm/s 每 1 %）·
+      Δf 分辨率 1 Hz · v 分辨率 0.01 cm/s · 环境 20.0 ℃
+    </div>
+    <button class="btn btn-primary" data-help-close>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
