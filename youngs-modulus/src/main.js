@@ -2,38 +2,39 @@
  * 拉伸法测金属丝的杨氏模量 —— 主控制器
  * 物理引擎（core/youngs.js）→ 3D 装置（scene/bench.js）→ 数据表 / 曲线 / 判据
  *
- * 四个子实验（教材 实验 5-1）
- *   01 仪器调整：光杠杆三足就位、平面镜找像、望远镜调焦 → 标尺清晰
- *   02 测金属丝直径：千分尺测 6 次，求 d̄ ± σ
- *   03 加力/减力测读数：0~7 kg 逐级加、再逐级减，逐差法求 Δx̄
- *   04 数据处理：E = 8mgLH/(πd²DΔx̄)，误差分析
+ * 三个子实验（教材 实验 5-1）
+ *   01 仪器调整：放光杠杆 → 调镜面俯仰让标尺像进望远镜 → 调焦 → 读数清晰
+ *   02 加减力测读数：0~7 kg 逐级加、再逐级减，逐差法求 Δx̄
+ *   03 数据处理：E = 8mgLH/(πd²DΔx̄)，误差分析
+ *
+ * 金属丝直径 d 由实验室用千分尺预先给出（多次测量的平均值），不占用实验步骤。
  */
 import {
-  INSTR, dxPerKg, dLperKg, readScale, scaleReading, successiveDiff, youngsE, relUncertainty,
-  micrometerReading, meanStdev, mirrorAngle, magnification, clamp, fmt, sci, gpa, relErr,
+  INSTR, dxPerKg, readScale, scaleReading, successiveDiff, youngsE, relUncertainty,
+  fmt, gpa, relErr,
 } from './core/youngs.js';
 import { YoungsBench } from './scene/bench.js';
 import { MiniChart } from './ui/chart.js';
 import { TelescopeView } from './ui/telescope.js';
 import { theme, applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 
-const D2R = Math.PI / 180;
+/** 镜面俯仰允许多大的残余偏差（标尺上的 mm）：超过这个数就算"像没居叉丝" */
+const AIM_TOL = 1.2;
+/** 调焦到多少算清晰 */
+const FOCUS_OK = 0.85;
 
 // ═══════════════════════════════════════ 状态
 const state = {
   exp: 'setup',
   // 01 调整
   foot: 'off',          // 光杠杆三足是否就位
-  mirrorFound: false,   // 是否在望远镜里找到标尺像
-  focus: 0,             // 调焦量 0~1，≥0.85 算清晰
-  // 02 直径
-  mic: [],              // [{main, drum}] 千分尺读数（记录）
-  // 03 读数
+  aim: 9.5,             // 镜面俯仰微调（标尺上的 mm 偏移），0 = 对准
+  focus: 0,             // 调焦量 0~1
+  // 02 读数
   n: 0,
   dir: 'up',            // up 加力 / down 减力
-  zero: 0.0125,         // 空盘时的标尺零点（m）
-  rows: { up: {}, down: {} },   // {n: reading(m)}
-  // 04
+  zero: 0.010,          // 空盘时的标尺零点（m）—— 与 bench.js 的 ZERO_MM 同源
+  // 03
   done: false,
 };
 
@@ -41,9 +42,8 @@ const rec = { up: {}, down: {} };
 
 const EXP_META = {
   setup: { title: '实验 01 · 仪器调整', ctrl: '仪器调整', view: 'iso' },
-  diam: { title: '实验 02 · 测金属丝直径', ctrl: '千分尺测直径', view: 'lever' },
-  read: { title: '实验 03 · 加减力测读数', ctrl: '加减力测读数', view: 'weight' },
-  calc: { title: '实验 04 · 数据处理', ctrl: '数据处理', view: 'iso' },
+  read: { title: '实验 02 · 加减力测读数', ctrl: '加减力测读数', view: 'lever' },
+  calc: { title: '实验 03 · 数据处理', ctrl: '数据处理', view: 'iso' },
 };
 
 // ═══════════════════════════════════════ DOM
@@ -62,16 +62,13 @@ const chart = new MiniChart($('[data-chart="main"]'), {
 });
 
 // ═══════════════════════════════════════ 派生量
-const ready = () => state.foot === 'on' && state.mirrorFound && state.focus >= 0.85;
-const dMean = () => {
-  const arr = state.mic.map((r) => micrometerReading(r.main, r.drum));
-  return arr.length ? meanStdev(arr) : { mean: NaN, sd: NaN, n: 0 };
-};
-
+const aimOK = () => Math.abs(state.aim) <= AIM_TOL;
+const focusOK = () => state.focus >= FOCUS_OK;
+const placed = () => state.foot === 'on';
+const ready = () => placed() && aimOK() && focusOK();
+const scaleNow = () => readScale(state.n, state.dir, state.zero);
 /** 当前砝码下的标尺位移（m），相对空盘零点 */
-function currentDx() {
-  return state.n * dxPerKg();
-}
+const currentDx = () => state.n * dxPerKg();
 
 /** 逐差法：用加力程（up）的 8 个读数 */
 function analysis() {
@@ -82,10 +79,8 @@ function analysis() {
     xs.push(v);
   }
   const { dxAvg, pairs } = successiveDiff(xs);
-  const d = dMean();
-  const E = Number.isFinite(dxAvg) && Number.isFinite(d.mean)
-    ? youngsE(dxAvg, { d: d.mean }) : NaN;
-  return { ok: true, xs, dxAvg, pairs, d, E, ...relUncertainty({ d: d.sd || 0.002e-3 }) };
+  const E = youngsE(dxAvg, { d: INSTR.d });
+  return { ok: true, xs, dxAvg, pairs, E, ...relUncertainty({}) };
 }
 
 // ═══════════════════════════════════════ 渲染
@@ -96,15 +91,37 @@ function renderAll() {
   renderResults();
   renderJudges();
   renderChart();
-  bench.update({ n: state.n, dir: state.dir, dx: currentDx() });
+  bench.update({
+    n: state.n, dir: state.dir, dx: currentDx(),
+    aim: state.aim, focus: state.focus, foot: state.foot,
+  });
 }
 
-/** 望远镜视场：叉丝处的读数 = 当前标尺读数（与左栏同源） */
+/** 望远镜视场：叉丝处的读数 = 当前标尺读数（与左栏、表格同源） */
 function renderTelescope() {
-  const mm = scaleReading(state.n, state.dir, state.zero) * 1e3;
-  const found = state.foot === 'on' && state.mirrorFound;
-  teleView.draw({ readingMm: mm, focus: state.focus, found });
-  setT('tele-x', found ? fmt(readScale(state.n, state.dir, state.zero) * 1e3, 2) : '——');
+  const mm = scaleNow() * 1e3;
+  teleView.draw({
+    readingMm: mm,
+    focus: state.focus,
+    aim: state.aim,
+    placed: placed(),
+    aligned: aimOK(),
+  });
+  const canRead = placed() && aimOK() && focusOK();
+  setT('tele-x', canRead ? fmt(mm, 2) : '——');
+  setT('tele-tip', teleTip());
+}
+
+function teleTip() {
+  if (!placed()) return '先把光杠杆放上去';
+  if (!aimOK()) {
+    const a = state.aim - Math.max(-AIM_TOL, Math.min(AIM_TOL, state.aim));
+    return a > 0
+      ? `像偏上 ${fmt(Math.abs(a), 1)} mm · 滑杆往 − 调`
+      : `像偏下 ${fmt(Math.abs(a), 1)} mm · 滑杆往 + 调`;
+  }
+  if (!focusOK()) return `还没调焦清楚（${fmt(state.focus * 100, 0)} %）`;
+  return '已对准叉丝，可以读数';
 }
 
 function renderReadout() {
@@ -113,53 +130,55 @@ function renderReadout() {
   setT('rd-dir', state.dir === 'up' ? '加力' : '减力');
   setT('rd-dx', fmt(dx * 1e3, 2));
   setT('rd-dL', fmt(dx * INSTR.D / (2 * INSTR.H) * 1e6, 1));
-  setT('rd-time', fmt((state.zero + dx) * 1e3, 2));
+  setT('rd-time', fmt(scaleNow() * 1e3, 2));
   const a = analysis();
   setT('rd-E', a.ok && isFinite(a.E) ? gpa(a.E) : '—');
 }
 
 function renderJudges() {
-  setT('j-setup', ready() ? '光路已调好，可以开始测量' : '还没调好（三足 / 找像 / 调焦）');
-  setH('j-mic', `${state.mic.length} / 6 次`);
+  setT('j-foot', placed() ? '三足已就位（后足在夹头凹槽里）' : '还没放上去');
+  setT('j-aim', !placed() ? '等光杠杆放上去'
+    : aimOK() ? `像已居叉丝（残余 ${fmt(Math.abs(state.aim), 1)} mm）`
+      : `像偏 ${fmt(Math.abs(state.aim), 1)} mm，还没居叉丝`);
+  setT('j-focus', !placed() ? '—'
+    : focusOK() ? '刻度清晰，可以读数' : `刻度还糊（${fmt(state.focus * 100, 0)} %）`);
+  setT('j-setup', ready() ? '光路已调好，可以开始测量' : '还没调好：三足 / 找像 / 调焦');
+
   const nUp = Object.keys(rec.up).length;
   const nDown = Object.keys(rec.down).length;
-  setH('j-read', `加力 ${nUp}/8 · 减力 ${nDown}/8`);
+  setT('j-read', `加力 ${nUp}/8 · 减力 ${nDown}/8`);
+  // 阶段指示（加力程 / 减力程）
+  $$('[data-seg="phase"] .seg').forEach((el, i) => {
+    const on = (i === 0) === (state.dir === 'up');
+    el.classList.toggle('is-on', on);
+    el.setAttribute('aria-checked', String(on));
+  });
+
+  const chip = $('[data-status-text]');
+  if (chip) chip.textContent = ready() ? '光路已就绪' : '待调整光路';
 }
 
 function renderTables() {
-  // 直径
-  const tb = $('[data-rows="mic"]');
-  if (tb) {
-    tb.innerHTML = state.mic.map((r, i) => {
-      const v = micrometerReading(r.main, r.drum);
-      return `<tr><td>${i + 1}</td><td class="mono">${r.main}</td><td class="mono">${r.drum}</td>
-        <td class="mono"><b>${fmt(v * 1e3, 3)}</b></td></tr>`;
-    }).join('') || `<tr><td colspan="4" class="empty">尚未测量</td></tr>`;
-  }
-  // 读数表
   const tr2 = $('[data-rows="read"]');
-  if (tr2) {
-    let html = '';
-    for (let i = 0; i <= INSTR.nMax; i++) {
-      const up = rec.up[i];
-      const dn = rec.down[i];
-      const avg = isFinite(up) && isFinite(dn) ? (up + dn) / 2 : NaN;
-      html += `<tr class="${i === state.n ? 'is-cur' : ''}">
-        <td>${i}</td>
-        <td class="mono">${isFinite(up) ? fmt(up * 1e3, 1) : '—'}</td>
-        <td class="mono">${isFinite(dn) ? fmt(dn * 1e3, 1) : '—'}</td>
-        <td class="mono"><b>${isFinite(avg) ? fmt(avg * 1e3, 1) : '—'}</b></td>
-      </tr>`;
-    }
-    tr2.innerHTML = html;
+  if (!tr2) return;
+  let html = '';
+  for (let i = 0; i <= INSTR.nMax; i++) {
+    const up = rec.up[i];
+    const dn = rec.down[i];
+    const avg = isFinite(up) && isFinite(dn) ? (up + dn) / 2 : NaN;
+    html += `<tr class="${i === state.n ? 'is-cur' : ''}">
+      <td>${i}</td>
+      <td class="mono">${isFinite(up) ? fmt(up * 1e3, 1) : '—'}</td>
+      <td class="mono">${isFinite(dn) ? fmt(dn * 1e3, 1) : '—'}</td>
+      <td class="mono"><b>${isFinite(avg) ? fmt(avg * 1e3, 1) : '—'}</b></td>
+    </tr>`;
   }
+  tr2.innerHTML = html;
 }
 
 function renderResults() {
   const a = analysis();
-  const d = dMean();
-  setT('r-d', isFinite(d.mean) ? fmt(d.mean * 1e3, 3) : '—');
-  setH('r-dsd', isFinite(d.sd) ? `σ = ${fmt(d.sd * 1e6, 1)} µm` : '尚无数据');
+  setT('r-d', fmt(INSTR.d * 1e3, 3));
   setT('r-dx', a.ok ? fmt(a.dxAvg * 1e3, 3) : '—');
   setH('r-E', a.ok && isFinite(a.E) ? `<b>${gpa(a.E)}</b> GPa` : '—');
   setH('r-err', a.ok && isFinite(a.E) ? `${relErr(a.E, INSTR.Eref).toFixed(2)} %` : '—');
@@ -183,7 +202,9 @@ function setExp(name) {
   const m = EXP_META[name];
   if (m) {
     setT('ctrl-title', m.ctrl);
-    $('[data-hud-tag]').textContent = m.title;
+    const tag = $('[data-hud-tag]');
+    if (tag) tag.textContent = m.title;
+    $$('[data-view]').forEach((x) => x.classList.toggle('is-active', x.dataset.view === m.view));
     bench.setView(m.view);
   }
   renderAll();
@@ -194,23 +215,26 @@ function addWeight() {
   if (state.n >= INSTR.nMax) { toast('已经挂满 7 只砝码'); return; }
   state.n++;
   renderAll();
-  if (state.n === INSTR.nMax) toast('已挂满 7 只，请记录读数后开始减力');
+  if (state.n === INSTR.nMax) toast('已挂满 7 只：记下加力程最后一点，再开始减力');
 }
 
 function removeWeight() {
-  if (state.dir === 'up') { toast('加力阶段：请先加满砝码再减'); return; }
+  if (state.dir === 'up') { toast('加力阶段：还没加满，请继续加'); return; }
   if (state.n <= 0) { toast('砝码已全部取下'); return; }
   state.n--;
   renderAll();
 }
 
 function recordRead() {
-  if (!ready()) { toast('仪器还没调好，读数不可信'); return; }
-  const v = readScale(state.n, state.dir, state.zero);
+  if (!ready()) {
+    toast(!placed() ? '光杠杆还没放上去' : !aimOK() ? '标尺像没居叉丝，先到 01 调好' : '刻度还看不清，先调焦');
+    return;
+  }
+  const v = scaleNow();
   rec[state.dir][state.n] = v;
   if (state.dir === 'up' && state.n === INSTR.nMax) {
     state.dir = 'down';
-    toast('加力程测完，请逐只取下砝码并记录减力程');
+    toast('加力程测完。现在仍挂着 7 kg，先记减力程第一点，再逐只取下');
   } else if (state.dir === 'down' && state.n === 0) {
     toast('减力程也测完了，可以做数据处理了');
   } else {
@@ -221,19 +245,8 @@ function recordRead() {
 
 function clearRead() {
   rec.up = {}; rec.down = {};
-  state.n = 0; state.dir = 'up';
+  state.n = 0; state.dir = 'up'; state.done = false;
   renderAll();
-}
-
-function recordMic() {
-  const main = Number($('[data-input="micMain"]').value);
-  const drum = Number($('[data-input="micDrum"]').value);
-  if (!Number.isFinite(main) || !Number.isFinite(drum)) { toast('请填入主尺与鼓轮读数'); return; }
-  if (drum < 0 || drum > 50) { toast('鼓轮读数应在 0~50 格'); return; }
-  state.mic.push({ main, drum });
-  if (state.mic.length > 6) state.mic.shift();
-  renderAll();
-  toast(`第 ${state.mic.length} 次：d = ${fmt(micrometerReading(main, drum) * 1e3, 3)} mm`);
 }
 
 // ═══════════════════════════════════════ 主题 / 页签
@@ -258,7 +271,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-on'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('is-on'), 2800);
 }
 
 // ═══════════════════════════════════════ 绑定
@@ -275,41 +288,47 @@ function bind() {
   $('[data-toggle-theme]').addEventListener('click', () => {
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   });
-  // 01
-  $('[data-action="foot"]')?.addEventListener('click', () => {
+
+  // 01 放光杠杆
+  const footBtn = $('[data-action="foot"]');
+  footBtn?.addEventListener('click', () => {
     state.foot = state.foot === 'on' ? 'off' : 'on';
-    $('[data-action="foot"]').textContent = state.foot === 'on' ? '三足已就位' : '放置光杠杆';
+    footBtn.textContent = state.foot === 'on' ? '取下光杠杆' : '放置光杠杆';
+    renderAll();
+    toast(state.foot === 'on'
+      ? '后足落进夹头顶面的凹槽，前两足踩在台板面上'
+      : '已经把光杠杆取下来了');
+  });
+  // 01 镜面俯仰微调
+  const aimEl = $('[data-slider="aim"]');
+  aimEl?.addEventListener('input', (e) => {
+    state.aim = Number(e.target.value);
+    setT('aim-val', (state.aim >= 0 ? '+' : '') + fmt(state.aim, 1));
     renderAll();
   });
-  $('[data-action="find"]')?.addEventListener('click', () => {
-    state.mirrorFound = true;
-    renderAll();
-    toast('在望远镜中找到了平面镜反射的标尺像');
-  });
-  $('[data-slider="focus"]')?.addEventListener('input', (e) => {
+  // 01 调焦
+  const focusEl = $('[data-slider="focus"]');
+  focusEl?.addEventListener('input', (e) => {
     state.focus = Number(e.target.value) / 100;
-    setT('rd-focus', fmt(state.focus * 100, 0));
+    setT('focus-val', fmt(state.focus * 100, 0));
     renderAll();
   });
-  // 02
-  $('[data-action="mic"]')?.addEventListener('click', recordMic);
-  $('[data-action="mic-clear"]')?.addEventListener('click', () => { state.mic = []; renderAll(); });
-  // 03
+
+  // 02 读数
   $('[data-action="add"]')?.addEventListener('click', addWeight);
   $('[data-action="remove"]')?.addEventListener('click', removeWeight);
   $('[data-action="record"]')?.addEventListener('click', recordRead);
   $('[data-action="clear"]')?.addEventListener('click', clearRead);
-  // 04
+  // 03 计算
   $('[data-action="compute"]')?.addEventListener('click', () => {
     const a = analysis();
     if (!a.ok) { toast(`还缺 ${a.missing} kg 的加力程读数`); return; }
-    if (!isFinite(dMean().mean)) { toast('还没测金属丝直径'); return; }
     state.done = true;
     renderResults();
     setTab('calc');
-    toast(`E = ${gpa(a.E)} GPa`);
+    toast(`E = ${gpa(a.E)} GPa（相对误差 ${relErr(a.E, INSTR.Eref).toFixed(2)} %）`);
   });
-  // 窗口
+
   window.addEventListener('resize', () => { bench.resize(); renderTelescope(); });
 }
 
@@ -317,11 +336,15 @@ function bind() {
 function main() {
   applyTheme(savedTheme() || 'dark');
   bind();
+  // 滑杆初值与状态对齐（HTML 里的 value 只是骨架）
+  if ($('[data-slider="aim"]')) $('[data-slider="aim"]').value = String(state.aim);
+  setT('aim-val', (state.aim >= 0 ? '+' : '') + fmt(state.aim, 1));
+  setT('focus-val', '0');
   setExp('setup');
   setTab('data');
   renderAll();
-  bench.update({ n: 0, dir: 'up', dx: 0 });
-  // 深链接
+  bench.update({ n: 0, dir: 'up', dx: 0, aim: state.aim, focus: 0, foot: 'off' });
+
   const q = new URLSearchParams(location.search);
   if (q.get('exp')) setExp(q.get('exp'));
 }
@@ -329,4 +352,7 @@ function main() {
 main();
 
 // ★ 调试句柄：无头探针用
-window.__ym = { state, rec, bench, chart, setExp, renderAll, analysis };
+window.__ym = {
+  state, rec, bench, chart, setExp, renderAll, analysis, teleView,
+  ready, aimOK, focusOK,
+};

@@ -34,8 +34,10 @@ export const INSTR = {
   H: 0.660,
   /** 光杠杆常数 D（m）—— 后足到前两足连线的垂直距离 */
   D: 0.0386,
-  /** 金属丝直径 d（m），实测平均（千分尺测 6 次） */
-  d: 0.525e-3,
+  /** 金属丝直径 d（m）—— 实验室用千分尺在不同位置测 6 次的平均值，作为已知仪器参数 */
+  d: 0.522e-3,
+  /** 真实直径（m）—— 只用来生成"钢丝到底伸长多少"，学生手里的 d 有 0.6 % 偏差 */
+  dTrue: 0.525e-3,
   /** 砝码单只质量（kg） */
   m: 1.0,
   /** 砝码盘质量（kg）—— 盘子一直挂着，不进公式，但影响零点 */
@@ -48,14 +50,10 @@ export const INSTR = {
   scaleRes: 0.1e-3,
   /** 标尺量程（m） */
   scaleRange: 0.10,
-  /** 千分尺螺距与分度 */
-  micRes: 0.01e-3,
   /** 金属丝真值（钢，Pa）—— 学生看不到 */
   Etrue: 2.00e11,
   /** 教材参考值（Pa） */
   Eref: 2.0e11,
-  /** 千分尺读数的零点误差（m）—— 测前要记下来减掉 */
-  micZero: 0.002e-3,
 };
 
 // ═══════════════════════════════════════════════════ 由 E 反推伸长
@@ -64,7 +62,7 @@ export const INSTR = {
  *   ΔL = mgL / (E·A)，  A = πd²/4
  */
 export function dLperKg(E = INSTR.Etrue) {
-  const A = PI * INSTR.d * INSTR.d / 4;
+  const A = PI * INSTR.dTrue * INSTR.dTrue / 4;
   return INSTR.m * INSTR.g * INSTR.L / (E * A);
 }
 
@@ -174,26 +172,6 @@ export function relUncertainty(u = {}) {
   let s = 0;
   for (const v of Object.values(parts)) s += v * v;
   return { rel: Math.sqrt(s), parts, U };
-}
-
-// ═══════════════════════════════════════════════════ 千分尺测直径
-/**
- * 千分尺读数（m）：主尺整格 + 鼓轮读数 − 零点
- * @param {number} mainMm  主尺读数（mm），只能是 0.5 mm 的整格（0、0.5、1.0 …）
- * @param {number} drumDiv 鼓轮读数（格，估读到 0.1 格），50 格 = 0.5 mm → 0.01 mm/格
- */
-export function micrometerReading(mainMm, drumDiv, zero = INSTR.micZero) {
-  const perDiv = 0.01;                     // 鼓轮 50 格转一圈 = 0.5 mm → 0.01 mm/格
-  return (mainMm + drumDiv * perDiv) * 1e-3 - zero;
-}
-
-/** 一组直径读数的平均值与标准偏差（样本） */
-export function meanStdev(a) {
-  const n = a.length;
-  if (!n) return { mean: NaN, sd: NaN, n: 0 };
-  const m = a.reduce((s, v) => s + v, 0) / n;
-  const s2 = n > 1 ? a.reduce((s, v) => s + (v - m) * (v - m), 0) / (n - 1) : 0;
-  return { mean: m, sd: Math.sqrt(s2), n };
 }
 
 // ═══════════════════════════════════════════════════ 光杠杆放大原理（画图用）

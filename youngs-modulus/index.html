@@ -36,9 +36,8 @@
 
   <nav class="exp-switch" data-exp-switch>
     <button class="exp-btn is-active" data-exp="setup"><span class="num">01</span>仪器调整</button>
-    <button class="exp-btn" data-exp="diam"><span class="num">02</span>测直径</button>
-    <button class="exp-btn" data-exp="read"><span class="num">03</span>加减力测读数</button>
-    <button class="exp-btn" data-exp="calc"><span class="num">04</span>数据处理</button>
+    <button class="exp-btn" data-exp="read"><span class="num">02</span>加减力测读数</button>
+    <button class="exp-btn" data-exp="calc"><span class="num">03</span>数据处理</button>
   </nav>
 
   <div class="topbar-right">
@@ -63,88 +62,69 @@
       <!-- ───────── 01 仪器调整 ───────── -->
       <div class="exp-pane is-active" data-exp-pane="setup">
         <section class="ctrl-group">
-          <div class="group-title">① 光杠杆就位</div>
+          <div class="group-title">① 放置光杠杆</div>
           <p class="note">
-            光杠杆的<b>后足</b>要顶在下夹头的托板上，<b>前两足</b>坐在固定平台——这样钢丝一伸长，
-            后足随之下沉，镜面就转过一个很小的角度。
+            光杠杆是一只<b>三足小支架</b>：<b>后足</b>要落进下夹头顶面的凹槽，<b>前两足</b>踩在固定台板面上。
+            这样钢丝一伸长，后足随夹头下沉，整块底板带动镜面转过一个小角度。
           </p>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="foot">放置光杠杆</button>
           </div>
-          <div class="judge" data-judge="foot" data-t="j-setup">还没调好</div>
+          <div class="judge" data-t="j-foot">还没放上去</div>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">② 在望远镜里找像</div>
+          <div class="group-title">② 让标尺像进视场</div>
           <p class="note">
-            先<b>目测</b>让望远镜光轴对准镜面，再从目镜里找标尺的像；找到后<b>调焦</b>，
-            直到标尺刻度清晰、叉丝与刻度线之间没有视差。
+            镜面装在与水平成 45° 的镜架上，后面的微调螺钉调<b>俯仰</b>：把平面镜反射的标尺像
+            送进右下角的望远镜视场。像偏了，就照提示的方向拖滑杆。
           </p>
-          <div class="btn-row">
-            <button class="btn btn-primary" data-action="find">寻找标尺像</button>
-          </div>
           <div class="ctrl">
-            <label><span class="ctrl-name">望远镜调焦</span><span class="ctrl-val"><b data-val="focus">0</b> %</span></label>
+            <label><span class="ctrl-name">镜面俯仰微调</span><span class="ctrl-val"><b data-t="aim-val">+9.5</b> mm</span></label>
+            <input type="range" data-slider="aim" min="-15" max="15" step="0.5" value="9.5" />
+          </div>
+          <div class="judge" data-t="j-aim">等光杠杆放上去</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 望远镜调焦</div>
+          <p class="note">
+            先转<b>目镜</b>把叉丝看清，再转镜筒上的<b>调焦手轮</b>，把标尺刻度的像调清楚——
+            直到叉丝与刻度线之间没有视差。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">调焦手轮</span><span class="ctrl-val"><b data-t="focus-val">0</b> %</span></label>
             <input type="range" data-slider="focus" min="0" max="100" step="1" value="0" />
           </div>
-          <div class="judge" data-judge="focus">调焦到 85 % 以上，刻度才清晰</div>
+          <div class="judge" data-t="j-focus">—</div>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">③ 记录空盘零点</div>
+          <div class="group-title">④ 仪器参数</div>
           <table class="dtable compact">
             <tbody>
-              <tr><td>标尺零点 x₀</td><td class="mono"><b>12.5</b> <i>mm</i></td></tr>
+              <tr><td>金属丝直径 d</td><td class="mono"><b data-t="r-d">0.522</b> <i>mm</i></td></tr>
               <tr><td>金属丝原长 L</td><td class="mono"><b>750.0</b> <i>mm</i></td></tr>
               <tr><td>镜尺距离 H</td><td class="mono"><b>660.0</b> <i>mm</i></td></tr>
               <tr><td>光杠杆常数 D</td><td class="mono"><b>38.60</b> <i>mm</i></td></tr>
               <tr><td>放大倍数 2H/D</td><td class="mono"><b>34.2</b> <i>倍</i></td></tr>
+              <tr><td>标尺零点 x₀</td><td class="mono"><b>10.0</b> <i>mm</i></td></tr>
             </tbody>
           </table>
           <p class="mnote">
-            光杠杆把 0.17 mm 的伸长放大成约 5.8 mm 的标尺位移——这就是能用米尺测出的原因。
+            直径由实验室用千分尺在丝的不同位置量 6 次取平均（0.522 mm），已写入仪器参数；
+            光杠杆把 0.17 mm 的伸长放大成约 5.8 mm 的标尺位移，这才是能用米尺测出的原因。
           </p>
         </section>
       </div>
 
-      <!-- ───────── 02 测直径 ───────── -->
-      <div class="exp-pane" data-exp-pane="diam">
-        <section class="ctrl-group">
-          <div class="group-title">千分尺测直径 d</div>
-          <p class="note">
-            在金属丝的不同位置测 <b>6 次</b>（每次换一个方位，别在同一处反复量）。
-            读数 = 主尺 + 鼓轮 × 0.01 mm − 零点。主尺只有 0.5 mm 的整格，鼓轮估读到 0.1 格。
-          </p>
-          <div class="mic-grid">
-            <div><label>主尺读数 / mm</label><input type="number" data-input="micMain" value="0.5" step="0.5" min="0" max="2" /></div>
-            <div><label>鼓轮读数 / 格</label><input type="number" data-input="micDrum" value="2.5" step="0.1" min="0" max="50" /></div>
-          </div>
-          <div class="btn-row" style="margin-top:8px">
-            <button class="btn btn-primary" data-action="mic">记录本次</button>
-            <button class="btn btn-ghost" data-action="mic-clear">清空</button>
-          </div>
-          <div class="judge" data-judge="mic" data-t="j-mic">0 / 6 次</div>
-        </section>
-        <section class="ctrl-group">
-          <div class="group-title">直径统计</div>
-          <div class="result-box">
-            <span class="rb-label">平均直径 d̄</span>
-            <span class="rb-value" data-t="r-d">—</span>
-            <span class="rb-sub" data-t="r-dsd">尚无数据</span>
-          </div>
-          <p class="mnote">
-            零点误差 0.002 mm 已扣除。直径在公式里以 d² 出现，所以 d 的误差会被放大一倍。
-          </p>
-        </section>
-      </div>
-
-      <!-- ───────── 03 加减力测读数 ───────── -->
+      <!-- ───────── 02 加减力测读数 ───────── -->
       <div class="exp-pane" data-exp-pane="read">
         <section class="ctrl-group">
           <div class="group-title">砝码</div>
-          <div class="seg-meter" data-seg="phase" role="radiogroup" aria-label="加力 / 减力">
-            <button type="button" class="seg is-on" role="radio" aria-checked="true">加力程</button>
-            <button type="button" class="seg" role="radio" aria-checked="false">减力程</button>
+          <div class="seg-meter" data-seg="phase" role="status" aria-label="加力 / 减力">
+            <span class="seg is-on">加力程</span>
+            <span class="seg">减力程</span>
           </div>
           <div class="weigh-row">
             <button class="btn btn-primary" data-action="add">＋ 加 1 kg</button>
@@ -154,9 +134,10 @@
             <button class="btn btn-primary" data-action="record">记录读数</button>
             <button class="btn btn-ghost" data-action="clear">清空本表</button>
           </div>
-          <div class="judge" data-judge="read" data-t="j-read">加力 0/8 · 减力 0/8</div>
+          <div class="judge" data-t="j-read">加力 0/8 · 减力 0/8</div>
           <p class="mnote">
-            从 <b>0 kg</b> 开始，逐级加到 <b>7 kg</b>（每级记一次），再逐级减回 <b>0 kg</b>。加、减各 8 个读数。
+            从 <b>0 kg</b> 开始逐级加到 <b>7 kg</b>（每级记一次），再逐级减回 <b>0 kg</b>。
+            加力程记满后自动转到减力程：此时仍挂 7 只，先记减力程第一点再往下取。
           </p>
         </section>
 
@@ -166,7 +147,7 @@
             <tbody>
               <tr><td>砝码 n</td><td class="mono"><b data-t="rd-n">0</b> <i>只</i></td></tr>
               <tr><td>阶段</td><td class="mono"><b data-t="rd-dir">加力</b></td></tr>
-              <tr><td>标尺读数</td><td class="mono"><b data-t="rd-time">12.50</b> <i>mm</i></td></tr>
+              <tr><td>标尺读数</td><td class="mono"><b data-t="rd-time">10.00</b> <i>mm</i></td></tr>
               <tr><td>相对零点位移 Δx</td><td class="mono"><b data-t="rd-dx">0.00</b> <i>mm</i></td></tr>
               <tr><td>钢丝伸长 ΔL</td><td class="mono"><b data-t="rd-dL">0.0</b> <i>µm</i></td></tr>
             </tbody>
@@ -174,7 +155,7 @@
         </section>
       </div>
 
-      <!-- ───────── 04 数据处理 ───────── -->
+      <!-- ───────── 03 数据处理 ───────── -->
       <div class="exp-pane" data-exp-pane="calc">
         <section class="ctrl-group">
           <div class="group-title">逐差法</div>
@@ -211,6 +192,7 @@
     <div class="view-chips" data-view-btns>
       <button class="chip is-active" data-view="iso">立体</button>
       <button class="chip" data-view="lever">光杠杆</button>
+      <button class="chip" data-view="tele">望远镜</button>
       <button class="chip" data-view="wire">钢丝</button>
       <button class="chip" data-view="scale">标尺</button>
       <button class="chip" data-view="weight">砝码</button>
@@ -237,7 +219,8 @@
     <div class="tele-view" data-tele>
       <canvas id="tele-canvas"></canvas>
       <span class="tele-tag">望远镜视场</span>
-      <span class="tele-read"><b data-t="tele-x">12.50</b> mm</span>
+      <span class="tele-read"><b data-t="tele-x">——</b> mm</span>
+      <span class="tele-tip" data-t="tele-tip">先把光杠杆放上去</span>
     </div>
   </section>
 
@@ -252,17 +235,20 @@
 
       <div class="tab-pane is-active" data-pane="data">
         <section class="card">
-          <h3>直径测量 <span class="badge" data-t="j-mic">0 / 6</span></h3>
-          <div class="scroll-table">
-            <table class="dtable compact">
-              <thead><tr><th>次</th><th>主尺/mm</th><th>鼓轮/格</th><th>d/mm</th></tr></thead>
-              <tbody data-rows="mic"></tbody>
-            </table>
-          </div>
+          <h3>仪器参数</h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>直径 d</td><td class="mono"><b data-t="r-d">0.522</b> <i>mm</i></td></tr>
+              <tr><td>丝长 L</td><td class="mono"><b>750.0</b> <i>mm</i></td></tr>
+              <tr><td>镜尺距 H</td><td class="mono"><b>660.0</b> <i>mm</i></td></tr>
+              <tr><td>杠杆常数 D</td><td class="mono"><b>38.60</b> <i>mm</i></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">d 由实验室用千分尺多次测量取平均给出，实验里不再重复测。</p>
         </section>
 
         <section class="card">
-          <h3>标尺读数 <span class="badge" data-t="j-read">0/8 · 0/8</span></h3>
+          <h3>标尺读数 <span class="badge" data-t="j-read">加力 0/8 · 减力 0/8</span></h3>
           <div class="scroll-table">
             <table class="dtable compact">
               <thead><tr><th>n</th><th>加力/mm</th><th>减力/mm</th><th>平均/mm</th></tr></thead>
@@ -309,12 +295,20 @@
           </p>
         </section>
         <section class="card">
+          <h3>为什么刻度沿前后排</h3>
+          <p class="mnote" style="line-height:1.75">
+            镜面绕<b>前两足连线（左右方向）</b>转动，反射光点在水平标尺上就是<b>前后方向</b>扫过。
+            所以标尺的刻度必须沿前后排（0 在后端、90 mm 在前端），刻线垂直于它——
+            像一把"竖着看"的尺子。刻度若排成左右方向，光点只会横着蹭，一格也读不出来。
+          </p>
+        </section>
+        <section class="card">
           <h3>操作要点</h3>
           <p class="mnote" style="line-height:1.75">
-            ① 光杠杆三足要放稳，不能有晃动；<br>
-            ② 加减砝码时<b>轻拿轻放</b>，别让托盘摆动；<br>
-            ③ 每次读完数等指针稳定再读；<br>
-            ④ 千分尺要换位置测，别在同一点反复夹。
+            ① 光杠杆三足要落稳：后足进凹槽、前两足踩实，不能有晃动；<br>
+            ② 先调镜面俯仰把标尺像送进视场，再调焦，顺序反了会白费功夫；<br>
+            ③ 加减砝码时<b>轻拿轻放</b>，别让托盘摆动；<br>
+            ④ 每次读完数等指针稳定再读，加力程与减力程各测一遍。
           </p>
         </section>
       </div>

@@ -1,21 +1,24 @@
 /**
  * 拉伸法测金属丝的杨氏模量 —— 三维装置
  *
- * 结构按参考版 yang.html 复刻（龙门架式）：
- *   ① 铸铁底座 + 三只调平螺钉
+ * 龙门架式杨氏模量仪（结构按参考版 yang.html 复刻并细化）：
+ *   ① 铸铁底座 + 三只调平螺钉，**整机直接立在实验室地面上**（高 1.1 m）
  *   ② **两根立柱 + 顶横梁**（龙门架），钢丝吊在横梁正中
- *   ③ 横梁里面藏着**上夹头**（只露出夹紧螺钉），钢丝从横梁底面中央垂下
- *   ④ 立柱中部固定**台板**，中心开孔；**下夹头**（φ40 圆柱）坐在台板孔上，
- *      顶面比台板高 34 mm，钢丝从它中心穿过
- *   ⑤ 下夹头下面挂吊杆 → **砝码盘** → 盘上叠 7 只 φ100 圆盘砝码（都在台板下方）
- *   ⑥ **光杠杆**：后足顶在下夹头顶面、前两足坐在台板面上 → 钢丝伸长时后足下沉、
- *      镜面绕前两足连线转过 φ；镜面**倾斜 45°**，正上方 660 mm 处挂着**水平标尺**
- *      （刻度朝下），镜面把竖直光路折成水平送进**望远镜**
- *   ⑦ **望远镜**三脚架放在装置正前方，镜筒水平对着镜心
+ *   ③ 横梁里藏着**上夹头**（只露夹紧螺钉 + 底面出丝口）
+ *   ④ 立柱中部固定**台板**，中心开 φ48 孔；**下夹头**穿过孔吊在钢丝下端，
+ *      顶面只比台板高 3 mm —— 这正是真实仪器的样子（夹头主体在台面以下）
+ *   ⑤ 下夹头下面挂吊杆 → **砝码盘** → 盘上叠 7 只 φ100 圆盘砝码
+ *   ⑥ **光杠杆**：一只三足小支架。后足尖落进下夹头顶面的凹槽、前两足踩在台板面上，
+ *      支架随钢丝伸长整体下沉一点，镜面就绕**前两足连线（x 轴）**转过 φ。
+ *      镜面装在与水平成 45° 的镜架上，靠后面的微调螺钉调俯仰（对准望远镜）
+ *   ⑦ **水平标尺**由横梁底下的**悬臂支架**挂着，刻度朝下；刻度沿前后方向排
+ *      （0 刻度在**后端**、90 mm 在**前端**），因为镜面转动时反射光点正是沿
+ *      前后方向扫过标尺。尺板整体排在钢丝**前面**，钢丝从板后擦过、不穿板
+ *   ⑧ **望远镜**三脚架放在右前方，镜筒水平对着镜心
  *
- *   ★ 三个尺度同源：标尺刻度 1 mm = 3D 里 1 mm；读数位移 dx 就是光路在标尺上
- *     滑过的距离；镜面转角 φ = atan(ΔL/D) 也是真实角度（1.7 kg 才 0.4°，肉眼几乎
- *     看不出——所以望远镜才是读数的地方，这跟真实验一模一样）。
+ *   ★ 尺度同源：标尺 1 mm = 3D 里 1 mm；光点移动量就是标尺读数变化；镜面转角
+ *     φ = atan(ΔL/D) 是真实角度（7 kg 才 2.8°，肉眼几乎看不出——所以读数只能
+ *     在望远镜视场里进行，这跟真实验一模一样）。
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -29,46 +32,79 @@ const L_M = INSTR.L;               // 0.750 钢丝原长
 // 底座、立柱、横梁
 const BASE_W = 0.440, BASE_D = 0.300, BASE_T = 0.030;
 const COL_X = 0.150, COL_W = 0.032, COL_H = 1.062;
-const BEAM_Y = 1.098, BEAM_H = 0.048, BEAM_W = 0.352, BEAM_D = 0.056;
+const BEAM_Y = 1.098, BEAM_H = 0.048, BEAM_W = 0.352, BEAM_D = 0.110;
 const BEAM_BOT = BEAM_Y - BEAM_H / 2;        // 1.074 = 钢丝上端
 
 // 钢丝 / 夹头 / 台板
 const WIRE_TOP = BEAM_BOT;                   // 1.074
-const LC_Y = WIRE_TOP - L_M;                 // 0.324 下夹头中心
-const LC_R = 0.020, LC_H = 0.034;
-const LC_TOP = LC_Y + LC_H / 2;              // 0.341 光杠杆后足支承面
-const PLATE_Y = LC_Y - LC_H / 2 - 0.007;     // 0.300 台板中心
+const WIRE_BOT = WIRE_TOP - L_M;             // 0.324 钢丝下端（夹持点）
+const LC_TOP = WIRE_BOT + 0.006;             // 0.330 下夹头顶面 = 后足支承面
+const LC_BOT = LC_TOP - 0.068;               // 0.262 下夹头底面（悬在台板下面）
+const LC_Y = (LC_TOP + LC_BOT) / 2;          // 0.296
+const LC_R = 0.019, LC_H = LC_TOP - LC_BOT;
+// ★ 台板面只比夹头顶低 3 mm：真实仪器上光杠杆三足几乎是平的（倾角 4.4°），
+//   早先写成低 10 mm（倾角 14.5°）时后足得"埋进"夹头里才够得着，前两足又翘起来。
+const PLATE_TOP = LC_TOP - 0.003;            // 0.327 台板面
 const PLATE_T = 0.014, PLATE_W = 0.300, PLATE_D = 0.200;
-const PLATE_TOP = PLATE_Y + PLATE_T / 2;     // 0.307 台板面
+const PLATE_Y = PLATE_TOP - PLATE_T / 2;     // 0.313 台板中心
 
 // 砝码
 const PAN_Y = 0.080;                         // 盘面
-const W_R = 0.050, W_T = 0.025;              // 砝码 φ100 × 25
+const W_R = 0.050, W_T = 0.018;              // 砝码 φ100 × 18
 
 // 光杠杆（三足）
 const LEVER_D = INSTR.D;                     // 0.0386 后足到前两足连线
-const FOOT_HALF_W = 0.026;
-const FOOT_FRONT_Z = Z_RIG + LEVER_D;        // 前两足 z
+const FOOT_HALF_W = 0.030;
+const FOOT_FRONT_Z = Z_RIG + LEVER_D;        // 0.0186 前两足 z
+const FOOT_H = 0.010;                        // 足高（锥形足）
+const LEVER_TILT = Math.atan2(LC_TOP - PLATE_TOP, LEVER_D);   // 14.5° 支架倾角
+const LEVER_SPAN = Math.hypot(LC_TOP - PLATE_TOP, LEVER_D);   // 0.0399 后足→前足连线
 const LEVER_H = 0.050;                       // 镜心比后足支承面高
-const MIRROR_Y = LC_TOP + LEVER_H;           // 0.391
-const MIRROR_Z = Z_RIG + LEVER_D * 0.42;     // 镜心 z（前后足之间）
+const MIRROR_Y = LC_TOP + LEVER_H;           // 0.380
+const MIRROR_Z = Z_RIG + LEVER_D * 0.42;     // -0.0038 镜心 z（落在后足与前足之间）
 
-// 标尺：水平挂在横梁下面，刻度朝下；镜心正上方 H = 660 mm
+// 标尺：水平吊在横梁下面，刻度朝下；刻度沿 z（0 在后端、90 mm 在前端）
 const SCALE_T = 0.009;
 const SCALE_Y = MIRROR_Y + INSTR.H + SCALE_T / 2;   // 板中心（板底 = 镜心 + H）
-const SCALE_LEN = 0.090;                     // 沿 z：0~90 mm 刻度
+const SCALE_LEN = 0.090;                     // 沿 z：0~90 mm
 const SCALE_W = 0.042;
-const SCALE_Z0 = MIRROR_Z - SCALE_LEN / 2;   // 0 mm 刻度的 z
-const SCALE_MM = SCALE_LEN * 1000;           // 90 mm 量程
+const SCALE_BOT = SCALE_Y - SCALE_T / 2;     // 刻度面（朝下）
+const SCALE_MM = Math.round(SCALE_LEN * 1000);   // 量程的分度格数：90
+// ★ 空盘时的初始读数。这个值不是"板中点 45 mm"想当然定的：
+//   钢丝在 z = Z_RIG（尺板后端之**后**），尺板必须整体往前让开，否则钢丝会
+//   从板里穿过去。所以 0 刻度只能落在离镜心 10 mm 处 —— 光点从这里起、
+//   一路向前扫到 50 mm 左右（7 kg），这也是真实仪器"从近端往远端走"的样子。
+const ZERO_MM = 10;
 
 // 望远镜
 const TELE_Y = MIRROR_Y;
-const TELE_X = 0.265;               // 望远镜偏右，免得挡住装置正面的标尺与镜
-const TELE_Z = 0.400;
-
-const TABLE_W = 0.980, TABLE_D = 0.860;
+const TELE_X = 0.160;               // 望远镜偏右，免得挡住镜面与标尺
+const TELE_Z = 0.440;
 
 const D2R = Math.PI / 180;
+
+// ── 光路几何：镜面法线让它把"望远镜→镜心"的光折成竖直向上
+const V_MIRROR = new THREE.Vector3(0, MIRROR_Y, MIRROR_Z);
+const V_TELE = new THREE.Vector3(TELE_X, TELE_Y, TELE_Z);
+const D_IN = V_MIRROR.clone().sub(V_TELE).normalize();          // 入射方向（望远镜→镜心）
+const N45 = new THREE.Vector3(0, 1, 0).sub(D_IN).normalize();   // 45° 镜法线（平分入射与竖直）
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
+/** 镜面法线：基准方向再绕世界 x 轴（前两足连线）转 phi */
+function normalAt(phi) {
+  const c = Math.cos(phi), s = Math.sin(phi);
+  return new THREE.Vector3(N45.x, N45.y * c - N45.z * s, N45.y * s + N45.z * c);
+}
+/** 反射光点落在标尺刻度面上的 z（米） */
+function spotZ(phi) {
+  const n = normalAt(phi);
+  const r = D_IN.clone().sub(n.clone().multiplyScalar(2 * D_IN.dot(n)));
+  const t = (SCALE_BOT - MIRROR_Y) / r.y;
+  return MIRROR_Z + r.z * t;
+}
+/** 读数 r（mm）对应的刻度 z（米）：0 mm 在后端 */
+const SCALE_Z0 = spotZ(0) - ZERO_MM * 1e-3;    // 0 刻度 z
+const SCALE_ZC = SCALE_Z0 + SCALE_LEN / 2;     // 板中心 z（≈ 镜心正上方）
 
 export class YoungsBench {
   constructor(canvas) {
@@ -83,7 +119,6 @@ export class YoungsBench {
     };
     this._initRenderer();
     this._initScene();
-    this._buildTable();
     this._buildBase();
     this._buildFrame();
     this._buildWorkTable();
@@ -159,21 +194,29 @@ export class YoungsBench {
 
   _makeEnv() {
     const cv = document.createElement('canvas');
-    cv.width = 64; cv.height = 128;
+    cv.width = 128; cv.height = 256;
     const c = cv.getContext('2d');
     const S = theme.name === 'light';
     const g = c.createLinearGradient(0, 0, 0, 128);
+    // ★ 加一条"地平线"亮带：镜面是纯金属（metalness 1），反射的就是这张环境图，
+    //   没有地平线时 45° 镜面反出来是一整块均匀的白 → 看着像白卡纸，不像镜子。
     if (S) {
       g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.55, '#d7dee5');
-      g.addColorStop(1, '#8b959e');
+      g.addColorStop(0.38, '#e8eff5');
+      g.addColorStop(0.47, '#ffffff');
+      g.addColorStop(0.53, '#dde6ec');
+      g.addColorStop(0.64, '#9aa7b1');
+      g.addColorStop(1, '#77848f');
     } else {
-      g.addColorStop(0, '#d6e6f2');
-      g.addColorStop(0.42, '#7b8d9c');
-      g.addColorStop(1, '#1a232a');
+      g.addColorStop(0, '#dceaf5');
+      g.addColorStop(0.38, '#95a8b7');
+      g.addColorStop(0.47, '#eef6fb');
+      g.addColorStop(0.52, '#c2d0da');
+      g.addColorStop(0.62, '#5a6875');
+      g.addColorStop(1, '#2b353e');
     }
     c.fillStyle = g;
-    c.fillRect(0, 0, 64, 128);
+    c.fillRect(0, 0, 128, 256);
     const tex = new THREE.CanvasTexture(cv);
     tex.mapping = THREE.EquirectangularReflectionMapping;
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -204,7 +247,6 @@ export class YoungsBench {
     this.keyLight.intensity = S.key;
     this.rimLight.intensity = S.rim;
     this.floorMat.color.set(S.floor);
-    if (this.tableMat) this.tableMat.color.set(S.table);
     // ★ 浅色主题：深色件提亮并降金属度（金属在白底上只剩环境反射 → 发黑）
     //   ★ 但**浅色件要压暗**：一刀 2.6 倍会把 φ1.2 mm 的钢丝、标尺板打成一片白，
     //     白底上直接消失。按基色明度分流（线性空间亮度）。
@@ -216,7 +258,11 @@ export class YoungsBench {
       if (mat._m0 === undefined) mat._m0 = mat.metalness;
       mat.metalness = light ? mat._m0 * 0.45 : mat._m0;
     }
-    if (this.mirrorFaceMat) this.mirrorFaceMat.metalness = light ? 0.10 : 0.18;
+    // 镜面：浅色主题下环境更亮，压低一点反射强度，免得糊成一片白
+    if (this.mirrorFaceMat) this.mirrorFaceMat.envMapIntensity = light ? 1.15 : 1.60;
+    // 标尺刻度面：暗背景靠一点自发光提亮，白背景就别发光了
+    if (this.scaleFaceMat) this.scaleFaceMat.emissiveIntensity = light ? 0.05 : 0.30;
+    if (this.mirrorGlareMat) this.mirrorGlareMat.opacity = light ? 0.45 : 0.85;
     if (this.renderer) this.renderer.toneMappingExposure = S.exposure || 1.10;
     this._makeEnv();
     this._makeGrid();
@@ -259,22 +305,10 @@ export class YoungsBench {
     return e;
   }
 
-  // ═══════════════════════════════════════ 实验台
-  _buildTable() {
-    const S = theme.scene;
-    const mat = new THREE.MeshStandardMaterial({ color: S.table, roughness: 0.88, metalness: 0.04 });
-    this.tableMat = mat;
-    const top = this._box(TABLE_W, 0.030, TABLE_D, mat);
-    top.position.set(0, -0.015, 0);
-    this.scene.add(top);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const leg = this._box(0.036, 0.70, 0.036, this._metal(0x3c464e, 0.7));
-      leg.position.set(sx * (TABLE_W / 2 - 0.05), -0.36, sz * (TABLE_D / 2 - 0.05));
-      this.scene.add(leg);
-    }
-  }
-
   // ═══════════════════════════════════════ ① 底座 + 调平脚
+  //   ★ 早先这里还有一张 0.98×0.86 的"实验台"：台面在 y=0 下面 3 cm、四条腿
+  //     又插到地面以下 0.7 m —— 整块都被地板挡住，纯属白画的几何。本仪器 1.1 m
+  //     高、自带铸铁底座和三只调平脚，**直接立在实验室地面上**。
   _buildBase() {
     const iron = this._metal(0x3d474f, 0.58);
     const base = this._box(BASE_W, BASE_T, BASE_D, iron);
@@ -369,7 +403,7 @@ export class YoungsBench {
 
     const geo = new THREE.ExtrudeGeometry(shape, { depth: PLATE_T, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);                 // 摊平到 xz 平面，厚度朝 +y
-    const plate = new THREE.Mesh(geo, this._metal(0x606c76, 0.46));
+    const plate = new THREE.Mesh(geo, this._metal(0x515c66, 0.48));
     plate.castShadow = true; plate.receiveShadow = true;
     plate.position.set(0, PLATE_Y - PLATE_T / 2, Z_RIG);
     this.scene.add(plate);
@@ -387,7 +421,7 @@ export class YoungsBench {
       this.scene.add(bolt);
     }
 
-    // 下夹头（可动）：圆柱，坐在台板孔上，顶面带托板
+    // 下夹头（可动）：主体吊在台板孔里，顶面只高出台板面 3 mm
     const lc = new THREE.Group();
     lc.position.set(0, LC_Y, Z_RIG);
     this.lowerClamp = lc;
@@ -395,39 +429,41 @@ export class YoungsBench {
     const body = this._cyl(LC_R, LC_H, this._brass(0x8f8158), 'y', 26);
     lc.add(body);
     this._edges(body, 0x151a10, 0.35);
-    // 顶面托板（光杠杆后足落在这）
-    const cap = this._cyl(LC_R + 0.006, 0.005, this._metal(0x9aa4ac, 0.28), 'y', 26);
-    cap.position.y = LC_H / 2 + 0.0025;
+    // 顶面托板（光杠杆后足落在这）—— ★ 顶面必须**正好**在 LC_TOP：
+    //   早先 cap 中心写 +0.0025、groove 再往上摞，实际顶面比 LC_TOP 高 8 mm，
+    //   结果后足尖埋进夹头里、底板也被压穿。现在 cap 做成套在柱顶的一圈箍，
+    //   上表面与 LC_TOP 齐平。
+    const cap = this._cyl(LC_R + 0.007, 0.008, this._metal(0x9aa4ac, 0.28), 'y', 26);
+    cap.position.y = LC_H / 2 - 0.004;
     lc.add(cap);
-    // 中心出丝孔（深色小孔）
-    const bore = this._cyl(0.0032, 0.008, this._plastic(0x14191e, 0.9), 'y', 12);
-    bore.position.y = LC_H / 2 + 0.004;
-    lc.add(bore);
+    // 后足凹槽（V 形，让光杠杆后足自己找正）：**沉在顶面以下**，不是凸起的方块
+    const groove = this._box(0.009, 0.0035, 0.009, this._plastic(0x1b2228, 0.85));
+    groove.position.y = LC_H / 2 - 0.0022;
+    groove.rotation.y = Math.PI / 4;
+    lc.add(groove);
     // 侧面夹紧螺钉
     const screw = this._cyl(0.0035, 0.026, this._metal(0x8f9aa3, 0.3), 'x', 10);
-    screw.position.set(LC_R + 0.008, 0, 0);
+    screw.position.set(LC_R + 0.008, -0.012, 0);
     lc.add(screw);
     this.scene.add(lc);
 
-    // 下夹头下沿的挡圈（防止穿进台板孔里看不见）
-    const skirt = this._cyl(LC_R + 0.004, 0.010, this._metal(0x5c6771, 0.45), 'y', 26);
-    skirt.position.y = -LC_H / 2 + 0.005;
-    lc.add(skirt);
+    // ★ 原来这里还有一个"孔口导向套"圆环（r 0.0245）—— 顶面托板改齐平以后
+    //   cap（r 0.026）整个把它罩住了，留着只是白画的几何，删掉。
   }
 
   // ═══════════════════════════════════════ ④ 钢丝
   _buildWire() {
     const mat = new THREE.MeshStandardMaterial({ color: 0xc9d3db, roughness: 0.30, metalness: 0.92 });
     this._reg(mat, 0xc9d3db);
-    // ★ 真实 φ0.525 mm 在 1:1 场景里几乎看不见 → 画成 φ1.8 mm（README 注明），
+    // ★ 真实 φ0.525 mm 在 1:1 场景里不足一个像素 → 画成 φ1.8 mm（README 注明），
     //   长度、位置、伸长量全部 1:1。
-    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, L_M, 10), mat);
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, L_M, 10), mat);
     wire.castShadow = true;
     this.wire = wire;
     this.scene.add(wire);
 
     // 台板以下到砝码盘的吊杆（同材质，略粗）
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 1, 8), mat.clone());
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 1, 8), mat.clone());
     rod.castShadow = true;
     this.rod = rod;
     this.scene.add(rod);
@@ -458,180 +494,219 @@ export class YoungsBench {
   // ═══════════════════════════════════════ ⑤ 光杠杆（三足 + 45° 镜）
   _buildLever() {
     const g = new THREE.Group();
-    g.position.set(0, 0, 0);
     this.scene.add(g);
     this.leverGroup = g;
+    this._lift = 1;                 // 1 = 悬空待放，0 = 已就位（动画量）
 
     const brass = this._brass(0x9a8a5e);
+    const plateMat = this._metal(0x8d97a0, 0.40);
+    const footMat = this._metal(0xb4bec6, 0.24);
 
-    // 三角板：后足 (0, Z_RIG) → 前两足 (±FOOT_HALF_W, FOOT_FRONT_Z)
-    //   后足坐在下夹头顶（LC_TOP），前两足坐在台板面（PLATE_TOP）→ 板是斜的
-    const dy = LC_TOP - PLATE_TOP;             // 0.034
-    const dz = LEVER_D;
-    // 板中点
-    const midY = (LC_TOP + PLATE_TOP) / 2 + 0.004;
-    const midZ = Z_RIG + dz / 2;
+    // ── 三足底板：局部原点 = 后足尖，局部 +z 指向前足
+    const plate = new THREE.Group();
+    plate.position.set(0, LC_TOP, Z_RIG);
+    plate.rotation.x = LEVER_TILT;          // 后足高、前两足低 → 板面前低后高
+    g.add(plate);
+    this.leverPlate = plate;
 
-    // 直接构造一块斜板（box 绕 x 转）
-    const boardLen = Math.hypot(dz, dy);
-    const board = this._box(2 * FOOT_HALF_W + 0.004, 0.0035, boardLen, this._metal(0x7f8992, 0.44));
-    board.position.set(0, midY, midZ);
-    board.rotation.x = Math.atan2(dy, dz);     // 后端翘起
-    g.add(board);
+    // 三只锥形足：尖在下（局部 y=0），往上收粗到底板（y=FOOT_H）
+    const footAt = (x, z) => {
+      const f = this._cyl(0.0024, FOOT_H, footMat, 'y', 12, 0.0004);
+      f.position.set(x, FOOT_H / 2, z);
+      plate.add(f);
+      return f;
+    };
+    footAt(0, 0);                                   // 后足 → 下夹头顶面凹槽
+    footAt(FOOT_HALF_W, LEVER_SPAN);                // 前两足 → 台板面
+    footAt(-FOOT_HALF_W, LEVER_SPAN);
+
+    // 三角底板（三个足位为顶点），板面就压在足顶上
+    const sh = new THREE.Shape();
+    sh.moveTo(0, -0.009);
+    sh.lineTo(-FOOT_HALF_W - 0.006, LEVER_SPAN + 0.008);
+    sh.lineTo(FOOT_HALF_W + 0.006, LEVER_SPAN + 0.008);
+    sh.closePath();
+    const pg = new THREE.ExtrudeGeometry(sh, {
+      depth: 0.0035, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 1,
+    });
+    pg.rotateX(Math.PI / 2);        // 形状的 y → 世界 z；挤出方向 → 世界 −y
+    const board = new THREE.Mesh(pg, plateMat);
+    board.position.y = FOOT_H + 0.0035;
+    board.castShadow = true; board.receiveShadow = true;
+    plate.add(board);
     this._edges(board, 0x151a10, 0.35);
 
-    // 三只足（尖端朝下，尖点落在支承面上）
-    const footMat = this._metal(0x9aa4ac, 0.3);
-    const footAt = (x, y, z) => {
-      const f = this._cyl(0.0024, 0.011, footMat, 'y', 10, 0.0009);
-      f.position.set(x, y + 0.0055, z);
-      g.add(f);
-    };
-    footAt(0, LC_TOP, Z_RIG);                                  // 后足
-    footAt(FOOT_HALF_W, PLATE_TOP, FOOT_FRONT_Z);
-    footAt(-FOOT_HALF_W, PLATE_TOP, FOOT_FRONT_Z);
+    // ── 镜架立柱：从底板上表面升到镜框下沿（世界竖直）
+    const z0 = (MIRROR_Z - Z_RIG) / Math.cos(LEVER_TILT);          // 镜心在板上的局部 z
+    const postBaseY = LC_TOP - z0 * Math.sin(LEVER_TILT) + FOOT_H + 0.0035;
+    const mirBotY = MIRROR_Y - 0.021;
+    const postH = Math.max(0.008, mirBotY - postBaseY);
+    const post = this._cyl(0.0042, postH, brass, 'y', 14);
+    post.position.set(0, postBaseY + postH / 2, MIRROR_Z);
+    g.add(post);
+    // 立柱根部的加强碗
+    const bowl = this._cyl(0.0075, 0.007, brass, 'y', 14, 0.0055);
+    bowl.position.set(0, postBaseY + 0.004, MIRROR_Z);
+    g.add(bowl);
 
-    // 镜架立柱：从三角板中心升到镜心
-    const stemBase = midY + 0.006;
-    const stem = this._cyl(0.0035, MIRROR_Y - stemBase, brass, 'y', 14);
-    stem.position.set(0, (stemBase + MIRROR_Y) / 2, MIRROR_Z);
-    g.add(stem);
-
-    // 镜面组：支点就取镜心（镜心离前足连线只有 22 mm，转角 1.7° 时位移 0.6 mm，可忽略）
+    // ── 镜框（可绕 x 轴转，靠后面两颗微调螺钉调俯仰）
     const pivot = new THREE.Group();
     pivot.position.set(0, MIRROR_Y, MIRROR_Z);
     g.add(pivot);
     this.mirrorPivot = pivot;
 
-    // 镜框（黄铜）与镜面，整体倾斜 45°（法线朝上偏 +z）
-    const MG = new THREE.Group();
-    MG.rotation.x = -Math.PI / 4;                     // 45°
-    pivot.add(MG);
-    this.mirrorTiltGroup = MG;
+    // 镜框（黄铜）：先一块黑色衬垫，再压上镜面 → 看着像"玻璃装在框里"
+    const frame = this._box(0.034, 0.042, 0.0035, this._brass(0x8a7b52));
+    pivot.add(frame);
+    this._edges(frame, 0x151a10, 0.40);
+    const bezel = this._box(0.0305, 0.0385, 0.002, this._plastic(0x1a2026, 0.7));
+    bezel.position.z = 0.0022;
+    pivot.add(bezel);
 
-    const bw = 0.062, bh = 0.062;
-    const frame = this._box(bw, bh, 0.004, brass);
-    MG.add(frame);
-    this._edges(frame, 0x151a10, 0.35);
-
-    // 镜面本身：没有环境贴图，纯 metalness=1 会反成一团黑 → 用一张"标尺的像"贴图
-    //   （真实实验里镜中看到的正是标尺的像，这里直接画出来，随 dx 滚动）
-    const mcv = document.createElement('canvas');
-    mcv.width = 256; mcv.height = 256;
-    const mctx = mcv.getContext('2d');
-    const mtex = new THREE.CanvasTexture(mcv);
-    mtex.colorSpace = THREE.SRGBColorSpace;
-    mtex.anisotropy = 8;
-    this.mirrorCv = mcv; this.mirrorCtx = mctx; this.mirrorTex = mtex;
-    this._paintMirror();
-
-    const faceMat = new THREE.MeshStandardMaterial({
-      map: mtex,
-      color: 0xffffff,
+    // 镜面：真镜面（金属 + 清漆），靠环境反射出"镜子的样子"；
+    //   ★ 不在镜面上画刻度：标尺的像只在望远镜视场里看得到
+    const faceMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd6e2ea,
+      metalness: 1.0,
       roughness: 0.10,
-      metalness: 0.18,
-      emissive: 0x3a4c58,
-      emissiveMap: mtex,
-      emissiveIntensity: 0.30,
+      envMapIntensity: 1.7,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
     });
     this.mirrorFaceMat = faceMat;
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(bw - 0.008, bh - 0.008), faceMat);
-    face.position.z = 0.0024;
-    MG.add(face);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.0295, 0.0375), faceMat);
+    face.position.z = 0.0029;
+    pivot.add(face);
     this.mirrorFace = face;
 
-    // 镜背面加强筋
-    const rib = this._box(bw - 0.010, 0.004, 0.008, brass);
-    rib.position.z = -0.006;
-    MG.add(rib);
-  }
+    // 一点镜面反光（强光在玻璃上的一道斜抹），让"这是玻璃"一眼看得到
+    const glareCv = document.createElement('canvas');
+    glareCv.width = 128; glareCv.height = 128;
+    const gc = glareCv.getContext('2d');
+    const gg = gc.createLinearGradient(0, 128, 128, 0);
+    gg.addColorStop(0, 'rgba(255,255,255,0)');
+    gg.addColorStop(0.46, 'rgba(255,255,255,0.10)');
+    gg.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+    gg.addColorStop(0.54, 'rgba(255,255,255,0.10)');
+    gg.addColorStop(1, 'rgba(255,255,255,0)');
+    gc.fillStyle = gg;
+    gc.fillRect(0, 0, 128, 128);
+    const glareTex = new THREE.CanvasTexture(glareCv);
+    glareTex.colorSpace = THREE.SRGBColorSpace;
+    const glare = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.0295, 0.0375),
+      new THREE.MeshBasicMaterial({
+        map: glareTex, transparent: true, opacity: 0.85, depthWrite: false,
+        depthTest: false,   // ★ 与镜面只差 0.3 mm → 深度打架出斜条纹，直接关掉深度测试
+      })
+    );
+    glare.position.z = 0.0032;
+    glare.renderOrder = 3;
+    pivot.add(glare);
+    this.mirrorGlareMat = glare.material;
 
-  /** 镜中"标尺的像"：亮底 + 竖向刻度，范围 ±22 mm（随读数滚动） */
-  _paintMirror() {
-    const c = this.mirrorCtx;
-    if (!c) return;
-    const W = this.mirrorCv.width, H = this.mirrorCv.height;
-    const g = c.createLinearGradient(0, 0, W, 0);
-    g.addColorStop(0, '#c9d7e0');
-    g.addColorStop(0.42, '#eef6fa');
-    g.addColorStop(1, '#b9c8d2');
-    c.fillStyle = g;
-    c.fillRect(0, 0, W, H);
-
-    // 刻度：±22 mm，1 mm 一格（镜面 54 mm 宽 → 视场约 44 mm）
-    const span = 44, pxPerMm = H / span;
-    c.strokeStyle = '#22303a';
-    c.fillStyle = '#22303a';
-    c.textBaseline = 'middle';
-    for (let i = -22; i <= 22; i++) {
-      const y = H / 2 + i * pxPerMm;
-      const isTen = i % 10 === 0;
-      const isFive = i % 5 === 0;
-      c.lineWidth = isTen ? 3 : 1.4;
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(W * (isTen ? 0.46 : isFive ? 0.30 : 0.19), y);
-      c.stroke();
-      if (isTen) {
-        c.font = '700 26px "Segoe UI", sans-serif';
-        c.textAlign = 'left';
-        c.fillText(String(Math.abs(i / 10)), W * 0.54, y);
-      }
+    // 背面加强筋 + 两颗微调螺钉（俯仰/方位）
+    const rib = this._box(0.026, 0.004, 0.006, this._brass(0x8a7b52));
+    rib.position.set(0, 0.010, -0.005);
+    pivot.add(rib);
+    for (const sx of [-1, 1]) {
+      const adj = this._cyl(0.0026, 0.010, this._metal(0xc4ccd3, 0.28), 'z', 10);
+      adj.position.set(sx * 0.011, -0.013, -0.007);
+      pivot.add(adj);
+      const knob = this._cyl(0.0032, 0.004, this._brass(0x9a8a5e), 'z', 12);
+      knob.position.set(sx * 0.011, -0.013, -0.012);
+      pivot.add(knob);
     }
-    this.mirrorTex.needsUpdate = true;
+
+    // 两侧支臂 + 轴销（把镜框"抱"在立柱上，看起来真能转）
+    for (const sx of [-1, 1]) {
+      const arm = this._box(0.004, 0.007, 0.005, brass);
+      arm.position.set(sx * 0.0185, MIRROR_Y - 0.004, MIRROR_Z);
+      g.add(arm);
+      const pin = this._cyl(0.0018, 0.005, this._metal(0x7e8892, 0.30), 'x', 10);
+      pin.position.set(sx * 0.0205, MIRROR_Y - 0.004, MIRROR_Z);
+      g.add(pin);
+    }
   }
 
-  // ═══════════════════════════════════════ ⑥ 水平标尺（刻度朝下）
+  /**
+   * 光杠杆"放上去 / 拿下来"
+   *   ★ 取下来时**整组平移到台板左侧放稳**（x −95 mm，前两足正落在台板面上），
+   *     中途只做一个 45 mm 的抬升弧。早先是"往上飘 75 mm、往后转 20°"——
+   *     结果光杠杆悬在半空，看着像 bug。
+   *   ★ 不动旋转：三足的姿态（后足比前两足高 3 mm）与就位时完全一样，
+   *     所以放在台板上也是后足微翘、前两足贴面，肉眼看不出差别。
+   */
+  _stepLever(dt) {
+    const target = this.state.foot === 'on' ? 0 : 1;
+    const k = Math.min(1, dt * 9);
+    this._lift += (target - this._lift) * k;
+    if (Math.abs(target - this._lift) < 0.002) this._lift = target;
+    const l = this._lift;
+    this.leverGroup.position.set(-0.095 * l, 0.045 * Math.sin(Math.PI * l), 0);
+  }
+
+  // ═══════════════════════════════════════ ⑥ 水平标尺（刻度朝下，刻度沿前后）
   _buildScale() {
     // 尺板
     const boardMat = this._plastic(0xe9e2cf, 0.85);
     const sideMat = this._plastic(0xd8d0bb, 0.85);
     const cv = document.createElement('canvas');
-    // ★ 画布横过来：BoxGeometry 的 −Y 面 UV 转了 90°（u 沿 −z、v 沿 −x），
-    //   所以「尺长」画在 canvas x 上（1024 kx / 90 mm），「尺宽」画在 y 上（256 / 60 mm）。
-    cv.width = 1536; cv.height = 512;
+    // ★ BoxGeometry 的 −Y 面 UV 实测：**u ↔ x（尺宽 42 mm）、v ↔ z（尺长 90 mm）**，
+    //   没有旋转。所以"刻度沿前后排"必须画在 canvas 高度上（90 mm = 1536 px），
+    //   刻线画在 canvas 宽度上（42 mm = 512 px）。画反了就是"刻度朝左右"。
+    cv.width = 512; cv.height = 1536;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    // ★ 贴图的 v 方向恰好满足"0 在远端、90 在近端"（SCALE_Z0 = MIRROR_Z − 45 mm），
-    //   别再加 repeat.y = −1 —— 那样尺号会整条反过来（实测 5…0，与视线落点差了 32 mm）。
+    tex.anisotropy = 16;
     this.scaleCv = cv; this.scaleCtx = cv.getContext('2d'); this.scaleTex = tex;
 
-    const faceMat = new THREE.MeshBasicMaterial({ map: tex });
-    // BoxGeometry 面序：+X, −X, +Y, −Y, +Z, −Z → 刻度贴在下表面（−Y）
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: tex, roughness: 0.86, metalness: 0.0,
+      emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.30,
+    });
+    this.scaleFaceMat = faceMat;
+    // BoxGeometry 面序：+X, −X, +Y, −Y, +Z, −Z → 刻度贴在下表面（mat 3 = −Y）
     const mats = [sideMat, sideMat, boardMat, faceMat, sideMat, sideMat];
     const board = new THREE.Mesh(new THREE.BoxGeometry(SCALE_W, SCALE_T, SCALE_LEN), mats);
     board.castShadow = true; board.receiveShadow = true;
-    board.position.set(0, SCALE_Y, MIRROR_Z);
+    board.position.set(0, SCALE_Y, SCALE_ZC);
     this.scene.add(board);
     this.scaleBoard = board;
     this._paintScale();
 
-    // 两根吊杆：横梁底 → 尺板顶面
-    const hangLen = Math.max(0.004, BEAM_BOT - (SCALE_Y + SCALE_T / 2));
+    // ── 标尺吊架：从横梁下表面伸出的**悬臂**，前端两根吊杆挂住尺板
+    //   ★ 尺板整体排在钢丝**前面**（钢丝在 z = Z_RIG = −20 mm，尺板后缘在 −12 mm），
+    //     所以悬臂必须从横梁底下往前伸过去，不能直接垂直往下吊 —— 早先就是直接
+    //     垂直吊，结果钢丝从尺板中间穿了过去。
+    const armZ0 = Z_RIG + 0.012;               // −8 mm：让开钢丝
+    const armZ1 = SCALE_ZC + 0.006;
+    const arm = this._box(0.036, 0.008, armZ1 - armZ0, this._metal(0x6b757e, 0.45));
+    arm.position.set(0, BEAM_BOT - 0.004, (armZ0 + armZ1) / 2);
+    this.scene.add(arm);
+    this._edges(arm, 0x10161b, 0.4);
+    // 悬臂前端两根吊杆：悬臂下表面 → 尺板顶面
+    const hangLen = Math.max(0.004, (BEAM_BOT - 0.008) - (SCALE_Y + SCALE_T / 2));
     for (const sx of [-1, 1]) {
-      const rod = this._cyl(0.0016, hangLen + 0.004, this._metal(0x8f9aa3, 0.35), 'y', 8);
-      rod.position.set(sx * (SCALE_W / 2 - 0.008), SCALE_Y + SCALE_T / 2 + hangLen / 2, MIRROR_Z);
+      const rod = this._cyl(0.0016, hangLen, this._metal(0x8f9aa3, 0.35), 'y', 8);
+      rod.position.set(sx * 0.014, SCALE_Y + SCALE_T / 2 + hangLen / 2, SCALE_ZC);
       this.scene.add(rod);
     }
-    // 吊杆与横梁之间的小吊耳
-    const ear = this._box(SCALE_W - 0.014, 0.006, 0.010, this._metal(0x6b757e, 0.45));
-    ear.position.set(0, BEAM_BOT - 0.004, MIRROR_Z);
-    this.scene.add(ear);
   }
 
   /**
-   * 标尺面贴图：0~90 mm，1 mm 一格
-   *   canvas x ↔ 尺长（0 在 z=SCALE_Z0 远端 → canvas 右端），canvas y ↔ 尺宽
-   *   canvas **下边**（y=H）是靠近观众的那条边 → 刻线从下边往里画
+   * 标尺面贴图：0~90 mm，1 mm 一格；**刻度沿 z 排**
+   *   canvas x ↔ x（尺宽，刻线从这里往里画）
+   *   canvas y ↔ z（尺长）：canvas 底边 y=H ↔ v=0 ↔ 0 刻度（后端），
+   *   canvas 顶边 y=0 ↔ v=1 ↔ 90 刻度（前端）
    */
   _paintScale() {
     const c = this.scaleCtx;
     if (!c) return;
     const W = this.scaleCv.width, H = this.scaleCv.height;
-    const total = SCALE_MM;              // 90 mm
-    const pxMm = W / total;              // 沿尺长：11.4 px/mm
-    const pxW = H / (SCALE_W * 1000);    // 沿尺宽：4.27 px/mm
+    const total = SCALE_MM;                   // 90 格 = 90 mm
+    const pxMm = H / total;                   // 沿尺长 17.07 px/mm
+    const pxW = W / (SCALE_W * 1000);         // 沿尺宽 12.19 px/mm
     c.fillStyle = '#efe9d8';
     c.fillRect(0, 0, W, H);
 
@@ -639,20 +714,23 @@ export class YoungsBench {
     c.fillStyle = '#1a1a1a';
     c.textBaseline = 'middle';
     for (let i = 0; i <= total; i++) {
-      const x = W - i * pxMm;            // i=0 在 canvas 右端 = 远端
+      // ★ v=0 在 canvas 底边（CanvasTexture 默认 flipY），而 v=0 ↔ z 的后端
+      //   → 0 刻度画在 canvas **底边**、刻度值往顶边长，正好是"后端 0、前端 90"。
+      //   （从下面仰视标尺时前端在上、后端在下，实测投影 rear y=429 / front y=217）
+      const y = H - i * pxMm;
       const isCm = i % 10 === 0;
       const isHalf = i % 5 === 0;
-      const lenMm = isCm ? 12 : isHalf ? 7 : 4;
-      c.lineWidth = isCm ? 2.4 : 1.4;
+      const lenMm = isCm ? 13 : isHalf ? 8 : 4.5;
+      c.lineWidth = isCm ? 2.4 : 1.5;
       c.beginPath();
-      c.moveTo(x, H);                    // 靠观众一侧的尺边
-      c.lineTo(x, H - lenMm * pxW);
+      c.moveTo(W, y);                          // 刻线从一侧长边往里画
+      c.lineTo(W - lenMm * pxW, y);
       c.stroke();
       if (isCm) {
-        // 数字排在长刻线内侧：字高约 4 mm，从尺边 10 mm 处起
-        c.font = `700 ${Math.round(5 * pxW)}px "Segoe UI", sans-serif`;
+        // 厘米数字排在刻线内侧，字高约 5 mm（42 mm 宽的尺面上能放下）
+        c.font = `700 ${Math.round(5.2 * pxW)}px "Segoe UI", sans-serif`;
         c.textAlign = 'left';
-        c.fillText(String(i / 10), x + 2.4 * pxMm, H - 19 * pxW);
+        c.fillText(String(i / 10), W - 21 * pxW, y);
       }
     }
     this.scaleTex.needsUpdate = true;
@@ -661,33 +739,61 @@ export class YoungsBench {
   // ═══════════════════════════════════════ ⑦ 望远镜
   _buildTelescope() {
     // 镜筒（会 lookAt 镜心 → 单独一组，免得三脚架跟着歪）
+    //   ★ Object3D.lookAt 让**局部 +z** 指向目标 → 物镜在 +z 一侧、目镜在 −z 一侧
     const tele = new THREE.Group();
     tele.position.set(TELE_X, TELE_Y, TELE_Z);
-    tele.lookAt(new THREE.Vector3(0, MIRROR_Y, MIRROR_Z));
+    tele.lookAt(V_MIRROR);
     this.scene.add(tele);
     this.telescope = tele;
 
-    // 镜筒（沿局部 −z 朝镜子）
+    // 镜筒
     const barrel = this._cyl(0.024, 0.20, this._metal(0x2b333a, 0.42), 'z', 24);
     tele.add(barrel);
+    this._edges(barrel, 0x0d1216, 0.35);
+    // 物镜端（朝镜子）
     const objRing = this._cyl(0.0275, 0.020, this._metal(0x4c565e, 0.35), 'z', 24);
-    objRing.position.z = -0.098;
+    objRing.position.z = 0.098;
     tele.add(objRing);
-    const eye = this._cyl(0.0155, 0.040, this._metal(0x4c565e, 0.35), 'z', 20);
-    eye.position.z = 0.108;
-    tele.add(eye);
-    const diopter = this._cyl(0.0175, 0.012, this._metal(0x333c44, 0.45), 'z', 20);
-    diopter.position.z = 0.132;
-    tele.add(diopter);
+    const objCap = this._cyl(0.021, 0.004, this._plastic(0x121a20, 0.35), 'z', 20);
+    objCap.position.z = 0.109;
+    tele.add(objCap);
 
-    // 调焦手轮（镜筒侧面）
-    const wheel = this._cyl(0.011, 0.008, this._brass(0x8f8158), 'x', 16);
-    wheel.position.set(0.028, 0.004, 0.020);
-    tele.add(wheel);
+    // 目镜组（调焦时沿镜筒滑进滑出）
+    const eyepiece = new THREE.Group();
+    eyepiece.position.z = -0.104;
+    tele.add(eyepiece);
+    this.eyepiece = eyepiece;
+    const eye = this._cyl(0.0155, 0.042, this._metal(0x4c565e, 0.35), 'z', 20);
+    eyepiece.add(eye);
+    const diopter = this._cyl(0.0178, 0.013, this._metal(0x333c44, 0.45), 'z', 20);
+    diopter.position.z = -0.024;
+    eyepiece.add(diopter);
+    const eyeCap = this._cyl(0.0125, 0.006, this._plastic(0x0e151a, 0.4), 'z', 18);
+    eyeCap.position.z = -0.032;
+    eyepiece.add(eyeCap);
+
+    // 调焦手轮（镜筒侧面，转起来能看到滚花）
+    const wheelG = new THREE.Group();
+    wheelG.position.set(0.030, 0.006, 0.030);
+    wheelG.rotation.z = Math.PI / 2;          // 让子件的 y 轴朝 x（轴线横向）
+    tele.add(wheelG);
+    const wheel = this._cyl(0.012, 0.009, this._brass(0x8f8158), 'y', 20);
+    wheelG.add(wheel);
+    this.focusWheel = wheel;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const ridge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.0016, 0.0092, 0.0028),
+        this._brass(0x7d7149)
+      );
+      ridge.position.set(Math.cos(a) * 0.0115, 0, Math.sin(a) * 0.0115);
+      ridge.rotation.y = -a;
+      wheel.add(ridge);
+    }
 
     // 抱箍（镜筒下方）
-    const saddle = this._box(0.030, 0.024, 0.020, this._metal(0x5a646d, 0.42));
-    saddle.position.set(0, -0.028, 0);
+    const saddle = this._box(0.030, 0.024, 0.022, this._metal(0x5a646d, 0.42));
+    saddle.position.set(0, -0.028, 0.010);
     tele.add(saddle);
 
     // 三脚架（世界坐标，不随镜筒旋转）
@@ -720,6 +826,18 @@ export class YoungsBench {
       pad.position.set(Math.cos(a) * 0.085, 0.004, Math.sin(a) * 0.085);
       stand.add(pad);
     }
+    // 三根脚之间的连杆（看着稳）
+    for (let i = 0; i < 3; i++) {
+      const a0 = (i / 3) * Math.PI * 2 + Math.PI / 2;
+      const a1 = ((i + 1) / 3) * Math.PI * 2 + Math.PI / 2;
+      const x0 = Math.cos(a0) * 0.045, z0 = Math.sin(a0) * 0.045;
+      const x1 = Math.cos(a1) * 0.045, z1 = Math.sin(a1) * 0.045;
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const bar = this._box(len, 0.004, 0.004, this._metal(0x4a545c, 0.5));
+      bar.position.set((x0 + x1) / 2, headY * 0.42, (z0 + z1) / 2);
+      bar.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+      stand.add(bar);
+    }
   }
 
   // ═══════════════════════════════════════ ⑧ 砝码盘 + 砝码
@@ -741,24 +859,30 @@ export class YoungsBench {
     lip.position.y = 0.004;
     g.add(lip);
 
-    // 三根吊链（盘面 → 下夹头底）+ 中间承力杆 + 挂钩
-    const hangLen = (LC_Y - LC_H / 2) - PAN_Y;   // 0.227
-    const stemRod = this._cyl(0.0032, hangLen, this._metal(0x8a949c, 0.34), 'y', 12);
-    stemRod.position.y = hangLen / 2;
-    g.add(stemRod);
+    // ★ 吊盘三根竖杆贴着盘缘（r 72 mm）走，中间让开 φ100 的砝码垛（r 50 mm）。
+    //   早先按 r 50 斜着拉向中心，砝码一叠上去就整段穿模；竖杆又只做到半高，
+    //   上面 30 mm 悬空。
+    const hangLen = (LC_Y - LC_H / 2) - PAN_Y;   // 0.182 盘面 → 夹头底
+    const hangTop = hangLen - 0.020;
+    const hangMat = this._metal(0x6f7a83, 0.4);
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      const rod = this._cyl(0.0012, hangLen - 0.03, this._metal(0x6f7a83, 0.4), 'y', 6);
-      rod.position.set(Math.cos(a) * 0.050, (hangLen - 0.03) / 2, Math.sin(a) * 0.050);
+      const rod = this._cyl(0.0012, hangTop, hangMat, 'y', 6);
+      rod.position.set(Math.cos(a) * 0.072, hangTop / 2, Math.sin(a) * 0.072);
       g.add(rod);
     }
-    const hook = new THREE.Mesh(
-      new THREE.TorusGeometry(0.008, 0.0022, 8, 20, Math.PI * 1.4),
-      this._metal(0x8a949c, 0.34)
-    );
-    hook.position.y = hangLen - 0.004;
-    hook.rotation.x = Math.PI / 2;
-    g.add(hook);
+    // 顶圈：三根竖杆收在一处，再由三根辐射筋连到中心吊杆
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.0016, 6, 36), hangMat);
+    hoop.rotation.x = Math.PI / 2;
+    hoop.position.y = hangTop;
+    g.add(hoop);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.5;
+      const spoke = this._box(0.062, 0.0016, 0.0016, hangMat);
+      spoke.position.set(Math.cos(a) * 0.041, hangTop, Math.sin(a) * 0.041);
+      spoke.rotation.y = -a;
+      g.add(spoke);
+    }
 
     // 砝码：φ100 × 25，叠在盘上
     this.weightMeshes = [];
@@ -786,56 +910,75 @@ export class YoungsBench {
     }
   }
 
-  // ═══════════════════════════════════════ ⑨ 光路示意（镜心 → 标尺 / 望远镜）
+  // ═══════════════════════════════════════ ⑨ 光路示意（望远镜 → 镜心 → 标尺光点）
   _buildSight() {
     const mat = new THREE.LineBasicMaterial({ color: 0x53ffc4, transparent: true, opacity: 0.0 });
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
     const line = new THREE.Line(g, mat);
     line.frustumCulled = false;
     this.scene.add(line);
     this.sightLine = line;
     this.sightMat = mat;
 
-    // 标尺上的读数指示点（小圆环，贴在尺面下方）
+    // 标尺上的光点（小圆环，贴在刻度面下方）
     const dotMat = new THREE.MeshBasicMaterial({ color: 0x53ffc4, transparent: true, opacity: 0 });
-    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.0035, 16), dotMat);
-    dot.rotation.x = Math.PI / 2;             // 平躺，朝下可见
+    const dot = new THREE.Mesh(new THREE.RingGeometry(0.0022, 0.0036, 20), dotMat);
+    dot.rotation.x = Math.PI / 2;
     this.scene.add(dot);
     this.sightDot = dot;
     this.sightDotMat = dotMat;
   }
 
-  /** 更新光路：镜心 → 标尺上当前读数位置 */
-  _updateSight(dx) {
+  /** 更新光路：物镜口 → 镜心 → 标尺上当前读数位置（readingMm，从 0 刻度起算） */
+  _updateSight(readingMm) {
     if (!this.sightLine) return;
-    const mm = 12.5 + dx * 1000;                      // 标尺读数（mm），零点 12.5
-    const z = SCALE_Z0 + Math.min(SCALE_LEN, Math.max(0, mm / 1000));
+    const z = SCALE_Z0 + Math.max(0, Math.min(SCALE_MM, readingMm)) * 1e-3;
     const pos = this.sightLine.geometry.attributes.position;
-    pos.setXYZ(0, 0, MIRROR_Y, MIRROR_Z);
-    pos.setXYZ(1, 0, SCALE_Y - SCALE_T / 2 - 0.001, z);
+    const obj = V_MIRROR.clone().sub(V_TELE).normalize().multiplyScalar(0.112).add(V_TELE);
+    pos.setXYZ(0, obj.x, obj.y, obj.z);
+    pos.setXYZ(1, 0, MIRROR_Y, MIRROR_Z);
+    pos.setXYZ(2, 0, SCALE_BOT - 0.0012, z);
     pos.needsUpdate = true;
+    this.sightLine.geometry.computeBoundingSphere();
 
-    this.sightDot.position.set(0, SCALE_Y - SCALE_T / 2 - 0.0018, z);
-    const show = this.state.view === 'lever' || this.state.view === 'scale';
-    this.sightMat.opacity = show ? 0.80 : 0.0;
-    this.sightDotMat.opacity = show ? 0.85 : 0.0;
+    this.sightDot.position.set(0, SCALE_BOT - 0.002, z);
+    // ★ 光杠杆没放上去时镜面根本不存在，光路也不该画（否则三段绿线聚在空气里）
+    const on = this.state.foot === 'on';
+    const show = on && (this.state.view === 'lever' || this.state.view === 'scale');
 
-    // 镜中的像跟着读数走（镜面视场约 44 mm）
-    if (this.mirrorTex) this.mirrorTex.offset.y = -(dx * 1000) / 44;
+    // 望远镜到镜面这一段（只有俯视/立体视角才看得见，免得挡住）
+    const showAll = on && (show || this.state.view === 'tele');
+    this.sightMat.opacity = showAll ? 0.85 : 0.0;
+    this.sightDotMat.opacity = show ? 0.95 : 0.0;
   }
 
   // ═══════════════════════════════════════ 状态 → 场景
-  /** dx：标尺位移（m，可为负）；n：砝码只数 */
+  /** st: { dx 标尺位移(m), n 砝码只数, aim 镜面微调(mm), focus 调焦 0~1, foot 是否就位 } */
   update(st) {
     this.state = { ...this.state, ...st };
-    const dL = INSTR.D * (st.dx || 0) / (2 * INSTR.H);     // 光杠杆反推伸长
+    const dx = st.dx || 0;
+    const dL = INSTR.D * dx / (2 * INSTR.H);     // 光杠杆反推伸长
     this._placeWire(dL);
 
-    // 镜面转角：tanφ = ΔL / D（真实角度，很微小）；后足下沉 → 镜面上端后仰
-    const phi = Math.atan(dL / INSTR.D);
+    const phi = Math.atan(dL / INSTR.D);         // 镜面转角（真实角度，极小）
     this.state.tilt = phi;
-    if (this.mirrorPivot) this.mirrorPivot.rotation.x = -phi;
+
+    // 光杠杆三足：后足随下夹头下沉 → 整块底板多倾 φ（前两足仍贴在台板面上）
+    if (this.leverPlate) {
+      this.leverPlate.position.y = LC_TOP - dL;
+      this.leverPlate.rotation.x = Math.atan2(LC_TOP - dL - PLATE_TOP, LEVER_D);
+    }
+    // 镜面法线：45° 基准 + 杠杆转角 + 俯仰微调（aim 以标尺上的毫米数给出）
+    const aimRad = (st.aim || 0) * 1e-3 / INSTR.H / 2;
+    if (this.mirrorPivot) {
+      this.mirrorPivot.quaternion.setFromUnitVectors(Z_AXIS, normalAt(phi + aimRad));
+    }
+
+    // 调焦：手轮转起来、目镜沿镜筒滑
+    const f = st.focus ?? 0;
+    if (this.focusWheel) this.focusWheel.rotation.y = f * 18;
+    if (this.eyepiece) this.eyepiece.position.z = -0.104 - (f - 0.5) * 0.016;
 
     // 砝码
     const n = Math.max(0, Math.min(INSTR.nMax, st.n || 0));
@@ -843,17 +986,18 @@ export class YoungsBench {
       this.weightMeshes[i].visible = i < n;
     }
 
-    this._updateSight(st.dx || 0);
+    this._updateSight(ZERO_MM + dx * 1000);
   }
 
   // ═══════════════════════════════════════ 视角
   setView(name) {
     const V = {
-      iso: { p: [1.62, 1.04, 1.34], t: [0.00, 0.55, Z_RIG] },
-      lever: { p: [0.20, 0.52, 0.42], t: [0.00, 0.37, Z_RIG + 0.01] },
-      wire: { p: [0.48, 0.92, 0.86], t: [0.00, 0.72, Z_RIG] },
-      scale: { p: [0.10, 0.82, 0.22], t: [0.00, 1.02, Z_RIG] },
-      weight: { p: [0.62, 0.40, 1.02], t: [0.00, 0.20, Z_RIG] },
+      iso: { p: [1.58, 1.02, 1.36], t: [0.00, 0.56, Z_RIG] },
+      lever: { p: [0.185, 0.455, 0.295], t: [0.00, 0.348, -0.002] },
+      tele: { p: [0.42, 0.50, 0.66], t: [0.00, 0.37, Z_RIG] },
+      wire: { p: [0.46, 0.90, 0.80], t: [0.00, 0.70, Z_RIG] },
+      scale: { p: [0.09, 0.80, 0.245], t: [0.00, 1.00, SCALE_ZC] },
+      weight: { p: [0.58, 0.36, 0.92], t: [0.00, 0.18, Z_RIG] },
     }[name] || null;
     if (!V) return;
     // ★ 标尺的刻度面朝下，只能仰着头看 —— 而轨道默认 maxPolarAngle≈89° 把相机
@@ -866,7 +1010,7 @@ export class YoungsBench {
       p1: new THREE.Vector3(...V.p), t1: new THREE.Vector3(...V.t),
     };
     this.state.view = name;
-    if (this.sightLine) this._updateSight(this.state.dx || 0);
+    if (this.sightLine) this._updateSight(ZERO_MM + (this.state.dx || 0) * 1000);
   }
 
   _stepCam(dt) {
@@ -896,6 +1040,7 @@ export class YoungsBench {
     const dt = this._t0 ? Math.min(0.05, (now - this._t0) / 1000) : 0.016;
     this._t0 = now;
     this._stepCam(dt);
+    this._stepLever(dt);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   }
