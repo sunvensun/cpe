@@ -17,18 +17,21 @@ import { MiniChart } from './ui/chart.js';
 import { TelescopeView } from './ui/telescope.js';
 import { theme, applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 
-/** 镜面俯仰允许多大的残余偏差（标尺上的 mm）：超过这个数就算"像没居叉丝" */
-const AIM_TOL = 1.2;
+/** 镜面俯仰必须严格回到 +0.0 mm 才算对准（±3 mm 范围内没有容差），
+ *  否则调焦手轮不给动 —— 真实实验里像没居叉丝时调焦是白费功夫 */
+const AIM_TOL = 0;
 /** 调焦到多少算清晰 */
 const FOCUS_OK = 0.85;
+/** 调焦手轮的初始位置（0~1）：开屏停在 50 %，学生往上拖到 85 % 以上才清晰 */
+const FOCUS_INIT = 0.5;
 
 // ═══════════════════════════════════════ 状态
 const state = {
   exp: 'setup',
   // 01 调整
   foot: 'off',          // 光杠杆三足是否就位
-  aim: 9.5,             // 镜面俯仰微调（标尺上的 mm 偏移），0 = 对准
-  focus: 0,             // 调焦量 0~1
+  aim: 2.5,             // 镜面俯仰微调（标尺上的 mm 偏移），0 = 对准；范围 ±3
+  focus: FOCUS_INIT,    // 调焦量 0~1，默认 50 %
   // 02 读数
   n: 0,
   dir: 'up',            // up 加力 / down 减力
@@ -60,10 +63,13 @@ const chart = new MiniChart($('[data-chart="main"]'), {
 });
 
 // ═══════════════════════════════════════ 派生量
-const aimOK = () => Math.abs(state.aim) <= AIM_TOL;
+const aimOK = () => Math.abs(state.aim) <= AIM_TOL;   // AIM_TOL = 0 → 必须严格 +0.0 mm
 const focusOK = () => state.focus >= FOCUS_OK;
 const placed = () => state.foot === 'on';
-const ready = () => placed() && aimOK() && focusOK();
+/** 调焦手轮门禁：镜面俯仰严格调到 +0.0 mm 才解锁（唯一硬条件） */
+const focusUnlocked = () => aimOK();
+/** 读数还要三足就位 —— 没放光杠杆时视场是散光，调焦再清楚也读不了 */
+const ready = () => placed() && focusUnlocked() && focusOK();
 const scaleNow = () => readScale(state.n, state.dir, state.zero);
 /** 当前砝码下的标尺位移（m），相对空盘零点 */
 const currentDx = () => state.n * dxPerKg();
@@ -124,12 +130,25 @@ function analysis() {
 }
 
 // ═══════════════════════════════════════ 渲染
+/** 调焦手轮门禁：俯仰没归零（或光杠杆没放）就禁用滑杆，并给出原因 */
+function syncFocusLock() {
+  const el = $('[data-slider="focus"]');
+  const unlocked = focusUnlocked();
+  if (el) {
+    el.disabled = !unlocked;
+    el.closest('.ctrl')?.classList.toggle('is-locked', !unlocked);
+  }
+  const hint = $('[data-t="focus-lock"]');
+  if (hint) hint.hidden = unlocked;
+}
+
 function renderAll() {
   renderReadout();
   renderTelescope();
   renderTables();
   renderResults();
   renderJudges();
+  syncFocusLock();
   renderChart();
   bench.update({
     n: state.n, dir: state.dir, dx: currentDx(),
@@ -155,10 +174,9 @@ function renderTelescope() {
 function teleTip() {
   if (!placed()) return '先把光杠杆放上去';
   if (!aimOK()) {
-    const a = state.aim - Math.max(-AIM_TOL, Math.min(AIM_TOL, state.aim));
-    return a > 0
-      ? `像偏上 ${fmt(Math.abs(a), 1)} mm · 滑杆往 − 调`
-      : `像偏下 ${fmt(Math.abs(a), 1)} mm · 滑杆往 + 调`;
+    return state.aim > 0
+      ? `像偏上 ${fmt(state.aim, 1)} mm · 俯仰往 − 调到 +0.0 mm 才能调焦`
+      : `像偏下 ${fmt(-state.aim, 1)} mm · 俯仰往 + 调到 +0.0 mm 才能调焦`;
   }
   if (!focusOK()) return `还没调焦清楚（${fmt(state.focus * 100, 0)} %）`;
   if (!settled()) return '像还在抖，等它稳住再记数';
@@ -178,11 +196,11 @@ function renderReadout() {
 function renderJudges() {
   setT('j-foot', placed() ? '三足已就位（后足在夹头凹槽里）' : '还没放上去');
   setT('j-aim', !placed() ? '等光杠杆放上去'
-    : aimOK() ? `像已居叉丝（残余 ${fmt(Math.abs(state.aim), 1)} mm）`
-      : `像偏 ${fmt(Math.abs(state.aim), 1)} mm，还没居叉丝`);
-  setT('j-focus', !placed() ? '—'
+    : aimOK() ? '俯仰已归零（+0.0 mm），像居叉丝'
+      : `像偏 ${fmt(Math.abs(state.aim), 1)} mm，拖到 +0.0 mm 才能调焦`);
+  setT('j-focus', !focusUnlocked() ? '手轮锁定：把俯仰调到 +0.0 mm'
     : focusOK() ? '刻度清晰，可以读数' : `刻度还糊（${fmt(state.focus * 100, 0)} %）`);
-  setT('j-setup', ready() ? '光路已调好，可以开始测量' : '还没调好：三足 / 找像 / 调焦');
+  // 总状态由顶栏 [data-status-text] 承担（原先 setT('j-setup') 无对应节点，属于无效写入）
 
   const nUp = Object.keys(rec.up).length;
   const nDown = Object.keys(rec.down).length;
@@ -299,7 +317,9 @@ function removeWeight() {
 
 function recordRead() {
   if (!ready()) {
-    toast(!placed() ? '光杠杆还没放上去' : !aimOK() ? '标尺像没居叉丝，先到 01 调好' : '刻度还看不清，先调焦');
+    toast(!placed() ? '光杠杆还没放上去'
+      : !aimOK() ? '镜面俯仰还没调到 +0.0 mm，先到 01 调好'
+        : '刻度还看不清，先调焦');
     return;
   }
   if (!settled()) { toast('标尺像还在抖，等它稳住再记（约 1.5 s）'); return; }
@@ -393,16 +413,22 @@ function bind() {
       ? '后足落进夹头顶面的凹槽，前两足踩在台板面上'
       : '已经把光杠杆取下来了');
   });
-  // 01 镜面俯仰微调
+  // 01 镜面俯仰微调（±3 mm，必须拖到 +0.0 mm 才解锁调焦手轮）
   const aimEl = $('[data-slider="aim"]');
   aimEl?.addEventListener('input', (e) => {
     state.aim = Number(e.target.value);
     setT('aim-val', (state.aim >= 0 ? '+' : '') + fmt(state.aim, 1));
     renderAll();
   });
-  // 01 调焦
+  // 01 调焦：门禁也在事件里挡一道，防止脚本/键盘绕过 disabled
   const focusEl = $('[data-slider="focus"]');
   focusEl?.addEventListener('input', (e) => {
+    if (!focusUnlocked()) {
+      e.target.value = String(Math.round(state.focus * 100));
+      toast('先把镜面俯仰调到 +0.0 mm，才能转动调焦手轮');
+      renderAll();
+      return;
+    }
     state.focus = Number(e.target.value) / 100;
     setT('focus-val', fmt(state.focus * 100, 0));
     renderAll();
@@ -433,12 +459,13 @@ function main() {
   const helpApi = bindHelp();
   // 滑杆初值与状态对齐（HTML 里的 value 只是骨架）
   if ($('[data-slider="aim"]')) $('[data-slider="aim"]').value = String(state.aim);
+  if ($('[data-slider="focus"]')) $('[data-slider="focus"]').value = String(Math.round(state.focus * 100));
   setT('aim-val', (state.aim >= 0 ? '+' : '') + fmt(state.aim, 1));
-  setT('focus-val', '0');
+  setT('focus-val', fmt(state.focus * 100, 0));
   setExp('setup');
   setTab('data');
   renderAll();
-  bench.update({ n: 0, dir: 'up', dx: 0, aim: state.aim, focus: 0, foot: 'off' });
+  bench.update({ n: 0, dir: 'up', dx: 0, aim: state.aim, focus: state.focus, foot: 'off' });
 
   const q = new URLSearchParams(location.search);
   // 旧链接 ?exp=calc（数据处理已并入 02）照样能开
@@ -453,5 +480,5 @@ main();
 // ★ 调试句柄：无头探针用
 window.__ym = {
   state, rec, bench, chart, setExp, renderAll, analysis, teleView,
-  ready, aimOK, focusOK, settle, kickSettle, settled, settleMm, shownMm,
+  ready, aimOK, focusOK, focusUnlocked, settle, kickSettle, settled, settleMm, shownMm,
 };

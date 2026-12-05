@@ -77,11 +77,12 @@
           <div class="group-title">② 让标尺像进视场</div>
           <p class="note">
             镜面装在与水平成 45° 的镜架上，后面的微调螺钉调<b>俯仰</b>：把平面镜反射的标尺像
-            送进右下角的望远镜视场。像偏了，就照提示的方向拖滑杆。
+            送进右下角的望远镜视场。调节范围 ±3 mm，照提示的方向把像拖到叉丝上——
+            <b>读数必须正好是 +0.0 mm</b>，否则下一步的调焦手轮不会解锁。
           </p>
           <div class="ctrl">
-            <label><span class="ctrl-name">镜面俯仰微调</span><span class="ctrl-val"><b data-t="aim-val">+9.5</b> mm</span></label>
-            <input type="range" data-slider="aim" min="-15" max="15" step="0.5" value="9.5" />
+            <label><span class="ctrl-name">镜面俯仰微调</span><span class="ctrl-val"><b data-t="aim-val">+2.5</b> mm</span></label>
+            <input type="range" data-slider="aim" min="-3" max="3" step="0.5" value="2.5" />
           </div>
           <div class="judge" data-t="j-aim">等光杠杆放上去</div>
         </section>
@@ -90,11 +91,12 @@
           <div class="group-title">③ 望远镜调焦</div>
           <p class="note">
             先转<b>目镜</b>把叉丝看清，再转镜筒上的<b>调焦手轮</b>，把标尺刻度的像调清楚——
-            直到叉丝与刻度线之间没有视差。
+            直到叉丝与刻度线之间没有视差。手轮开屏停在 50 %，往上拖到 85 % 以上才算清晰。
           </p>
+          <div class="lock-note" data-t="focus-lock">手轮锁定：把上面的俯仰微调拖到 +0.0 mm 才解锁</div>
           <div class="ctrl">
-            <label><span class="ctrl-name">调焦手轮</span><span class="ctrl-val"><b data-t="focus-val">0</b> %</span></label>
-            <input type="range" data-slider="focus" min="0" max="100" step="1" value="0" />
+            <label><span class="ctrl-name">调焦手轮</span><span class="ctrl-val"><b data-t="focus-val">50</b> %</span></label>
+            <input type="range" data-slider="focus" min="0" max="100" step="1" value="50" />
           </div>
           <div class="judge" data-t="j-focus">—</div>
         </section>
@@ -298,7 +300,7 @@
           <h3>操作要点</h3>
           <p class="mnote" style="line-height:1.75">
             ① 光杠杆三足要落稳：后足进凹槽、前两足踩实，不能有晃动；<br>
-            ② 先调镜面俯仰把标尺像送进视场，再调焦，顺序反了会白费功夫；<br>
+            ② 先调镜面俯仰把标尺像送进视场，必须调到 <b>+0.0 mm</b> 才解锁调焦手轮，顺序反了会白费功夫；<br>
             ③ 加减砝码时<b>轻拿轻放</b>，别让托盘摆动；<br>
             ④ 每次读完数等指针稳定再读，加力程与减力程各测一遍。
           </p>
@@ -319,8 +321,9 @@
     <p class="sub">钢丝受力只伸长零点几毫米，米尺根本量不出来；光杠杆把它放大 34 倍，标尺上就能读出每公斤 5.8 mm 的位移</p>
     <ol>
       <li><b>仪器调整</b><span> —— 先把光杠杆放稳（后足落进下夹头顶面的凹槽、前两足踩在固定台板上），
-        再拖「镜面俯仰微调」把标尺的像送进右下角望远镜视场，最后拖「调焦手轮」把刻度调清晰。
-        三足就位、像居叉丝、刻度清晰，三项判据都变绿才能读数。</span></li>
+        再拖「镜面俯仰微调」把标尺的像送进右下角望远镜视场（范围 ±3 mm，<b>拖到 +0.0 mm</b> 才算对准），
+        此时才解锁「调焦手轮」（默认 50 %），往上拖到 85 % 以上把刻度调清晰。
+        三足就位、俯仰归零、刻度清晰，三项判据都变绿才能读数。</span></li>
       <li><b>加减力测读数</b><span> —— 望远镜视场里叉丝压着的那条刻度就是标尺读数。砝码放上去托盘会弹一下，
         视场里的读数和数字先抖约 1.5 s，稳住才能记（还在抖时点「记录读数」会被拦下）。
         从 0 kg 起逐级加到 7 kg，每加一只等稳了记一次（8 点）；加满后转减力程，仍挂 7 只先记一点，

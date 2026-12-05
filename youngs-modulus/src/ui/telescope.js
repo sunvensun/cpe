@@ -33,12 +33,12 @@ export class TelescopeView {
 
   /**
    * @param {number} readingMm 叉丝处的读数（mm）
-   * @param {number} focus     调焦 0~1
-   * @param {number} aim       镜面俯仰残余偏差（标尺 mm；+ 表示像偏上）
+   * @param {number} focus     调焦 0~1（默认 50 %）
+   * @param {number} aim       镜面俯仰残余偏差（标尺 mm，范围 ±3；+ 表示像偏上）
    * @param {boolean} placed   光杠杆是否就位
-   * @param {boolean} aligned  残余偏差是否已进入"可读数"范围
+   * @param {boolean} aligned  俯仰是否已严格归零（+0.0 mm）
    */
-  draw({ readingMm = 10, focus = 0, aim = 0, placed = false, aligned = false }) {
+  draw({ readingMm = 10, focus = 0.5, aim = 0, placed = false, aligned = false }) {
     const c = this.ctx;
     const S = this.size, dpr = this.dpr;
     const W = S, H = S;
