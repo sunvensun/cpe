@@ -1307,3 +1307,13 @@ input[type="range"]:disabled::-webkit-slider-thumb {
   .instr-inset { width: 172px; }
   .lcd-line b { font-size: 15px; }
 }
+
+/* 数字输入（环境温度） */
+.num-in {
+  width: 100%; padding: 6px 8px;
+  background: var(--bg-1); color: var(--txt-0);
+  border: 1px solid var(--line); border-radius: 4px;
+  font-family: var(--font-mono); font-size: 13px; text-align: center;
+}
+.num-in:focus { outline: none; border-color: var(--cyan-dim); }
+[data-theme="light"] .num-in { background: #ffffff; }

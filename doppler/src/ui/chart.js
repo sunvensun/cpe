@@ -89,8 +89,13 @@ export class MiniChart {
     this.render();
   }
 
-  setCurve(fn, color = C.amber, dash = [4, 4]) {
-    this.curve = fn ? { fn, color, dash } : null;
+  /**
+   * 画一条拟合线。fn 接收的 x 默认是**绘图坐标**（即自动缩放后的域）；
+   * 若给了 plotWidth，则 fn 接收的是"离左轴的距离占绘图区宽度的比例"，
+   * 带量纲的自变量（比如 v，最大 1.2 m/s 而横轴右端是 1.27）就能按真实单位写函数。
+   */
+  setCurve(fn, color = C.amber, dash = [4, 4], plotWidth = null) {
+    this.curve = fn ? { fn, color, dash, plotWidth } : null;
     if (this.opts.autoScale) this._autoScale();
     this.render();
   }
@@ -129,7 +134,7 @@ export class MiniChart {
     if (!xs.length) return;
     const xMin = Math.min(...xs), xMax = Math.max(...xs);
     const yMin = Math.min(...ys), yMax = Math.max(...ys);
-    const xPad = (xMax - xMin) * 0.08 || 1;
+    const xPad = (xMax - xMin) * (this.opts.xPad ?? 0.08) || 1;
     const yPad = (yMax - yMin) * 0.14 || 1;
     // ★ xZero：物理量从 0 起（电压/角度），留白只给右端，否则坐标轴会多出一截负轴
     this.opts.xMin = this.opts.xZero ? 0 : xMin - xPad;
@@ -311,9 +316,12 @@ export class MiniChart {
       ctx.globalAlpha = 0.8;
       ctx.beginPath();
       const N = 120;
+      const useFrac = !!this.curve.plotWidth;
       for (let i = 0; i <= N; i++) {
         const x = xMin + (i / N) * (xMax - xMin);
-        const y = this.curve.fn(x);
+        // ★ plotWidth=true → 把"离左轴的比例"(0~1) 交给函数：带了量纲的自变量
+        //   （比如 v 最大 1.2 m/s，而横轴为了留白到 1.27）就能按真实单位写函数。
+        const y = this.curve.fn(useFrac ? (i / N) * this.curve.plotWidth : x);
         if (!isFinite(y)) continue;
         const px = X(x), py = Y(y);
         i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);

@@ -3,84 +3,73 @@
  *
  * 教材：实验 4.16，COC-DPL-F 反射式多普勒超声综合实验仪
  *
+ * ══ 仪器结构（按实验室实拍 + 作者 2D 参考版）══════════════════
+ *   一根导轨。左端是**电机**，导轨上一条**同步带**，小车固定在带上；
+ *   电机正反转 → 皮带左右走 → 小车跟着左右走。
+ *   小车上竖一块**反射挡板**（正对右端的超声换能器）。
+ *   导轨**后侧面**装 **3 个光电门**：左右两个是**限位**（小车只能在两者之间跑），
+ *   中间那个**测速**（小车侧面伸出 5.0 cm 长的挡光片，挡住即计时）。
+ *   右端是**超声发射 / 接收头**；主机上两个菜单 —— 实验一（验证与测声速，可设转速）、
+ *   实验二（超声测速）。
+ *
  * ══ 一、为什么回波频差是 2f₀v/u ════════════════════════════
- *   换能器（发射 + 接收）固定在导轨一端，小车带着铝板以速度 v 迎面而来。
- *   这不是"声源在动"也不是"观察者在动"，而是**反射体在动** —— 走两遍多普勒：
+ *   换能器既发又收，超声波走**两遍**多普勒：
+ *     ① 换能器 → 挡板（观察者在动）：  f₁ = f₀ (u + v)/u
+ *     ② 挡板 → 换能器（声源在动）：    f  = f₁ · u/(u − v)
+ *     ⇒ f = f₀ (u + v)/(u − v)、Δf = 2f₀v/(u − v)、v = u·Δf/(2f₀ ± Δf)
+ *   （教材式 4-113 ~ 4-115；v ≪ u 时 Δf ≈ 2f₀v/u —— 那个 2 就是"一来一回"。）
  *
- *     ① 换能器 → 小车（观察者在动）：   f₁ = f₀ (u + v)/u
- *     ② 小车 → 换能器（声源在动）：     f  = f₁ · u/(u − v)
- *     ⇒ f = f₀ (u + v)/(u − v)
+ *   ★ 这台仪器的换能器就在**导轨轴线上**（装右端、与导轨等高），挡板竖直、
+ *     与声束垂直 —— 理想的"共线"情形，cosθ = 1，教材式拿来就能用。
+ *     （早先按"换能器装在导轨上方偏一侧"建模，多出 11.5° 夹角，把简单问题搞复杂，
+ *      也与实拍不符。）
  *
- *   这正是教材式 (4-113)：f = f₀(u+v)/(u−v)、Δf = 2f₀v/(u−v)、
- *   v = u(f−f₀)/(f+f₀)。近似到 v ≪ u 时回到 Δf ≈ 2f₀v/u —— 这就是
- *   "频差里多了一个 2" 的来源（一来一回两遍多普勒）。
- *
- * ══ 二、径向分量 v·cosθ ═══════════════════════════════════
- *   导轨如果摆得与声束方向差一个角 θ，只有径向分量 v·cosθ 参与频移。
- *   本仪器超声头**装在导轨上方走不到的角落**（高 95 mm、横向偏 55 mm），
- *   连"最正"的中段也只有 cosθ ≈ 0.98。学生若直接把光电门测的 v 代进
- *   式 (4-114)，算出的声速会恒偏大 2 %（因为分母里多半了 2 % 的速度）。
- *   → 这正是思考题 1 的落脚点，也是"为什么实测声速总比公式值大"的答案之一。
- *
- * ══ 三、仪器显示（读数误差的真正来源）══════════════════════
- *   真机面板是 3½ 位数字表：Δf 以 Hz 显示（整数）、v 以 cm/s 两位小数、
- *   f₀ 固定 40.000 kHz。所以误差全部来自**量化**：
- *     · 低速档 Δf 只有 68 Hz，±0.5 Hz 就是 ±0.7 % —— 与试验数据吻合（低速端误差大）
- *     · 高速档 Δf 274 Hz，±0.5 Hz 只有 ±0.2 %
- *   模型里就按分辨率量化，不再另外加随机数（误差要能被统计解释）。
+ * ══ 二、仪器显示（读数误差的真正来源）══════════════════════
+ *   真机面板是 3½ 位数字表：Δf 整数 Hz、v 到 0.01 m/s、f₀ 固定 40.000 kHz。
+ *   误差全部来自**量化**：低速档 Δf 小，±0.5 Hz 的相对影响就大；高速档反之。
+ *   模型里照这个量化，不另加随机数。
  */
 const PI = Math.PI;
 
 // ═══════════════════════════════════════ 仪器常数
 export const INSTR = {
-  /** 发射频率 f₀（Hz）—— 单片机产生 40 kHz 方波，低通滤成正弦 */
+  /** 发射频率 f₀（Hz）—— 单片机 40 kHz 方波低通成正弦 */
   f0: 40000,
-  /** 挡光片宽度（m）—— 光电门测速用，教材明确 1.2 cm */
-  vane: 0.012,
-  /** 导轨有效行程（m）：电机端 0 → 换能器端 1.20 */
-  track: 1.20,
-  /** 光电门（挡光片中心线）位置（m，从电机端起算） */
-  gate: 0.660,
-  /** 小车初始停位（m）：挡光片中心离电机端 */
-  x0: 0.120,
-  /** 电机转速可设范围（%）—— 教材：超出会导致电机起不来或异常 */
+  /** 挡光片长度（m）—— 小车侧面 5.0 cm，光电门靠它测速 */
+  vane: 0.050,
+  /** 导轨长度（m）—— 左端电机侧 0 → 右端换能器侧 1.50 */
+  track: 1.50,
+  /** 三个光电门位置（m，从电机端起算）：左限位 / 测速 / 右限位 */
+  gateL: 0.175,
+  gate: 0.750,
+  gateR: 1.325,
+  /** 小车停在左限位时挡光片中心的位置（m）—— 与 gateL 对齐 */
+  x0: 0.175,
+  /** 电机转速可设范围（%）—— 超出会导致电机起不来 */
   nMin: 20,
   nMax: 80,
   /** 转速 → 车速：1.5 cm/s 每 1 %，80 % 时 1.20 m/s */
   vPerPct: 0.015,
-  /** 超声头位置：导轨上方 95 mm、横向偏 55 mm（换能器装在光电门旁，够不到正中） */
-  hHead: 0.095,
-  dHead: 0.055,
   /** 频差分辨率（Hz）：3½ 位，整数显示 */
   fRes: 1,
-  /** 速度分辨率（m/s）：cm/s 两位小数 */
-  vRes: 1e-4,
-  /** 小车一次"运行"走过的距离（m）：左限位 → 右限位 */
-  runLen: 1.02,
-  /** 导轨允许摆歪的角度范围（°）：导轨没靠到定位销时就会歪 */
-  tiltMax: 6,
-  /** 声速公式的参考温度（℃）—— 实验室空调常开，恒 20 ℃ */
-  tempC: 20,
+  /** 速度分辨率（m/s）：0.01 m/s */
+  vRes: 0.01,
+  /** 室温可调范围 / 默认值（℃）—— 主机温度项 */
+  tMin: 5, tMax: 40, t0: 25,
 };
 
 // ═══════════════════════════════════════ 声速
-/** 实验室温度（℃）—— 空调常开，恒 20 ℃ */
-export const TEMP_C = INSTR.tempC;
-
-/**
- * 理论声速 u = 331.45·√(1 + t/273.15)（m/s）—— 教材式 (4-116)
- */
-export function soundSpeed(t = INSTR.tempC) {
+/** 理论声速 u = 331.45·√(1 + t/273.15)（m/s）—— 教材式 (4-116) */
+export function soundSpeed(t = INSTR.t0) {
   return 331.45 * Math.sqrt(1 + t / 273.15);
 }
 
 /**
  * 空气里"真实"的声速（模型内部用，学生看不到）
- *   ★ 干空气公式低估了实验室空气：湿度、CO₂ 与未修正的温度梯度都让它略高。
- *     这里取 +3.2 m/s —— 少了这一项，测出来的 u 会与式 (4-116) 一字不差，
- *     误差表里全是 0.0x %，"算相对误差"这一步就没意义了。
+ *   ★ 干空气公式低估了实验室空气（湿度、CO₂、温度梯度）→ +3.2 m/s。
+ *     少了这一项，测出的 u 会与式 (4-116) 一字不差，误差表全是 0.0x %。
  */
-export function trueSpeed(t = INSTR.tempC) {
+export function trueSpeed(t = INSTR.t0) {
   return soundSpeed(t) + 3.2;
 }
 
@@ -90,32 +79,23 @@ export function speedForPct(pct) {
   return pct * INSTR.vPerPct;
 }
 
-// ═══════════════════════════════════════ 几何
 /**
- * 小车在 x 处时，它与换能器的几何关系
- * @param {number} x    挡光片位置（m，从电机端起算）
- * @param {Object} g    { tilt: 导轨歪斜角(rad) }
- * @returns {{ r:number, cos:number, theta:number }} 距离、径向余弦、夹角
+ * 声束与运动方向**共线**（换能器在导轨轴线上）：
+ *   cosθ = 1、θ = 0。留这个函数只为让界面/探针不必判断"有没有夹角"。
  */
-export function geom(x, g = {}) {
-  const tilt = g.tilt || 0;
-  const dx = INSTR.track - x;
-  const dz = INSTR.dHead + dx * Math.tan(tilt);
-  const r = Math.hypot(dx, dz, INSTR.hHead);
-  return { r, cos: dx / r, theta: Math.acos(Math.max(-1, Math.min(1, dx / r))) };
+export function geom() {
+  return { r: INSTR.track, cos: 1, theta: 0 };
 }
 
 // ═══════════════════════════════════════ 多普勒
-/** 回波中心频率（Hz）：f = f₀(u+v_r)/(u−v_r)，靠近为正 */
+/** 回波中心频率（Hz）：f = f₀(u+v)/(u−v)，靠近为正 */
 export function echoFreq(vr, u = trueSpeed()) {
   return INSTR.f0 * (u + vr) / (u - vr);
 }
 
 /**
- * 频差 Δf（Hz）
- *   Δf = 2 f₀ |v_r| / (u − |v_r|)        —— 教材 (4-113)，回波 f 与 f₀ 直接相减
- *   ★ 那个 2 来自"一来一回"（换能器→车→换能器，两遍多普勒），不是笔误。
- *   ★ 电路无法表征负频移，靠近与远离都显示正值（教材 4.16 原文）。
+ * 频差 Δf（Hz）—— 教材 (4-113)：Δf = 2 f₀ |v| / (u − |v|)
+ *   ★ 那个 2 来自"一来一回"；★ 电路无法表征负频移，靠近与远离都显示正值。
  */
 export function beatFreq(vr, u = trueSpeed()) {
   const a = Math.abs(vr);
@@ -124,59 +104,49 @@ export function beatFreq(vr, u = trueSpeed()) {
 
 /** Δf 量化（3½ 位，整数 Hz） */
 export const quantF = (f) => Math.round(f / INSTR.fRes) * INSTR.fRes;
-/** v 量化（cm/s 两位小数） */
+/** v 量化（0.01 m/s） */
 export const quantV = (v) => Math.round(v / INSTR.vRes) * INSTR.vRes;
 
-/**
- * 光电门读数：v = L / Δt，L 是挡光片宽度 1.2 cm
- *   @param {number} v 真实车速（m/s）
- *   @param {number} jitter 前后沿抖动（s）—— 模型里固定为 0，误差靠量化刻画
- */
-export function gateSpeed(v, jitter = 0) {
-  const dt = INSTR.vane / v + jitter;
-  return quantV(INSTR.vane / dt);
+/** 光电门测速：v = L/Δt（L = 挡光片 5.0 cm），显示值是量化后的 v */
+export function gateSpeed(v) {
+  return quantV(v);
+}
+
+/** 挡光时间 Δt（s）—— 界面上"挡住光电门多久"用它 */
+export function gateDt(v) {
+  return INSTR.vane / Math.max(1e-4, Math.abs(v));
 }
 
 // ═══════════════════════════════════════ 反演 / 数据处理
 /**
  * 由频差反推速度 —— 教材式 (4-114)、(4-115)
- *   靠近：v = u·Δf/(2f₀+Δf)     远离：v = u·Δf/(2f₀−Δf)
+ *   靠近：v = u·Δf/(2f₀+Δf)      远离：v = u·Δf/(2f₀−Δf)
  */
 export function speedFromBeat(df, u, dir = 'near') {
   const f0 = INSTR.f0;
   return dir === 'near' ? u * df / (2 * f0 + df) : u * df / (2 * f0 - df);
 }
 
-/**
- * k = Δf/(2f₀+Δf)、k′ = Δf/(2f₀−Δf)  —— 教材：v = k·u
- *   ★ v 用光电门测得，k 用频差算出，k–v 图的斜率就是声速 u。
- *   ★ 不能写成 speedFromBeat(df, 1, dir)：那里是 u·Δf/(2f₀+Δf)，u 代 1 只
- *     约掉了 u，Δf 与 2f₀ 仍不同量纲 —— 结果比 1 小 8 万倍。
- */
+/** k = Δf/(2f₀+Δf)、k′ = Δf/(2f₀−Δf)  —— 教材：v = k·u */
 export function kOf(df, dir = 'near') {
   const f0 = INSTR.f0;
   return dir === 'near' ? df / (2 * f0 + df) : df / (2 * f0 - df);
 }
 
 /**
- * 一次测量（小车从一端走到另一端，只读最后一次光电门 + 频差）
- * @param {Object} o { pct, dir:'near'|'far', x 光电门处位置, tilt, u 真声速 }
- * @returns {{ pct, dir, v, vcos, theta, df, k }}
- *   v     光电门测得的车速（m/s）
- *   vcos  径向分量（m/s）—— 学生看不到，做题要先算
- *   theta 声束与运动方向夹角（rad）
+ * 一次测量：小车从一端跑到另一端，只在**中间那个光电门**读一次速度
+ * @param {Object} o { pct, dir:'near'|'far', u 真声速 }
  */
 export function measure(o) {
   const u = o.u ?? trueSpeed();
-  const { cos, theta } = geom(o.x ?? INSTR.gate, { tilt: o.tilt || 0 });
   const v = speedForPct(o.pct);
-  // 车在导轨上单向跑；远离探头 = 朝电机端跑，径向速度为负
   const sgn = o.dir === 'near' ? 1 : -1;
-  const vr = sgn * v * cos;
+  const vr = sgn * v;                       // 共线：径向分量就是车速
   const df = quantF(beatFreq(vr, u));
   return {
     pct: o.pct, dir: o.dir,
-    v: quantV(v), vcos: sgn * vr, theta,
+    v: quantV(v), vcos: vr, theta: 0,
+    dt: gateDt(v),                          // 挡光时间
     df, k: kOf(df, o.dir),
   };
 }
@@ -213,18 +183,7 @@ export function stats(arr) {
 /** 相对误差（%） */
 export const relErr = (v, ref) => (Math.abs(ref) > 0 ? Math.abs(v - ref) / Math.abs(ref) * 100 : NaN);
 
-/**
- * 由 k 反算声速：u = v / k
- *   @param {'v'|'vcos'} mode 用光电门速度还是径向分量（对应思考题 1）
- */
-export function speedFromK(v, k) {
-  return k > 0 ? v / k : NaN;
-}
-
-/**
- * 实验二的三档"速度"：仪器按固定占空比跑，实测速度并不恰好等于标称值
- *   真机上这三档也是"设定值"，最终以光电门读数与频差为准。
- */
+/** 实验二的三档"速度"（电机按固定占空比跑，实测以测速光电门为准） */
 export const GEAR_PCT = [40, 55, 70];
 
 // ═══════════════════════════════════════ 小工具
