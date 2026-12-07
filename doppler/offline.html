@@ -1378,8 +1378,8 @@ input[type="range"]:disabled::-webkit-slider-thumb {
         <section class="ctrl-group">
           <div class="group-title">① 开机与设置</div>
           <p class="note">
-            主机开机后系统自检，小车回到<b>左侧限位</b>（左限位光电门处）。导轨上一条<b>同步带</b>，
-            小车固定在带上 —— 电机正转把它带到右限位、反转带回左限位。
+            主机开机后系统自检，小车回到<b>左侧限位</b>（左限位光电门处）。导轨旁一条<b>牵引带</b>
+            （电机 → 右端带轮），小车骑在带上 —— 电机正转把它带到右限位、反转带回左限位。
           </p>
           <div class="btn-row">
             <button class="btn btn-ghost" data-action="power">关闭电源</button>
@@ -1417,8 +1417,9 @@ input[type="range"]:disabled::-webkit-slider-thumb {
         <section class="ctrl-group">
           <div class="group-title">③ 一次测量（靠近 / 远离）</div>
           <p class="note">
-            <b>实验一</b>：每一档按「开始测量」，小车从左限位奔向换能器（靠近）——途中经过<b>测速光电门</b>
-            时挡光片挡住 5.0 cm，测出车速 v；末端被<b>右限位光电门</b>挡住停下，屏幕给这一程的<b>频差 Δf</b>。
+            <b>实验一</b>：每一档按「开始测量」，小车从左限位奔向探头（靠近）——途中经过<b>测速光电门</b>
+            时，车上两片挡光片相距 5.0 cm，由挡光时差 Δt 测出车速 v；末端被<b>右限位光电门</b>挡住停下，
+            屏幕给这一程的<b>频差 Δf</b>。
             再按「远离测量」让它跑回左限位，同样记一次。
           </p>
           <div class="btn-row">
@@ -1643,7 +1644,7 @@ input[type="range"]:disabled::-webkit-slider-thumb {
         <section class="card">
           <h3>反射式多普勒</h3>
           <p class="mnote" style="line-height:1.75">
-            换能器既发又收，超声波经小车上的铝板反射回来，走<b>两遍</b>多普勒：<br>
+            探头面板上<b>上面一只发、下面一只收</b>，超声波经小车上的铝板反射回来，走<b>两遍</b>多普勒：<br>
             ① 换能器 → 小车（观察者在动）：<b>f₁ = f₀(u+v)/u</b><br>
             ② 小车 → 换能器（声源在动）：<b>f = f₁·u/(u−v)</b><br>
             合起来 <b>f = f₀(u+v)/(u−v)</b>，于是<br>
@@ -1663,9 +1664,9 @@ input[type="range"]:disabled::-webkit-slider-thumb {
         <section class="card">
           <h3>光电门怎么测速</h3>
           <p class="mnote" style="line-height:1.75">
-            导轨<b>后侧面</b>装三个光电门：左、右两个是<b>限位</b>（小车只能在两者之间跑，撞到就反向/停），
-            中间那个<b>测速</b>。小车侧面伸出一块长 <b>5.0 cm</b> 的挡光片，它穿过光电门缺口时会遮断光路，
-            两个边沿之间的时间差 Δt 就是挡光时间：<br>
+            导轨上装三个<b>骑跨式</b>光电门（两根立柱夹住导轨、顶部横梁相连）：左、右两个是<b>限位</b>
+            （小车只能在两者之间跑），中间那个<b>测速</b>。小车顶部立着<b>两片挡光片、相距 5.0 cm</b>，
+            它们穿过光电门时会遮断光路，两片之间的时间差 Δt 就是挡光时间：<br>
             <b>v = L / Δt = 0.050 / Δt</b>（m/s）。<br>
             本仪器 Δt 只在内部参与运算，面板直接显示 v（到 0.01 m/s）。
           </p>
@@ -1673,7 +1674,8 @@ input[type="range"]:disabled::-webkit-slider-thumb {
         <section class="card">
           <h3>为什么说"这条导轨上 v 就是径向速度"</h3>
           <p class="mnote" style="line-height:1.75">
-            超声换能器装在导轨<b>右端的轴线上</b>，与导轨等高；小车上的反射挡板竖直、与声束垂直。
+            探头装在导轨<b>右端的轴线上</b>，面板竖直、正对小车；小车朝探头那一面贴着铝板反射面，
+            与声束垂直。
             所以声束与运动方向<b>共线</b>，θ = 0、cosθ = 1 —— 式 (4-114)、(4-115) 拿来就能用，
             不需要再做"径向分量"修正。<br>
             （如果换能器偏出轴线一个角 θ，频差只认 v·cosθ，直接代 v 会让测出的声速偏大 1/cosθ 倍。）
@@ -1711,12 +1713,12 @@ input[type="range"]:disabled::-webkit-slider-thumb {
     <h2>多普勒效应的研究与应用 · 实验说明</h2>
     <p class="sub">超声波经运动小车反射回来，频差 Δf 与车速成正比 —— 量出频差就能测速</p>
     <ol>
-      <li><b>实验一 · 验证与测声速</b><span> —— 开机后小车在<b>左限位</b>；导轨上一条同步带，小车固定在带上，
+      <li><b>实验一 · 验证与测声速</b><span> —— 开机后小车在<b>左限位</b>；导轨旁一条牵引带，小车骑在带上，
         电机把它带向右端的超声换能器。电机转速从 20 % 起每隔 10 % 调到 80 %，每一档按「开始测量」
-        （靠近）与「远离测量」各跑一趟：途中经过<b>测速光电门</b>时，车上 5.0 cm 的挡光片挡住光路，
+        （靠近）与「远离测量」各跑一趟：途中经过<b>测速光电门</b>时，车上相距 5.0 cm 的两片挡光片挡住光路，
         由 Δt 算出车速 v；末端被<b>右限位光电门</b>挡住停下，屏幕给这一程的频差 Δf。共 7 档 × 2 方向。
         <b>误差全部来自读数分辨率</b>：Δf 是整数 Hz、v 到 0.01 m/s，所以低速档（Δf 小）比高速档差。</span></li>
-      <li><b>算声速</b><span> —— 换能器与挡板同轴，v 就是径向速度；由 k = Δf/(2f₀+Δf)、
+      <li><b>算声速</b><span> —— 探头与小车的铝板同轴，v 就是径向速度；由 k = Δf/(2f₀+Δf)、
         k′ = Δf/(2f₀−Δf) 算出 k，作 k–v 图，斜率倒数即声速 u，再与室温公式值（式 4-116）比较。</span></li>
       <li><b>实验二 · 超声测速</b><span> —— 用实验一测出的 u，<b>只看频差</b>反推车速：v = u·Δf/(2f₀±Δf)。
         三档速度各来回 6 次，与标称速度比较。这就是雷达测速仪、D 超、声纳的做法。</span></li>
@@ -57763,18 +57765,26 @@ var __m_scene_bench = (function () {
 /**
  * 多普勒效应的研究与应用 —— 三维装置（COC-DPL-F 反射式多普勒超声综合实验仪）
  *
- * 结构按实验室实拍 + 作者 2D 参考版重做（v2）：
- *   ① **一根导轨**（铝型材，长 1.50 m），两端**铸铁端座**，左端座装**电机**
- *   ② 导轨上一条**同步带**（闭环），电机正反转 → 带子左右走
- *   ③ **小车固定在带上**：底板 + 侧立柱 + 竖直**反射挡板**（正对右端换能器）
- *      + 侧面伸出的 **5.0 cm 挡光片**（穿过中间那个光电门的缺口）
- *   ④ 导轨**后侧面 3 个光电门**：左限位 / 测速（中间）/ 右限位
- *   ⑤ 右端座向前伸一段横臂，装**超声发射 / 接收换能器**，与导轨同轴、正对挡板
- *   ⑥ 台面后方：**白色主机**（LCD + 菜单键 + 旋钮）+ **蓝色机箱**
+ * ★ v3：**完全照 `D:\ggg\fz\doppler.html`（作者的 2D 版）的结构与比例重建**。
+ *   2D 版给的布局（导轨俯视图）：
  *
- *   ★ 尺度 1:1（1 单位 = 1 m）。导轨 1.50 m，车 0.175 → 1.325（两个限位之间）。
- *   ★ 换能器与挡板**同轴**，声束就是导轨轴线 —— 与物理模型（cosθ = 1）一致。
- *   ★ 整机斜放 24°（BENCH_YAW）：1.5 m 长的导轨若正对相机必被压成一条灰边。
+ *       电机                       光电门            发射/接收探头
+ *      ┌──┐   ┌───────────────────────┃┏━━┓━━━━━━┫  ┃
+ *      │M │═══╡  ←—— 小车（黄）———   ┃┃  ┃        ┃  ┃
+ *      └──┘   └───────────────────────┃┗━━┓━━━━━━┫  ┃
+ *      (左端)  左限位 ┈┈ 中：光电门 ┈┈ 右限位    (右端)
+ *
+ *   ① 一根导轨，两端端座；左端**电机**，右端**超声探头（上"发"下"收"两只）**
+ *   ② 一条**牵引带（同步带）** 从电机牵到右端，小车骑在带上 —— 电机转 → 带子走 → 车走
+ *   ③ **小车**：黄铜车身 + 右侧**铝板反射面（朝探头）** + 车身背侧**两片挡光片**，
+ *      两片间距 **5.0 cm**（2D 版里就是画在车身上的两小片，不是挂在后侧的一长条）
+ *   ④ **三个光电门**：左限位 / 中间测速 / 右限位。2D 版的画法是**骑跨在导轨上**
+ *      （上下两条绿臂夹住导轨），不是挂在导轨后侧面 —— 这一版改正过来
+ *   ⑤ 台面后方：白色主机（LCD + 菜单键 + 旋钮）+ 蓝色机箱（电源/驱动器）
+ *
+ *   ★ 尺度 1:1（1 单位 = 1 m）：导轨 1.50 m、车 0.175 → 1.325、挡光片 50 mm。
+ *   ★ 换能器与挡板同轴 → 声束就是导轨轴线（与物理模型 cosθ = 1 一致）。
+ *   ★ 整机斜放 15°（BENCH_YAW）：1.5 m 的导轨正对相机必被压成一条灰边。
  */
 const THREE = __THREE__;
 const { OrbitControls } = __ORBIT__;
@@ -57782,43 +57792,51 @@ const { INSTR } = __m_core_doppler;
 const { theme } = __m_ui_theme;
 
 const D2R = Math.PI / 180;
-/** 整台仪器在台面上的斜放角（让导轨斜穿画面） */
-const BENCH_YAW = 15 * D2R;
+/** 整台仪器在台面上的斜放角（让导轨斜穿画面，两端都进得来） */
+const BENCH_YAW = 7 * D2R;
 
-// ══════════════ 关键尺寸（米）
-const RAIL_Y = 0.052;                 // 导轨顶面高度
-const RAIL_W = 0.045;                 // 导轨宽度
-const RAIL_H = 0.038;                 // 导轨高度（型材本体）
-const RAIL_X0 = -0.055, RAIL_X1 = 1.555;   // 导轨横跨 x（两端伸进端座）
+// ══════════════ 关键尺寸（米）—— 与 2D 版的比例一一对应
+const RAIL_Y = 0.052;                       // 导轨顶面高度
+const RAIL_W = 0.046;                       // 导轨宽度（2D 图里导轨是窄长条）
+const RAIL_H = 0.034;                       // 型材本体高度
+const RAIL_X0 = -0.030, RAIL_X1 = 1.530;    // 导轨横跨 x（两端伸进端座）
 const RAIL_CX = (RAIL_X0 + RAIL_X1) / 2;
 
-// 端座
-const END_W = 0.085, END_H = 0.105, END_D = 0.120;
+// 端座（2D 图里两端是小块铸铁）
+const END_W = 0.072, END_H = 0.052, END_D = 0.100;
 
-// 电机（左端座内侧）
-const MOTOR_X = 0.075;
-// 带轮（两端各一只，带子绕它们转）
-const PULLEY_L = 0.055, PULLEY_R = 1.455;
-const PULLEY_R_RAD = 0.022;
+// 电机（导轨左端）
+const MOTOR_X = 0.040;
 
-// 小车
-const VANE_LEN = INSTR.vane;          // 5.0 cm 挡光片
-const VANE_Z = -0.072;                // 挡光片所在 z（导轨后侧，光电门缺口处）
+// 带轮（两端各一只：左端挂电机、右端在端座上）
+const PULLEY_L = 0.008, PULLEY_R = 1.492;
+const PULLEY_RAD = 0.0155;
+/** 带子平面（在导轨**侧面**、与导轨顶面齐平 —— 2D 版画在导轨中线上下各一条虚线） */
+const BELT_Y = RAIL_Y + 0.004;   // 带子平面：略高于导轨顶面，俯视/侧视都看得见
+const BELT_Z = 0.0;
 
-// 换能器（右端，与导轨同轴）
-const HEAD_X = 1.505;
-const HEAD_Y = RAIL_Y + 0.055;
+// 小车（2D 版：车身宽 44 / 高 24 的相对单位 → 实物 0.090 × 0.048）
+const CAR_W = 0.090, CAR_H = 0.048, CAR_D = 0.052;
+/** 两片挡光片间距 = 5.0 cm（2D 版车身顶部两小片挡板，间距标 5.0cm） */
+const VANE_LEN = INSTR.vane;
+/** 挡光片所在 z —— 就在车身**侧面**（光电门骑跨在导轨上，两臂在 ±z） */
+const VANE_Z = CAR_D / 2;
 
-// 主机 / 机箱
-const BOX_X = 0.52, BOX_Z = -0.245;
-const BOX_W = 0.240, BOX_D = 0.130, BOX_H = 0.170;
-const BIG_X = 0.155, BIG_Z = -0.255, BIG_W = 0.280, BIG_H = 0.200, BIG_D = 0.120;
+// 超声探头（右端，与导轨同轴）
+const HEAD_X = 1.462;
+/** 探头组件中心高度 = 导轨顶面 + 半高（2D 版："发"在上、"收"在下，关于轴线对称） */
+const HEAD_Y = RAIL_Y + 0.046;   // 探头组中心（两只换能器在 ±0.022，都高于导轨顶面）
+
+// 主机 / 机箱（台面后方）
+const BOX_X = 0.62, BOX_Z = -0.285;
+const BOX_W = 0.220, BOX_D = 0.115, BOX_H = 0.150;
+const BIG_X = 0.235, BIG_Z = -0.300, BIG_W = 0.250, BIG_H = 0.160, BIG_D = 0.105;
 
 class DopplerBench {
   constructor(canvas) {
     this.canvas = canvas;
     this.state = {
-      x: INSTR.x0,          // 挡光片中心位置（m）
+      x: INSTR.x0,          // 小车（挡光片中心）位置（m）
       dir: 'near',
       running: false,
       pct: 40,
@@ -57859,8 +57877,8 @@ class DopplerBench {
     const w = this.canvas.clientWidth || 900;
     const h = this.canvas.clientHeight || 620;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.01, 60);
-    this.camera.position.set(0.691, 0.9, 1.134);
+    this.camera = new THREE.PerspectiveCamera(50, w / h, 0.01, 60);
+    this.camera.position.set(0.94, 1.45, 1.59);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
@@ -57868,7 +57886,7 @@ class DopplerBench {
     this.controls.minDistance = 0.20;
     this.controls.maxDistance = 5;
     this.controls.maxPolarAngle = Math.PI * 0.495;
-    this.controls.target.set(0.745, 0.045, -0.019);
+    this.controls.target.set(0.774, 0.055, -0.053);
 
     this._makeEnv();
 
@@ -57960,7 +57978,10 @@ class DopplerBench {
       mat.metalness = light ? mat._m0 * 0.45 : mat._m0;
     }
     if (this.screenMat) this.screenMat.emissiveIntensity = light ? 0.25 : 0.62;
-    if (this.beamMat) this.beamMat.color.set(light ? 0x0a7fa3 : 0x35d6ff);
+    if (this.beamMat) {
+      this.beamMat.color.set(light ? 0x0a7fa3 : 0x35d6ff);
+      this.beamBackMat.color.set(light ? 0xa5691a : 0xff8a3d);
+    }
     if (this.renderer) this.renderer.toneMappingExposure = S.exposure || 1.10;
     this._makeEnv();
     this._makeGrid();
@@ -57990,7 +58011,7 @@ class DopplerBench {
     m.castShadow = true; m.receiveShadow = true;
     return m;
   }
-  /** 两点之间摆一根圆柱 */
+  /** 两点之间摆一根圆柱（斜腿、斜臂一律用它，别拿欧拉角凑） */
   _strut(a, b, rTop, rBot, mat, seg = 10) {
     const dir = new THREE.Vector3().subVectors(b, a);
     const len = Math.max(0.001, dir.length());
@@ -58011,26 +58032,21 @@ class DopplerBench {
 
   // ═══════════════════════════════════════ 台面
   _buildTable() {
-    const tableMat = this._plastic(theme.scene.table, 0.86, 0.04);
-    this.tableMat = tableMat;
-    const top = this._box(2.00, 0.026, 0.68, tableMat);
-    top.position.set(0.72, -0.013, -0.085);
+    const top = this._box(2.02, 0.030, 0.66, this._metal(0x333c44, 0.62, 0.30));
+    top.position.set(0.75, -0.015, -0.075);
     this.scene.add(top);
-    const band = this._box(2.00, 0.012, 0.006, this._metal(0x3d474f, 0.6, 0.4));
-    band.position.set(0.72, -0.006, 0.243);
-    this.scene.add(band);
     const legMat = this._metal(0x4a545c, 0.55, 0.5);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const leg = this._box(0.034, 0.72, 0.034, legMat);
-      leg.position.set(0.72 + sx * 0.84, -0.39, -0.085 + sz * 0.25);
+      leg.position.set(0.75 + sx * 0.88, -0.39, -0.075 + sz * 0.22);
       this.scene.add(leg);
     }
   }
 
-  // ═══════════════════════════════════════ ① 导轨（一根）
+  // ═══════════════════════════════════════ ① 导轨（一根，窄长型材）
   _buildRails() {
     const alu = this._metal(0xa8b4be, 0.30, 0.88);
-    // ★ 导轨组绕左端转（摆歪/整机斜放都用它），所以先平移到左端
+    // ★ 这组绕左端转（整机斜放用它），所以先平移到左端
     this.railGroup = new THREE.Group();
     this.railGroup.position.set(-RAIL_X0, 0, 0);
     this.scene.add(this.railGroup);
@@ -58043,96 +58059,56 @@ class DopplerBench {
     this.railGroup.add(body);
     this._edges(body, 0x2c3841, 0.4);
 
-    // 顶面中央 T 型槽（小车滑块骑在上面）+ 两侧亮棱
-    const slot = this._box(len - 0.004, 0.0065, 0.014, this._plastic(0x141c23, 0.9));
-    slot.position.set(cx, RAIL_Y - 0.0032, 0);
+    // 顶面中央的浅槽（小车底板骑在上面）
+    const slot = this._box(len - 0.004, 0.0055, 0.012, this._plastic(0x141c23, 0.9));
+    slot.position.set(cx, RAIL_Y - 0.0028, 0);
     this.railGroup.add(slot);
+    // 两侧亮棱
     for (const dz of [-1, 1]) {
-      const lip = this._box(len - 0.004, 0.0022, 0.0018, this._metal(0xd6dfe7, 0.22, 0.9));
-      lip.position.set(cx, RAIL_Y + 0.0002, dz * 0.0088);
+      const lip = this._box(len - 0.004, 0.0018, 0.0016, this._metal(0xd6dfe7, 0.22, 0.9));
+      lip.position.set(cx, RAIL_Y + 0.0002, dz * 0.0080);
       this.railGroup.add(lip);
     }
-    // 两侧面的纵向槽
+    // 侧面纵向槽（2D 图里导轨两侧也各有一道线）
     for (const dz of [-1, 1]) {
-      const sideSlot = this._box(len - 0.004, 0.009, 0.0022, this._plastic(0x1b242c, 0.88));
-      sideSlot.position.set(cx, RAIL_Y - RAIL_H * 0.52, dz * (RAIL_W / 2 + 0.0003));
+      const sideSlot = this._box(len - 0.004, 0.008, 0.0018, this._plastic(0x1b242c, 0.88));
+      sideSlot.position.set(cx, RAIL_Y - RAIL_H * 0.55, dz * (RAIL_W / 2 + 0.0002));
       this.railGroup.add(sideSlot);
     }
-    // 前侧面细暗缝（不是白贴条 —— 白条在暗光下像贴了张纸）
-    const faceSlot = this._box(len, 0.0035, 0.0018, this._plastic(0x1b242c, 0.88));
-    faceSlot.position.set(cx, RAIL_Y - RAIL_H * 0.30, RAIL_W / 2 + 0.0002);
-    this.railGroup.add(faceSlot);
   }
 
   // ═══════════════════════════════════════ ② 两端端座
   _buildEndPosts() {
     const iron = this._plastic(0x1b2024, 0.62, 0.35);
     const ironTop = this._metal(0x2c343b, 0.5, 0.55);
-    const red = this._plastic(0xc0392b, 0.45, 0.15);
 
-    const make = (x, faceSign, withHeadArm) => {
+    const make = (x) => {
       const g = new THREE.Group();
       g.position.set(x, 0, 0);
 
-      const base = this._box(END_W + 0.02, 0.016, END_D, iron);
-      base.position.set(0, 0.008, 0);
+      const base = this._box(END_W, 0.014, END_D, iron);
+      base.position.set(0, 0.007, 0);
       g.add(base);
       this._edges(base, 0x05080a, 0.6);
 
-      // 三角斜块
-      const sh = new THREE.Shape();
-      sh.moveTo(-END_W / 2, 0);
-      sh.lineTo(END_W / 2, 0);
-      sh.lineTo(END_W / 2, END_H - 0.016);
-      sh.lineTo(-END_W / 2, 0.020);
-      sh.closePath();
-      const geo = new THREE.ExtrudeGeometry(sh, { depth: END_D - 0.004, bevelEnabled: false });
-      geo.translate(0, 0, -(END_D - 0.004) / 2);
-      const wedge = new THREE.Mesh(geo, iron);
-      wedge.castShadow = true; wedge.receiveShadow = true;
-      wedge.position.y = 0.016;
-      g.add(wedge);
-      this._edges(wedge, 0x05080a, 0.5);
+      // 梯形柱体（2D 图里两端是矮而厚的小座子，不是高三角）
+      const col = this._box(END_W - 0.008, END_H - 0.014, END_D - 0.008, iron);
+      col.position.set(0, 0.014 + (END_H - 0.014) / 2, 0);
+      g.add(col);
+      this._edges(col, 0x05080a, 0.5);
 
-      const shelf = this._box(END_W, 0.010, END_D - 0.006, ironTop);
-      shelf.position.set(0, 0.016 + END_H - 0.016, 0);
+      const shelf = this._box(END_W, 0.008, END_D, ironTop);
+      shelf.position.set(0, END_H + 0.002, 0);
       g.add(shelf);
-
-      // 后仰立板
-      const pillar = this._box(0.022, 0.100, 0.026, iron);
-      pillar.position.set(faceSign * 0.022, 0.016 + 0.050, -END_D / 2 + 0.022);
-      g.add(pillar);
-      this._edges(pillar, 0x05080a, 0.5);
-
-      // 红色锁紧扳手
-      const lever = new THREE.Group();
-      const arm = this._box(0.011, 0.042, 0.009, red);
-      arm.position.y = 0.019;
-      lever.add(arm);
-      const knob = this._cyl(0.008, 0.015, red, 'x', 16);
-      knob.position.set(0, 0.042, 0);
-      lever.add(knob);
-      lever.position.set(-faceSign * 0.024, 0.020 + 0.058, END_D / 2 - 0.018);
-      lever.rotation.z = -faceSign * 0.30;
-      g.add(lever);
-
-      // 右端座：向前（−x）伸一段横臂，把换能器架到导轨轴线上
-      if (withHeadArm) {
-        const armLen = 0.075;
-        const hArm = this._box(armLen, 0.030, 0.034, this._metal(0x3d454c, 0.5, 0.6));
-        hArm.position.set(-faceSign * (END_W / 2 + armLen / 2 - 0.004), HEAD_Y, 0);
-        g.add(hArm);
-        this._edges(hArm, 0x05080a, 0.45);
-      }
       this.scene.add(g);
       return g;
     };
 
-    make(RAIL_X0 + 0.010, 1, false);
-    this.postRight = make(RAIL_X1 - 0.010, -1, true);
+    this.postLeft = make(RAIL_X0 - 0.006);
+    this.postRight = make(RAIL_X1 + 0.098);
   }
 
-  // ═══════════════════════════════════════ ③ 电机（左端）
+  // ═══════════════════════════════════════ ③ 电机（导轨左端）
   _buildMotor() {
     const g = new THREE.Group();
     g.position.set(MOTOR_X, 0, 0);
@@ -58142,70 +58118,74 @@ class DopplerBench {
     const black = this._metal(0x1b2025, 0.44, 0.6);
     const steel = this._metal(0x8d99a3, 0.32, 0.9);
 
-    // 电机轴沿 z，带轮在导轨平面内 → 带子沿 x 走
-    const body = this._cyl(0.028, 0.070, black, 'z', 26);
-    body.position.set(0, RAIL_Y + 0.030, -0.055);
+    // 电机本体：轴沿 z（带轮在 z 平面内转 → 带子沿 x 走）
+    const body = this._cyl(0.030, 0.078, black, 'z', 26);
+    body.position.set(0, RAIL_Y + 0.034, -0.052);
     g.add(body);
     this._edges(body, 0x05080a, 0.45);
-    const gear = this._box(0.046, 0.048, 0.044, black);
-    gear.position.set(0.004, RAIL_Y + 0.030, -0.012);
+    // 减速箱（方块）
+    const gear = this._box(0.048, 0.050, 0.042, black);
+    gear.position.set(0.002, RAIL_Y + 0.030, -0.008);
     g.add(gear);
     this._edges(gear, 0x05080a, 0.45);
+    // 输出轴 → 带轮
     const shaft = this._cyl(0.006, 0.030, steel, 'z', 14);
-    shaft.position.set(0, RAIL_Y + 0.030, 0.008);
+    shaft.position.set(0, BELT_Y, 0.014);
     g.add(shaft);
-    const saddle = this._box(0.052, 0.014, 0.080, this._metal(0x2b3238, 0.6, 0.4));
-    saddle.position.set(0, 0.007, -0.028);
+    // 电机座（贴台面）
+    const saddle = this._box(0.058, 0.014, 0.086, this._metal(0x2b3238, 0.6, 0.4));
+    saddle.position.set(0, 0.007, -0.030);
     g.add(saddle);
-    const plate = this._box(0.030, 0.014, 0.002, this._plastic(0x2a3641, 0.8));
-    plate.position.set(0, RAIL_Y + 0.030, -0.091);
-    g.add(plate);
+    // 接线盒
+    const jbox = this._box(0.020, 0.014, 0.018, this._plastic(0x2a3641, 0.8));
+    jbox.position.set(0, RAIL_Y + 0.068, -0.058);
+    g.add(jbox);
     this.motorBody = body;
   }
 
-  // ═══════════════════════════════════════ ④ 同步带（闭环 + 两端带轮）
+  // ═══════════════════════════════════════ ④ 牵引带（同步带 + 两端带轮）
   _buildBelt() {
-    const beltMat = this._plastic(0x14191d, 0.82, 0.10);
+    const beltMat = this._plastic(0x14191d, 0.80, 0.10);
     const pulleyMat = this._metal(0xb9c4ce, 0.28, 0.9);
-    const beltY = RAIL_Y + 0.014;         // 带子中心（略高于导轨顶面）
-    const beltZ = -0.008;                 // 带子在导轨顶面浅槽里
+    // ★ 带子走在导轨外侧 —— 必须先声明，带轮要用同一个 z
+    const beltZ = RAIL_W / 2 + 0.010;
 
-    // 带轮（两端，φ44）
+    // 带轮（两端，φ31）：左端挂在电机轴上、右端在端座里
     this.pulleys = [];
     for (const px of [PULLEY_L, PULLEY_R]) {
-      const p = this._cyl(PULLEY_R_RAD, 0.012, pulleyMat, 'z', 27);
-      p.position.set(px, beltY, beltZ);
+      const p = this._cyl(PULLEY_RAD, 0.010, pulleyMat, 'z', 24);
+      p.position.set(px, BELT_Y, beltZ);
       this.scene.add(p);
       // 轮辐：跟着带轮一起转，看得出电机在转
-      const spoke = this._box(PULLEY_R_RAD * 1.7, 0.0035, 0.0028, this._metal(0x6b767f, 0.4, 0.7));
-      spoke.position.set(px, beltY, beltZ - 0.0075);
+      const spoke = this._box(PULLEY_RAD * 1.7, 0.0030, 0.0024, this._metal(0x6b767f, 0.4, 0.7));
+      spoke.position.set(px, BELT_Y, beltZ - 0.0062);
       this.scene.add(spoke);
       this.pulleys.push({ mesh: p, spoke, x: px });
     }
 
-    // 上下两条带子
+    // ★ 上下两段带子走在导轨**外侧**（|z| 略大于半宽），才不会被型材挡掉。
+    //   2D 图里这两条就是画在导轨上下的两条平行虚线。
     const bLen = PULLEY_R - PULLEY_L;
-    const up = this._box(bLen, 0.0055, 0.010, beltMat);
-    up.position.set((PULLEY_L + PULLEY_R) / 2, beltY + PULLEY_R_RAD, beltZ);
-    this.scene.add(up);
-    const dn = this._box(bLen, 0.0055, 0.010, beltMat);
-    dn.position.set((PULLEY_L + PULLEY_R) / 2, beltY - PULLEY_R_RAD, beltZ);
-    this.scene.add(dn);
+    for (const s of [+1, -1]) {
+      const seg = this._box(bLen, 0.0050, 0.010, beltMat);
+      seg.position.set((PULLEY_L + PULLEY_R) / 2, BELT_Y + s * PULLEY_RAD, s * beltZ);
+      this.scene.add(seg);
+    }
 
-    // 带子上的横向齿纹（走起来才有"带子在动"的感觉）
+    // 带上的横向齿纹（走起来才有"带子在动"的感觉）
     this.beltTicks = [];
     const tickMat = this._plastic(0x1d262e, 0.88, 0.08);
-    const NT = 46;
+    const NT = 48;
     for (let i = 0; i < NT; i++) {
-      const t = this._box(0.0035, 0.0060, 0.0104, tickMat);
-      t.position.set(PULLEY_L + (i + 0.5) * bLen / NT, beltY + PULLEY_R_RAD, beltZ);
+      const t = this._box(0.0034, 0.0058, 0.0106, tickMat);
+      t.position.set(PULLEY_L + (i + 0.5) * bLen / NT, BELT_Y + PULLEY_RAD, beltZ);
       this.scene.add(t);
       this.beltTicks.push(t);
     }
-    this.beltGeo = { bLen, beltY: beltY + PULLEY_R_RAD, beltZ };
+    this.beltGeo = { bLen, beltY: BELT_Y + PULLEY_RAD, beltZ: beltZ };
   }
 
-  // ═══════════════════════════════════════ ⑤ 小车（固定在带上）
+  // ═══════════════════════════════════════ ⑤ 小车（骑在带上，车身黄铜 + 右侧铝板 + 顶部两片挡光片）
   _buildCarriage() {
     const g = new THREE.Group();
     g.position.set(INSTR.x0, 0, 0);
@@ -58213,164 +58193,194 @@ class DopplerBench {
     this.carriage = g;
 
     const black = this._metal(0x1d2328, 0.48, 0.55);
+    const brass = this._metal(0xc9a227, 0.34, 0.72);     // 2D 版的黄铜车身
     const alu = this._metal(0xaab6c0, 0.30, 0.9);
-    const beltY = this.beltGeo.beltY;
 
-    // 滑块（骑在导轨顶面的槽上）
-    const block = this._box(0.084, 0.026, 0.036, black);
-    block.position.set(0, RAIL_Y + 0.013, 0);
-    g.add(block);
-    this._edges(block, 0x05080a, 0.5);
-    // 带夹（把滑块压在带子上）
-    const clip = this._box(0.030, 0.012, 0.020, black);
-    clip.position.set(0, beltY + 0.006, -0.010);
-    g.add(clip);
+    // 底板（骑在导轨顶面的槽上）
+    const base = this._box(CAR_W + 0.012, 0.012, RAIL_W + 0.014, black);
+    base.position.set(0, RAIL_Y + 0.006, 0);
+    g.add(base);
+    this._edges(base, 0x05080a, 0.5);
 
-    // 立柱 + 竖直反射挡板
-    const post = this._box(0.020, 0.090, 0.020, alu);
-    post.position.set(-0.012, RAIL_Y + 0.072, 0);
-    g.add(post);
-    this._edges(post, 0x2c3841, 0.35);
+    // 车身（黄铜正方体，2D 版那块带"小车"字样的方块）
+    const body = this._box(CAR_W, CAR_H, CAR_D, brass);
+    body.position.set(0, RAIL_Y + 0.012 + CAR_H / 2, 0);
+    g.add(body);
+    this._edges(body, 0x6b5410, 0.45);
 
-    const plateMat = this._metal(0xe8edf1, 0.30, 0.35);
-    const plate = this._box(0.006, 0.082, 0.088, plateMat);   // 竖直，法线沿 +x
-    plate.position.set(0.020, RAIL_Y + 0.088, 0);
+    // ★ 铝板反射面：贴在车身**朝探头那一面（+x）**，2D 版右侧那条浅色竖条
+    const plateMat = this._metal(0xe8edf1, 0.28, 0.30);
+    const plate = this._box(0.005, CAR_H - 0.008, CAR_D - 0.008, plateMat);
+    plate.position.set(CAR_W / 2 + 0.0025, RAIL_Y + 0.012 + CAR_H / 2, 0);
     g.add(plate);
     this._edges(plate, 0x7d8a94, 0.45);
-    const rib = this._box(0.008, 0.012, 0.070, alu);
-    rib.position.set(0.006, RAIL_Y + 0.132, 0);
-    g.add(rib);
     this.plateMesh = plate;
 
-    // ★ 5.0 cm 挡光片：从滑块后侧面伸出，穿过三个光电门的缺口
-    const vane = this._box(VANE_LEN, 0.020, 0.0018, this._plastic(0x0e1216, 0.85));
-    vane.position.set(0, RAIL_Y + 0.100, VANE_Z);
-    g.add(vane);
-    const vaneArm = this._box(0.008, 0.008, Math.abs(VANE_Z) - 0.014, black);
-    vaneArm.position.set(0, RAIL_Y + 0.112, (VANE_Z - 0.018) / 2);
-    g.add(vaneArm);
-    this.vaneMesh = vane;
-    for (const dx of [-VANE_LEN / 2 + 0.004, VANE_LEN / 2 - 0.004]) {
-      const mk = this._box(0.004, 0.021, 0.0022, this._plastic(0x3d8fbf, 0.6, 0.1));
-      mk.position.set(dx, RAIL_Y + 0.100, VANE_Z);
-      g.add(mk);
+    // ★ 两片挡光片：立在车身顶部，沿**运动方向**相距 5.0 cm（2D 版车身顶部那两小片）
+    const vaneMat = this._plastic(0x2b3340, 0.78, 0.20);
+    const vaneY = RAIL_Y + 0.012 + CAR_H + 0.013;
+    // ★ 两片薄片沿运动方向相距 5.0 cm，各**横跨车身宽度**（2D 版车身顶部那两小片）。
+    //   片高 26 mm —— 正视图里是两条竖直细线，不会被看成提手。
+    for (const sg of [-1, 1]) {
+      const vane = this._box(0.0030, 0.026, CAR_D + 0.010, vaneMat);
+      vane.position.set(sg * VANE_LEN / 2, vaneY, 0);
+      g.add(vane);
+      this._edges(vane, 0x0e1216, 0.55);
+    }
+    // 两片之间的底座（连成"5.0 cm 一个整体"，但不高于片顶）
+    const vaneBase = this._box(VANE_LEN, 0.004, CAR_D + 0.010, vaneMat);
+    vaneBase.position.set(0, RAIL_Y + 0.012 + CAR_H + 0.002, 0);
+    g.add(vaneBase);
+    this.vaneMesh = vaneBase;
+
+    // 带夹（把车身压在上段带子上）
+    const clip = this._box(0.024, 0.010, 0.016, black);
+    clip.position.set(-0.020, BELT_Y + PULLEY_RAD + 0.004, this.beltGeo ? this.beltGeo.beltZ : 0.029);
+    g.add(clip);
+
+    // 车下四只小轮（2D 版画了车轮）—— 只做视觉，不参与物理
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const w = this._cyl(0.0062, 0.006, this._plastic(0x2a2a3a, 0.6, 0.2), 'z', 12);
+      w.position.set(sx * (CAR_W / 2 - 0.010), RAIL_Y - 0.002, sz * (RAIL_W / 2 + 0.004));
+      g.add(w);
     }
   }
 
-  // ═══════════════════════════════════════ ⑥ 三个光电门（导轨后侧面）
+  // ═══════════════════════════════════════ ⑥ 三个光电门（骑跨在导轨上）
   _buildGates() {
     this.gateLampMats = [];
     this.gateGroups = [];
     const specs = [
-      { x: INSTR.gateL, kind: 'limit', label: '左限位' },
-      { x: INSTR.gate, kind: 'speed', label: '测速' },
-      { x: INSTR.gateR, kind: 'limit', label: '右限位' },
+      { x: INSTR.gateL, kind: 'limit' },
+      { x: INSTR.gate, kind: 'speed' },
+      { x: INSTR.gateR, kind: 'limit' },
     ];
+    const ARM_Y = RAIL_Y + 0.011;      // 挡光片所在这层
     for (const sp of specs) {
       const g = new THREE.Group();
-      g.position.set(sp.x, 0, VANE_Z);
+      g.position.set(sp.x, 0, 0);
       this.scene.add(g);
       this.gateGroups.push(g);
 
-      const black = this._metal(0x15191d, 0.5, 0.5);
-      // 底座（抱在导轨后侧面）
-      // 抱箍式底座：从 U 形头一直连到导轨后侧面，看不到"悬空的腿"
-      const base = this._box(0.036, 0.020, 0.052, this._metal(0x2a3138, 0.55, 0.5));
-      base.position.set(0, RAIL_Y + 0.010, 0.024);
-      g.add(base);
-      const band = this._box(0.040, 0.030, 0.008, this._metal(0x3a4249, 0.5, 0.6));
-      band.position.set(0, RAIL_Y - 0.004, 0.0035);
-      g.add(band);
-      // U 形头（两臂在 x 方向分开，挡光片从中间穿过）
-      for (const dx of [-0.016, 0.016]) {
-        const leg = this._box(0.011, 0.064, 0.013, black);
-        leg.position.set(dx, RAIL_Y + 0.038, 0);
+      const dark = this._metal(0x1a2026, 0.55, 0.45);
+      // ★ 骑跨式：两根立柱立在导轨**两侧**，用一根横梁在导轨上方连起来，
+      //   挡光片从横梁与导轨顶面之间的缝里穿过（2D 版就是这样画的）。
+      const legH = RAIL_Y + 0.046;
+      for (const sz of [-1, 1]) {
+        const z = sz * (RAIL_W / 2 + 0.013);
+        const leg = this._box(0.012, legH, 0.011, dark);
+        leg.position.set(0, legH / 2, z);
         g.add(leg);
         this._edges(leg, 0x05080a, 0.55);
+        // 立柱底部的夹脚（压在台面/导轨两侧）
+        const foot = this._box(0.020, 0.008, 0.018, dark);
+        foot.position.set(0, 0.004, z);
+        g.add(foot);
       }
-      const bridge = this._box(0.043, 0.012, 0.013, black);
-      bridge.position.set(0, RAIL_Y + 0.012, 0);
-      g.add(bridge);
-      const cap = this._box(0.043, 0.010, 0.013, black);
-      cap.position.set(0, RAIL_Y + 0.072, 0);
-      g.add(cap);
+      // 顶部横梁
+      const top = this._box(0.012, 0.010, RAIL_W + 0.037, dark);
+      top.position.set(0, RAIL_Y + 0.051, 0);
+      g.add(top);
+      this._edges(top, 0x05080a, 0.5);
 
-      // 一侧发光、一侧受光
+      // 车身侧（+z）立柱上的发光器 / 另一侧的受光器 —— 挡光片正是从两者之间穿过
       const lampMat = new THREE.MeshStandardMaterial({
         color: sp.kind === 'speed' ? 0x0a4a2a : 0x4a1010,
         emissive: sp.kind === 'speed' ? 0x53ffc4 : 0xff5a52,
         emissiveIntensity: 0.9, roughness: 0.5, metalness: 0.1,
       });
       this.gateLampMats.push(lampMat);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 10, 8), lampMat);
-      lamp.position.set(-0.0105, RAIL_Y + 0.050, 0);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.0030, 10, 8), lampMat);
+      lamp.position.set(0, ARM_Y, RAIL_W / 2 + 0.013);
       g.add(lamp);
-      const recv = this._box(0.0034, 0.006, 0.006, this._plastic(0x142a5c, 0.5, 0.2));
-      recv.position.set(0.0105, RAIL_Y + 0.050, 0);
+      const recv = this._box(0.0032, 0.005, 0.005, this._plastic(0x142a5c, 0.5, 0.2));
+      recv.position.set(0, ARM_Y, -(RAIL_W / 2 + 0.013));
       g.add(recv);
 
-      const cable = this._cyl(0.0024, 0.045, this._plastic(0x0d1114, 0.85), 'z', 8);
-      cable.position.set(0.014, RAIL_Y + 0.020, 0.032);
+      // 出线（往台面后方走）
+      const cable = this._cyl(0.0022, 0.055, this._plastic(0x0d1114, 0.85), 'z', 8);
+      cable.position.set(0, RAIL_Y + 0.020, -(RAIL_W / 2 + 0.040));
       g.add(cable);
     }
   }
 
-  // ═══════════════════════════════════════ ⑦ 超声换能器（右端，与导轨同轴）
+  // ═══════════════════════════════════════ ⑦ 超声探头（右端，上"发"下"收"）
   _buildHead() {
+    // ★ 照 2D 版：一块**竖直面板**上装上下两只换能器（上面"发"、下面"收"），
+    //   面板正对小车、中心落在导轨轴线上 —— 声束就是导轨轴线，与物理模型一致。
+    //   支架从面板**后方**立一根短柱挑住，立柱落在端座之前的台面上。
     const g = new THREE.Group();
-    // 轴线沿 −x（指向小车）：圆柱默认沿 +y，绕 z 转 −90° 后朝 −x
     g.position.set(HEAD_X, HEAD_Y, 0);
-    g.rotation.z = -Math.PI / 2;
     this.scene.add(g);
     this.headGroup = g;
 
     const shell = this._metal(0x2b3238, 0.5, 0.55);
-    const metal = this._metal(0xc3ccd4, 0.28, 0.9);
-    const body = this._cyl(0.022, 0.052, shell, 'y', 26);
-    body.position.y = 0.012;
-    g.add(body);
-    this._edges(body, 0x05080a, 0.4);
-    // 前端喇叭口（朝 −x）
-    const horn = this._cyl(0.026, 0.014, metal, 'y', 26, 0.020);
-    horn.position.y = -0.020;
-    g.add(horn);
-    const face = this._cyl(0.021, 0.004, this._plastic(0x0d1114, 0.3, 0.2), 'y', 26);
-    face.position.y = -0.028;
-    g.add(face);
-    // 呼吸灯环
-    this.headLampMat = new THREE.MeshStandardMaterial({
-      color: 0x155a7a, emissive: 0x35d6ff, emissiveIntensity: 0.0, roughness: 0.4, metalness: 0.2,
-    });
-    const lamp = new THREE.Mesh(new THREE.TorusGeometry(0.0238, 0.0022, 8, 30), this.headLampMat);
-    lamp.rotation.x = Math.PI / 2;
-    lamp.position.y = -0.027;
-    g.add(lamp);
-    const cable = this._cyl(0.004, 0.10, this._plastic(0x101418, 0.85), 'y', 8);
-    cable.position.y = 0.080;
-    g.add(cable);
+    const metal = this._metal(0xc3ccd4, 0.28, 0.88);
 
-    // ★ 支架：台面上的立柱 + 两根斜臂夹住换能器后端（原来只有横臂，够不到 −x 方向，
-    //   换能器看起来就"飘"在导轨上）。
+    // 竖直面板（法线沿 −x，正对小车）
+    const panel = this._box(0.010, 0.086, 0.054, shell);
+    panel.position.set(0.008, 0, 0);
+    g.add(panel);
+    this._edges(panel, 0x05080a, 0.5);
+
+    // 上下两只换能器（φ30），从面板朝 −x 伸出
+    const mkXdcr = (dy, emis) => {
+      const horn = this._cyl(0.0155, 0.020, metal, 'x', 26, 0.0135);
+      horn.position.set(-0.014, dy, 0);
+      g.add(horn);
+      const face = this._cyl(0.0135, 0.0028, this._plastic(0x121719, 0.45, 0.15), 'x', 26);
+      face.position.set(-0.0245, dy, 0);
+      g.add(face);
+      // 工作灯环（贴着喇叭口）
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x155a7a, emissive: emis, emissiveIntensity: 0.15, roughness: 0.4, metalness: 0.2,
+      });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0152, 0.0018, 8, 26), mat);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(-0.0235, dy, 0);
+      g.add(ring);
+      return mat;
+    };
+    this.headLampMat = mkXdcr(+0.022, 0x35d6ff);    // 上：发射
+    this.headLampMat2 = mkXdcr(-0.022, 0xff8a3d);   // 下：接收
+
+    // 面板正面丝印：发 / 收
+    const cv = document.createElement('canvas');
+    cv.width = 96; cv.height = 160;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#2b3238'; c.fillRect(0, 0, 96, 160);
+    c.fillStyle = '#7fe3ff'; c.font = '700 40px "Microsoft YaHei", sans-serif'; c.textAlign = 'center';
+    c.fillText('发', 48, 44);
+    c.fillStyle = '#ffb780';
+    c.fillText('收', 48, 140);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const tag = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.014, 0.024),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+    );
+    tag.position.set(0.0132, 0, 0.028);
+    tag.rotation.y = Math.PI / 2;
+    g.add(tag);
+
+    // ★ 支架：面板后方一根立柱（台面上）+ 一根横臂从前侧夹住面板上下
     const stem = this._metal(0x3d454c, 0.5, 0.6);
-    const postX = HEAD_X + 0.075, postZ = -0.085;
-    const post = this._box(0.028, 0.150, 0.028, stem);
-    post.position.set(postX, 0.075, postZ);
+    const postX = HEAD_X + 0.046, postZ = -0.052;
+    const postH = HEAD_Y + 0.048;
+    const post = this._box(0.022, postH, 0.022, stem);
+    post.position.set(postX, postH / 2, postZ);
     this.scene.add(post);
     this._edges(post, 0x05080a, 0.5);
-    const foot = this._box(0.066, 0.014, 0.066, this._metal(0x2b3238, 0.6, 0.45));
-    foot.position.set(postX, 0.007, postZ);
+    const foot = this._box(0.050, 0.012, 0.050, this._metal(0x2b3238, 0.6, 0.45));
+    foot.position.set(postX, 0.006, postZ);
     this.scene.add(foot);
-    // 斜臂：柱顶 → 换能器后端两侧（两点连线，别用欧拉角凑）
-    for (const dz of [-0.014, 0.014]) {
-      const a = new THREE.Vector3(postX, 0.148, postZ);
-      const b = new THREE.Vector3(HEAD_X + 0.030, HEAD_Y - 0.004, dz);
-      this.scene.add(this._strut(a, b, 0.006, 0.006, stem, 10));
-    }
-    // 抱箍（套在换能器壳体上）
-    const clamp = new THREE.Mesh(new THREE.TorusGeometry(0.0235, 0.0035, 8, 24), stem);
-    clamp.rotation.y = Math.PI / 2;
-    clamp.position.set(HEAD_X + 0.030, HEAD_Y, 0);
-    this.scene.add(clamp);
+    // 横臂：柱顶 → 面板背面（两点连线）
+    const armA = new THREE.Vector3(postX, postH - 0.010, postZ);
+    const armB = new THREE.Vector3(HEAD_X + 0.016, HEAD_Y + 0.004, postZ + 0.006);
+    this.scene.add(this._strut(armA, armB, 0.0060, 0.0060, stem, 10));
+    const armC = new THREE.Vector3(HEAD_X + 0.016, HEAD_Y + 0.004, postZ + 0.006);
+    const armD = new THREE.Vector3(HEAD_X + 0.016, HEAD_Y + 0.004, 0.006);
+    this.scene.add(this._strut(armC, armD, 0.0055, 0.0055, stem, 10));
   }
 
   // ═══════════════════════════════════════ ⑧ 白色主机
@@ -58391,18 +58401,18 @@ class DopplerBench {
     g.add(lid);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const foot = this._cyl(0.010, 0.008, this._plastic(0x2a3138, 0.7), 'y', 12);
-      foot.position.set(sx * (BOX_W / 2 - 0.022), 0.004, sz * (BOX_D / 2 - 0.022));
+      foot.position.set(sx * (BOX_W / 2 - 0.022), 0.004, sz * (BOX_D / 2 - 0.020));
       g.add(foot);
     }
 
-    const face = this._box(BOX_W - 0.014, BOX_H - 0.020, 0.004, this._plastic(0xe9eef2, 0.7, 0.03));
+    const face = this._box(BOX_W - 0.014, BOX_H - 0.018, 0.004, this._plastic(0xe9eef2, 0.7, 0.03));
     face.position.set(0, BOX_H / 2, BOX_D / 2 + 0.001);
     g.add(face);
 
     // LCD（菜单 + 参数）
-    const screenW = 0.130, screenH = 0.076;
-    const bezel = this._box(screenW + 0.016, screenH + 0.016, 0.004, this._plastic(0x232a30, 0.55, 0.15));
-    bezel.position.set(0, BOX_H - 0.040, BOX_D / 2 + 0.004);
+    const screenW = 0.124, screenH = 0.072;
+    const bezel = this._box(screenW + 0.014, screenH + 0.014, 0.004, this._plastic(0x232a30, 0.55, 0.15));
+    bezel.position.set(0, BOX_H - 0.036, BOX_D / 2 + 0.004);
     g.add(bezel);
     const cv = document.createElement('canvas');
     cv.width = 400; cv.height = 234;
@@ -58414,13 +58424,13 @@ class DopplerBench {
       emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.35, metalness: 0.0,
     });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), this.screenMat);
-    screen.position.set(0, BOX_H - 0.040, BOX_D / 2 + 0.0064);
+    screen.position.set(0, BOX_H - 0.036, BOX_D / 2 + 0.0062);
     g.add(screen);
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x8fb4c8, transparent: true, opacity: 0.10, roughness: 0.06, metalness: 0.2, depthWrite: false,
     });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), glassMat);
-    glass.position.set(0, BOX_H - 0.040, BOX_D / 2 + 0.0070);
+    glass.position.set(0, BOX_H - 0.036, BOX_D / 2 + 0.0068);
     g.add(glass);
 
     // 型号丝印
@@ -58434,63 +58444,58 @@ class DopplerBench {
     const labelTex = new THREE.CanvasTexture(labelCv);
     labelTex.colorSpace = THREE.SRGBColorSpace;
     const label = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.128, 0.0100),
+      new THREE.PlaneGeometry(0.122, 0.0096),
       new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
     );
-    label.position.set(0, BOX_H - 0.0075, BOX_D / 2 + 0.0038);
+    label.position.set(0, BOX_H - 0.0065, BOX_D / 2 + 0.0038);
     g.add(label);
 
     // 键区：蓝色方向键簇 + OK
     const keyBlue = this._plastic(0x1f6fb2, 0.5, 0.15);
     const keyDark = this._plastic(0x2a3238, 0.55, 0.15);
     const keyGrp = new THREE.Group();
-    keyGrp.position.set(0, 0.044, BOX_D / 2 + 0.005);
+    keyGrp.position.set(0, 0.040, BOX_D / 2 + 0.005);
     g.add(keyGrp);
-    const pad = 0.0215;
+    const pad = 0.0200;
     for (const [kx, ky, name] of [[0, pad, 'up'], [0, -pad, 'down'], [-pad, 0, 'left'], [pad, 0, 'right']]) {
-      const k = this._cyl(0.0082, 0.006, keyBlue, 'z', 18);
+      const k = this._cyl(0.0078, 0.006, keyBlue, 'z', 18);
       k.position.set(kx, ky, 0);
       keyGrp.add(k);
-      const arrow = this._box(0.0072, 0.0021, 0.0016, this._plastic(0x0e2233, 0.6));
+      const arrow = this._box(0.0068, 0.0020, 0.0016, this._plastic(0x0e2233, 0.6));
       if (name === 'up' || name === 'down') arrow.rotation.z = Math.PI / 2;
       arrow.position.set(kx, ky, 0.0034);
       keyGrp.add(arrow);
     }
-    const ok = this._cyl(0.0100, 0.0065, this._plastic(0x14405f, 0.45, 0.2), 'z', 20);
+    const ok = this._cyl(0.0095, 0.0065, this._plastic(0x14405f, 0.45, 0.2), 'z', 20);
     ok.position.set(0, 0, 0);
     keyGrp.add(ok);
 
     for (const sx of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
-        const k = this._cyl(0.0052, 0.005, keyDark, 'z', 14);
-        k.position.set(sx * 0.068, 0.012 - i * 0.018, -0.0005);
+        const k = this._cyl(0.0050, 0.005, keyDark, 'z', 14);
+        k.position.set(sx * 0.064, 0.010 - i * 0.017, -0.0005);
         keyGrp.add(k);
       }
     }
     // 底部两只旋钮（转速 / 温度）
     for (let i = 0; i < 2; i++) {
-      const kx = -0.045 + i * 0.050;
-      const knob = this._cyl(0.0102, 0.010, this._plastic(0x9fc6de, 0.45, 0.15), 'z', 20);
-      knob.position.set(kx, 0.013, BOX_D / 2 + 0.006);
+      const kx = -0.042 + i * 0.048;
+      const knob = this._cyl(0.0098, 0.010, this._plastic(0x9fc6de, 0.45, 0.15), 'z', 20);
+      knob.position.set(kx, 0.012, BOX_D / 2 + 0.006);
       g.add(knob);
-      const ptr = this._box(0.0016, 0.0082, 0.0014, this._plastic(0x1d2830, 0.6));
-      ptr.position.set(kx, 0.017, BOX_D / 2 + 0.0112);
+      const ptr = this._box(0.0016, 0.0078, 0.0014, this._plastic(0x1d2830, 0.6));
+      ptr.position.set(kx, 0.016, BOX_D / 2 + 0.0108);
       g.add(ptr);
     }
-    const pwr = this._box(0.020, 0.012, 0.006, this._plastic(0x2a3238, 0.6));
-    pwr.position.set(0.078, 0.013, BOX_D / 2 + 0.005);
-    g.add(pwr);
-
-    const cableMat = this._plastic(0x0f1317, 0.85);
+    // 面板下方的航空插座（接探头、光电门）
     for (let i = 0; i < 3; i++) {
-      const c = this._cyl(0.0034, 0.070, cableMat, 'z', 8);
-      c.position.set(-0.06 + i * 0.055, 0.030, -BOX_D / 2 - 0.028);
-      g.add(c);
+      const sock = this._cyl(0.0058, 0.006, this._metal(0x8d99a3, 0.35, 0.85), 'z', 14);
+      sock.position.set(-0.070 + i * 0.026, 0.014, BOX_D / 2 + 0.004);
+      g.add(sock);
     }
-    this._paintScreen();
   }
 
-  // ═══════════════════════════════════════ ⑨ 蓝色机箱
+  // ═══════════════════════════════════════ ⑨ 蓝色机箱（电源 / 驱动器）
   _buildBlueBox() {
     const g = new THREE.Group();
     g.position.set(BIG_X, 0, BIG_Z);
@@ -58535,24 +58540,31 @@ class DopplerBench {
     g.add(face);
 
     const handleMat = this._metal(0x9fb0bd, 0.35, 0.8);
-    const h = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0042, 8, 20, Math.PI), handleMat);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0040, 8, 20, Math.PI), handleMat);
     h.rotation.y = Math.PI / 2;
     h.rotation.z = Math.PI / 2;
     h.position.set(BIG_W / 2 + 0.002, BIG_H * 0.62, 0);
     g.add(h);
   }
 
-  // ═══════════════════════════════════════ ⑩ 声束示意
+  // ═══════════════════════════════════════ ⑩ 声束示意（去程 + 回程）
   _buildBeam() {
-    const mat = new THREE.LineDashedMaterial({
-      color: 0x35d6ff, dashSize: 0.014, gapSize: 0.009, transparent: true, opacity: 0.85,
-    });
-    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]);
-    const line = new THREE.Line(geo, mat);
-    line.frustumCulled = false;
-    this.scene.add(line);
-    this.beamLine = line;
-    this.beamMat = mat;
+    const mk = (color) => {
+      const mat = new THREE.LineDashedMaterial({
+        color, dashSize: 0.012, gapSize: 0.008, transparent: true, opacity: 0.0,
+      });
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]);
+      const line = new THREE.Line(geo, mat);
+      line.frustumCulled = false;
+      this.scene.add(line);
+      return { line, mat };
+    };
+    const go = mk(0x35d6ff);
+    const back = mk(0xff8a3d);
+    this.beamLine = go.line;
+    this.beamMat = go.mat;
+    this.beamBackLine = back.line;
+    this.beamBackMat = back.mat;
 
     const dotMat = new THREE.MeshBasicMaterial({ color: 0x53ffc4, transparent: true, opacity: 0.9 });
     const dot = new THREE.Mesh(new THREE.RingGeometry(0.005, 0.008, 20), dotMat);
@@ -58655,7 +58667,7 @@ class DopplerBench {
     this.state = { ...this.state, ...st };
     const x = this.state.x;
 
-    // 小车固定在带子上：车一动，齿纹跟着平移、带轮跟着转
+    // 小车骑在带上：车一动，齿纹跟着平移、带轮跟着转
     if (this.carriage) this.carriage.position.set(x, 0, 0);
     if (this.beltTicks) {
       const dx = x - INSTR.x0;
@@ -58665,18 +58677,19 @@ class DopplerBench {
         const rel = ((i + 0.5) * spacing - dx) % bLen;
         this.beltTicks[i].position.x = PULLEY_L + ((rel % bLen) + bLen) % bLen;
       }
-      const ang = dx / PULLEY_R_RAD;
+      const ang = dx / PULLEY_RAD;
       for (const p of this.pulleys) {
         p.mesh.rotation.z = ang;
         p.spoke.rotation.z = ang;
       }
     }
 
-    // 换能器呼吸灯
-    if (this.headLampMat) {
-      const on = this.state.running;
-      this.headLampMat.emissiveIntensity = on ? 0.5 + Math.min(1.4, this.state.df / 160) : 0.10;
-    }
+    // 发射 // 接收 两只探头的灯：工作时随频差变亮
+    const on = this.state.running && this.state.power;
+    const k = on ? 0.5 + Math.min(1.4, this.state.df / 160) : 0.12;
+    if (this.headLampMat) this.headLampMat.emissiveIntensity = k;
+    if (this.headLampMat2) this.headLampMat2.emissiveIntensity = k * 0.85;
+
     // 测速光电门的灯：挡光片正在里面时变亮
     if (this.gateLampMats && this.gateLampMats[1]) {
       this.gateLampMats[1].emissiveIntensity = this.state.atGate ? 2.6 : 0.9;
@@ -58685,35 +58698,44 @@ class DopplerBench {
     this._updateBeam();
   }
 
-  /** 声束：换能器 → 挡板（沿导轨轴线） */
+  /** 声束：发射头 → 铝板（去程），铝板 → 接收头（回程） */
   _updateBeam() {
     if (!this.beamLine) return;
-    const pos = new THREE.Vector3(HEAD_X, HEAD_Y, 0);
     const px = this.carriage ? this.carriage.position.x : this.state.x;
-    const target = new THREE.Vector3(px + 0.024, RAIL_Y + 0.088, 0);
-    const g = this.beamLine.geometry;
-    g.setFromPoints([pos, target]);
-    g.attributes.position.needsUpdate = true;
-    this.beamLine.computeLineDistances();
-    this.beamDot.position.copy(target);
-    this.beamDot.lookAt(pos);
+    const plateX = px + CAR_W / 2 + 0.005;
+    // ★ 声束走换能器的实际高度（发射头在上面那只、接收头在下面那只）
+    const yTop = HEAD_Y + 0.022;
+    const yBot = HEAD_Y - 0.022;
 
-    const show = this.state.view === 'beam' || this.state.view === 'iso';
-    this.beamMat.opacity = show ? 0.8 : 0.0;
+    const set = (line, a, b) => {
+      const g = line.geometry;
+      g.setFromPoints([a, b]);
+      g.attributes.position.needsUpdate = true;
+      line.computeLineDistances();
+    };
+    set(this.beamLine, new THREE.Vector3(HEAD_X - 0.020, yTop, 0), new THREE.Vector3(plateX, yTop, 0));
+    set(this.beamBackLine, new THREE.Vector3(plateX, yBot, 0), new THREE.Vector3(HEAD_X - 0.020, yBot, 0));
+    this.beamDot.position.set(plateX, yTop, 0);
+    this.beamDot.lookAt(new THREE.Vector3(HEAD_X, yTop, 0));
+
+    const show = (this.state.view === 'beam' || this.state.view === 'iso') && this.state.power;
+    this.beamMat.opacity = show ? 0.75 : 0.0;
+    this.beamBackMat.opacity = show ? 0.62 : 0.0;
     this.beamDot.visible = show;
   }
 
   // ═══════════════════════════════════════ 视角
   setView(name) {
+    // ★ 这些坐标是**斜放之后的世界坐标**（用包围盒实测），不要再拿斜放前的局部坐标
     const V = {
-      iso: { p: [0.691, 0.9, 1.134], t: [0.745, 0.05, -0.019] },
-      rail: { p: [0.616, 0.6, 0.657], t: [0.745, 0.05, -0.019] },
-      car: { p: [1.1, 0.42, 0.3], t: [0.919, 0.121, -0.065] },
-      gate: { p: [0.92, 0.38, 0.22], t: [0.735, 0.081, -0.049] },
-      head: { p: [1.68, 0.42, -0.02], t: [1.525, 0.107, -0.198] },
-      console: { p: [0.56, 0.38, 0.02], t: [0.464, 0.088, -0.198] },
-      beam: { p: [0.616, 0.77, 0.657], t: [0.745, 0.05, -0.019] },
-      top: { p: [0.699, 1.07, 0.428], t: [0.745, 0.05, -0.019] },
+      iso: { p: [0.94, 1.45, 1.59], t: [0.774, 0.055, -0.053] },
+      rail: { p: [0.62, 0.66, 0.92], t: [0.76, 0.03, -0.010] },
+      car: { p: [1.02, 0.30, 0.30], t: [0.924, 0.091, -0.021] },
+      gate: { p: [0.68, 0.16, 0.20], t: [0.750, 0.056, -0.020] },
+      head: { p: [1.30, 0.13, 0.20], t: [1.452, 0.052, -0.078] },
+      console: { p: [0.60, 0.28, 0.02], t: [0.586, 0.078, -0.266] },
+      beam: { p: [0.60, 0.50, 0.52], t: [0.76, 0.05, -0.010] },
+      top: { p: [0.66, 1.24, 0.62], t: [0.76, 0.02, -0.010] },
     }[name] || null;
     if (!V) return;
     this.controls.maxPolarAngle = Math.PI * (name === 'top' ? 0.80 : 0.495);
@@ -59182,8 +59204,8 @@ var __m_main = (function () {
  * 多普勒效应的研究与应用 —— 主控制器
  * 物理引擎（core/doppler.js）→ 3D 装置（scene/bench.js）→ 数据表 / 曲线 / 判据
  *
- * 仪器：一根导轨 —— 左端电机 + 同步带（小车固定在带上）+ 右端超声换能器，
- *       导轨后侧面 3 个光电门（左限位 / 测速 / 右限位），小车侧面 5.0 cm 挡光片。
+ * 仪器（照作者 2D 版）：一根导轨 —— 左端电机 + 牵引带（小车骑在带上）+ 右端探头（上发下收），
+ *       导轨上 3 个骑跨式光电门（左限位 / 测速 / 右限位），小车顶部两片挡光片相距 5.0 cm。
  *
  * 主机两个菜单（与真机一致）：
  *   实验一 多普勒效应验证（声速测定）：设电机转速 20~80 %，每一档「开始测量」跑一趟
