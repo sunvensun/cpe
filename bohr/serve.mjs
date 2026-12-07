@@ -47,6 +47,6 @@ http.createServer((req, res) => {
     res.end(data);
   });
 }).listen(port, () => {
-  console.log(`\n  拉伸法测金属丝的杨氏模量 · 虚拟仿真实验`);
+  console.log(`\n  波尔共振的研究 · 虚拟仿真实验`);
   console.log(`  ➜  http://127.0.0.1:${port}\n`);
 });
