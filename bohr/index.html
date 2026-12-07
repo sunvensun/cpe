@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>波尔共振的研究 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='15' r='9' fill='none' stroke='%2353ffc4' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='15' r='3' fill='%2353ffc4'/%3E%3Cpath d='M16 15L21 9' stroke='%23ffd166' stroke-width='1.6'/%3E%3Cpath d='M9 26h14' stroke='%2353ffc4' stroke-width='1.8'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="15" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="16" cy="15" r="2.4" fill="currentColor"/>
+        <path d="M16 15L21.5 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M8 26h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M16 24v4" stroke="currentColor" stroke-width="1.4"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>波尔共振的研究</h1>
+      <p>Bohr Resonance · 扭摆的自由振动 / 阻尼振动 / 受迫振动 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="free"><span class="num">01</span>自由振动</button>
+    <button class="exp-btn" data-exp="damp"><span class="num">02</span>阻尼振动</button>
+    <button class="exp-btn" data-exp="forced"><span class="num">03</span>受迫振动</button>
+    <button class="exp-btn" data-exp="beat"><span class="num">04</span>拍频与频谱</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">浅色主题</span></button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>自由振动</span>
+      <span class="panel-tag">BR-1</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ───────── 01 自由振动 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="free">
+        <section class="ctrl-group">
+          <div class="group-title">① 准备工作</div>
+          <p class="note">
+            阻尼线圈<b>不通电</b>（电流 0 A），驱动电机<b>停转</b> —— 这时摆轮只受蜗卷弹簧的恢复力矩
+            和仪器自带的微小阻尼（棉线、砝码、空气）。理论上这是<b>自由振动</b>，
+            实际振幅仍会缓慢衰减，正好用它测出<b>阻尼系数 β₀</b>。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="power">关闭电源</button>
+            <button class="btn btn-ghost" data-action="zero">摆轮归零</button>
+          </div>
+          <div class="judge" data-t-judge="j-free">线圈未通电 · 电机停转</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 选择初始振幅并释放</div>
+          <p class="note">
+            用手把摆轮拨到偏离平衡位置 A₀ 处再松开。教材从 <b>30°</b> 起、每隔 10° 做一次，
+            共 10 组（30° ~ 140°）。摆动 10 个周期后记下振幅 Aₙ。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">初始振幅 A₀</span><span class="ctrl-val"><b data-t="a0-val">30.0</b> °</span></label>
+            <input type="range" data-slider="a0" min="30" max="140" step="10" value="30" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="release">释放摆轮 · 测 10 周期</button>
+          </div>
+          <div class="judge" data-t-judge="j-run">等待释放</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 仪器参数</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>周期数 n</td><td class="mono"><b>10</b> <i>个</i></td></tr>
+              <tr><td>角度分辨率</td><td class="mono"><b>0.5</b> <i>°</i></td></tr>
+              <tr><td>秒表分辨率</td><td class="mono"><b>0.01</b> <i>s</i></td></tr>
+              <tr><td>刻度盘量程</td><td class="mono"><b>0~180</b> <i>°</i></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">β 由 β = (1/nT)·ln(A₀/Aₙ) 算出（式 4-49）；T 由 10 个周期的总时间除 10 得到。</p>
+        </section>
+      </div>
+
+      <!-- ───────── 02 阻尼振动 ───────── -->
+      <div class="exp-pane" data-exp-pane="damp">
+        <section class="ctrl-group">
+          <div class="group-title">① 打开阻尼电流</div>
+          <p class="note">
+            阻尼线圈通电后，摆轮穿过磁场时受到<b>电磁阻尼力矩</b>，M<sub>R</sub> ∝ 角速度。
+            改变 CH2 的电压即可改变阻尼：电压 <b>0~8 V</b>，电流约 <b>0~0.6 A</b>。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">阻尼电压 U</span><span class="ctrl-val"><b data-t="u-val">0.0</b> V</span></label>
+            <input type="range" data-slider="u" min="0" max="8" step="1" value="0" />
+          </div>
+          <div class="judge" data-t-judge="j-cur">电流 <b data-t="i-val">0.000</b> A · β = <b data-t="beta-val">0.030</b> s⁻¹</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 释放摆轮 · 测 10 周期</div>
+          <p class="note">
+            教材建议初始振幅取 <b>80°~110°</b>（衰减快时也能测到 Aₙ）。电压从 0 V 加到 8 V，
+            共 9 组，作出 β–I 关系曲线。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">初始振幅 A₀</span><span class="ctrl-val"><b data-t="a0-val2">90.0</b> °</span></label>
+            <input type="range" data-slider="a0b" min="30" max="140" step="5" value="90" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="release2">释放摆轮 · 测 10 周期</button>
+          </div>
+          <div class="judge" data-t-judge="j-run2">等待释放</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 说明</div>
+          <p class="mnote" style="line-height:1.7">
+            阻尼越大，振幅衰减越快：<b>ln(A₀/Aₙ) 与时间成正比</b>，斜率就是 β。<br>
+            电压到 8 V 时 10 个周期后振幅只剩约 10 % —— 再大就几乎测不出 Aₙ 了。
+          </p>
+        </section>
+      </div>
+
+      <!-- ───────── 03 受迫振动 ───────── -->
+      <div class="exp-pane" data-exp-pane="forced">
+        <section class="ctrl-group">
+          <div class="group-title">① 设定阻尼（CH2）</div>
+          <p class="note">
+            教材建议阻尼电压取 <b>7 V</b>，用这一步测出的 β 去算相位差 φ。
+            线圈电流越大，共振峰越低、越宽。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">阻尼电压 U</span><span class="ctrl-val"><b data-t="u-val2">7.0</b> V</span></label>
+            <input type="range" data-slider="u2" min="0" max="8" step="1" value="7" />
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 设定驱动频率（PWM）</div>
+          <p class="note">
+            CH1 固定 <b>24 V</b>，PWM 脉宽 70 %。电机转速随 PWM 频率在
+            <b>30~45 r/min</b> 之间连续可调，对应驱动力矩 <b>0.50~0.75 Hz</b>。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">PWM 频率</span><span class="ctrl-val"><b data-t="pwm-val">900</b> Hz</span></label>
+            <input type="range" data-slider="pwm" min="800" max="1080" step="10" value="900" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="force">等待稳定 · 测振幅与相位</button>
+          </div>
+          <div class="judge" data-t-judge="j-force">还没测</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 扫频</div>
+          <p class="note">
+            从 800 Hz 起每隔 20 Hz 测一次；共振点附近曲线变化剧烈，
+            建议改成 <b>10 Hz</b> 步进加密，并把共振区间的数据补全。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="sweep">自动扫频（800→1080，20 Hz 步进）</button>
+          </div>
+          <p class="mnote">
+            共振点附近振幅最大、相位差过 90°。真正决定峰位的是 <b>ω/ω₀ = √(1−2β²/ω₀²)</b>，
+            所以阻尼不同，共振频率会略低于固有频率。
+          </p>
+        </section>
+      </div>
+
+      <!-- ───────── 04 拍频与频谱 ───────── -->
+      <div class="exp-pane" data-exp-pane="beat">
+        <section class="ctrl-group">
+          <div class="group-title">① 观察拍现象</div>
+          <p class="note">
+            驱动频率与固有频率不相等时，摆轮从静止过渡到稳态的过程中，
+            <b>自由衰减项</b>与<b>稳态响应</b>叠加，包络线起伏 —— 这就是<b>拍</b>。
+            包络的起伏频率约等于两者之差 |ω − ω_d| / 2π。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">PWM 频率</span><span class="ctrl-val"><b data-t="pwm-val2">860</b> Hz</span></label>
+            <input type="range" data-slider="pwm2" min="800" max="1080" step="10" value="860" />
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">阻尼电压 U</span><span class="ctrl-val"><b data-t="u-val3">7.0</b> V</span></label>
+            <input type="range" data-slider="u3" min="0" max="8" step="1" value="7" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="beat">从静止起动 · 采集 40 s</button>
+          </div>
+          <div class="judge" data-t-judge="j-beat">拍频 <b data-t="beat-val">—</b> Hz · 拍周期 <b data-t="beatT-val">—</b> s</div>
+          <div class="judge" data-t="j-beat-run" style="margin-top:6px">还没起动</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 频谱</div>
+          <p class="note">
+            对采集到的 θ(t) 做傅里叶变换，横轴频率、纵轴相对振幅。
+            <b>自由振动</b>只有一个峰（固有频率）；<b>受迫振动</b>在远离共振时会出现<b>双峰</b>，
+            近共振时双峰合并成一个。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="spectrum">对当前数据做 FFT</button>
+          </div>
+          <div class="judge" data-t="j-spec">还没做频谱分析</div>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中间：三维 ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 自由振动</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="wheel">摆轮</button>
+      <button class="chip" data-view="dial">刻度盘</button>
+      <button class="chip" data-view="coil">阻尼线圈</button>
+      <button class="chip" data-view="drive">驱动</button>
+      <button class="chip" data-view="sensor">传感器</button>
+      <button class="chip" data-view="top">俯视</button>
+    </div>
+
+    <!-- 左下：实时读数 -->
+    <div class="lcd-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>摆角 θ</td><td class="mono"><b data-t="rd-th">0.0</b> <i>°</i></td></tr>
+            <tr><td>当前振幅</td><td class="mono"><b data-t="rd-amp">—</b> <i>°</i></td></tr>
+            <tr><td>阻尼电流 I</td><td class="mono"><b data-t="rd-i">0.000</b> <i>A</i></td></tr>
+            <tr><td>驱动频率 f</td><td class="mono"><b data-t="rd-f">—</b> <i>Hz</i></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 右下：示波窗（θ–t 实时曲线） -->
+    <div class="scope-inset">
+      <div class="inset-head">
+        <span>θ – t 曲线</span>
+        <span class="scope-tag" data-t="scope-tag">自由振动</span>
+      </div>
+      <canvas id="scope"></canvas>
+      <span class="scope-hint" data-t="scope-hint">释放摆轮后开始记录</span>
+    </div>
+
+    <!-- 底部读数条 -->
+    <div class="hud-bottom">
+      <div class="hud-cell"><span>实验</span><b data-t="hud-exp">自由振动</b></div>
+      <div class="hud-cell"><span>摆角</span><b data-t="hud-th">0.0</b><i>°</i></div>
+      <div class="hud-cell"><span>驱动</span><b data-t="hud-f">—</b><i>Hz</i></div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <!-- 数据 -->
+      <div class="tab-pane is-active" data-pane="data">
+        <section class="card">
+          <h3>仪器参数</h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>无阻尼周期 T₀</td><td class="mono"><b data-t="r-T0">1.420</b> <i>s</i></td></tr>
+              <tr><td>固有频率 f₀</td><td class="mono"><b data-t="r-f0">0.7042</b> <i>Hz</i></td></tr>
+              <tr><td>自带阻尼 β₀</td><td class="mono"><b data-t="r-b0">0.030</b> <i>s⁻¹</i></td></tr>
+              <tr><td>周期数 n</td><td class="mono"><b>10</b> <i>个</i></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>测量数据 <span class="badge" data-t="j-count">0 条</span></h3>
+          <div class="scroll-table">
+            <table class="dtable compact" data-table-main>
+              <thead data-thead="free"><tr><th>A₀/°</th><th>t/s</th><th>Aₙ/°</th><th>β/s⁻¹</th></tr></thead>
+              <thead data-thead="damp" hidden><tr><th>U/V</th><th>I/A</th><th>Aₙ/°</th><th>β/s⁻¹</th></tr></thead>
+              <thead data-thead="forced" hidden><tr><th>PWM</th><th>ω/ω₀</th><th>A/°</th><th>φ/°</th></tr></thead>
+              <thead data-thead="beat" hidden><tr><th>PWM</th><th>拍频/Hz</th><th>A/°</th><th>φ/°</th></tr></thead>
+              <tbody data-rows="main"></tbody>
+            </table>
+          </div>
+          <p class="mnote" data-t="table-note">每释放一次记一行。做满 10 组（30°~140°）后点「处理数据」。</p>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn btn-primary" data-action="compute">处理数据</button>
+            <button class="btn btn-ghost" data-action="clear">清空本表</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>结果</h3>
+          <div class="result-box">
+            <span class="rb-label" data-t="rb-label">阻尼系数 β（平均）</span>
+            <span class="rb-value" data-t="r-main">—</span>
+            <span class="rb-sub" data-t="r-sub">测完后点「处理数据」</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- 曲线 -->
+      <div class="tab-pane" data-pane="curve">
+        <section class="card" data-chart-card="free damp forced">
+          <h3 data-t="ch1-title">β – 初始振幅</h3>
+          <div class="chart-box">
+            <canvas data-chart="c1"></canvas>
+            <span class="chart-empty" data-t="c1-empty">还没有数据</span>
+          </div>
+          <p class="mnote" data-t="c1-note">自由振动下 β 应与初始振幅无关 —— 若明显散开，说明阻尼不是线性模型能描述的。</p>
+        </section>
+        <section class="card" data-chart-card="damp forced">
+          <h3 data-t="ch2-title">β – 阻尼电流</h3>
+          <div class="chart-box">
+            <canvas data-chart="c2"></canvas>
+            <span class="chart-empty" data-t="c2-empty">还没有数据</span>
+          </div>
+          <p class="mnote" data-t="c2-note">点：实测；虚线：最小二乘拟合直线。斜率就是 k_β。</p>
+        </section>
+        <section class="card" data-chart-card="forced">
+          <h3 data-t="ch3-title">幅频 / 相频特性</h3>
+          <div class="chart-box chart-tall">
+            <canvas data-chart="c3"></canvas>
+            <span class="chart-empty" data-t="c3-empty">还没有数据</span>
+          </div>
+          <p class="mnote" data-t="c3-note">横轴 ω/ω₀；上曲线为振幅 A，下曲线为相位差 φ（右轴）。</p>
+        </section>
+        <section class="card" data-chart-card="beat">
+          <h3>θ – t 曲线（包络即拍）</h3>
+          <div class="chart-box chart-tall">
+            <canvas data-chart="c4"></canvas>
+            <span class="chart-empty" data-t="c4-empty">还没有采集数据</span>
+          </div>
+          <p class="mnote">振幅忽大忽小就是<b>拍</b>：包络起伏频率 ≈ |ω − ω_d|/2π。</p>
+        </section>
+        <section class="card" data-chart-card="beat">
+          <h3>频谱（相对振幅 – 频率）</h3>
+          <div class="chart-box">
+            <canvas data-chart="c5"></canvas>
+            <span class="chart-empty" data-t="c5-empty">点「做 FFT」后显示频谱</span>
+          </div>
+          <p class="mnote">主峰 = 驱动频率；远共振时会多出一个次峰 = 固有频率。近共振时两峰合并。</p>
+        </section>
+      </div>
+
+      <!-- 原理 -->
+      <div class="tab-pane" data-pane="theory">
+        <section class="card">
+          <h3>扭摆的振动方程</h3>
+          <p class="mnote" style="line-height:1.8">
+            摆轮受两个力矩：蜗卷弹簧的恢复力矩 <b>M<sub>E</sub> = −cθ</b>，
+            以及阻力矩 <b>M<sub>R</sub> = −r·dθ/dt</b>。由转动定律<br>
+            <b>I·d²θ/dt² = −cθ − r·dθ/dt</b><br>
+            令 <b>2β = r/I</b>、<b>ω₀² = c/I</b>，得 <b>θ″ + 2βθ′ + ω₀²θ = 0</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>阻尼振动的解（式 4-47 ~ 4-49）</h3>
+          <p class="mnote" style="line-height:1.8">
+            <b>θ = A₀·e<sup>−βt</sup>·cos(ωt)</b>，<b>ω = √(ω₀² − β²)</b>。<br>
+            振幅按指数衰减。测出初始振幅 A₀ 和第 n 个周期的 Aₙ，<br>
+            <b>β = (1/nT)·ln(A₀/Aₙ)</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>受迫振动（式 4-52、4-53）</h3>
+          <p class="mnote" style="line-height:1.8">
+            加简谐力矩 M<sub>ext</sub> = M₀cos ωt 后，稳态解为<br>
+            <b>A = h / √[(ω₀²−ω²)² + 4β²ω²]</b>，<br>
+            <b>tanφ = 2βω / (ω₀²−ω²)</b>，其中 h = M₀/I = ω₀²θ₀。<br>
+            <b>ω ≪ ω₀</b>：A → θ₀（准静态），φ → 0；<br>
+            <b>ω = ω₀</b>：φ 正好落后 π/2（与阻尼大小无关）；<br>
+            <b>ω ≫ ω₀</b>：A → 0，φ → −π（反相）。
+          </p>
+        </section>
+        <section class="card">
+          <h3>共振点在哪</h3>
+          <p class="mnote" style="line-height:1.8">
+            对 A(ω) 求极值，<b>ω<sub>res</sub> = √(ω₀² − 2β²)</b>，
+            最大振幅 <b>A<sub>max</sub> = h / (2β√(ω₀²−β²))</b>。<br>
+            ★ 所以<b>共振频率总是略低于固有频率</b>，阻尼越大偏得越多。
+            这也是思考题里"为什么 ω = ω₀ 处不一定振幅最大"的答案。
+          </p>
+        </section>
+        <section class="card">
+          <h3>拍与频谱</h3>
+          <p class="mnote" style="line-height:1.8">
+            受迫振动从静止起步时，解 = <b>稳态项 + 自由衰减项</b>。两频率接近就产生拍，
+            包络起伏频率 ≈ <b>|ω − ω<sub>d</sub>| / 2π</b>。<br>
+            对 θ(t) 做 FFT：自由振动只有一个峰（f₀）；受迫振动是双峰（f₀ 与驱动频率），
+            近共振时合并成一个 —— 这就是<b>频谱法测固有频率</b>的原理。
+          </p>
+        </section>
+        <section class="card">
+          <h3>操作要点</h3>
+          <p class="mnote" style="line-height:1.8">
+            ① 自由振动时线圈必须断电，否则测到的不是 β₀；<br>
+            ② 计时从<b>释放瞬间</b>起算，数满 10 个周期就停表，别多也别少；<br>
+            ③ 阻尼振动初始振幅取 80°~110°，太小了 Aₙ 测不准；<br>
+            ④ 受迫振动一定要<b>等振幅稳定</b>再读，读数时电机不要动；<br>
+            ⑤ 共振点附近每 10 Hz 一档，否则峰顶会漏掉。
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<div data-toast></div>
+
+<!-- ═════════════════ 开场说明 ═════════════════ -->
+<div class="modal" data-help hidden>
+  <div class="modal-card">
+    <h2>波尔共振的研究 · 实验说明</h2>
+    <p class="sub">摆轮挂在蜗卷弹簧上，转起来就是一个扭摆。本实验用它把自由振动、阻尼振动、受迫振动一次做齐</p>
+    <ol>
+      <li><b>自由振动</b><span> —— 阻尼线圈断电、电机停转，把摆轮拨到 A₀ 再松开。
+        虽然理论上是"自由"，但棉线、砝码、空气仍有微小阻尼，振幅按 e<sup>−βt</sup> 缓慢衰减。
+        从 30° 起每隔 10° 做一次（共 10 组），测 10 个周期的总时间与末振幅，
+        由 β = (1/nT)ln(A₀/Aₙ) 算出 β₀，并检验它与初始振幅无关。</span></li>
+      <li><b>阻尼振动</b><span> —— 阻尼线圈通电，摆轮穿过磁场受电磁阻尼。
+        电压从 0 V 加到 8 V（电流 0~0.6 A），每组测一次 10 周期振幅衰减，
+        作 β–I 曲线 —— 斜率就是线圈的阻尼系数 k<sub>β</sub>。</span></li>
+      <li><b>受迫振动</b><span> —— 阻尼保持 7 V，电机经偏心轮、连杆、摇杆给摆轮施加简谐力矩。
+        PWM 从 800 Hz 扫到 1080 Hz（0.50~0.75 Hz），记下每个频率的稳态振幅与相位差，
+        作<b>幅频</b>与<b>相频</b>曲线。找共振点，确认它落在 ω/ω₀ &lt; 1 一侧。</span></li>
+      <li><b>拍频与频谱</b><span> —— 让摆轮从静止起动，瞬态项与稳态项叠加会出现包络起伏（拍）；
+        对 θ(t) 做 FFT，自由振动单峰、远共振双峰、近共振合并成单峰。</span></li>
+    </ol>
+    <div class="modal-foot">
+      T₀ 1.420 s · f₀ 0.7042 Hz · ω₀ 4.425 rad/s · n 10 周期 ·
+      角度分辨率 0.5° · 秒表 0.01 s · PWM 800~1080 Hz（30~45 r/min）· CH2 0~8 V（0~0.6 A）
+    </div>
+    <button class="btn btn-primary" data-help-close>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
