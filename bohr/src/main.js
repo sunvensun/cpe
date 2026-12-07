@@ -867,5 +867,16 @@ function init() {
   if (!/[?&]skipintro/.test(location.search)) {
     setTimeout(() => { const h = $('[data-help]'); if (h) h.hidden = false; }, 260);
   }
+
+  // 截图/联调用：?view=wheel&focus=x,y,z:tx,ty,tz 直接摆相机（不影响正常使用）
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('view')) bench.setView(qs.get('view'));
+  if (qs.get('focus')) {
+    const [p, t] = qs.get('focus').split(':');
+    const f = (s) => s.split(',').map(Number);
+    bench.camera.position.set(...f(p));
+    bench.controls.target.set(...f(t));
+    bench._camAnim = null;
+  }
 }
 init();
