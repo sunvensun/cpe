@@ -57793,7 +57793,7 @@ const CRANK_E = 0.030;                            // 偏心销偏心量（157mm 
 const DIAL_Z = WHEEL_Z;                              // ★ 与摆轮**同一平面**（实物：刻度环套在摆轮外，共面）
 
 // 电机与连杆（驱动）
-const MOTOR_X = 0.340, MOTOR_Z = -0.0775; // 底板右端；z 后移使偏心销与摇杆端同一平面（连杆纯横向不斜）
+const MOTOR_X = 0.340, MOTOR_Z = -0.0255; // 底板右端；z 前移使**偏心盘表面**几乎与摇杆端同平面（销只需露出 12 mm）
 const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻尼线圈下方）
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
@@ -58579,12 +58579,14 @@ class BohrBench {
       this.crank.add(sp);
     }
     // 偏心销：偏 **30 mm**（摇杆长臂 157 mm，要 30 mm 偏心才对应 11° 摆角）
-    const pin = this._cyl(0.0042, 0.064, this._metal(0xd6dde3, 0.25, 0.9), 'z', 16);
-    pin.position.set(CRANK_E, 0, 0.032);   // 从盘心伸到 64 mm 处
+    //   ★ 销只露出 **12 mm**：连杆套环直接坐在**盘面上**，而不是套在一根 64 mm 长杆的末端
+    //     （原来销伸 65 mm，视觉上连杆像"悬在盘外"，看着根本没接上转盘）。
+    const pin = this._cyl(0.0050, 0.012, this._metal(0xd6dde3, 0.25, 0.9), 'z', 20);
+    pin.position.set(CRANK_E, 0, 0.0095);   // 盘面(0.0035) → 12 mm 处
     this.crank.add(pin);
-    // 销端头的挡圈（挡住短连杆的套环，不脱出）
-    const pinCap = this._cyl(0.0065, 0.0022, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 16);
-    pinCap.position.set(CRANK_E, 0, 0.0655);
+    // 销端头的挡圈（挡住连杆套环，不脱出）
+    const pinCap = this._cyl(0.0075, 0.0022, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 18);
+    pinCap.position.set(CRANK_E, 0, 0.0155);
     this.crank.add(pinCap);
 
     // ⑫ 有机玻璃转盘（带刻线，读相位差 φ 用）
@@ -58677,7 +58679,7 @@ class BohrBench {
     this.weightLine.frustumCulled = false;
     g.add(this.weightLine);
     // 砝码基准高度（吊线长度 9.8 cm）
-    this._weightY0 = 0.182 - 0.030 - 0.055;   // 转盘下切点 − 吊线长（5.5 cm）
+    this._weightY0 = 0.182 - 0.085;           // 右切点(y=轴心 182) − 吊线长 85 mm
 
     // ⑩ 棉线：**在转轴上绕两圈** → 从上方拉到滑轮 → 垂下吊砝码
     //   ★ 原来只有一段直圆柱（轴下切点 → 滑轮），看不出"绕在轴上"。
@@ -58712,6 +58714,11 @@ class BohrBench {
     this.thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.6, 5), threadMat);   // 标称 0.6 m（实际跨度约 0.42 m）
     this.thread.frustumCulled = false;
     this._yawGroup.add(this.thread);
+
+    // ③ 绕过轮顶的那一小段（轮顶切点 → 右侧切点）
+    this.threadOver = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.1, 5), threadMat);
+    this.threadOver.frustumCulled = false;
+    this._yawGroup.add(this.threadOver);
   }
 
   // ═══════════════════════════════════════ 整机极小的水平摆角（照 2D 版：不要斜放太多）
@@ -58759,7 +58766,7 @@ class BohrBench {
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
         BASE_H + 0.075 + Math.sin(a) * pinR,   // 电机中心 y = BASE_H+75 mm = 120 mm
-        MOTOR_Z + 0.0315 + 0.0655 // 销端头（前面板转盘 z=31.5 mm + 销端 65.5 mm）
+        MOTOR_Z + 0.0315 + 0.0095 + 0.006   // 销中心（盘面 31.5 + 销 9.5 mm 处）
       );
       // 摇杆下端铰点：绕轮心转 armTh（不驱动时为 0，即正下方）
       const armTh = driving ? th : 0;
@@ -58798,9 +58805,10 @@ class BohrBench {
       const wy = this._weightY0 - dy;
       this.weight.position.set(this._weightX, wy, this._weightZ);
       this.weight.rotation.set(0, 0, 0);          // 明确清零，杜绝任何自转残留
-      // 吊线：从转盘下切点垂到砝码挂钩
+      // ★ 吊线从**滑轮右侧切点**（x = +R, y = 轴心高）垂直垂下到砝码挂钩
+      //   （原来写的是"下切点"，线从轮子正下方出来 —— 看着不像绕过滑轮）
       if (this.weightLine) {
-        const top = 0.182 - 0.030;                 // 转盘下切点（相对传感器组）
+        const top = 0.182;                         // 右切点与轴心等高（相对传感器组）
         const bot = wy + 0.016;                    // 挂钩位置
         const len = Math.max(0.002, top - bot);
         this.weightLine.position.set(this._weightX, (top + bot) / 2, this._weightZ);
@@ -58808,7 +58816,8 @@ class BohrBench {
       }
     }
 
-    // 棉线：**从轴顶**（绕了两圈的轴面顶部）→ **滑轮顶**（不是从下面穿过去）
+    // 棉线：**轴顶 → 滑轮顶**，再从**滑轮右侧**垂下接砝码（三段，真的"绕过滑轮"）
+    //   ★ 原来只有"轴 → 滑轮上切点"一段，看着像线穿过轮子就断了。
     if (this.thread) {
       const a = new THREE.Vector3(WHEEL_X, WHEEL_Y + 0.0205, this._drumFaceZ);   // 轴面顶部
       const b = new THREE.Vector3(SENS_X, BASE_H + 0.182 + 0.030, SENS_Z);        // 滑轮上切点
@@ -58817,6 +58826,16 @@ class BohrBench {
       this.thread.position.copy(a).addScaledVector(dir, 0.5);
       this.thread.scale.set(1, len / 0.6, 1);
       this.thread.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    }
+    // ② 滑轮顶 → 右侧切点 的那一小段（跨过轮顶，连到右侧垂线）
+    if (this.threadOver) {
+      const b = new THREE.Vector3(SENS_X, BASE_H + 0.182 + 0.030, SENS_Z);   // 轮顶切点
+      const c = new THREE.Vector3(SENS_X + 0.030, BASE_H + 0.182, SENS_Z);   // 右侧切点
+      const dir = new THREE.Vector3().subVectors(c, b);
+      const len = dir.length();
+      this.threadOver.position.copy(b).addScaledVector(dir, 0.5);
+      this.threadOver.scale.set(1, len / 0.1, 1);
+      this.threadOver.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     }
     // 绕在轴上的两圈：跟着转轴一起转（挂在 _yawGroup 外的独立组里，只用 z 不变）
     if (this.threadCoils) this.threadCoils.rotation.z = th;
