@@ -57772,7 +57772,7 @@ const { theme } = __m_ui_theme;
 const D2R = Math.PI / 180;
 
 // ══════════════ 关键尺寸（m）
-const BASE_W = 0.66, BASE_D = 0.38, BASE_H = 0.045;
+const BASE_W = 0.78, BASE_D = 0.38, BASE_H = 0.045;
 const WHEEL_R = 0.150;                    // 摆轮半径（φ300）
 const WHEEL_T = 0.006;                    // 摆轮厚度（薄盘，与刻度环同厚）
 const WHEEL_Y = BASE_H + 0.185;           // 轮心高度
@@ -57788,16 +57788,17 @@ const COIL_R = 0.030;
 
 // 外刻度盘（贴在摆轮正面之前，固定不动）
 const DIAL_R = WHEEL_R * 1.28;                     // 刻度环外径
-const SPRING_R1 = 0.108;                          // 蜗卷弹簧外半径（摇杆箭头插在这里）
+const SPRING_R1 = 0.108;                          // 蜗卷弹簧外半径
+const CRANK_E = 0.030;                            // 偏心销偏心量（157mm 摇杆 × sin11° ≈ 30mm）
 const DIAL_Z = WHEEL_Z;                              // ★ 与摆轮**同一平面**（实物：刻度环套在摆轮外，共面）
 
 // 电机与连杆（驱动）
-const MOTOR_X = 0.130, MOTOR_Z = -0.048;  // 摆轮右下：偏心销经连杆接摇杆下端
+const MOTOR_X = 0.340, MOTOR_Z = -0.048;  // 底板右端（实物图上电机离摆轮很远）
 const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻尼线圈下方）
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
 // 传感器
-const SENS_X = 0.300, SENS_Z = -0.060;   // 右后方
+const SENS_X = 0.365, SENS_Z = -0.075;   // 最右端（电机右侧偏后，实物图上传感器在最右边）
 
 class BohrBench {
   constructor(canvas) {
@@ -58459,45 +58460,49 @@ class BohrBench {
     const dark = this._plastic(0x3b4249, 0.55, 0.45);
     const metal = this._metal(0x9aa3ab, 0.32, 0.88);
 
-    // ① 摇杆：**与摆轮同轴**（转轴就是摆轮转轴）
-    //   实物：摇杆一根竖直条，**上端箭头插进蜗卷弹簧的外端簧圈**，**下端接连杆**。
-    //   ★ 所以摇杆要**向上**穿过盘面（到弹簧外圈），向下伸到连杆 —— 是"上下一根杆"。
+    // ① 摇杆（图上 20）：**与摆轮同轴**，从轴心**向下**一路伸到连杆高度
+    //   实物形状：**上尖下宽的长锥形/箭羽状** —— 尖端顶到转轴（9），
+    //   越往下越宽，最宽处在中部，下端收成一块铰座接连杆（18），旁边还有松紧螺钉（19）。
+    //   ★ 我上一版做反了（上箭头上短臂），实际是"下宽上尖的长摇杆"。
     this.armPivot = new THREE.Group();
-    const ARM_Z = WHEEL_Z + WHEEL_T / 2 + 0.030;   // ★ 盘**前** 30 mm（弹簧也在盘前，摇杆要够到它）
+    const ARM_Z = WHEEL_Z + WHEEL_T / 2 + 0.030;   // 盘前 30 mm（弹簧也在盘前）
     this.armPivot.position.set(WHEEL_X, WHEEL_Y, ARM_Z);
     this._yawGroup.add(this.armPivot);
 
-    // ★ 摇杆是**短臂**：上端到弹簧外圈（箭头）、下端只伸出 45 mm 接连杆。
-    //   机构学上必须短：摇杆短 → 同样 11 mm 偏心行程对应约 16° 摆角，连杆长度才近乎守恒。
-    const ARM_TOP = SPRING_R1 - 0.030;   // 箭头尖到弹簧外圈内侧
-    const ARM_BOT = -0.045;              // ★ 下端只伸 45 mm（原来伸到台面，杆太长、端点行程对不上）
+    const ARM_TOP = 0.052;                  // 尖端：伸到转轴上方一点
+    const ARM_BOT = -(WHEEL_Y - ROD_Y) + 0.012;   // 下端：连杆高度上方 12 mm（别压在横梁上）
     const armLen = ARM_TOP - ARM_BOT;
 
-    // 摇杆本体（窄铝条，从轴心向下穿出盘缘）
-    const arm = this._box(0.012, armLen, 0.006, this._metal(0xc3cad1, 0.4, 0.65));
-    arm.position.set(0, (ARM_TOP + ARM_BOT) / 2, 0);
+    // 摇杆本体：上尖下宽的长条（用 Shape 画出锥形轮廓再挤出，比 Box 更像实物）
+    const rockerShape = new THREE.Shape();
+    rockerShape.moveTo(0, ARM_TOP);                 // 尖端
+    rockerShape.lineTo(0.012, ARM_TOP - 0.030);
+    rockerShape.lineTo(0.019, -0.030);              // 中部最宽
+    rockerShape.lineTo(0.014, ARM_BOT + 0.020);
+    rockerShape.lineTo(0.014, ARM_BOT);             // 下端铰座
+    rockerShape.lineTo(-0.014, ARM_BOT);
+    rockerShape.lineTo(-0.014, ARM_BOT + 0.020);
+    rockerShape.lineTo(-0.019, -0.030);
+    rockerShape.lineTo(-0.012, ARM_TOP - 0.030);
+    rockerShape.closePath();
+    const rockerGeo = new THREE.ExtrudeGeometry(rockerShape, { depth: 0.007, bevelEnabled: false });
+    rockerGeo.translate(0, 0, -0.0035);
+    const arm = new THREE.Mesh(rockerGeo, this._metal(0xc9d0d6, 0.42, 0.6));
     this.armPivot.add(arm);
-    this._edges(arm, 0x4a545c, 0.5);
+    this._edges(arm, 0x4a545c, 0.55);
 
-    // 摇杆**上端的箭头**（插在弹簧外端的两圈之间；实物就是一片箭羽）
-    const arrowShape = new THREE.Shape();
-    arrowShape.moveTo(0, 0.026);          // 箭头尖
-    arrowShape.lineTo(0.010, 0.006);
-    arrowShape.lineTo(0.0035, 0.008);
-    arrowShape.lineTo(0.0035, -0.010);
-    arrowShape.lineTo(-0.0035, -0.010);
-    arrowShape.lineTo(-0.0035, 0.008);
-    arrowShape.lineTo(-0.010, 0.006);
-    arrowShape.closePath();
-    const arrowGeo = new THREE.ExtrudeGeometry(arrowShape, { depth: 0.006, bevelEnabled: false });
-    arrowGeo.translate(0, 0, -0.003);
-    const arrow = new THREE.Mesh(arrowGeo, this._metal(0xd6dde3, 0.3, 0.85));
-    arrow.position.set(0, ARM_TOP - 0.024, 0.0040);   // 略往前，压在弹簧外侧
-    this.armPivot.add(arrow);
+    // 摇杆下方的松紧调节螺钉（图上 19）
+    const screw = this._cyl(0.0040, 0.016, this._metal(0x8d99a3, 0.3, 0.9), 'z', 12);
+    screw.position.set(0, ARM_BOT + 0.042, 0.009);
+    this.armPivot.add(screw);
+    const screwHead = this._cyl(0.0075, 0.004, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 14);
+    screwHead.position.set(0, ARM_BOT + 0.042, 0.018);
+    this.armPivot.add(screwHead);
 
-    // 摇杆下端的铰座（连杆套环套在这里）
-    const hinge = this._box(0.020, 0.016, 0.014, this._metal(0x6f7a84, 0.45, 0.6));
-    hinge.position.set(0, ARM_BOT + 0.008, 0);
+    // 下端铰座（连杆套环套在这里）
+    const hinge = this._box(0.026, 0.014, 0.016, this._metal(0x6f7a84, 0.45, 0.6));
+    hinge.position.set(0, ARM_BOT + 0.006, 0);
+    this.armPivot.add(hinge);
     this.armPivot.add(hinge);
 
     // ② 连杆：从摇杆下端向右拉到电机偏心销（**不随摆轮转**，两端每帧重算）
@@ -58594,27 +58599,27 @@ class BohrBench {
     this.crank.position.set(0, 0.030, 0.036);   // 盘贴在电机前端外侧（薄盘）
     g.add(this.crank);
     // 盘体：φ44（比电机 φ48 略小），带一圈刻度便于看出在转
-    const disc = this._cyl(0.024, 0.006, metal, 'z', 40);   // 薄盘 φ48
+    const disc = this._cyl(0.044, 0.006, metal, 'z', 48);   // 薄盘 φ88（偏心 30，盘要够大）
     this.crank.add(disc);
     const discRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0215, 0.0016, 6, 40), this._metal(0xc9d1d8, 0.3, 0.9)
+      new THREE.TorusGeometry(0.0430, 0.0018, 6, 48), this._metal(0xc9d1d8, 0.3, 0.9)
     );
     discRim.position.z = 0.0034;
     this.crank.add(discRim);
     // 盘面上的三条辐条（看得出转动）
     for (let i = 0; i < 3; i++) {
-      const sp = this._box(0.038, 0.0022, 0.0016, this._metal(0x6f7a84, 0.45, 0.6));
+      const sp = this._box(0.070, 0.0024, 0.0016, this._metal(0x6f7a84, 0.45, 0.6));
       sp.position.z = 0.0034;
       sp.rotation.z = (i / 3) * Math.PI * 2;
       this.crank.add(sp);
     }
-    // 偏心销：偏 11 mm，从盘面向外伸到连杆所在平面（局部 z ≈ 22 mm）
+    // 偏心销：偏 **30 mm**（摇杆长臂 157 mm，要 30 mm 偏心才对应 11° 摆角）
     const pin = this._cyl(0.0042, 0.064, this._metal(0xd6dde3, 0.25, 0.9), 'z', 16);
-    pin.position.set(0.011, 0, 0.032);   // 从盘心伸到 64 mm 处
+    pin.position.set(CRANK_E, 0, 0.032);   // 从盘心伸到 64 mm 处
     this.crank.add(pin);
     // 销端头的挡圈（挡住短连杆的套环，不脱出）
     const pinCap = this._cyl(0.0065, 0.0022, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 16);
-    pinCap.position.set(0.011, 0, 0.0655);
+    pinCap.position.set(CRANK_E, 0, 0.0655);
     this.crank.add(pinCap);
 
     // ⑫ 有机玻璃转盘（带刻线，读相位差 φ 用）
@@ -58755,7 +58760,7 @@ class BohrBench {
 
     // 连杆：偏心销 → **摇杆下端**（摇杆随摆轮摆，所以端点每帧重算）
     if (this.rod && this.crank) {
-      const pinR = 0.011;
+      const pinR = CRANK_E;
       const a = driveA;
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
@@ -58764,7 +58769,7 @@ class BohrBench {
       );
       // 摇杆下端铰点：摇杆是 45 mm 短臂，绕轮心转 th
       //   (x,y) = (0, −armR) 旋转 th 后 → (−armR·sin th, −armR·cos th)
-      const armR = 0.045;                      // ★ 与 _buildRod 的 ARM_BOT 一致
+      const armR = WHEEL_Y - ROD_Y - 0.012;    // 摇杆长臂：轮心到摇杆下端（≈145 mm）
       const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
       const rodBottom = new THREE.Vector3(
         WHEEL_X - armR * Math.sin(th),
