@@ -57777,7 +57777,7 @@ const WHEEL_R = 0.150;                    // 摆轮半径（φ300）
 const WHEEL_T = 0.016;                    // 摆轮厚度
 const WHEEL_Y = BASE_H + 0.185;           // 轮心高度
 const WHEEL_Z = -0.015;                   // 轮面所在 z（略靠后）
-const WHEEL_X = 0.000;                    // ★ 摆轮居中（实物图上摆轮与机架同轴居中）
+const WHEEL_X = -0.055;                   // 摆轮偏左，右侧留给电机与传感器（实物布置）
 
 // 支撑架
 const POST_H = WHEEL_Y - BASE_H;
@@ -57787,16 +57787,16 @@ const COIL_Y = BASE_H + 0.030;
 const COIL_R = 0.030;
 
 // 外刻度盘（贴在摆轮正面之前，固定不动）
-const DIAL_R = WHEEL_R * 1.13;
+const DIAL_R = WHEEL_R * 1.28;                     // 刻度环外径
 const DIAL_Z = WHEEL_Z + WHEEL_T / 2 + 0.126;   // ★ 往前挪：指针落进刻度带的缺口里（同实物图）
 
 // 电机与连杆（驱动）
-const MOTOR_X = 0.250, MOTOR_Z = 0.055;   // 摆轮右前方
+const MOTOR_X = 0.274, MOTOR_Z = -0.050;  // 横梁右端后下方：偏心销经短连杆接横梁
 const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻尼线圈下方）
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
 // 传感器
-const SENS_X = 0.258, SENS_Z = -0.060;   // 右后方
+const SENS_X = 0.300, SENS_Z = -0.060;   // 右后方
 
 class BohrBench {
   constructor(canvas) {
@@ -58097,14 +58097,37 @@ class BohrBench {
     this._yawGroup.add(pivot);
     this.wheelPivot = pivot;
 
-    // 轮体（黑色金属盘）
+    // 轮体（黑色金属盘）—— ★ 盘面上挖 6 个**真正的通孔**
     // ★ 浅色主题下这个盘**要保持深色**（真实摆轮就是黑色阳极氧化盘）。
     //   主题的"按明度分流"规则会把暗色件 ×2.6 提亮，直接把它提成白色 → 盘面看不见。
     const wheelMat = this._metal(0x23282d, 0.52, 0.35);
     wheelMat.userData.nolight = true;
-    const disc = this._cyl(WHEEL_R, WHEEL_T, wheelMat, 'z', 72);
+
+    // ★★ 通孔必须用 **Shape + 孔 Path + Extrude**：用实心圆柱再贴一张"白圆片"来假装，
+    //    透过去看到的永远是那块白片（上一版就是这么错的），孔后面有什么全看不见。
+    const HOLE_R = 0.0355, HOLE_YZ = WHEEL_R * 0.636;
+    const discShape = new THREE.Shape();
+    discShape.absarc(0, 0, WHEEL_R, 0, Math.PI * 2, false);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 2;
+      const cx = Math.cos(a) * HOLE_YZ, cy = Math.sin(a) * HOLE_YZ;
+      const hole = new THREE.Path();
+      hole.absarc(cx, cy, HOLE_R, 0, Math.PI * 2, true);   // true = 反向，挖洞
+      discShape.holes.push(hole);
+    }
+    const discGeo = new THREE.ExtrudeGeometry(discShape, {
+      depth: WHEEL_T, bevelEnabled: false, curveSegments: 48, steps: 1,
+    });
+    discGeo.translate(0, 0, -WHEEL_T / 2);
+    const disc = new THREE.Mesh(discGeo, wheelMat);
+    disc.castShadow = true; disc.receiveShadow = true;
     pivot.add(disc);
-    this._edges(disc, 0x0a0e11, 0.55);
+    // 轮廓线（外圆 + 6 个孔的圆边都有，EdgesGeometry 会按 30° 折角挑出来）
+    const discEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(discGeo, 30),
+      new THREE.LineBasicMaterial({ color: 0x0a0e11, transparent: true, opacity: 0.55 })
+    );
+    pivot.add(discEdges);
 
     // 轮缘（亮边，实物图上盘缘有一圈抛光带）
     const rim = new THREE.Mesh(
@@ -58127,33 +58150,30 @@ class BohrBench {
       pivot.add(g);
     }
 
-    // ★ ⑥ 6 个**白色盲孔**（实物图上孔里是白色衬套，不是通孔）
-    //   ★★ 关键坑：盘面是实心圆柱，孔"凹进去"其实只是画在前面的圆片 ——
-    //       只要圆片 z 比盘面低一点（想制造凹陷感），盘面就会先把它挡住 → 整圈变黑洞。
-    //       离屏测过：depthTest 一关立刻可见。做法照老规矩：
-    //       **近共面叠片 → depthTest:false + renderOrder**，圆片抬到盘面之外。
-    const holeShadeMat = new THREE.MeshBasicMaterial({
-      color: 0x0a0d10, transparent: true, opacity: 0.55, depthWrite: false,
-    });
-    this.holeShadeMat = holeShadeMat;
-    const holeWhite = this.litBasic(0xf4f6f5, 0.22);            // 白色衬片（自带亮度）
-    const HOLE_R = 0.0355, HOLE_YZ = WHEEL_R * 0.636;
-    const FACE_Z = WHEEL_T / 2;                                  // 盘面 z
+    // ★ ⑥ 6 个孔：**已经是真的洞了**（ExtrudeGeometry 挖出来的），
+    //   只需在孔壁加一圈深色内衬，让孔的"厚度"看得出来（否则从侧面看像是没有孔壁）。
+    const holeWallMat = this._metal(0x14191d, 0.62, 0.35);
+    holeWallMat.userData.nolight = true;
+    this._reg(holeWallMat, 0x14191d);
     for (let i = 0; i < 6; i++) {
-      const ax = Math.cos((i / 6) * Math.PI * 2 + Math.PI / 2) * HOLE_YZ;
-      const ay = Math.sin((i / 6) * Math.PI * 2 + Math.PI / 2) * HOLE_YZ;
-      // 白色衬片（孔底）
-      const face = new THREE.Mesh(new THREE.CircleGeometry(HOLE_R * 0.93, 40), holeWhite);
-      face.position.set(ax, ay, FACE_Z + 0.0007);
-      face.renderOrder = 12;
-      face.material.depthTest = false;
-      pivot.add(face);
-      // 孔口一圈暗影（做出"凹"的层次）——**只有这一圈**，再加外边框会变成"白片套黑环"，不像孔
-      const shade = new THREE.Mesh(new THREE.RingGeometry(HOLE_R * 0.93, HOLE_R, 40), holeShadeMat);
-      shade.position.set(ax, ay, FACE_Z + 0.0010);
-      shade.renderOrder = 13;
-      shade.material.depthTest = false;
-      pivot.add(shade);
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 2;
+      const cx = Math.cos(a) * HOLE_YZ, cy = Math.sin(a) * HOLE_YZ;
+      const wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(HOLE_R, HOLE_R, WHEEL_T + 0.0004, 40, 1, true), holeWallMat
+      );
+      wall.rotation.x = Math.PI / 2;
+      wall.position.set(cx, cy, 0);
+      wall.material.side = THREE.DoubleSide;
+      pivot.add(wall);
+      // 孔口的细暗边（正面看孔壁就是一圈暗色；没有它孔缘会显得"发白、不像洞"）
+      for (const zz of [WHEEL_T / 2, -WHEEL_T / 2]) {
+        const lip = new THREE.Mesh(
+          new THREE.RingGeometry(HOLE_R * 0.995, HOLE_R * 1.12, 40),
+          new THREE.MeshBasicMaterial({ color: 0x0d1114, transparent: true, opacity: 0.8, depthWrite: false })
+        );
+        lip.position.set(cx, cy, zz + (zz > 0 ? 0.0005 : -0.0005));
+        pivot.add(lip);
+      }
     }
 
     // 中心轴套（盘心被弹簧盖住一半，做成深色小凸台即可）
@@ -58171,10 +58191,10 @@ class BohrBench {
     ptrMat.userData.nolight = true;
     this._reg(ptrMat, 0x454d55);
     // ★ 指针必须比轴套（轮心凸台）更靠前，否则针根那一截会被凸台盖住、看起来像没指针
-    const PT_Z = WHEEL_T / 2 + 0.0075;
+    const PT_Z = WHEEL_T / 2 + 0.016;   // ★ 抬到盘面之上 16 mm：挖孔后盘面是挤出体，贴太近会被自己的前表面挡
     const PH = 0.0018;                     // 针半宽（很细，只有 3.6 mm）
     const P0 = 0.002;                       // 起于轮心旁
-    const P1 = DIAL_R * 0.985;              // 针尖：伸到刻度带中线（带内缘 0.925R）
+    const P1 = WHEEL_R * 1.22;              // 针尖：伸进刻度环里（环 1.02R~1.19R）
     const s = new THREE.Shape();
     s.moveTo(-PH, P0);
     s.lineTo(PH, P0);
@@ -58193,7 +58213,7 @@ class BohrBench {
     ptr.renderOrder = 2;
     pivot.add(ptr);
     // 针根的压片（把针"夹"在轴套上）
-    const clamp = this._box(0.011, 0.020, 0.0028, this._metal(0x6f7a84, 0.4, 0.7));
+    const clamp = this._box(0.011, 0.028, 0.0030, this._metal(0x6f7a84, 0.4, 0.7));
     clamp.position.set(0, 0.008, PT_Z - WHEEL_T / 2 - 0.0035);
     pivot.add(clamp);
   }
@@ -58210,27 +58230,40 @@ class BohrBench {
     this._dialCv = cv;
     this._dialTex = this._tex(cv);
 
-    // ★ 用**圆环**（RingGeometry）而不是整块圆盘：盘心必须透空，否则黑色摆轮被盖住，
-    //   浅色主题下还会变成一块白饼。真实仪器的刻度盘就是外圈一圈有机玻璃刻度带。
+    // ★ 刻度盘是**一圈真正的圆环**（外圈刻度环），不是贴在轮缘上的窄刻线：
+    //   内径 1.02R（与摆轮之间留缝）、外径 1.19R，环面带底色、内外各一道金属护圈。
+    const R_IN = WHEEL_R * 1.10, R_OUT = WHEEL_R * 1.28;
+    this._dialRIn = R_IN; this._dialROut = R_OUT;
+
     const mat = new THREE.MeshBasicMaterial({ map: this._dialTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    // ★ 内径收到 0.93R：刻度带做窄（实物图上就是贴着轮缘的一圈窄带），不再压住盘面
-    const ringGeo = new THREE.RingGeometry(DIAL_R * 0.925, DIAL_R, 128, 1);
+    const ringGeo = new THREE.RingGeometry(R_IN, R_OUT, 160, 1);
     const band = new THREE.Mesh(ringGeo, mat);
     g.add(band);
     // RingGeometry 的 UV 是"极坐标展开"，要用对齐圆环的贴图映射
-    this._fixRingUV(ringGeo, DIAL_R * 0.925, DIAL_R);
+    this._fixRingUV(ringGeo, R_OUT);
     this._repaintDial();
 
-    // 刻度带外缘的金属护圈（只在最外一圈，别压住数字）
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(DIAL_R * 1.005, 0.0035, 8, 128),
-      this._metal(0x9aa3ab, 0.35, 0.85)
+    // 内外两道金属护圈（刻度环的边）
+    for (const rr of [R_IN, R_OUT]) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(rr, 0.0028, 8, 160),
+        this._metal(0x9aa3ab, 0.35, 0.85)
+      );
+      g.add(ring);
+    }
+    // 环背面的薄板（让刻度环看起来是实体，不是一片纸）
+    const backing = new THREE.Mesh(
+      new THREE.RingGeometry(R_IN * 0.995, R_OUT * 1.005, 160, 1),
+      new THREE.MeshStandardMaterial({ color: 0x1b2126, roughness: 0.75, metalness: 0.25, side: THREE.DoubleSide })
     );
-    g.add(ring);
+    backing.material.userData.nolight = true;
+    this._reg(backing.material, 0x1b2126);
+    backing.position.z = -0.0035;
+    g.add(backing);
   }
 
   /** RingGeometry 默认 UV 是 0~1 的方形映射，直接贴图会错位；这里按世界坐标重算成圆盘 UV */
-  _fixRingUV(geo, rIn, rOut) {
+  _fixRingUV(geo, rOut) {
     const pos = geo.attributes.position;
     const uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
@@ -58241,7 +58274,7 @@ class BohrBench {
     uv.needsUpdate = true;
   }
 
-  /** 画刻度带：0° 在正上方，向左右各 140°（实物图量程），每 20° 标数字、每 5° 一道刻线 */
+  /** 画刻度环：0° 在正上方，向左右各 140°，每 20° 标数字、每 5° 一道刻线 */
   _repaintDial() {
     const cv = this._dialCv;
     if (!cv) return;
@@ -58250,31 +58283,45 @@ class BohrBench {
     c.clearRect(0, 0, S, S);
 
     const light = theme.name === 'light';
-    // 只有刻度线本身着色，**底色完全透明** —— 否则深色主题下这条带会变成一圈白/灰环
-    // （实物图上刻度就是直接印在深色面板上的一圈刻线）
-    const ink = light ? '#2f2a22' : '#f2f0e8';
-    const inkDim = light ? 'rgba(47,42,34,0.80)' : 'rgba(242,240,232,0.66)';
+    const R_IN = this._dialRIn / this._dialROut, R_OUT = 1.0;   // 归一化到贴图半径
+    // ★ 刻度环**有底色**（圆环状刻度盘就是一个实体环）：浅色奶白、深色石墨灰
+    c.beginPath();
+    c.arc(R, R, R * R_OUT * 0.998, 0, Math.PI * 2);
+    c.arc(R, R, R * R_IN * 1.002, 0, Math.PI * 2, true);
+    c.closePath();
+    c.fillStyle = light ? 'rgba(252, 250, 246, 0.99)' : 'rgba(46, 54, 60, 0.94)';
+    c.fill();
+    // 内外沿的细边
+    c.lineWidth = R * 0.004;
+    c.strokeStyle = light ? 'rgba(96,86,72,0.85)' : 'rgba(170,182,192,0.55)';
+    for (const rr of [R_IN * 1.002, R_OUT * 0.998]) {
+      c.beginPath(); c.arc(R, R, R * rr, 0, Math.PI * 2); c.stroke();
+    }
+
+    const ink = light ? '#211d16' : '#eef0ee';
+    const inkDim = light ? 'rgba(33,29,22,0.92)' : 'rgba(238,240,238,0.70)';
+    const rIn = R * R_IN, rOut = R * R_OUT;
+    const band = rOut - rIn;
 
     // 刻度：0° 在正上方（canvas 的 −y），左右对称、顺时针为 +
-    const tickOuter = R * 0.992, tickLong = R * 0.030;
     for (let d = -140; d <= 140; d += 5) {
       const a = (d * Math.PI) / 180;
       const major = d % 20 === 0;
-      const len = major ? tickLong : tickLong * 0.55;
+      const len = major ? band * 0.34 : band * 0.19;
       c.strokeStyle = major ? ink : inkDim;
-      c.lineWidth = major ? R * 0.0060 : R * 0.0032;
+      c.lineWidth = major ? R * 0.0055 : R * 0.0030;
       c.beginPath();
-      c.moveTo(R + Math.sin(a) * tickOuter, R - Math.cos(a) * tickOuter);
-      c.lineTo(R + Math.sin(a) * (tickOuter - len), R - Math.cos(a) * (tickOuter - len));
+      c.moveTo(R + Math.sin(a) * rIn, R - Math.cos(a) * rIn);
+      c.lineTo(R + Math.sin(a) * (rIn + len), R - Math.cos(a) * (rIn + len));
       c.stroke();
 
       if (major) {
-        const rr = tickOuter - tickLong - R * 0.036;
+        const rr = rIn + band * 0.60;
         c.save();
         c.translate(R + Math.sin(a) * rr, R - Math.cos(a) * rr);
         c.rotate(a);                       // 数字按半径方向转（实物图就是这样排的）
         c.fillStyle = ink;
-        c.font = `600 ${Math.round(R * 0.078)}px "Segoe UI", "Microsoft YaHei", sans-serif`;
+        c.font = `600 ${Math.round(band * 0.34)}px "Segoe UI", "Microsoft YaHei", sans-serif`;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.fillText(String(d), 0, 0);
@@ -58337,7 +58384,7 @@ class BohrBench {
       new THREE.PlaneGeometry(0.048, 0.016),
       new THREE.MeshBasicMaterial({ map: this._tex(cv), transparent: true })
     );
-    plate.position.set(0, -0.002, WHEEL_T / 2 + 0.0265);
+    plate.position.set(0, -0.006, WHEEL_T / 2 + 0.0345);   // ★ 抬到线圈正面之外，避免被连杆/横梁挡住
     g.add(plate);
 
     // 通电时的磁场光晕（emissive 随电流变亮）
@@ -58409,12 +58456,13 @@ class BohrBench {
     // ① 竖向臂：从轮心（藏在盘后）连到盘下 —— 转轴处随摆轮转，所以做在 wheelPivot 之外、
     //    用一个独立的枢轴，位置与轮心重合，跟着 θ 转。
     this.armPivot = new THREE.Group();
-    this.armPivot.position.set(WHEEL_X, WHEEL_Y, ROD_Z);
+    const ARM_Z = WHEEL_Z - WHEEL_T / 2 - 0.020;   // 盘后 20 mm：整条臂在盘后，正面看不见
+    this.armPivot.position.set(WHEEL_X, WHEEL_Y, ARM_Z);
     this._yawGroup.add(this.armPivot);
 
     const armLen = WHEEL_Y - ROD_Y + 0.004;
-    const arm = this._box(0.020, armLen, 0.010, dark);
-    arm.position.set(0, -armLen / 2 + 0.002, 0.002);
+    const arm = this._box(0.016, armLen, 0.008, dark);
+    arm.position.set(0, -armLen / 2 + 0.002, 0);
     this.armPivot.add(arm);
     this._edges(arm, 0x141a1f, 0.5);
 
@@ -58422,9 +58470,9 @@ class BohrBench {
     const barY = ROD_Y;
     // ★ 横梁只在"线圈右侧"这一段露出（实物图上丝印就在这一段），
     //   左边那段被线圈挡住，不必建，否则会从线圈下方露出一条白条。
-    const barX0 = 0.062;
-    const bar = this._box(MOTOR_X - barX0 + 0.016, 0.016, 0.012, dark);
-    bar.position.set((MOTOR_X + barX0) / 2 + 0.008, barY, ROD_Z + 0.008);
+    const barX0 = 0.007, barX1 = 0.300;   // 横梁从线圈右侧到电机左侧（固定）
+    const bar = this._box(barX1 - barX0, 0.016, 0.012, dark);
+    bar.position.set((barX1 + barX0) / 2, barY, ARM_Z + 0.006);
     g.add(bar);
     this._edges(bar, 0x141a1f, 0.45);
 
@@ -58444,32 +58492,37 @@ class BohrBench {
       new THREE.PlaneGeometry(0.140, 0.0175),
       new THREE.MeshBasicMaterial({ map: this._tex(cv), transparent: true })
     );
-    label.position.set(barX0 + 0.085, barY, ROD_Z + 0.0148);
+    label.position.set((barX0 + barX1) / 2, barY, ARM_Z + 0.0128);
     g.add(label);
     // 连杆从竖向臂一路延伸到横梁起点的连接段（被线圈遮住，用深色短柱即可）
     const linkSeg = this._box(barX0 + 0.010, 0.013, 0.010, dark);
-    linkSeg.position.set(barX0 / 2, barY, ROD_Z + 0.008);
+    linkSeg.position.set(barX0 / 2, barY, ARM_Z + 0.006);
     g.add(linkSeg);
 
     // ④ 竖向臂与横梁之间的销轴（摆轮转动时臂绕轮心摆、横梁不动，销轴处是小幅位移）
     this.pin = this._cyl(0.0055, 0.020, metal, 'z', 14);
-    this.pin.position.set(WHEEL_X, barY + 0.004, ROD_Z);
+    this.pin.position.set(WHEEL_X, barY + 0.004, ARM_Z);
     g.add(this.pin);
 
-    // ⑤ 横梁右端与电机偏心轮之间的短连杆（每帧更新两端点）
+    // ⑤ 横梁右端与电机偏心盘之间的短连杆（每帧更新两端点）
+    //   ★★ 两端点算的是**世界坐标**，所以这两个 mesh 必须挂在 scene 根上，
+    //      不能挂进 _yawGroup（整机斜放 16°）—— 挂进去会被多转 16°，看起来"连杆飘到一边"。
     const rodMat = this._metal(0xb0b8bf, 0.35, 0.8);
-    this.rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.1, 8), rodMat);
+    this.rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.1, 10), rodMat);
     this.rod.castShadow = true;
-    g.add(this.rod);
-    this.rodEnd = new THREE.Mesh(new THREE.TorusGeometry(0.0062, 0.0020, 6, 14), rodMat);
-    g.add(this.rodEnd);
+    this.scene.add(this.rod);
+    this.rodEnd = new THREE.Mesh(new THREE.TorusGeometry(0.0068, 0.0022, 6, 16), rodMat);
+    this.scene.add(this.rodEnd);
+    // 横梁右端的套环（这一端不随偏心盘动）
+    this.rodEnd2 = new THREE.Mesh(new THREE.TorusGeometry(0.0058, 0.0020, 6, 16), rodMat);
+    this.scene.add(this.rodEnd2);
   }
 
   // ═══════════════════════════════════════ ⑪⑫⑱ 驱动电机 + 偏心轮 + 连杆
   _buildDrive() {
     const g = new THREE.Group();
     g.position.set(MOTOR_X, BASE_H, MOTOR_Z);
-    this.scene.add(g);
+    this._yawGroup.add(g);
     this.driveGroup = g;
 
     const shell = this._metal(0x2f363d, 0.5, 0.5);
@@ -58491,38 +58544,58 @@ class BohrBench {
     mount.position.set(0, 0.013, 0);
     g.add(mount);
 
-    // ⑫ 偏心轮（转盘上带一个销）
+    // ⑫ 偏心圆盘（★ 连杆就接在它上面 —— 盘要够大、销要露出来）
+    //   偏心量 = 11 mm，正好是摆幅 θ₀ 的来源：连杆行程 2×11 = 22 mm。
     this.crank = new THREE.Group();
-    this.crank.position.set(0, 0.030, 0.036);
+    this.crank.position.set(0, 0.030, 0.036);   // 盘贴在电机前端外侧（薄盘）
     g.add(this.crank);
-    const disc = this._cyl(0.018, 0.005, metal, 'z', 28);
+    // 盘体：φ44（比电机 φ48 略小），带一圈刻度便于看出在转
+    const disc = this._cyl(0.024, 0.006, metal, 'z', 40);   // 薄盘 φ48
     this.crank.add(disc);
-    const pin = this._cyl(0.0042, 0.010, this._metal(0xd6dde3, 0.25, 0.9), 'z', 12);
-    pin.position.set(0.011, 0, 0.005);
+    const discRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.0215, 0.0016, 6, 40), this._metal(0xc9d1d8, 0.3, 0.9)
+    );
+    discRim.position.z = 0.0034;
+    this.crank.add(discRim);
+    // 盘面上的三条辐条（看得出转动）
+    for (let i = 0; i < 3; i++) {
+      const sp = this._box(0.038, 0.0022, 0.0016, this._metal(0x6f7a84, 0.45, 0.6));
+      sp.position.z = 0.0034;
+      sp.rotation.z = (i / 3) * Math.PI * 2;
+      this.crank.add(sp);
+    }
+    // 偏心销：偏 11 mm，从盘面向外伸到连杆所在平面（局部 z ≈ 22 mm）
+    const pin = this._cyl(0.0042, 0.064, this._metal(0xd6dde3, 0.25, 0.9), 'z', 16);
+    pin.position.set(0.011, 0, 0.032);   // 从盘心伸到 64 mm 处
     this.crank.add(pin);
+    // 销端头的挡圈（挡住短连杆的套环，不脱出）
+    const pinCap = this._cyl(0.0065, 0.0022, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 16);
+    pinCap.position.set(0.011, 0, 0.0655);
+    this.crank.add(pinCap);
+
     // ⑫ 有机玻璃转盘（带刻线，读相位差 φ 用）
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x9fc6de, transparent: true, opacity: 0.30, roughness: 0.15, metalness: 0.1,
       depthWrite: false, side: THREE.DoubleSide,
     });
     this._reg(glassMat, 0x9fc6de);
-    const pl = this._cyl(0.036, 0.003, glassMat, 'z', 40);
-    pl.position.set(0, 0.030, 0.046);
+    const pl = this._cyl(0.025, 0.003, glassMat, 'z', 40);
+    pl.position.set(0, 0.030, -0.040);   // 装在电机后端（不挡偏心盘与连杆）
     g.add(pl);
     // 转盘刻度（一圈细线 + 一个标记点）
     for (let i = 0; i < 36; i++) {
       const a = (i / 36) * Math.PI * 2;
-      const tick = this._box(i % 9 === 0 ? 0.0060 : 0.0034, 0.0012, 0.0010,
+      const tick = this._box(i % 9 === 0 ? 0.0050 : 0.0028, 0.0011, 0.0010,
         this._plastic(0x1d4c7d, 0.6, 0.1));
-      tick.position.set(Math.cos(a) * 0.031, 0.030 + Math.sin(a) * 0.031, 0.0484);
+      tick.position.set(Math.cos(a) * 0.0215, 0.030 + Math.sin(a) * 0.0215, -0.0384);
       tick.rotation.z = a;
       g.add(tick);
     }
     const mark = this._box(0.0070, 0.0040, 0.0012, this._plastic(0xd8452f, 0.5, 0.15));
-    mark.position.set(0, 0.030 + 0.031, 0.0486);
+    mark.position.set(0, 0.030 + 0.0215, -0.0382);
     g.add(mark);
 
-    // ⑱ 短连杆在 _buildRod 里建（横梁右端 ←→ 偏心轮销）
+    // ⑱ 短连杆在 _buildRod 里建（横梁右端 ←→ 偏心销）
   }
 
   // ═══════════════════════════════════════ ⑬⑭⑮⑯ 转动传感器 + 棉线 + 砝码
@@ -58623,15 +58696,21 @@ class BohrBench {
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
         BASE_H + 0.030 + Math.sin(a) * pinR,
-        MOTOR_Z + 0.041
+        MOTOR_Z + 0.036 + 0.054   // 销端头（crank z=36 mm + 销端 54 mm）
       );
-      const barRight = new THREE.Vector3(MOTOR_X - 0.006, ROD_Y + 0.004, ROD_Z - 0.002);
+      const barRight = new THREE.Vector3(0.300, ROD_Y + 0.004, WHEEL_Z - WHEEL_T / 2 - 0.020 + 0.006);
       const dir = new THREE.Vector3().subVectors(barRight, p1);
       const len = dir.length();
       this.rod.position.copy(p1).addScaledVector(dir, 0.5);
       this.rod.scale.set(1, len / 0.1, 1);
       this.rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       this.rodEnd.position.copy(p1);
+      // 另一端的套环跟着横梁右端走（横梁是固定件，端点不动）
+      if (this.rodEnd2) {
+        this.rodEnd2.position.copy(barRight);
+        this.rodEnd2.quaternion.copy(this.rod.quaternion);
+        this.rodEnd2.rotateX(Math.PI / 2);
+      }
     }
 
     // 传感器转盘：它的轴是**自己的**，由棉线带动、转速与摆轮不是同一个轴
