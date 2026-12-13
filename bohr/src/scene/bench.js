@@ -6,9 +6,9 @@
  *   · 盘面同心圆纹（轧制纹理），**没有十字辐条**
  *   · 指针是**细黑灰锥形针**，从轮心向外、端部带尖，落在刻度带缺口里
  *   · 外刻度带：0° 在正上方、±140° 向下，每 20° 标数字、每 5° 一道刻线
- *   · 蜗卷弹簧在**盘后**（正面只看到簧圈不被轮缘遮住的那一段）
+ *   · 蜗卷弹簧在**盘前**（盘心附近的小发条，外端锁在摇杆上）
  *   · 阻尼线圈在**盘正下方**、紧贴轮缘，侧面丝印「电磁线圈」
- *   · 盘下连着**连杆**（丝印「该连杆右侧连接电机」）—— 这根连杆就是驱动件
+ *   · 摇杆下端横向伸出**连杆**，一路接到电机前面板转盘的偏心销（没有中间横梁）
  *
  * ★ 摆轮**竖立**，轴线沿 z（垂直于仪器正面），正面看到的是整个圆盘。
  * ★ 连杆把电机的偏心轮运动变成小角度往复摆动，通过蜗卷弹簧施加**简谐力矩**。
@@ -42,7 +42,7 @@ const CRANK_E = 0.030;                            // 偏心销偏心量（157mm 
 const DIAL_Z = WHEEL_Z;                              // ★ 与摆轮**同一平面**（实物：刻度环套在摆轮外，共面）
 
 // 电机与连杆（驱动）
-const MOTOR_X = 0.340, MOTOR_Z = -0.048;  // 底板右端（实物图上电机离摆轮很远）
+const MOTOR_X = 0.340, MOTOR_Z = -0.0775; // 底板右端；z 后移使偏心销与摇杆端同一平面（连杆纯横向不斜）
 const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻尼线圈下方）
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
@@ -752,45 +752,10 @@ export class BohrBench {
     const hinge = this._box(0.026, 0.014, 0.016, this._metal(0x6f7a84, 0.45, 0.6));
     hinge.position.set(0, ARM_BOT + 0.006, 0);
     this.armPivot.add(hinge);
-    this.armPivot.add(hinge);
 
-    // ② 连杆：从摇杆下端向右拉到电机偏心销（**不随摆轮转**，两端每帧重算）
-    const barY = ROD_Y;
-    // ★ 横梁只在"线圈右侧"这一段露出（实物图上丝印就在这一段），
-    //   左边那段被线圈挡住，不必建，否则会从线圈下方露出一条白条。
-    const barX0 = -0.060, barX1 = 0.075;  // 连杆下方的横梁段（摇杆下端 → 电机左侧）
-    const bar = this._box(barX1 - barX0, 0.016, 0.012, dark);
-    bar.position.set((barX1 + barX0) / 2, barY, ARM_Z + 0.006);
-    g.add(bar);
-    this._edges(bar, 0x141a1f, 0.45);
-
-    // ③ 横梁上的丝印（实物图："该连杆右侧连接电机"）
-    //   ★ 横梁只有 16 mm 高，字要按 10 mm 高排版，且贴在横梁**正面**（z 再往前 1 mm）
-    const cv = document.createElement('canvas');
-    cv.width = 1024; cv.height = 128;
-    const c2 = cv.getContext('2d');
-    c2.fillStyle = '#c3c9cf';
-    c2.fillRect(0, 0, 1024, 128);
-    c2.fillStyle = '#33393f';
-    c2.font = '600 74px "Microsoft YaHei", sans-serif';
-    c2.textAlign = 'center';
-    c2.textBaseline = 'middle';
-    c2.fillText('该连杆右侧连接电机', 512, 68);
-    const label = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.140, 0.0175),
-      new THREE.MeshBasicMaterial({ map: this._tex(cv), transparent: true })
-    );
-    label.position.set((barX0 + barX1) / 2, barY, ARM_Z + 0.0128);
-    g.add(label);
-    // 连杆从竖向臂一路延伸到横梁起点的连接段（被线圈遮住，用深色短柱即可）
-    const linkSeg = this._box(barX0 + 0.010, 0.013, 0.010, dark);
-    linkSeg.position.set(barX0 / 2, barY, ARM_Z + 0.006);
-    g.add(linkSeg);
-
-    // ④ 竖向臂与横梁之间的销轴（摆轮转动时臂绕轮心摆、横梁不动，销轴处是小幅位移）
-    this.pin = this._cyl(0.0055, 0.020, metal, 'z', 14);
-    this.pin.position.set(WHEEL_X, barY + 0.004, ARM_Z);
-    g.add(this.pin);
+    // ② 连杆直接从摇杆下端横向接到电机转盘（**不随摆轮转**，两端每帧重算）
+    //   ★ 原来这里还有一条带丝印「该连杆右侧连接电机」的横梁 + 连接段 + 销轴，
+    //     实物上并没有这根梁，连杆本身就是那段横向件 —— 全部删掉。
 
     // ⑤ 横梁右端与电机偏心盘之间的短连杆（每帧更新两端点）
     //   ★★ 两端点算的是**世界坐标**，所以这两个 mesh 必须挂在 scene 根上，
@@ -963,23 +928,39 @@ export class BohrBench {
     // 砝码基准高度（吊线长度 9.8 cm）
     this._weightY0 = 0.182 - 0.030 - 0.055;   // 转盘下切点 − 吊线长（5.5 cm）
 
-    // ⑩ 棉线：摆轮（绕在轮缘的小鼓上）→ 传感器转盘
-    //   ★ 用一根细圆柱（Line 没有粗细，远看不清），两端每帧更新
-    const threadMat = new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.85 });
-    this.thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.3, 5), threadMat);
-    this.thread.frustumCulled = false;
-    this._yawGroup.add(this.thread);
-    // 摆轮侧的**绕线轴**（★ 装在转轴**后端**，棉线从这里引出到传感器）
-    //   ★ 原来做成"盘前的鼓"，实物是从转轴**后面**引线出来的。
+    // ⑩ 棉线：**在转轴上绕两圈** → 从上方拉到滑轮 → 垂下吊砝码
+    //   ★ 原来只有一段直圆柱（轴下切点 → 滑轮），看不出"绕在轴上"。
+    //   现在拆三段：① 轴上的螺旋线圈（2 圈）②轴顶 → 滑轮顶 的悬线 ③滑轮外侧垂下到砝码
+    const threadMat = new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.9 });
+
+    // 摆轮侧的**绕线轴**（★ 装在转轴**后端**，棉线绕在它上面）
+    this._drumZ = WHEEL_Z - WHEEL_T / 2 - 0.030;   // 轴中心 z（盘后 30 mm）
     const drum = this._cyl(0.020, 0.030, this._metal(0x9aa3ab, 0.35, 0.85), 'z', 24);
-    drum.position.set(WHEEL_X, WHEEL_Y, WHEEL_Z - WHEEL_T / 2 - 0.030);
+    drum.position.set(WHEEL_X, WHEEL_Y, this._drumZ);
     this._yawGroup.add(drum);
     this.drum = drum;
     // 绕线轴外端的挡边（线不会滑脱）
-    const flange = this._cyl(0.024, 0.004, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 24);
-    flange.position.set(WHEEL_X, WHEEL_Y, WHEEL_Z - WHEEL_T / 2 - 0.046);
+    const flange = this._cyl(0.026, 0.004, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 24);
+    flange.position.set(WHEEL_X, WHEEL_Y, this._drumZ - 0.016);
     this._yawGroup.add(flange);
-    this._drumFaceZ = WHEEL_Z - WHEEL_T / 2 - 0.044;   // 棉线引出平面（轴后端）
+    this._drumCoilZ0 = this._drumZ + 0.010;   // 第一圈的位置（靠盘侧）
+    this._drumFaceZ = this._drumZ + 0.010;    // 悬线从轴面顶部引出
+
+    // ① 绕在轴上的两圈（两个环，贴在轴面上；挂在转轴组里，随摆轮一起转）
+    this.threadCoils = new THREE.Group();
+    this.threadCoils.position.set(WHEEL_X, WHEEL_Y, 0);
+    this._yawGroup.add(this.threadCoils);
+    for (let i = 0; i < 2; i++) {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.0205, 0.0007, 5, 36), threadMat);
+      t.position.set(0, 0, this._drumCoilZ0 - i * 0.006);
+      t.frustumCulled = false;
+      this.threadCoils.add(t);
+    }
+
+    // ② 轴顶 → 滑轮顶 的悬线（每帧按端点重算）
+    this.thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.6, 5), threadMat);   // 标称 0.6 m（实际跨度约 0.42 m）
+    this.thread.frustumCulled = false;
+    this._yawGroup.add(this.thread);
   }
 
   // ═══════════════════════════════════════ 整机极小的水平摆角（照 2D 版：不要斜放太多）
@@ -1076,16 +1057,18 @@ export class BohrBench {
       }
     }
 
-    // 棉线：从**转轴后端的绕线轴**切点 → 传感器转盘切点
+    // 棉线：**从轴顶**（绕了两圈的轴面顶部）→ **滑轮顶**（不是从下面穿过去）
     if (this.thread) {
-      const a = new THREE.Vector3(WHEEL_X, WHEEL_Y - 0.020, this._drumFaceZ);   // 绕线轴正下方切点
-      const b = new THREE.Vector3(SENS_X, BASE_H + 0.182 + 0.030, SENS_Z);
+      const a = new THREE.Vector3(WHEEL_X, WHEEL_Y + 0.0205, this._drumFaceZ);   // 轴面顶部
+      const b = new THREE.Vector3(SENS_X, BASE_H + 0.182 + 0.030, SENS_Z);        // 滑轮上切点
       const dir = new THREE.Vector3().subVectors(b, a);
       const len = dir.length();
       this.thread.position.copy(a).addScaledVector(dir, 0.5);
-      this.thread.scale.set(1, len / 0.3, 1);
+      this.thread.scale.set(1, len / 0.6, 1);
       this.thread.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     }
+    // 绕在轴上的两圈：跟着转轴一起转（挂在 _yawGroup 外的独立组里，只用 z 不变）
+    if (this.threadCoils) this.threadCoils.rotation.z = th;
 
     // 阻尼线圈：通电时极面之间的磁场光晕变亮，看得出"线圈在工作"
     const i = this.state.current || 0;
