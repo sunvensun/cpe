@@ -845,7 +845,7 @@ export class BohrBench {
     // ⑫ 偏心圆盘（★ 连杆就接在它上面 —— 盘要够大、销要露出来）
     //   偏心量 = 11 mm，正好是摆幅 θ₀ 的来源：连杆行程 2×11 = 22 mm。
     this.crank = new THREE.Group();
-    this.crank.position.set(0, 0.030, 0.036);   // 盘贴在电机前端外侧（薄盘）
+    this.crank.position.set(0, 0.030, 0.040);   // ★ 装在电机前面板转盘（12）之上，销在偏心处
     g.add(this.crank);
     // 盘体：φ44（比电机 φ48 略小），带一圈刻度便于看出在转
     const disc = this._cyl(0.044, 0.006, metal, 'z', 48);   // 薄盘 φ88（偏心 30，盘要够大）
@@ -877,20 +877,21 @@ export class BohrBench {
       depthWrite: false, side: THREE.DoubleSide,
     });
     this._reg(glassMat, 0x9fc6de);
-    const pl = this._cyl(0.025, 0.003, glassMat, 'z', 40);
-    pl.position.set(0, 0.030, -0.040);   // 装在电机后端（不挡偏心盘与连杆）
+    // ★ 相位转盘（12）在电机**前端**、比偏心盘更大，刻度朝外
+    const pl = this._cyl(0.062, 0.004, glassMat, 'z', 48);
+    pl.position.set(0, 0.030, 0.0305);
     g.add(pl);
     // 转盘刻度（一圈细线 + 一个标记点）
     for (let i = 0; i < 36; i++) {
       const a = (i / 36) * Math.PI * 2;
-      const tick = this._box(i % 9 === 0 ? 0.0050 : 0.0028, 0.0011, 0.0010,
+      const tick = this._box(i % 9 === 0 ? 0.0055 : 0.0030, 0.0012, 0.0010,
         this._plastic(0x1d4c7d, 0.6, 0.1));
-      tick.position.set(Math.cos(a) * 0.0215, 0.030 + Math.sin(a) * 0.0215, -0.0384);
+      tick.position.set(Math.cos(a) * 0.0585, 0.030 + Math.sin(a) * 0.0585, 0.0332);
       tick.rotation.z = a;
       g.add(tick);
     }
     const mark = this._box(0.0070, 0.0040, 0.0012, this._plastic(0xd8452f, 0.5, 0.15));
-    mark.position.set(0, 0.030 + 0.0215, -0.0382);
+    mark.position.set(0, 0.030 + 0.0585, 0.0334);
     g.add(mark);
 
     // ⑱ 短连杆在 _buildRod 里建（横梁右端 ←→ 偏心销）
@@ -1001,28 +1002,34 @@ export class BohrBench {
 
     const driveA = this.state.driveAngle || 0;
 
-    // 摇杆：与摆轮**同轴**，跟着摆轮一起转（这就是"摇杆扭转弹簧"的那一端）
-    if (this.armPivot) this.armPivot.rotation.z = th;
+    // ★★ 只有**电机在转（受迫/拍频）**时，摇杆和连杆才动 —— 这是机械事实：
+    //    自由振动、阻尼振动时电机断电停转，偏心盘不动 → 连杆不动 → 摇杆不动，
+    //    摇杆外端（箭头）也就一直顶着弹簧外圈。摆轮是**靠弹簧自身扭转**在振。
+    //    ★ 原来无条件写 armPivot.rotation.z = th，等于把摇杆焊在摆轮上，自由振动时也在摆。
+    const driving = this.state.mode === 'forced' || this.state.mode === 'beat';
+
+    // 摇杆：与摆轮同轴，**只在电机驱动时**跟着摆（受迫振动下摇杆角 = 摆轮角）
+    if (this.armPivot) this.armPivot.rotation.z = driving ? th : 0;
 
     // 偏心盘转
-    if (this.crank) this.crank.rotation.z = driveA;
+    if (this.crank) this.crank.rotation.z = driving ? driveA : 0;
 
-    // 连杆：偏心销 → **摇杆下端**（摇杆随摆轮摆，所以端点每帧重算）
+    // 连杆：偏心销 → **摇杆下端**（两端每帧重算；不驱动时两端都不动，杆自然静止）
     if (this.rod && this.crank) {
       const pinR = CRANK_E;
-      const a = driveA;
+      const a = driving ? driveA : 0;
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
         BASE_H + 0.140 + Math.sin(a) * pinR,   // 电机中心 y = BASE_H+140 mm = 185 mm（与摇杆下端等高）
-        MOTOR_Z + 0.036 + 0.054   // 销端头（crank z=36 mm + 销端 54 mm）
+        MOTOR_Z + 0.040 + 0.0655  // 销端头（crank z=40 mm + 销端 65.5 mm）
       );
-      // 摇杆下端铰点：摇杆是 45 mm 短臂，绕轮心转 th
-      //   (x,y) = (0, −armR) 旋转 th 后 → (−armR·sin th, −armR·cos th)
+      // 摇杆下端铰点：绕轮心转 armTh（不驱动时为 0，即正下方）
+      const armTh = driving ? th : 0;
       const armR = WHEEL_Y - ROD_Y - 0.012;    // 摇杆长臂：轮心到摇杆下端（≈145 mm）
       const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
       const rodBottom = new THREE.Vector3(
-        WHEEL_X - armR * Math.sin(th),
-        WHEEL_Y - armR * Math.cos(th),
+        WHEEL_X - armR * Math.sin(armTh),
+        WHEEL_Y - armR * Math.cos(armTh),
         armZ
       );
       const dir = new THREE.Vector3().subVectors(rodBottom, p1);
