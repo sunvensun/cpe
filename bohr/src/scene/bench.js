@@ -23,7 +23,7 @@ const D2R = Math.PI / 180;
 // ══════════════ 关键尺寸（m）
 const BASE_W = 0.66, BASE_D = 0.38, BASE_H = 0.045;
 const WHEEL_R = 0.150;                    // 摆轮半径（φ300）
-const WHEEL_T = 0.016;                    // 摆轮厚度
+const WHEEL_T = 0.006;                    // 摆轮厚度（薄盘，与刻度环同厚）
 const WHEEL_Y = BASE_H + 0.185;           // 轮心高度
 const WHEEL_Z = -0.015;                   // 轮面所在 z（略靠后）
 const WHEEL_X = -0.055;                   // 摆轮偏左，右侧留给电机与传感器（实物布置）
@@ -37,7 +37,7 @@ const COIL_R = 0.030;
 
 // 外刻度盘（贴在摆轮正面之前，固定不动）
 const DIAL_R = WHEEL_R * 1.28;                     // 刻度环外径
-const DIAL_Z = WHEEL_Z + WHEEL_T / 2 + 0.126;   // ★ 往前挪：指针落进刻度带的缺口里（同实物图）
+const DIAL_Z = WHEEL_Z;                              // ★ 与摆轮**同一平面**（实物：刻度环套在摆轮外，共面）
 
 // 电机与连杆（驱动）
 const MOTOR_X = 0.274, MOTOR_Z = -0.050;  // 横梁右端后下方：偏心销经短连杆接横梁
@@ -401,9 +401,9 @@ export class BohrBench {
 
     // ★ ⑥ 6 个孔：**已经是真的洞了**（ExtrudeGeometry 挖出来的），
     //   只需在孔壁加一圈深色内衬，让孔的"厚度"看得出来（否则从侧面看像是没有孔壁）。
-    const holeWallMat = this._metal(0x14191d, 0.62, 0.35);
+    const holeWallMat = this._metal(0x39434a, 0.55, 0.55);   // 薄盘孔壁：中灰，不要近黑（否则一圈黑箍）
     holeWallMat.userData.nolight = true;
-    this._reg(holeWallMat, 0x14191d);
+    this._reg(holeWallMat, 0x39434a);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + Math.PI / 2;
       const cx = Math.cos(a) * HOLE_YZ, cy = Math.sin(a) * HOLE_YZ;
@@ -417,8 +417,8 @@ export class BohrBench {
       // 孔口的细暗边（正面看孔壁就是一圈暗色；没有它孔缘会显得"发白、不像洞"）
       for (const zz of [WHEEL_T / 2, -WHEEL_T / 2]) {
         const lip = new THREE.Mesh(
-          new THREE.RingGeometry(HOLE_R * 0.995, HOLE_R * 1.12, 40),
-          new THREE.MeshBasicMaterial({ color: 0x0d1114, transparent: true, opacity: 0.8, depthWrite: false })
+          new THREE.RingGeometry(HOLE_R * 1.0, HOLE_R * 1.06, 40),
+          new THREE.MeshBasicMaterial({ color: 0x0d1114, transparent: true, opacity: 0.45, depthWrite: false })
         );
         lip.position.set(cx, cy, zz + (zz > 0 ? 0.0005 : -0.0005));
         pivot.add(lip);
@@ -440,7 +440,8 @@ export class BohrBench {
     ptrMat.userData.nolight = true;
     this._reg(ptrMat, 0x454d55);
     // ★ 指针必须比轴套（轮心凸台）更靠前，否则针根那一截会被凸台盖住、看起来像没指针
-    const PT_Z = WHEEL_T / 2 + 0.016;   // ★ 抬到盘面之上 16 mm：挖孔后盘面是挤出体，贴太近会被自己的前表面挡
+    // ★ 薄盘 + 刻度环共面：指针只比盘面高 6 mm，针尖正好落在同一平面的刻度环上
+    const PT_Z = WHEEL_T / 2 + 0.006;
     const PH = 0.0018;                     // 针半宽（很细，只有 3.6 mm）
     const P0 = 0.002;                       // 起于轮心旁
     const P1 = WHEEL_R * 1.22;              // 针尖：伸进刻度环里（环 1.02R~1.19R）
@@ -500,14 +501,15 @@ export class BohrBench {
       );
       g.add(ring);
     }
-    // 环背面的薄板（让刻度环看起来是实体，不是一片纸）
+    // 环背面的托板（让刻度环看起来是实体，不是一片纸）
+    //   ★ 厚度跟随摆轮：共面后若用厚板，从侧面看会比轮子还厚，就不像"同一块玻璃上的一圈刻度"了
     const backing = new THREE.Mesh(
       new THREE.RingGeometry(R_IN * 0.995, R_OUT * 1.005, 160, 1),
       new THREE.MeshStandardMaterial({ color: 0x1b2126, roughness: 0.75, metalness: 0.25, side: THREE.DoubleSide })
     );
     backing.material.userData.nolight = true;
     this._reg(backing.material, 0x1b2126);
-    backing.position.z = -0.0035;
+    backing.position.z = -0.0012;     // 紧贴刻度面之后（薄片）
     g.add(backing);
   }
 
@@ -886,7 +888,10 @@ export class BohrBench {
     spoke.position.z = 0.0055;
     this.sensWheel.add(spoke);
 
-    // ⑯ 砝码（约 20 g，挂在传感器转盘下方，把棉线拉紧）
+    // ⑯ 砝码（约 20 g，吊在传感器转盘下方，把棉线拉紧）
+    //   ★ 砝码是**用线吊着的重物 → 只能上下移动，不会转**。
+    //     原来写了 `weight.rotation.z = -th*7.5`，砝码会跟着转盘自转（像一个旋转的圆柱），
+    //     数学上对（也是绳子绕轴的自然结果）但**视觉上完全违反实物**：吊在线上的砝码永远竖直。
     this.weight = new THREE.Group();
     g.add(this.weight);
     const wt = this._cyl(0.013, 0.026, this._metal(0x8d99a3, 0.35, 0.85), 'y', 16);
@@ -894,6 +899,15 @@ export class BohrBench {
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.005, 0.0014, 6, 12, Math.PI), metal);
     hook.position.set(0, 0.016, 0);
     this.weight.add(hook);
+    // 砝码的吊线（从转盘切点垂下来；两端每帧更新，砝码怎么上下都连着）
+    this.weightLine = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0006, 0.0006, 0.1, 5),
+      new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.9 })
+    );
+    this.weightLine.frustumCulled = false;
+    g.add(this.weightLine);
+    // 砝码基准高度（吊线长度 9.8 cm）
+    this._weightY0 = 0.182 - 0.030 - 0.055;   // 转盘下切点 − 吊线长（5.5 cm）
 
     // ⑩ 棉线：摆轮（绕在轮缘的小鼓上）→ 传感器转盘
     //   ★ 用一根细圆柱（Line 没有粗细，远看不清），两端每帧更新
@@ -962,15 +976,25 @@ export class BohrBench {
       }
     }
 
-    // 传感器转盘：它的轴是**自己的**，由棉线带动、转速与摆轮不是同一个轴
-    //   ★ 原来写 `rotation.z = th*7.5`，等于把转盘焊在摆轮上（绕自己的 z 转 7.5 倍摆角），
-    //     看起来像"摆轮转多少它就转多少"，实物上它只是被棉线拉着转的小轮。
+    // 传感器转盘：绕**自己的轴**被棉线带动，转速与摆轮不同轴
     if (this.sensWheel) this.sensWheel.rotation.z = th * 7.5;
 
-    // 砝码：吊在传感器转盘下方，随转盘转动略有升降
+    // ★ 砝码：**只上下移动，绝不转动**（吊在线上的重物永远竖直）
+    //   升降量 = 转盘放出的线长 = r·Δθ（转盘半径 30 mm，转角 th×7.5）
     if (this.weight) {
-      this.weight.position.set(0, 0.182 - 0.098, 0.026);
-      this.weight.rotation.z = -th * 7.5;
+      // 砝码升降 = 转盘放出/收回的线长；按实物限制在 ±3 cm 内（不然会甩到台面上）
+      const dy = Math.max(-0.030, Math.min(0.030, 0.030 * th * 7.5));
+      const wy = this._weightY0 - dy;
+      this.weight.position.set(0, wy, 0.058);   // ★ 挂在转盘**前侧**：立柱在 z=0，放原处会被完全挡住
+      this.weight.rotation.set(0, 0, 0);          // 明确清零，杜绝任何自转残留
+      // 吊线：从转盘下切点垂到砝码挂钩
+      if (this.weightLine) {
+        const top = 0.182 - 0.030;                 // 转盘下切点（相对传感器组）
+        const bot = wy + 0.016;                    // 挂钩位置
+        const len = Math.max(0.002, top - bot);
+        this.weightLine.position.set(0, (top + bot) / 2, 0.058);
+        this.weightLine.scale.set(1, len / 0.1, 1);
+      }
     }
 
     // 棉线：从摆轮绕线鼓上方切点 → 传感器转盘切点
