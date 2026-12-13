@@ -37,10 +37,11 @@ const COIL_R = 0.030;
 
 // 外刻度盘（贴在摆轮正面之前，固定不动）
 const DIAL_R = WHEEL_R * 1.28;                     // 刻度环外径
+const SPRING_R1 = 0.108;                          // 蜗卷弹簧外半径（摇杆箭头插在这里）
 const DIAL_Z = WHEEL_Z;                              // ★ 与摆轮**同一平面**（实物：刻度环套在摆轮外，共面）
 
 // 电机与连杆（驱动）
-const MOTOR_X = 0.274, MOTOR_Z = -0.050;  // 横梁右端后下方：偏心销经短连杆接横梁
+const MOTOR_X = 0.130, MOTOR_Z = -0.048;  // 摆轮右下：偏心销经连杆接摇杆下端
 const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻尼线圈下方）
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
@@ -185,7 +186,11 @@ export class BohrBench {
     for (const { mat, base } of (this._mats || [])) {
       const lum = 0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b;
       // 标了 nolight 的件（黑色摆轮、刻度盘底）不参与提亮，否则在白底上整块消失
-      const k = !light ? 1.0 : (mat.userData.nolight ? 1.55 : (lum > 0.30 ? 0.62 : 2.6));
+      // ★ 三种档位：noAdjust = 原样不动（弹簧等必须保色的件）、nolight = 浅色略提、
+      //   其余按明度分流（深色 ×2.6 / 浅色 ×0.62）
+      const k = !light ? 1.0
+        : (mat.userData.noAdjust ? 1.0
+          : (mat.userData.nolight ? 1.55 : (lum > 0.30 ? 0.62 : 2.6)));
       mat.color.copy(base).multiplyScalar(k).convertSRGBToLinear().convertLinearToSRGB();
       if (mat._m0 === undefined) mat._m0 = mat.metalness;
       mat.metalness = light ? mat._m0 * 0.45 : mat._m0;
@@ -389,15 +394,8 @@ export class BohrBench {
     rim2.position.z = -WHEEL_T / 2;
     pivot.add(rim2);
 
-    // ★ 盘面同心圆纹（实物图上是一圈圈轧制纹理，**不是十字辐条**）
-    const grooveMat = this._metal(0x3f484f, 0.62, 0.3);
-    for (let i = 1; i <= 4; i++) {
-      const rr = WHEEL_R * (0.16 + i * 0.175);
-      if (rr > WHEEL_R * 0.94) break;
-      const g = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.00055, 4, 96), grooveMat);
-      g.position.z = WHEEL_T / 2 + 0.0006;
-      pivot.add(g);
-    }
+    // ★ 盘面不再画同心圆周线 —— 那几圈纯装饰、没有物理含义，实物盘面是平的。
+    //   （原先为了"仿真轧制纹理"加过 4 个 TorusGeometry，已删）
 
     // ★ ⑥ 6 个孔：**已经是真的洞了**（ExtrudeGeometry 挖出来的），
     //   只需在孔壁加一圈深色内衬，让孔的"厚度"看得出来（否则从侧面看像是没有孔壁）。
@@ -446,11 +444,12 @@ export class BohrBench {
     const P0 = 0.002;                       // 起于轮心旁
     const P1 = WHEEL_R * 1.22;              // 针尖：伸进刻度环里（环 1.02R~1.19R）
     const s = new THREE.Shape();
-    s.moveTo(-PH, P0);
-    s.lineTo(PH, P0);
-    s.lineTo(PH * 0.9, P1 - 0.026);
-    s.lineTo(0.0003, P1);
-    s.lineTo(-PH * 0.9, P1 - 0.026);
+    // ★ 避免与摇杆（12 点方向）重叠：指针改到 **9 点方向**（−x），并**整体转 −90°**
+    s.moveTo(P0, -PH);
+    s.lineTo(P0, PH);
+    s.lineTo(P1 - 0.026, PH * 0.9);
+    s.lineTo(P1, 0.0003);
+    s.lineTo(P1 - 0.026, -PH * 0.9);
     s.closePath();
     const ptrGeo = new THREE.ExtrudeGeometry(s, { depth: 0.0022, bevelEnabled: false });
     ptrGeo.translate(0, 0, -0.0011);
@@ -660,39 +659,44 @@ export class BohrBench {
     this._yawGroup.add(g);
     this.springGroup = g;
 
-    const steel = this._metal(0xd0d7dd, 0.28, 0.9);
+    // ★ 弹簧在盘前、要压在白底上：浅色主题下亮银会糊成背景 → 用暗钢色 + noAdjust 原样不动
+    const steel = this._metal(0x5b6672, 0.30, 0.92);
+    steel.userData.noAdjust = true;
 
-    // ⑤ 蜗卷弹簧：平面螺线，一端连在转轴上、另一端固定在机架上
-    //   ★ 螺线要**绕够圈数**才有"发条"的样子；只画 1 圈多会看成同心圆环。
+    // ⑤ 蜗卷弹簧（★ 在**盘前**）：内端固定在**转轴**上、外端固定在**摇杆**上
+    //   ★ 螺线要绕够圈数才有"发条"的样子；只画 1 圈多会看成同心圆环。
+    //   ★ 外端半径要留在摇杆箭头能插进去的位置（r1≈0.104），这样"摇杆扭弹簧"看得懂。
     const pts = [];
-    const turns = 2.2, r0 = 0.014, r1 = 0.104;
-    const N = 260;
-    const a0 = Math.PI * 0.62;
+    const turns = 1.6, r0 = 0.016, r1 = SPRING_R1;
+    const N = 280;
+    const a0 = Math.PI * 0.5;                  // 外端从正上方开始（箭头朝上）
     for (let i = 0; i <= N; i++) {
       const t = i / N;
-      const a = a0 - t * turns * Math.PI * 2;   // 向内旋
-      const r = r1 + (r0 - r1) * t;
+      const a = a0 + t * turns * Math.PI * 2;   // 向外旋
+      const r = r0 + (r1 - r0) * t;
       pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0));
     }
     const curve = new THREE.CatmullRomCurve3(pts);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 300, 0.0020, 6, false), steel);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 320, 0.0018, 6, false), steel);
     tube.castShadow = true;
     this.springMesh = tube;
 
-    // ★ 弹簧在**盘后**（实物图正面只看到簧圈不被轮缘遮住的那一段）。
-    //   内端随摆轮转、外端固定在机架上 —— 用一个枢轴包住，枢轴只做小幅扭转。
+    // ★ 弹簧在**盘前**（实物图正面就看得见一整盘发条），压在摆轮前面 18 mm
     this.springPivot = new THREE.Group();
-    this.springPivot.position.set(WHEEL_X, WHEEL_Y, WHEEL_Z - WHEEL_T / 2 - 0.010);
+    this.springPivot.position.set(WHEEL_X, WHEEL_Y, WHEEL_Z + WHEEL_T / 2 + 0.018);
     this.springPivot.add(tube);
     this._yawGroup.add(this.springPivot);
 
-    // 外端固定块（压住弹簧外圈，接在三角支架上）
-    const clamp = this._box(0.016, 0.014, 0.010, this._metal(0x6f7a84, 0.45, 0.6));
-    clamp.position.set(Math.cos(a0) * r1, Math.sin(a0) * r1, -0.004);
+    // 内端固定块（压在转轴上，随轴转）
+    const hubClamp = this._box(0.020, 0.008, 0.008, this._metal(0x6f7a84, 0.45, 0.6));
+    hubClamp.position.set(r0 * 0.6, 0, 0.002);
+    this.springPivot.add(hubClamp);
+
+    // 外端固定块（夹在**摇杆**箭头处，不是机架）
+    const clamp = this._box(0.014, 0.010, 0.009, this._metal(0x9aa3ab, 0.4, 0.7));
+    clamp.position.set(Math.cos(a0) * r1, Math.sin(a0) * r1, 0.001);
     this.springPivot.add(clamp);
-    const screw = this._cyl(0.0028, 0.012, this._metal(0x9aa3ab, 0.3, 0.9), 'z', 10);
-    screw.position.set(Math.cos(a0) * r1, Math.sin(a0) * r1, -0.012);
-    this.springPivot.add(screw);
+    this._springEndLocal = new THREE.Vector3(Math.cos(a0) * r1, Math.sin(a0) * r1, 0);
   }
 
   // ═══════════════════════════════════════ ⑱ 连杆（实物图：盘下这根深灰横梁）
@@ -704,24 +708,52 @@ export class BohrBench {
     const dark = this._plastic(0x3b4249, 0.55, 0.45);
     const metal = this._metal(0x9aa3ab, 0.32, 0.88);
 
-    // ① 竖向臂：从轮心（藏在盘后）连到盘下 —— 转轴处随摆轮转，所以做在 wheelPivot 之外、
-    //    用一个独立的枢轴，位置与轮心重合，跟着 θ 转。
+    // ① 摇杆：**与摆轮同轴**（转轴就是摆轮转轴）
+    //   实物：摇杆一根竖直条，**上端箭头插进蜗卷弹簧的外端簧圈**，**下端接连杆**。
+    //   ★ 所以摇杆要**向上**穿过盘面（到弹簧外圈），向下伸到连杆 —— 是"上下一根杆"。
     this.armPivot = new THREE.Group();
-    const ARM_Z = WHEEL_Z - WHEEL_T / 2 - 0.020;   // 盘后 20 mm：整条臂在盘后，正面看不见
+    const ARM_Z = WHEEL_Z + WHEEL_T / 2 + 0.030;   // ★ 盘**前** 30 mm（弹簧也在盘前，摇杆要够到它）
     this.armPivot.position.set(WHEEL_X, WHEEL_Y, ARM_Z);
     this._yawGroup.add(this.armPivot);
 
-    const armLen = WHEEL_Y - ROD_Y + 0.004;
-    const arm = this._box(0.016, armLen, 0.008, dark);
-    arm.position.set(0, -armLen / 2 + 0.002, 0);
-    this.armPivot.add(arm);
-    this._edges(arm, 0x141a1f, 0.5);
+    // ★ 摇杆是**短臂**：上端到弹簧外圈（箭头）、下端只伸出 45 mm 接连杆。
+    //   机构学上必须短：摇杆短 → 同样 11 mm 偏心行程对应约 16° 摆角，连杆长度才近乎守恒。
+    const ARM_TOP = SPRING_R1 - 0.030;   // 箭头尖到弹簧外圈内侧
+    const ARM_BOT = -0.045;              // ★ 下端只伸 45 mm（原来伸到台面，杆太长、端点行程对不上）
+    const armLen = ARM_TOP - ARM_BOT;
 
-    // ② 横梁：从竖向臂底端向右拉到电机（**固定件**，不随摆轮转）
+    // 摇杆本体（窄铝条，从轴心向下穿出盘缘）
+    const arm = this._box(0.012, armLen, 0.006, this._metal(0xc3cad1, 0.4, 0.65));
+    arm.position.set(0, (ARM_TOP + ARM_BOT) / 2, 0);
+    this.armPivot.add(arm);
+    this._edges(arm, 0x4a545c, 0.5);
+
+    // 摇杆**上端的箭头**（插在弹簧外端的两圈之间；实物就是一片箭羽）
+    const arrowShape = new THREE.Shape();
+    arrowShape.moveTo(0, 0.026);          // 箭头尖
+    arrowShape.lineTo(0.010, 0.006);
+    arrowShape.lineTo(0.0035, 0.008);
+    arrowShape.lineTo(0.0035, -0.010);
+    arrowShape.lineTo(-0.0035, -0.010);
+    arrowShape.lineTo(-0.0035, 0.008);
+    arrowShape.lineTo(-0.010, 0.006);
+    arrowShape.closePath();
+    const arrowGeo = new THREE.ExtrudeGeometry(arrowShape, { depth: 0.006, bevelEnabled: false });
+    arrowGeo.translate(0, 0, -0.003);
+    const arrow = new THREE.Mesh(arrowGeo, this._metal(0xd6dde3, 0.3, 0.85));
+    arrow.position.set(0, ARM_TOP - 0.024, 0.0040);   // 略往前，压在弹簧外侧
+    this.armPivot.add(arrow);
+
+    // 摇杆下端的铰座（连杆套环套在这里）
+    const hinge = this._box(0.020, 0.016, 0.014, this._metal(0x6f7a84, 0.45, 0.6));
+    hinge.position.set(0, ARM_BOT + 0.008, 0);
+    this.armPivot.add(hinge);
+
+    // ② 连杆：从摇杆下端向右拉到电机偏心销（**不随摆轮转**，两端每帧重算）
     const barY = ROD_Y;
     // ★ 横梁只在"线圈右侧"这一段露出（实物图上丝印就在这一段），
     //   左边那段被线圈挡住，不必建，否则会从线圈下方露出一条白条。
-    const barX0 = 0.007, barX1 = 0.300;   // 横梁从线圈右侧到电机左侧（固定）
+    const barX0 = -0.060, barX1 = 0.075;  // 连杆下方的横梁段（摇杆下端 → 电机左侧）
     const bar = this._box(barX1 - barX0, 0.016, 0.012, dark);
     bar.position.set((barX1 + barX0) / 2, barY, ARM_Z + 0.006);
     g.add(bar);
@@ -759,20 +791,20 @@ export class BohrBench {
     //   ★★ 两端点算的是**世界坐标**，所以这两个 mesh 必须挂在 scene 根上，
     //      不能挂进 _yawGroup（整机斜放 16°）—— 挂进去会被多转 16°，看起来"连杆飘到一边"。
     const rodMat = this._metal(0xb0b8bf, 0.35, 0.8);
-    this.rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.1, 10), rodMat);
+    this.rod = new THREE.Mesh(new THREE.CylinderGeometry(0.0050, 0.0050, 0.1, 12), rodMat);   // Ø10 连杆（200 mm 长，太细不像杆）
     this.rod.castShadow = true;
     this.scene.add(this.rod);
-    this.rodEnd = new THREE.Mesh(new THREE.TorusGeometry(0.0068, 0.0022, 6, 16), rodMat);
+    this.rodEnd = new THREE.Mesh(new THREE.TorusGeometry(0.0095, 0.0030, 8, 18), rodMat);
     this.scene.add(this.rodEnd);
     // 横梁右端的套环（这一端不随偏心盘动）
-    this.rodEnd2 = new THREE.Mesh(new THREE.TorusGeometry(0.0058, 0.0020, 6, 16), rodMat);
+    this.rodEnd2 = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0028, 8, 18), rodMat);
     this.scene.add(this.rodEnd2);
   }
 
   // ═══════════════════════════════════════ ⑪⑫⑱ 驱动电机 + 偏心轮 + 连杆
   _buildDrive() {
     const g = new THREE.Group();
-    g.position.set(MOTOR_X, BASE_H, MOTOR_Z);
+    g.position.set(MOTOR_X, BASE_H + 0.110, MOTOR_Z);   // ★ 抬到与摇杆下端等高（y≈185 mm），连杆近水平
     this._yawGroup.add(g);
     this.driveGroup = g;
 
@@ -791,7 +823,17 @@ export class BohrBench {
       g.add(fin);
     }
     // 电机座（落在底座上）
-    const mount = this._box(0.030, 0.026, 0.062, this._metal(0x8d99a3, 0.45, 0.55));
+    //   ★ 电机中心只在底座顶面上方 30 mm，机体会**一半埋进底座** —— 加一段立柱把它抬起来
+    // ★ 电机被抬到 185 mm 高，必须用一根立柱从底座托住（贴着电机左侧，别挡偏心盘）
+    const pillarH = 0.110;                       // 组内：从底座顶面(0)到电机座底
+    const pillar = this._box(0.020, pillarH, 0.020, this._metal(0x8d99a3, 0.48, 0.55));
+    pillar.position.set(-0.006, -0.055, 0);
+    g.add(pillar);
+    this._edges(pillar, 0x5d666e, 0.4);
+    const foot = this._box(0.046, 0.008, 0.050, this._metal(0x8d99a3, 0.5, 0.4));
+    foot.position.set(-0.006, -0.108, 0);
+    g.add(foot);
+    const mount = this._box(0.030, 0.026, 0.058, this._metal(0x8d99a3, 0.45, 0.55));
     mount.position.set(0, 0.013, 0);
     g.add(mount);
 
@@ -899,7 +941,13 @@ export class BohrBench {
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.005, 0.0014, 6, 12, Math.PI), metal);
     hook.position.set(0, 0.016, 0);
     this.weight.add(hook);
-    // 砝码的吊线（从转盘切点垂下来；两端每帧更新，砝码怎么上下都连着）
+    // ★ 砝码挂在转盘的**右侧切点**（x=+R），吊线从轮缘右下竖直垂下 ——
+    //   原来挂在正下方，看着像"粘在轮心下面"，看不出是绕在滑轮上的。
+    //   转盘半径 30 mm，吊线从**前侧**的轮缘槽竖直垂下（z 再往前 44 mm），
+    //   这样吊线既不穿支撑柱、也确实"绕在轮上"。
+    this._weightX = 0.030;      // 转盘半径：吊线从右侧**轮缘**切点垂下
+    this._weightZ = 0.014;      // 滑轮自身平面（槽的位置），不是轮面正前方
+    // 砝码的吊线（从转盘右侧切点垂下来；两端每帧更新，砝码怎么上下都连着）
     this.weightLine = new THREE.Mesh(
       new THREE.CylinderGeometry(0.0006, 0.0006, 0.1, 5),
       new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.9 })
@@ -938,39 +986,52 @@ export class BohrBench {
     this.state = { ...this.state, ...st };
     const th = this.state.theta;
 
-    // 摆轮转（指针、盘面纹理都跟着）
+    // 摆轮转（指针跟着）
     if (this.wheelPivot) this.wheelPivot.rotation.z = th;
 
-    // 蜗卷弹簧：外端固定在机架上，内端随摆轮转 —— 用整体轻微扭转近似
-    if (this.springMesh) this.springPivot.rotation.z = th * 0.021;
+    // 蜗卷弹簧：**内端固定在转轴**（随 th 转）、**外端固定在摇杆**上（摇杆也随 th 转）
+    //   → 弹簧两端同向同量转 = 整盘跟着转；真实的扭转（弹簧被扭了多少）体现在
+    //   摇杆与转轴之间的相对角，这里两者都等于 th，所以整盘刚性跟随即可。
+    if (this.springMesh) this.springPivot.rotation.z = th;
 
     const driveA = this.state.driveAngle || 0;
 
-    // 连杆竖向臂：跟着摆轮一起绕轮心摆（它就是"摆轮下面的那根梁"）
+    // 摇杆：与摆轮**同轴**，跟着摆轮一起转（这就是"摇杆扭转弹簧"的那一端）
     if (this.armPivot) this.armPivot.rotation.z = th;
 
-    // 偏心轮转
+    // 偏心盘转
     if (this.crank) this.crank.rotation.z = driveA;
 
-    // 短连杆：偏心轮销 → 横梁右端
+    // 连杆：偏心销 → **摇杆下端**（摇杆随摆轮摆，所以端点每帧重算）
     if (this.rod && this.crank) {
       const pinR = 0.011;
       const a = driveA;
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
-        BASE_H + 0.030 + Math.sin(a) * pinR,
+        BASE_H + 0.140 + Math.sin(a) * pinR,   // 电机中心 y = BASE_H+140 mm = 185 mm（与摇杆下端等高）
         MOTOR_Z + 0.036 + 0.054   // 销端头（crank z=36 mm + 销端 54 mm）
       );
-      const barRight = new THREE.Vector3(0.300, ROD_Y + 0.004, WHEEL_Z - WHEEL_T / 2 - 0.020 + 0.006);
-      const dir = new THREE.Vector3().subVectors(barRight, p1);
+      // 摇杆下端铰点：摇杆是 45 mm 短臂，绕轮心转 th
+      //   (x,y) = (0, −armR) 旋转 th 后 → (−armR·sin th, −armR·cos th)
+      const armR = 0.045;                      // ★ 与 _buildRod 的 ARM_BOT 一致
+      const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
+      const rodBottom = new THREE.Vector3(
+        WHEEL_X - armR * Math.sin(th),
+        WHEEL_Y - armR * Math.cos(th),
+        armZ
+      );
+      const dir = new THREE.Vector3().subVectors(rodBottom, p1);
       const len = dir.length();
       this.rod.position.copy(p1).addScaledVector(dir, 0.5);
-      this.rod.scale.set(1, len / 0.1, 1);
+      // ★ 连杆是**刚体**：长度必须固定，只允许平移 + 转向。
+      //   原来写 scale.y = len/0.1 会让杆"拉长"到 3 倍（端点几何不闭合时就露馅）。
+      this._rodLen = this._rodLen || len;          // 首帧长度作为标称长度
+      this.rod.scale.set(1, this._rodLen / 0.1, 1);
       this.rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       this.rodEnd.position.copy(p1);
-      // 另一端的套环跟着横梁右端走（横梁是固定件，端点不动）
+      // 摇杆端的套环跟着摇杆下端走
       if (this.rodEnd2) {
-        this.rodEnd2.position.copy(barRight);
+        this.rodEnd2.position.copy(rodBottom);
         this.rodEnd2.quaternion.copy(this.rod.quaternion);
         this.rodEnd2.rotateX(Math.PI / 2);
       }
@@ -985,14 +1046,14 @@ export class BohrBench {
       // 砝码升降 = 转盘放出/收回的线长；按实物限制在 ±3 cm 内（不然会甩到台面上）
       const dy = Math.max(-0.030, Math.min(0.030, 0.030 * th * 7.5));
       const wy = this._weightY0 - dy;
-      this.weight.position.set(0, wy, 0.058);   // ★ 挂在转盘**前侧**：立柱在 z=0，放原处会被完全挡住
+      this.weight.position.set(this._weightX, wy, this._weightZ);
       this.weight.rotation.set(0, 0, 0);          // 明确清零，杜绝任何自转残留
       // 吊线：从转盘下切点垂到砝码挂钩
       if (this.weightLine) {
         const top = 0.182 - 0.030;                 // 转盘下切点（相对传感器组）
         const bot = wy + 0.016;                    // 挂钩位置
         const len = Math.max(0.002, top - bot);
-        this.weightLine.position.set(0, (top + bot) / 2, 0.058);
+        this.weightLine.position.set(this._weightX, (top + bot) / 2, this._weightZ);
         this.weightLine.scale.set(1, len / 0.1, 1);
       }
     }
