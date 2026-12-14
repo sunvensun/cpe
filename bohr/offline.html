@@ -58437,11 +58437,13 @@ class BohrBench {
     hubClamp.position.set(r0 * 0.6, 0, 0.002);
     this.springPivot.add(hubClamp);
 
-    // 外端固定块（夹在**摇杆**箭头处，不是机架）
-    const clamp = this._box(0.014, 0.010, 0.009, this._metal(0x9aa3ab, 0.4, 0.7));
-    clamp.position.set(Math.cos(a0) * r1, Math.sin(a0) * r1, 0.001);
-    this.springPivot.add(clamp);
-    this._springEndLocal = new THREE.Vector3(Math.cos(a0) * r1, Math.sin(a0) * r1, 0);
+    // ★★ 外端固定块（弹簧夹持块）：**必须挂在摇杆 armPivot 上**，与摆杆相对固定 ——
+    //   摆杆不动它不动、摆杆摆动它跟着动（用户强调）。
+    //   原来挂在 springPivot（弹簧）上 → 它随**摆轮角 th** 转（自由振动时摇杆不动、它也转），
+    //   与摇杆不同步 —— 看起来就不像"夹在摇杆上"。
+    //   位置与弹簧外端重合（y=+46 mm），z 保持原世界 0.007（armPivot 局部 −0.011）。
+    this._springClampLocal = new THREE.Vector3(Math.cos(a0) * r1, Math.sin(a0) * r1, 0);
+    this._springEndLocal = this._springClampLocal.clone();
   }
 
   // ═══════════════════════════════════════ ⑱ 连杆（实物图：盘下这根深灰横梁）
@@ -58492,6 +58494,12 @@ class BohrBench {
     const arm = new THREE.Mesh(rockerGeo, this._metal(0xc9d0d6, 0.42, 0.6));
     this.armPivot.add(arm);
     this._edges(arm, 0x4a545c, 0.55);
+
+    // ★★ 弹簧外端的**夹持方块**（用户指的"方块"）：与摇杆**相对固定** —— 挂在 armPivot 上。
+    //   位置与弹簧外端圆角重合：y=+46 mm（正上方）、z 局部 −0.011（= 原 springPivot 世界 0.007）。
+    const clampBlock = this._box(0.014, 0.010, 0.009, this._metal(0x9aa3ab, 0.4, 0.7));
+    clampBlock.position.set(0, SPRING_R1, -0.011);
+    this.armPivot.add(clampBlock);
 
     // ★★ 弹簧夹持螺钉（图上 19）：把**蜗卷弹簧的外端**与**摇杆**夹在一起。
     //   ★ 原来放在 ARM_BOT+42 mm（摇杆最下方 −115 mm）—— 那里根本没有弹簧。
