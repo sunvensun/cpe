@@ -38,16 +38,18 @@ const COIL_R = 0.030;
 // 外刻度盘（贴在摆轮正面之前，固定不动）
 const DIAL_R = WHEEL_R * 1.28;                     // 刻度环外径
 const SPRING_R1 = 0.046;                          // 蜗卷弹簧外半径（盘心附近，外圈盘面留给指针）
-// ★ 偏心量 = 摇杆臂长 × sin(θ₀)。摇杆臂长已修正为 **202 mm**（轮心→摇杆下端），
-//   要得到 θ₀ = 11° 的摆幅，偏心须 **202×tan11° ≈ 39.3 mm**（原来按 157 mm 算成 30 mm 是错的）。
-const CRANK_E = 0.0393;
+// ★ 偏心量 = 摇杆臂长 × tan(θ₀) = 157 mm × tan11° ≈ 30.5 mm
+//   （曾一度误把摇杆臂长当成 202 mm —— 那是把轮心高度记成 275 mm 造成的，实际 WHEEL_Y=230 mm）
+const CRANK_E = 0.0305;
 const DIAL_Z = WHEEL_Z;                              // ★ 与摆轮**同一平面**（实物：刻度环套在摆轮外，共面）
 
 // 电机与连杆（驱动）
 const MOTOR_X = 0.315, MOTOR_Z = -0.0255; // 底板右端；z 前移使**偏心盘表面**几乎与摇杆端同平面（销只需露出 12 mm）
-const MOTOR_Y = 0.085;                    // 电机（偏心盘）中心高度 = 摇杆下端高度 → 连杆水平
-const ARM_LEN = 0.202;                    // 摇杆长臂：轮心 → 摇杆下端（与 ARM_BOT 同值）
+// ★ 电机中心不能与摇杆下端等高（0.073）：摇杆下端离底座只有 28 mm，电机（半径 24 mm）会撞底座。
+//   实物里连杆本来就是**略微上倾**的：从摇杆下端(0.073)连到电机销(0.105)，倾角仅 ≈5°。
+const MOTOR_Y = 0.105;
 const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻尼线圈下方）
+const ARM_LEN = WHEEL_Y - ROD_Y;         // 摇杆长臂：轮心 → 摇杆下端 = 157 mm（真实几何）
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
 // 传感器
@@ -727,7 +729,7 @@ export class BohrBench {
     const ARM_TOP = 0.130;
     //   ★★ 下端必须**严格**落在连杆轴线上（−202 mm = 轮心到 ROD_Y）。
     //      原来写 `+0.012`（−190 mm），摇杆比连杆端短 12 mm，视觉上连杆像"挂空"。
-    const ARM_BOT = -(WHEEL_Y - ROD_Y);            // −202 mm：与连杆左端重合
+    const ARM_BOT = -ARM_LEN;                      // −157 mm：与连杆左端重合
     const armLen = ARM_TOP - ARM_BOT;
 
     // 摇杆本体：上尖下宽的长条（用 Shape 画出锥形轮廓再挤出，比 Box 更像实物）
@@ -798,7 +800,7 @@ export class BohrBench {
       this._rodLen = Math.hypot(px - bx, py - by);
     }
     const g = new THREE.Group();
-    g.position.set(MOTOR_X, 0.055, MOTOR_Z);   // ★ 电机中心 y=85 mm = 摇杆下端高度 → 连杆**水平**
+    g.position.set(MOTOR_X, MOTOR_Y - 0.030, MOTOR_Z);   // ★ 电机中心 = 摇杆下端高度 → 连杆水平
     this._yawGroup.add(g);
     this.driveGroup = g;
 
@@ -819,8 +821,9 @@ export class BohrBench {
     // 电机座（直接坐在底座上）
     //   ★ 原来 mount 高 32 mm、底边世界 y=0.047，而底座顶面是 0.045 → **几乎贴死/穿模**。
     //     改成 16 mm 高、底边正好压在底座顶面（组内 −0.010），上沿顶住机体底（组内 +0.006）。
-    const mount = this._box(0.034, 0.016, 0.062, this._metal(0x8d99a3, 0.45, 0.55));
-    mount.position.set(0, -0.002, 0);
+    // 座高 36 mm：从底座顶面（组内 y = 0.045−0.075 = −0.030）到机体底（组内 0.006）
+    const mount = this._box(0.034, 0.036, 0.062, this._metal(0x8d99a3, 0.45, 0.55));
+    mount.position.set(0, -0.012, 0);
     g.add(mount);
     this._edges(mount, 0x5d666e, 0.4);
 
@@ -830,16 +833,16 @@ export class BohrBench {
     this.crank.position.set(0, 0.030, 0.0315);  // ★ 就是**电机前面板**上那个转盘（12），销在偏心处
     g.add(this.crank);
     // 盘体：φ44（比电机 φ48 略小），带一圈刻度便于看出在转
-    const disc = this._cyl(0.052, 0.006, metal, 'z', 52);   // 薄盘 φ104（偏心 39.3 mm，盘必须更大）
+    const disc = this._cyl(0.044, 0.006, metal, 'z', 48);   // 薄盘 φ88（偏心 30.5 mm）
     this.crank.add(disc);
     const discRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.0510, 0.0018, 6, 52), this._metal(0xc9d1d8, 0.3, 0.9)
+      new THREE.TorusGeometry(0.0430, 0.0018, 6, 48), this._metal(0xc9d1d8, 0.3, 0.9)
     );
     discRim.position.z = 0.0034;
     this.crank.add(discRim);
     // 盘面上的三条辐条（看得出转动）
     for (let i = 0; i < 3; i++) {
-      const sp = this._box(0.086, 0.0024, 0.0016, this._metal(0x6f7a84, 0.45, 0.6));
+      const sp = this._box(0.070, 0.0024, 0.0016, this._metal(0x6f7a84, 0.45, 0.6));
       sp.position.z = 0.0034;
       sp.rotation.z = (i / 3) * Math.PI * 2;
       this.crank.add(sp);
@@ -1028,13 +1031,7 @@ export class BohrBench {
     const wx = WHEEL_X, wy = WHEEL_Y, armR = ARM_LEN;
     const px = mx + Math.cos(a) * CRANK_E;
     const py = my + Math.sin(a) * CRANK_E;
-    // ★ 连杆定长**只按几何算一次**（偏心角 a=0 时销心 → 摇杆下端的距离），
-    //   不要用"首帧实测"，否则首帧的 armTh 会被自己污染、长度偏掉 → 摇杆摆动中心跑偏。
-    if (!this._rodLen) {
-        const px0 = MOTOR_X + CRANK_E, py0 = MOTOR_Y;                 // a=0 时销位于电机中心右侧
-      const bx0 = WHEEL_X, by0 = WHEEL_Y - ARM_LEN;                 // armTh=0 → 摇杆下端正下方
-      this._rodLen = Math.hypot(px0 - bx0, py0 - by0);
-    }
+    // ★ 连杆定长在 **_buildDrive() 里按设计摆角自洽算定**，这里直接用（不要再重算）
     const L = this._rodLen;
     // 设 φ 为摇杆角，则 B = (wx − armR sinφ, wy − armR cosφ)
     // 令 u = sinφ, v = cosφ（u²+v²=1）：
@@ -1124,7 +1121,7 @@ export class BohrBench {
       const a = driving ? driveA : 0;
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
-        0.085 + Math.sin(a) * pinR,             // 电机中心 y = 85 mm（与摇杆下端等高）
+        MOTOR_Y + Math.sin(a) * pinR,          // 电机（偏心盘）中心高度
         MOTOR_Z + 0.0315 + 0.0095 + 0.006   // 销中心（盘面 31.5 + 销 9.5 mm 处）
       );
       // 摇杆下端铰点：绕轮心转 armTh —— ★ 用上面**由偏心角反算**的那个 armTh，
