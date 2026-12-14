@@ -37,7 +37,7 @@ const state = {
   pwm: 900,            // 03 PWM
   pwm2: 860,           // 04 PWM
   u3: 7,               // 04 阻尼电压
-  power: true,
+  power: false,      // ★ 初始在「01 自由振动」→ 不需要电源（进入其他实验时 setExp 会自动打开）
   // 运行时
   mode: 'idle',        // idle | releasing | forced | beat
   t0: 0,               // 当前动作起始墙钟
@@ -119,6 +119,28 @@ function tick() {
     const pwm = state.mode === 'beat' ? state.pwm2 : state.pwm;
     th = thetaForced(state.simT, { pwm, beta, A0deg: 0 });
     state.driveAngle = TAU * freqOfPwm(pwm) * state.simT;
+
+    // ★ 受迫振动：振幅**基本稳定**后给出提示（可手动记录数据）
+    if (state.mode === 'forced' && !state.settled && state.simT >= (state.settleEnd || SETTLE)) {
+      state.settled = true;
+      setT('scope-hint', '振幅基本稳定 —— 可以手动记录数据了');
+      const jf = $('[data-t-judge="j-force"]');
+      if (jf) jf.textContent = '振幅基本稳定，可以记录数据';
+    }
+    // ★★ 拍频：采满 40 s 模拟时间后**自动停**（原来 stopT 设了但没人检查 → 永远不停）
+    if (state.mode === 'beat' && state.stopT && state.simT >= state.stopT) {
+      state.mode = 'idle';
+      state.theta = 0;
+      state.driveAngle = 0;
+      scopeRun = false;
+      setT('scope-hint', '采集完成 —— 点「对当前数据做 FFT」看频谱');
+      const jbr = $('[data-t="j-beat-run"]');
+      if (jbr) jbr.textContent = '采集完成（40 s）';
+      bench.update({ theta: 0, running: false, mode: 'idle', pwm: state.pwm2, current: currentNow(), power: state.power, driveAngle: 0 });
+      renderAll();
+      drawScope();
+      return;
+    }
   }
 
   state.theta = th;
@@ -160,7 +182,10 @@ function betaNow() {
 
 // ═══════════════════════════════════════ 01 自由振动 / 02 阻尼振动
 function startRelease(a0deg) {
-  if (!state.power) { toast('电源是关的 —— 先打开电源'); return; }
+  // ★ 释放摆轮**不要求电源**：自由/阻尼振动都是靠蜗卷弹簧发力（线圈只提供阻尼，不是动力）。
+  //   原来这里拦了 power → 自由振动（默认断电）根本放不了摆轮。
+  //   阻尼振动仍需要通电（线圈要通电才有阻尼电流）。
+  if (state.exp !== 'free' && !state.power) { toast('电源是关的 —— 先打开电源'); return; }
   if (state.mode !== 'idle') { toast('摆轮还在摆动，等它停下'); return; }
   const beta = betaNow();
   state.releaseA0 = a0deg;
@@ -754,6 +779,36 @@ function bind() {
   });
   act('sweep', autoSweep);
   act('beat', startBeat);
+  // ★ 停止（受迫）：电机停转、摆轮归零、恢复初始状态
+  act('stopForced', () => {
+    stopMotion();
+    state.theta = 0;
+    state.settled = false;
+    state.driveAngle = 0;
+    scopeData = [];
+    scopeRun = false;
+    setT('scope-hint', '已停止 —— 电机停转，摆轮回到平衡位置');
+    const jf = $('[data-t-judge="j-force"]');
+    if (jf) jf.textContent = '已停止';
+    bench.update({ theta: 0, running: false, mode: 'idle', pwm: state.pwm, current: currentNow(), power: state.power, driveAngle: 0 });
+    renderAll();
+    drawScope();
+    toast('已停止 —— 电机停转，摆轮回到平衡位置');
+  });
+  // ★ 停止/重置（拍频）：停采集、电机停转、摆轮归零
+  act('stopBeat', () => {
+    stopMotion();
+    state.theta = 0;
+    state.driveAngle = 0;
+    scopeData = [];
+    scopeRun = false;
+    setT('scope-hint', '已停止 —— 电机停转，摆轮回到平衡位置');
+    setT('j-beat-run', '已停止');
+    bench.update({ theta: 0, running: false, mode: 'idle', pwm: state.pwm2, current: currentNow(), power: state.power, driveAngle: 0 });
+    renderAll();
+    drawScope();
+    toast('已停止 —— 电机停转，摆轮回到平衡位置');
+  });
   act('spectrum', doSpectrum);
   act('compute', () => {
     renderResults();
@@ -814,11 +869,29 @@ function restartForced() {
   setTimeout(() => { startForced(); }, 30);
 }
 
+/** 电源按钮文字 + 显隐同步：自由振动下不需要电源，把按钮藏起来 */
+function syncPowerUI() {
+  const isFree = state.exp === 'free';
+  for (const b of $$('[data-action="power"]')) {
+    b.textContent = state.power ? '关闭电源' : '打开电源';
+    // 自由振动：电源按钮隐藏（不需要通电）
+    b.style.display = isFree ? 'none' : '';
+  }
+}
+
 function setExp(name) {
   if (state.exp === name) return;
   stopMotion();
   state.exp = name;
   state.theta = 0;
+  // ★★ 自由振动（01）**不需要电源**：线圈断电、电机停转 —— 进入即强制关电。
+  //   其他实验默认保持电源开（阻尼/受迫/拍频都要用电）。
+  if (name === 'free') {
+    state.power = false;
+  } else if (!state.power) {
+    state.power = true;
+  }
+  syncPowerUI();
   scopeData = [];
   scopeRun = false;
   $$('[data-exp]').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === name));
@@ -859,6 +932,7 @@ function init() {
 
   bind();
   setExp('free');
+  syncPowerUI();      // ★ 初始就是 free → setExp 提前 return 了，这里补一次（隐藏电源按钮）
   renderAll();
   drawScope();
   requestAnimationFrame(tick);

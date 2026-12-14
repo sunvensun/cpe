@@ -1554,6 +1554,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="force">等待稳定 · 测振幅与相位</button>
+            <button class="btn btn-ghost" data-action="stopForced">停止</button>
           </div>
           <div class="judge" data-t-judge="j-force">还没测</div>
         </section>
@@ -1593,6 +1594,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="beat">从静止起动 · 采集 40 s</button>
+            <button class="btn btn-ghost" data-action="stopBeat">停止 / 重置</button>
           </div>
           <div class="judge" data-t-judge="j-beat">拍频 <b data-t="beat-val">—</b> Hz · 拍周期 <b data-t="beatT-val">—</b> s</div>
           <div class="judge" data-t="j-beat-run" style="margin-top:6px">还没起动</div>
@@ -58376,23 +58378,7 @@ class BohrBench {
       g.add(wind);
     }
 
-    // ★ 侧面丝印「电磁线圈」（实物图上铁芯正面就是这么标的）
-    const cv = document.createElement('canvas');
-    cv.width = 384; cv.height = 128;
-    const c2 = cv.getContext('2d');
-    c2.fillStyle = '#d9dee2';
-    c2.fillRect(0, 0, 384, 128);
-    c2.fillStyle = '#3b444c';
-    c2.font = '600 44px "Microsoft YaHei", sans-serif';
-    c2.textAlign = 'center';
-    c2.textBaseline = 'middle';
-    c2.fillText('电磁线圈', 192, 64);
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.048, 0.016),
-      new THREE.MeshBasicMaterial({ map: this._tex(cv), transparent: true })
-    );
-    plate.position.set(0, -0.006, WHEEL_T / 2 + 0.0345);   // ★ 抬到线圈正面之外，避免被连杆/横梁挡住
-    g.add(plate);
+    // （「电磁线圈」丝印牌已按用户要求去掉）
 
     // 通电时的磁场光晕（emissive 随电流变亮）
     this.fieldMat = new THREE.MeshBasicMaterial({
@@ -58505,12 +58491,16 @@ class BohrBench {
     this.armPivot.add(arm);
     this._edges(arm, 0x4a545c, 0.55);
 
-    // 摇杆下方的松紧调节螺钉（图上 19）
+    // ★★ 弹簧夹持螺钉（图上 19）：把**蜗卷弹簧的外端**与**摇杆**夹在一起。
+    //   ★ 原来放在 ARM_BOT+42 mm（摇杆最下方 −115 mm）—— 那里根本没有弹簧。
+    //     弹簧外端在 `(cos a0·r1, sin a0·r1)` = 正上方 **+46 mm**，所以螺钉要放在
+    //     摇杆 y ≈ +46 mm 处（摇杆上段），才真的"夹住弹簧"。
+    const SCREW_Y = SPRING_R1;                 // +46 mm：弹簧外端在正上方
     const screw = this._cyl(0.0040, 0.016, this._metal(0x8d99a3, 0.3, 0.9), 'z', 12);
-    screw.position.set(0, ARM_BOT + 0.042, 0.009);
+    screw.position.set(0, SCREW_Y, 0.009);
     this.armPivot.add(screw);
     const screwHead = this._cyl(0.0075, 0.004, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 14);
-    screwHead.position.set(0, ARM_BOT + 0.042, 0.018);
+    screwHead.position.set(0, SCREW_Y, 0.018);
     this.armPivot.add(screwHead);
 
     // 下端铰座（连杆套环套在这里）
@@ -58532,8 +58522,8 @@ class BohrBench {
     this.rodEnd = new THREE.Mesh(new THREE.TorusGeometry(0.0095, 0.0030, 8, 18), rodMat);
     this.scene.add(this.rodEnd);
     // 横梁右端的套环（这一端不随偏心盘动）
-    this.rodEnd2 = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0028, 8, 18), rodMat);
-    this.scene.add(this.rodEnd2);
+    // （连杆与摆杆连接处的小圆环已按用户要求去掉 —— 摆杆下端直接插在连杆端头）
+    this.rodEnd2 = null;
   }
 
   // ═══════════════════════════════════════ ⑪⑫⑱ 驱动电机 + 偏心轮 + 连杆
@@ -58906,11 +58896,7 @@ class BohrBench {
       this.rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       this.rodEnd.position.copy(p1);
       // 摇杆端的套环跟着摇杆下端走
-      if (this.rodEnd2) {
-        this.rodEnd2.position.copy(rodBottom);
-        this.rodEnd2.quaternion.copy(this.rod.quaternion);
-        this.rodEnd2.rotateX(Math.PI / 2);
-      }
+      /* rodEnd2（连接处小圆环）已删除 */
     }
 
     // 传感器转盘：绕**自己的轴**被棉线带动，转速与摆轮不同轴
@@ -59801,7 +59787,7 @@ const state = {
   pwm: 900,            // 03 PWM
   pwm2: 860,           // 04 PWM
   u3: 7,               // 04 阻尼电压
-  power: true,
+  power: false,      // ★ 初始在「01 自由振动」→ 不需要电源（进入其他实验时 setExp 会自动打开）
   // 运行时
   mode: 'idle',        // idle | releasing | forced | beat
   t0: 0,               // 当前动作起始墙钟
@@ -59883,6 +59869,28 @@ function tick() {
     const pwm = state.mode === 'beat' ? state.pwm2 : state.pwm;
     th = thetaForced(state.simT, { pwm, beta, A0deg: 0 });
     state.driveAngle = TAU * freqOfPwm(pwm) * state.simT;
+
+    // ★ 受迫振动：振幅**基本稳定**后给出提示（可手动记录数据）
+    if (state.mode === 'forced' && !state.settled && state.simT >= (state.settleEnd || SETTLE)) {
+      state.settled = true;
+      setT('scope-hint', '振幅基本稳定 —— 可以手动记录数据了');
+      const jf = $('[data-t-judge="j-force"]');
+      if (jf) jf.textContent = '振幅基本稳定，可以记录数据';
+    }
+    // ★★ 拍频：采满 40 s 模拟时间后**自动停**（原来 stopT 设了但没人检查 → 永远不停）
+    if (state.mode === 'beat' && state.stopT && state.simT >= state.stopT) {
+      state.mode = 'idle';
+      state.theta = 0;
+      state.driveAngle = 0;
+      scopeRun = false;
+      setT('scope-hint', '采集完成 —— 点「对当前数据做 FFT」看频谱');
+      const jbr = $('[data-t="j-beat-run"]');
+      if (jbr) jbr.textContent = '采集完成（40 s）';
+      bench.update({ theta: 0, running: false, mode: 'idle', pwm: state.pwm2, current: currentNow(), power: state.power, driveAngle: 0 });
+      renderAll();
+      drawScope();
+      return;
+    }
   }
 
   state.theta = th;
@@ -59924,7 +59932,10 @@ function betaNow() {
 
 // ═══════════════════════════════════════ 01 自由振动 / 02 阻尼振动
 function startRelease(a0deg) {
-  if (!state.power) { toast('电源是关的 —— 先打开电源'); return; }
+  // ★ 释放摆轮**不要求电源**：自由/阻尼振动都是靠蜗卷弹簧发力（线圈只提供阻尼，不是动力）。
+  //   原来这里拦了 power → 自由振动（默认断电）根本放不了摆轮。
+  //   阻尼振动仍需要通电（线圈要通电才有阻尼电流）。
+  if (state.exp !== 'free' && !state.power) { toast('电源是关的 —— 先打开电源'); return; }
   if (state.mode !== 'idle') { toast('摆轮还在摆动，等它停下'); return; }
   const beta = betaNow();
   state.releaseA0 = a0deg;
@@ -60518,6 +60529,36 @@ function bind() {
   });
   act('sweep', autoSweep);
   act('beat', startBeat);
+  // ★ 停止（受迫）：电机停转、摆轮归零、恢复初始状态
+  act('stopForced', () => {
+    stopMotion();
+    state.theta = 0;
+    state.settled = false;
+    state.driveAngle = 0;
+    scopeData = [];
+    scopeRun = false;
+    setT('scope-hint', '已停止 —— 电机停转，摆轮回到平衡位置');
+    const jf = $('[data-t-judge="j-force"]');
+    if (jf) jf.textContent = '已停止';
+    bench.update({ theta: 0, running: false, mode: 'idle', pwm: state.pwm, current: currentNow(), power: state.power, driveAngle: 0 });
+    renderAll();
+    drawScope();
+    toast('已停止 —— 电机停转，摆轮回到平衡位置');
+  });
+  // ★ 停止/重置（拍频）：停采集、电机停转、摆轮归零
+  act('stopBeat', () => {
+    stopMotion();
+    state.theta = 0;
+    state.driveAngle = 0;
+    scopeData = [];
+    scopeRun = false;
+    setT('scope-hint', '已停止 —— 电机停转，摆轮回到平衡位置');
+    setT('j-beat-run', '已停止');
+    bench.update({ theta: 0, running: false, mode: 'idle', pwm: state.pwm2, current: currentNow(), power: state.power, driveAngle: 0 });
+    renderAll();
+    drawScope();
+    toast('已停止 —— 电机停转，摆轮回到平衡位置');
+  });
   act('spectrum', doSpectrum);
   act('compute', () => {
     renderResults();
@@ -60578,11 +60619,29 @@ function restartForced() {
   setTimeout(() => { startForced(); }, 30);
 }
 
+/** 电源按钮文字 + 显隐同步：自由振动下不需要电源，把按钮藏起来 */
+function syncPowerUI() {
+  const isFree = state.exp === 'free';
+  for (const b of $$('[data-action="power"]')) {
+    b.textContent = state.power ? '关闭电源' : '打开电源';
+    // 自由振动：电源按钮隐藏（不需要通电）
+    b.style.display = isFree ? 'none' : '';
+  }
+}
+
 function setExp(name) {
   if (state.exp === name) return;
   stopMotion();
   state.exp = name;
   state.theta = 0;
+  // ★★ 自由振动（01）**不需要电源**：线圈断电、电机停转 —— 进入即强制关电。
+  //   其他实验默认保持电源开（阻尼/受迫/拍频都要用电）。
+  if (name === 'free') {
+    state.power = false;
+  } else if (!state.power) {
+    state.power = true;
+  }
+  syncPowerUI();
   scopeData = [];
   scopeRun = false;
   $$('[data-exp]').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === name));
@@ -60623,6 +60682,7 @@ function init() {
 
   bind();
   setExp('free');
+  syncPowerUI();      // ★ 初始就是 free → setExp 提前 return 了，这里补一次（隐藏电源按钮）
   renderAll();
   drawScope();
   requestAnimationFrame(tick);

@@ -625,23 +625,7 @@ export class BohrBench {
       g.add(wind);
     }
 
-    // ★ 侧面丝印「电磁线圈」（实物图上铁芯正面就是这么标的）
-    const cv = document.createElement('canvas');
-    cv.width = 384; cv.height = 128;
-    const c2 = cv.getContext('2d');
-    c2.fillStyle = '#d9dee2';
-    c2.fillRect(0, 0, 384, 128);
-    c2.fillStyle = '#3b444c';
-    c2.font = '600 44px "Microsoft YaHei", sans-serif';
-    c2.textAlign = 'center';
-    c2.textBaseline = 'middle';
-    c2.fillText('电磁线圈', 192, 64);
-    const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.048, 0.016),
-      new THREE.MeshBasicMaterial({ map: this._tex(cv), transparent: true })
-    );
-    plate.position.set(0, -0.006, WHEEL_T / 2 + 0.0345);   // ★ 抬到线圈正面之外，避免被连杆/横梁挡住
-    g.add(plate);
+    // （「电磁线圈」丝印牌已按用户要求去掉）
 
     // 通电时的磁场光晕（emissive 随电流变亮）
     this.fieldMat = new THREE.MeshBasicMaterial({
@@ -754,12 +738,16 @@ export class BohrBench {
     this.armPivot.add(arm);
     this._edges(arm, 0x4a545c, 0.55);
 
-    // 摇杆下方的松紧调节螺钉（图上 19）
+    // ★★ 弹簧夹持螺钉（图上 19）：把**蜗卷弹簧的外端**与**摇杆**夹在一起。
+    //   ★ 原来放在 ARM_BOT+42 mm（摇杆最下方 −115 mm）—— 那里根本没有弹簧。
+    //     弹簧外端在 `(cos a0·r1, sin a0·r1)` = 正上方 **+46 mm**，所以螺钉要放在
+    //     摇杆 y ≈ +46 mm 处（摇杆上段），才真的"夹住弹簧"。
+    const SCREW_Y = SPRING_R1;                 // +46 mm：弹簧外端在正上方
     const screw = this._cyl(0.0040, 0.016, this._metal(0x8d99a3, 0.3, 0.9), 'z', 12);
-    screw.position.set(0, ARM_BOT + 0.042, 0.009);
+    screw.position.set(0, SCREW_Y, 0.009);
     this.armPivot.add(screw);
     const screwHead = this._cyl(0.0075, 0.004, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 14);
-    screwHead.position.set(0, ARM_BOT + 0.042, 0.018);
+    screwHead.position.set(0, SCREW_Y, 0.018);
     this.armPivot.add(screwHead);
 
     // 下端铰座（连杆套环套在这里）
@@ -781,8 +769,8 @@ export class BohrBench {
     this.rodEnd = new THREE.Mesh(new THREE.TorusGeometry(0.0095, 0.0030, 8, 18), rodMat);
     this.scene.add(this.rodEnd);
     // 横梁右端的套环（这一端不随偏心盘动）
-    this.rodEnd2 = new THREE.Mesh(new THREE.TorusGeometry(0.0085, 0.0028, 8, 18), rodMat);
-    this.scene.add(this.rodEnd2);
+    // （连杆与摆杆连接处的小圆环已按用户要求去掉 —— 摆杆下端直接插在连杆端头）
+    this.rodEnd2 = null;
   }
 
   // ═══════════════════════════════════════ ⑪⑫⑱ 驱动电机 + 偏心轮 + 连杆
@@ -1155,11 +1143,7 @@ export class BohrBench {
       this.rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       this.rodEnd.position.copy(p1);
       // 摇杆端的套环跟着摇杆下端走
-      if (this.rodEnd2) {
-        this.rodEnd2.position.copy(rodBottom);
-        this.rodEnd2.quaternion.copy(this.rod.quaternion);
-        this.rodEnd2.rotateX(Math.PI / 2);
-      }
+      /* rodEnd2（连接处小圆环）已删除 */
     }
 
     // 传感器转盘：绕**自己的轴**被棉线带动，转速与摆轮不同轴
