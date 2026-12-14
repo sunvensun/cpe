@@ -45,6 +45,8 @@ const DIAL_Z = WHEEL_Z;                              // ★ 与摆轮**同一平
 
 // 电机与连杆（驱动）
 const MOTOR_X = 0.315, MOTOR_Z = -0.0255; // 底板右端；z 前移使**偏心盘表面**几乎与摇杆端同平面（销只需露出 12 mm）
+const MOTOR_Y = 0.085;                    // 电机（偏心盘）中心高度 = 摇杆下端高度 → 连杆水平
+const ARM_LEN = 0.202;                    // 摇杆长臂：轮心 → 摇杆下端（与 ARM_BOT 同值）
 const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻尼线圈下方）
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
@@ -783,6 +785,18 @@ export class BohrBench {
 
   // ═══════════════════════════════════════ ⑪⑫⑱ 驱动电机 + 偏心轮 + 连杆
   _buildDrive() {
+    // ★ 连杆定长在**构造期**就算定（不能等 _rockerAngleFromCrank 首次调用 —— 
+    //   自由振动时它根本不会被调用，_rodLen 会一直是 undefined）
+    // ★★ 连杆长度必须**按设计摆角自洽求解**：取"销在最左（a=π）、摇杆到 +11°"这一装配位姿，
+    //    |销 − 摇杆下端| 就是定长 L。原来直接用 |销(a=0) − 摇杆下端正下方|（413 mm）是错的
+    //    → 各角度的连杆方程不自洽，摇杆摆动中心被推到 +11°。
+    {
+      const phi = 11 * Math.PI / 180;
+      const px = MOTOR_X - CRANK_E, py = MOTOR_Y;                       // a = π：销在电机左侧
+      const bx = WHEEL_X - ARM_LEN * Math.sin(phi);                     // 摇杆下端（+11°）
+      const by = WHEEL_Y - ARM_LEN * Math.cos(phi);
+      this._rodLen = Math.hypot(px - bx, py - by);
+    }
     const g = new THREE.Group();
     g.position.set(MOTOR_X, 0.055, MOTOR_Z);   // ★ 电机中心 y=85 mm = 摇杆下端高度 → 连杆**水平**
     this._yawGroup.add(g);
@@ -889,19 +903,28 @@ export class BohrBench {
 
     // ⑬ 转动传感器本体（立式，轴沿 z）
     const body = this._cyl(0.022, 0.030, dark, 'z', 24);
-    body.position.set(0, 0.2205, -0.006);
+    body.position.set(0, 0.2245, -0.006);
     this.sensorGroup.add(body);
     this._edges(body, 0x0a0e11, 0.5);
 
-    // ⑭ 传感器转盘（细轮，棉线绕在它的槽里）
+    // ⑭ 传感器转盘 = **带凹槽的槽轮（pulley）**，棉线嵌在槽底
+    //   ★ 原来是一个光圆柱 + 一圈细环，棉线看着像"贴在轮面上"。实物是**两侧轮缘凸起、中间凹槽**。
     this.sensWheel = new THREE.Group();
-    this.sensWheel.position.set(0, 0.2205, 0.014);
+    this.sensWheel.position.set(0, 0.2245, 0.014);
     g.add(this.sensWheel);
-    const w = this._cyl(0.030, 0.010, this._metal(0xd6dde3, 0.3, 0.85), 'z', 36);
-    this.sensWheel.add(w);
-    // 轮缘的槽
-    const groove = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.0018, 6, 36), this._metal(0x6f7a84, 0.5, 0.6));
-    this.sensWheel.add(groove);
+    const pulMetal = this._metal(0xd6dde3, 0.3, 0.85);
+    // 槽底（细芯，半径 26 mm）
+    const hub = this._cyl(0.026, 0.010, this._metal(0x8d99a3, 0.4, 0.8), 'z', 32);
+    this.sensWheel.add(hub);
+    // 两侧轮缘（半径 30 mm，各 3 mm 厚）→ 中间形成 4 mm 宽的凹槽
+    for (const dz of [-0.0032, 0.0032]) {
+      const fl = this._cyl(0.030, 0.0032, pulMetal, 'z', 36);
+      fl.position.z = dz;
+      this.sensWheel.add(fl);
+      this._edges(fl, 0x5d666e, 0.45);
+    }
+    this._grooveR = 0.026;       // 槽底半径（棉线嵌在这里）
+    this._grooveOuter = 0.030;   // 轮缘外半径
     // 一根辐条，看得出它在转
     const spoke = this._box(0.056, 0.005, 0.003, this._plastic(0xd8452f, 0.55, 0.15));
     spoke.position.z = 0.0055;
@@ -932,7 +955,7 @@ export class BohrBench {
     //   原来挂在正下方，看着像"粘在轮心下面"，看不出是绕在滑轮上的。
     //   转盘半径 30 mm，吊线从**前侧**的轮缘槽竖直垂下（z 再往前 44 mm），
     //   这样吊线既不穿支撑柱、也确实"绕在轮上"。
-    this._weightX = 0.000;      // ★ 砝码放在传感器**正下方**（图上红圈位置），吊线竖直
+    this._weightX = 0.026;      // ★ 砝码挂在滑轮**右侧**切点下方（槽底半径 26 mm）
     // ★ 砝码放在滑轮的**右前方**（z 再前移 30 mm）：正右方会被右下角的浮窗/立柱挡住，
     //   前移后从立体视角能清楚看到"线绕过滑轮、垂下、吊着砝码"。
     this._weightZ = 0.014;      // 与滑轮槽同一平面（不再前移）
@@ -944,7 +967,7 @@ export class BohrBench {
     this.weightLine.frustumCulled = false;
     g.add(this.weightLine);
     // 砝码基准高度（吊线长度 9.8 cm）
-    this._weightY0 = 0.1905 - 0.075;          // 轮底(190.5) − 吊线长 75 mm
+    this._weightY0 = 0.2245 - 0.090;          // 右切点(中心 224.5) − 吊线长 90 mm
 
     // ⑩ 棉线：**在转轴上绕两圈** → 从上方拉到滑轮 → 垂下吊砝码
     //   ★ 原来只有一段直圆柱（轴下切点 → 滑轮），看不出"绕在轴上"。
@@ -989,6 +1012,64 @@ export class BohrBench {
     this._yawGroup.add(this.threadOver);
   }
 
+  // ═══════════════════════════════════════ 曲柄-连杆-摇杆 运动学
+  /**
+   * 由**偏心盘转角** a 反算**摇杆角** φ（弧度）。
+   * ★ 这是"摇杆为什么不能等于摆轮角"的核心：
+   *   偏心销在电机前板上转（半径 e），通过连杆（定长 L）推拉摇杆下端，
+   *   摇杆绕摆轮轴心转，其下端轨迹是半径 armR 的圆弧。
+   *   给 a 求 φ 就是"圆-圆求交"，解析解：
+   *     销 P = (mx + e·cos a, my + e·sin a)
+   *     摇杆下端 B = (wx − armR·sin φ, wy − armR·cos φ)，满足 |P − B| = L
+   *   展开后是 A·cos φ + Bc·sin φ = C 的形式 → φ = atan2 解。
+   */
+  _rockerAngleFromCrank(a) {
+    const mx = MOTOR_X, my = MOTOR_Y;                 // 电机（偏心盘）中心
+    const wx = WHEEL_X, wy = WHEEL_Y, armR = ARM_LEN;
+    const px = mx + Math.cos(a) * CRANK_E;
+    const py = my + Math.sin(a) * CRANK_E;
+    // ★ 连杆定长**只按几何算一次**（偏心角 a=0 时销心 → 摇杆下端的距离），
+    //   不要用"首帧实测"，否则首帧的 armTh 会被自己污染、长度偏掉 → 摇杆摆动中心跑偏。
+    if (!this._rodLen) {
+        const px0 = MOTOR_X + CRANK_E, py0 = MOTOR_Y;                 // a=0 时销位于电机中心右侧
+      const bx0 = WHEEL_X, by0 = WHEEL_Y - ARM_LEN;                 // armTh=0 → 摇杆下端正下方
+      this._rodLen = Math.hypot(px0 - bx0, py0 - by0);
+    }
+    const L = this._rodLen;
+    // 设 φ 为摇杆角，则 B = (wx − armR sinφ, wy − armR cosφ)
+    // 令 u = sinφ, v = cosφ（u²+v²=1）：
+    //   (wx − armR·u − px)² + (wy − armR·v − py)² = L²
+    // 展开：−2armR[(wx−px)u + (wy−py)v] + armR² + (wx−px)² + (wy−py)² = L²
+    const ax = wx - px, ay = wy - py;
+    const rhs = (L * L - armR * armR - ax * ax - ay * ay) / (-2 * armR);
+    // ax·u + ay·v = rhs，且 u²+v²=1 → 标准解
+    const R2 = Math.hypot(ax, ay);
+    if (R2 < 1e-9) return 0;
+    const t0 = Math.atan2(ay, ax);                     // 向量 (ax,ay) 的方向
+    const cosd = Math.max(-1, Math.min(1, rhs / R2));
+    const d = Math.acos(cosd);
+    // 两个几何解：t = t0 ± d；再换回 φ = atan2(sinφ, cosφ) = atan2(u, v)，这里 u=cos t, v=sin t
+    const cand = [t0 + d, t0 - d].map((t) => Math.atan2(Math.cos(t), Math.sin(t)));
+    // ★★ 两个几何解（摇杆在连杆两侧）里必须**连续跟踪上一个解**，
+    //    否则每帧独立挑"最靠下"的那个 → 角度会在两个分支间跳变（实测摆动中心被拉到 +11°）。
+    const prev = this._armThPrev;
+    let best;
+    if (prev === undefined) {
+      // 首帧：取"杆最朝下"的解（cosφ 最大）
+      let bestV = -2;
+      best = 0;
+      for (const t of cand) {
+        const u = Math.cos(t), v = Math.sin(t);
+        if (v > bestV) { bestV = v; best = Math.atan2(u, v); }
+      }
+    } else {
+      // 后续帧：取与上一帧最接近的解（保证连续、可微）
+      best = Math.abs(cand[0] - prev) <= Math.abs(cand[1] - prev) ? cand[0] : cand[1];
+    }
+    this._armThPrev = best;
+    return best;
+  }
+
   // ═══════════════════════════════════════ 整机水平朝向
   /** ★ 必须在建部件**之前**调用，后续部件直接挂进这个组（原来的"搬子件"做法会把子件坐标搞乱） */
   _applyYaw() {
@@ -1023,8 +1104,16 @@ export class BohrBench {
     //    ★ 原来无条件写 armPivot.rotation.z = th，等于把摇杆焊在摆轮上，自由振动时也在摆。
     const driving = this.state.mode === 'forced' || this.state.mode === 'beat';
 
-    // 摇杆：与摆轮同轴，**只在电机驱动时**跟着摆（受迫振动下摇杆角 = 摆轮角）
-    if (this.armPivot) this.armPivot.rotation.z = driving ? th : 0;
+    // ★★★ 摆轮与摇杆**不是同步的**！
+    //   真实机构：电机偏心盘 → 连杆 → **摇杆**（被强制按偏心角摆）
+    //            摇杆外端 → 涡卷弹簧 → 摆轮（摆轮角由动力学决定）
+    //   所以摇杆角完全由**连杆几何**决定（与摆轮角 th 无关），摆轮角才是 th。
+    //   两者在受迫振动中**存在相位差 δ**（滞后），这正是相频曲线要测的量。
+    //   原来写 `armPivot.rotation.z = th` 是把摇杆焊死在摆轮上 → 永远同步、相位差恒为 0。
+    const armTh = driving ? this._rockerAngleFromCrank(driveA) : 0;
+
+    // 摇杆：由连杆几何反算出的角度（受迫时随偏心角摆，自由/阻尼时静止）
+    if (this.armPivot) this.armPivot.rotation.z = armTh;
 
     // 偏心盘转
     if (this.crank) this.crank.rotation.z = driving ? driveA : 0;
@@ -1038,12 +1127,10 @@ export class BohrBench {
         0.085 + Math.sin(a) * pinR,             // 电机中心 y = 85 mm（与摇杆下端等高）
         MOTOR_Z + 0.0315 + 0.0095 + 0.006   // 销中心（盘面 31.5 + 销 9.5 mm 处）
       );
-      // 摇杆下端铰点：绕轮心转 armTh（不驱动时为 0，即正下方）
-      //   ★★ 臂长必须**正好**等于"轮心 → 摇杆下端"的距离（WHEEL_Y − ROD_Y = 202 mm）。
-      //      原来写 `WHEEL_Y - ROD_Y - 0.012`（190 mm）→ 连杆左端落在 y=85，而摇杆下端在 y=73，
-      //      两者差 12 mm，看起来连杆**没有接在摆杆下端**（这正是"左端要固定在一起"的问题）。
-      const armTh = driving ? th : 0;
-      const armR = WHEEL_Y - ROD_Y;            // 202 mm：轮心到摇杆下端（严格重合）
+      // 摇杆下端铰点：绕轮心转 armTh —— ★ 用上面**由偏心角反算**的那个 armTh，
+      //   绝不能再写 `th`（那是摆轮角，两者不同步）。
+      //   ★★ 臂长必须正好等于"轮心 → 摇杆下端"（WHEEL_Y − ROD_Y = 202 mm）。
+      const armR = ARM_LEN;                    // 202 mm：轮心到摇杆下端（严格重合）
       const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
       const rodBottom = new THREE.Vector3(
         WHEEL_X - armR * Math.sin(armTh),
@@ -1055,7 +1142,7 @@ export class BohrBench {
       this.rod.position.copy(p1).addScaledVector(dir, 0.5);
       // ★ 连杆是**刚体**：长度必须固定，只允许平移 + 转向。
       //   原来写 scale.y = len/0.1 会让杆"拉长"到 3 倍（端点几何不闭合时就露馅）。
-      this._rodLen = this._rodLen || len;          // 首帧长度作为标称长度
+      // ★ 长度已在 _rockerAngleFromCrank 里按几何算定，这里**不要再改**
       this.rod.scale.set(1, this._rodLen / 0.1, 1);
       this.rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       this.rodEnd.position.copy(p1);
@@ -1081,7 +1168,7 @@ export class BohrBench {
       // ★ 吊线从滑轮**正下方**（轮缘最低点）竖直垂下到砝码挂钩
       //   （图上红圈：砝码就在传感器正下方；原来挂在右切点，位置偏右）
       if (this.weightLine) {
-        const top = 0.2205 - 0.030;                // 轮缘最低点 = 中心 − 半径
+        const top = 0.2245;                        // 右侧切点（与中心等高）
         const bot = wy + 0.015;                    // 挂钩位置（砝码顶）
         const len = Math.max(0.002, top - bot);
         this.weightLine.position.set(this._weightX, (top + bot) / 2, this._weightZ);
@@ -1093,7 +1180,7 @@ export class BohrBench {
     //   ★ 原来只有"轴 → 滑轮上切点"一段，看着像线穿过轮子就断了。
     if (this.thread) {
       const a = new THREE.Vector3(WHEEL_X, WHEEL_Y + 0.0205, this._drumFaceZ);   // 轴面顶部
-      const b = new THREE.Vector3(SENS_X, BASE_H + 0.2205 + 0.030, SENS_Z + 0.014);   // 滑轮最高点（与轴顶等高 → 左侧水平）
+      const b = new THREE.Vector3(SENS_X, BASE_H + 0.2245 + 0.026, SENS_Z + 0.014);   // **槽底**最高点（与轴顶等高 → 左侧水平）
       const dir = new THREE.Vector3().subVectors(b, a);
       const len = dir.length();
       this.thread.position.copy(a).addScaledVector(dir, 0.5);
@@ -1105,7 +1192,7 @@ export class BohrBench {
     //     原来是直线斜连 → 视觉上像"斜着穿过轮子"，与实物绕法不符。
     //     圆弧几何是**静态**的（传感器位置不变），只在首帧建一次。
     if (this.threadOver && !this.threadOver.userData.built) {
-      const cy = BASE_H + 0.2205, Rg = 0.0305, zz = SENS_Z + 0.014;
+      const cy = BASE_H + 0.2245, Rg = 0.0265, zz = SENS_Z + 0.014;   // 槽底半径（线在凹槽里）
       const pts = [];
       for (let i = 0; i <= 24; i++) {
         const a = (Math.PI / 2) - (Math.PI * i / 24);          // +90° → −90°
