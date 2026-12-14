@@ -47,7 +47,7 @@ const ROD_Y = BASE_H + 0.028;             // 连杆横段的高度（穿过阻�
 const ROD_Z = WHEEL_Z + WHEEL_T / 2 + 0.006;    // 连杆贴着盘前
 
 // 传感器
-const SENS_X = 0.365, SENS_Z = -0.085;   // 最右端、且在**摆轮后方**（棉线从轴后端直接拉过去，不穿盘面）
+const SENS_X = 0.365, SENS_Z = -0.062;   // 最右端；z 与**绕线轴同一平面**（棉线不斜插→不错位）
 
 export class BohrBench {
   constructor(canvas) {
@@ -774,7 +774,7 @@ export class BohrBench {
   // ═══════════════════════════════════════ ⑪⑫⑱ 驱动电机 + 偏心轮 + 连杆
   _buildDrive() {
     const g = new THREE.Group();
-    g.position.set(MOTOR_X, BASE_H + 0.045, MOTOR_Z);   // ★ 电机下移：中心 y≈120 mm（原来 185 悬太高）
+    g.position.set(MOTOR_X, 0.055, MOTOR_Z);   // ★ 电机中心 y=85 mm = 摇杆下端高度 → 连杆**水平**
     this._yawGroup.add(g);
     this.driveGroup = g;
 
@@ -792,20 +792,13 @@ export class BohrBench {
       fin.position.set(0, 0.030, -0.032 + i * 0.006);
       g.add(fin);
     }
-    // 电机座（落在底座上）
-    //   ★ 电机中心只在底座顶面上方 30 mm，机体会**一半埋进底座** —— 加一段立柱把它抬起来
-    // ★ 电机被抬到 185 mm 高，必须用一根立柱从底座托住（贴着电机左侧，别挡偏心盘）
-    const pillarH = 0.110;                       // 组内：从底座顶面(0)到电机座底
-    const pillar = this._box(0.020, pillarH, 0.020, this._metal(0x8d99a3, 0.48, 0.55));
-    pillar.position.set(-0.006, -0.055, 0);
-    g.add(pillar);
-    this._edges(pillar, 0x5d666e, 0.4);
-    const foot = this._box(0.046, 0.008, 0.050, this._metal(0x8d99a3, 0.5, 0.4));
-    foot.position.set(-0.006, -0.108, 0);
-    g.add(foot);
-    const mount = this._box(0.030, 0.026, 0.058, this._metal(0x8d99a3, 0.45, 0.55));
-    mount.position.set(0, 0.013, 0);
+    // 电机座（直接坐在底座上）
+    //   ★ 电机中心降到 y=85 mm（= 摇杆下端高度，连杆才水平），电机座底 0 正好落在底座顶面
+    //     → 不需要立柱，短柱脚即可（原来那根 110 mm 立柱是为"悬空 185 mm"准备的，已废）
+    const mount = this._box(0.034, 0.032, 0.062, this._metal(0x8d99a3, 0.45, 0.55));
+    mount.position.set(0, 0.008, 0);
     g.add(mount);
+    this._edges(mount, 0x5d666e, 0.4);
 
     // ⑫ 偏心圆盘（★ 连杆就接在它上面 —— 盘要够大、销要露出来）
     //   偏心量 = 11 mm，正好是摆幅 θ₀ 的来源：连杆行程 2×11 = 22 mm。
@@ -945,8 +938,8 @@ export class BohrBench {
     const flange = this._cyl(0.026, 0.004, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 24);
     flange.position.set(WHEEL_X, WHEEL_Y, this._drumZ - 0.016);
     this._yawGroup.add(flange);
-    this._drumCoilZ0 = this._drumZ + 0.010;   // 第一圈的位置（靠盘侧）
-    this._drumFaceZ = this._drumZ + 0.010;    // 悬线从轴面顶部引出
+    this._drumCoilZ0 = this._drumZ;                          // 绕线圈对齐**轴中心平面**
+    this._drumFaceZ = this._drumZ;                           // 悬线也从轴中心平面引出（与滑轮同 z）
 
     // ① 绕在轴上的两圈（两个环，贴在轴面上；挂在转轴组里，随摆轮一起转）
     this.threadCoils = new THREE.Group();
@@ -1014,7 +1007,7 @@ export class BohrBench {
       const a = driving ? driveA : 0;
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
-        BASE_H + 0.075 + Math.sin(a) * pinR,   // 电机中心 y = BASE_H+75 mm = 120 mm
+        0.085 + Math.sin(a) * pinR,             // 电机中心 y = 85 mm（与摇杆下端等高）
         MOTOR_Z + 0.0315 + 0.0095 + 0.006   // 销中心（盘面 31.5 + 销 9.5 mm 处）
       );
       // 摇杆下端铰点：绕轮心转 armTh（不驱动时为 0，即正下方）
