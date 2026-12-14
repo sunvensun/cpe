@@ -58677,7 +58677,10 @@ class BohrBench {
     // ⑩ 棉线：**在转轴上绕两圈** → 从上方拉到滑轮 → 垂下吊砝码
     //   ★ 原来只有一段直圆柱（轴下切点 → 滑轮），看不出"绕在轴上"。
     //   现在拆三段：① 轴上的螺旋线圈（2 圈）②轴顶 → 滑轮顶 的悬线 ③滑轮外侧垂下到砝码
-    const threadMat = new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.9 });
+    // ★ 棉线在画面里只有 1 m 宽的画面像素，直径 0.7 mm 的柱子几乎看不见 → 加粗到 2 mm，看得清走向
+    //   ★ 浅色主题下奶油白会融进白背景 → 加 noAdjust 并换个中间灰调，两主题都能看清
+    //   ★ **不注册进 _reg**：applyTheme 会改写已注册材质，浅色下又把它提亮成奶白 → 两主题都看不见
+    const threadMat = new THREE.MeshBasicMaterial({ color: 0x8d7f63, transparent: false });
 
     // 摆轮侧的**绕线轴**（★ 装在转轴**后端**，棉线绕在它上面）
     this._drumZ = WHEEL_Z - WHEEL_T / 2 - 0.030;   // 轴中心 z（盘后 30 mm）
@@ -58697,19 +58700,19 @@ class BohrBench {
     this.threadCoils.position.set(WHEEL_X, WHEEL_Y, 0);
     this._yawGroup.add(this.threadCoils);
     for (let i = 0; i < 2; i++) {
-      const t = new THREE.Mesh(new THREE.TorusGeometry(0.0205, 0.0007, 5, 36), threadMat);
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.0205, 0.0010, 6, 36), threadMat);
       t.position.set(0, 0, this._drumCoilZ0 - i * 0.006);
       t.frustumCulled = false;
       this.threadCoils.add(t);
     }
 
     // ② 轴顶 → 滑轮顶 的悬线（每帧按端点重算）
-    this.thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.6, 5), threadMat);   // 标称 0.6 m（实际跨度约 0.42 m）
+    this.thread = new THREE.Mesh(new THREE.CylinderGeometry(0.0010, 0.0010, 0.6, 6), threadMat);   // 标称 0.6 m（实际跨度约 0.42 m）
     this.thread.frustumCulled = false;
     this._yawGroup.add(this.thread);
 
     // ③ 绕过轮顶的那一小段（轮顶切点 → 右侧切点）
-    this.threadOver = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.1, 5), threadMat);
+    this.threadOver = new THREE.Mesh(new THREE.CylinderGeometry(0.0010, 0.0010, 0.1, 6), threadMat);
     this.threadOver.frustumCulled = false;
     this._yawGroup.add(this.threadOver);
   }
