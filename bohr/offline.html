@@ -58700,7 +58700,10 @@ class BohrBench {
     post.position.set(0, 0.095, 0);
     g.add(post);
     // 柱顶的平台
-    const top = this._box(0.060, 0.008, 0.070, dark);
+    // ★★ 原来 0.060×0.070（x ±0.030）比吊线 x=0.026 还宽 → 吊线与平台**穿模**。
+    //   缩小到 0.044×0.060（x ±0.022）：吊线在平台外侧 4 mm，不再穿插；
+    //   仍能托住 φ20 的立柱（半宽 22 mm > 柱半径 10 mm）。
+    const top = this._box(0.044, 0.008, 0.060, dark);
     top.position.set(0, 0.192, 0);
     g.add(top);
 
@@ -58763,9 +58766,11 @@ class BohrBench {
     //   前移后从立体视角能清楚看到"线绕过滑轮、垂下、吊着砝码"。
     this._weightZ = 0.014;      // 与滑轮槽同一平面（不再前移）
     // 砝码的吊线（从转盘右侧切点垂下来；两端每帧更新，砝码怎么上下都连着）
+    // ★★ 吊线与绕在滑轮上的棉线是**同一根线** → 必须**同色同粗细**（原来 0xe8dfc8 奶白、
+    //   直径 0.6 mm，与棉线 0x8d7f63 棕色、1.0 mm 不一致）。这里用同一个 threadMat。
     this.weightLine = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0006, 0.0006, 0.1, 5),
-      new THREE.MeshBasicMaterial({ color: 0xe8dfc8, transparent: true, opacity: 0.9 })
+      new THREE.CylinderGeometry(0.0010, 0.0010, 0.1, 6),
+      null   // 材质在下面建 threadMat 后赋值（见下）
     );
     this.weightLine.frustumCulled = false;
     g.add(this.weightLine);
@@ -58779,6 +58784,8 @@ class BohrBench {
     //   ★ 浅色主题下奶油白会融进白背景 → 加 noAdjust 并换个中间灰调，两主题都能看清
     //   ★ **不注册进 _reg**：applyTheme 会改写已注册材质，浅色下又把它提亮成奶白 → 两主题都看不见
     const threadMat = new THREE.MeshBasicMaterial({ color: 0x8d7f63, transparent: false });
+    // ★ 吊线与棉线共用同一材质（同色同粗细 → 看起来是一根线）
+    if (this.weightLine) this.weightLine.material = threadMat;
 
     // 摆轮侧的**绕线轴**（★ 装在转轴**后端**，棉线绕在它上面）
     this._drumZ = WHEEL_Z - WHEEL_T / 2 - 0.030;   // 轴中心 z（盘后 30 mm）
@@ -58963,9 +58970,11 @@ class BohrBench {
     // ★ 砝码：**只上下移动，绝不转动**（吊在线上的重物永远竖直）
     //   升降量 = 转盘放出的线长 = r·Δθ（转盘半径 30 mm，转角 th×7.5）
     if (this.weight) {
-      // 砝码升降 = 转盘放出/收回的线长；按实物限制在 ±3 cm 内（不然会甩到台面上）
+      // ★★ 方向：摆轮**向左摆（θ>0，绕 +z 逆时针）→ 砝码升高**；向右摆（θ<0）→ 下降。
+      //   原来写 wy = _weightY0 − dy（θ>0 时下降）→ 与实物相反。改成 +dy。
+      //   物理：摆轮逆时针 → 绕线轴收线 → 线被拉上去 → 砝码升高。
       const dy = Math.max(-0.030, Math.min(0.030, 0.030 * th * 7.5));
-      const wy = this._weightY0 - dy;
+      const wy = this._weightY0 + dy;
       this.weight.position.set(this._weightX, wy, this._weightZ);
       this.weight.rotation.set(0, 0, 0);          // 明确清零，杜绝任何自转残留
       // ★ 吊线从滑轮**正下方**（轮缘最低点）竖直垂下到砝码挂钩
