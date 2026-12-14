@@ -58545,8 +58545,9 @@ class BohrBench {
     //    → 各角度的连杆方程不自洽，摇杆摆动中心被推到 +11°。
     {
       const phi = 11 * Math.PI / 180;
-      const px = MOTOR_X - CRANK_E, py = MOTOR_Y;                       // a = π：销在电机左侧
-      const bx = WHEEL_X - ARM_LEN * Math.sin(phi);                     // 摇杆下端（+11°）
+      const px = MOTOR_X + CRANK_E, py = MOTOR_Y;                       // a = 0：销在电机右侧
+      // ★ 新约定（与 rotation.z 同向）：B = (WHEEL_X + armR·sinφ, WHEEL_Y − armR·cosφ)
+      const bx = WHEEL_X + ARM_LEN * Math.sin(phi);                     // 摇杆下端（+11°）
       const by = WHEEL_Y - ARM_LEN * Math.cos(phi);
       this._rodLen = Math.hypot(px - bx, py - by);
     }
@@ -58784,26 +58785,33 @@ class BohrBench {
     const py = my + Math.sin(a) * CRANK_E;
     // ★ 连杆定长在 **_buildDrive() 里按设计摆角自洽算定**，这里直接用（不要再重算）
     const L = this._rodLen;
-    // 设 φ 为摇杆角，则 B = (wx − armR sinφ, wy − armR cosφ)
+    // 设 φ 为摇杆角（与 Three.js rotation.z 同向），则 B = (wx + armR sinφ, wy − armR cosφ)
+    //   ★ 原来是 `wx − armR sinφ`（镜像约定），与渲染的 rotation.z 方向相反 →
+    //     摇杆和连杆端分居两侧。现统一为 **+sin**（与右手系一致）。
     // 令 u = sinφ, v = cosφ（u²+v²=1）：
-    //   (wx − armR·u − px)² + (wy − armR·v − py)² = L²
-    // 展开：−2armR[(wx−px)u + (wy−py)v] + armR² + (wx−px)² + (wy−py)² = L²
+    //   (wx + armR·u − px)² + (wy − armR·v − py)² = L²
+    // 展开：2armR[(wx−px)u] − 2armR[(wy−py)v] + ... → 整理成  a·u + b·v = c
     const ax = wx - px, ay = wy - py;
-    const rhs = (L * L - armR * armR - ax * ax - ay * ay) / (-2 * armR);
-    // ax·u + ay·v = rhs，且 u²+v²=1 → 标准解
+    const rhs = (L * L - armR * armR - ax * ax - ay * ay) / (2 * armR) + 0; // 见下方推导
+    //  展开： (ax+armR u)² + (ay−armR v)² = L²
+    //  = ax² + 2ax·armR·u + armR²u² + ay² − 2ay·armR·v + armR²v²
+    //  记 u²+v²=1： 2ax·armR·u − 2ay·armR·v + armR² + ax²+ay² = L²
+    //  → ax·u − ay·v = (L² − armR² − ax² − ay²)/(2 armR)  = : K
+    const K = (L * L - armR * armR - ax * ax - ay * ay) / (2 * armR);
+    // 方程： ax·u − ay·v = K， 且 u² + v² = 1
+    //   向量 (ax, −ay) 与 (u, v) 的点积 = K
+    //   |(ax,−ay)| = R2， 方向 t0 = atan2(−ay, ax) → 解得 (u,v) = R2 方向 ± d
     const R2 = Math.hypot(ax, ay);
     if (R2 < 1e-9) return 0;
-    const t0 = Math.atan2(ay, ax);                     // 向量 (ax,ay) 的方向
-    const cosd = Math.max(-1, Math.min(1, rhs / R2));
+    const t0 = Math.atan2(-ay, ax);
+    const cosd = Math.max(-1, Math.min(1, K / R2));
     const d = Math.acos(cosd);
-    // 两个几何解：t = t0 ± d；再换回 φ = atan2(sinφ, cosφ) = atan2(u, v)，这里 u=cos t, v=sin t
+    // (u, v) = (cos t, sin t) 的两个解；φ = atan2(u, v)（u=sinφ, v=cosφ）
     const cand = [t0 + d, t0 - d].map((t) => Math.atan2(Math.cos(t), Math.sin(t)));
-    // ★★ 两个几何解（摇杆在连杆两侧）里必须**连续跟踪上一个解**，
-    //    否则每帧独立挑"最靠下"的那个 → 角度会在两个分支间跳变（实测摆动中心被拉到 +11°）。
+    // ★★ 连续跟踪上一个解（两解会随偏心角在两支间跳变）
     const prev = this._armThPrev;
     let best;
     if (prev === undefined) {
-      // 首帧：取"杆最朝下"的解（cosφ 最大）
       let bestV = -2;
       best = 0;
       for (const t of cand) {
@@ -58811,7 +58819,6 @@ class BohrBench {
         if (v > bestV) { bestV = v; best = Math.atan2(u, v); }
       }
     } else {
-      // 后续帧：取与上一帧最接近的解（保证连续、可微）
       best = Math.abs(cand[0] - prev) <= Math.abs(cand[1] - prev) ? cand[0] : cand[1];
     }
     this._armThPrev = best;
@@ -58880,8 +58887,12 @@ class BohrBench {
       //   ★★ 臂长必须正好等于"轮心 → 摇杆下端"（WHEEL_Y − ROD_Y = 202 mm）。
       const armR = ARM_LEN;                    // 202 mm：轮心到摇杆下端（严格重合）
       const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
+      // ★★ 符号必须与 Three.js 的 rotation.z 一致！
+      //    rotation.z = +armTh 把局部 (0, −L) 转到 **(+L·sin, −L·cos)**（右手系）。
+      //    原来写 `WHEEL_X − armR·sin` 得到 −x 侧，与摇杆实际位置**镜像相反**，
+      //    两者相差 2L·sinθ ≈ 59 mm → 截图上就是两个红圈之间的那道缝。
       const rodBottom = new THREE.Vector3(
-        WHEEL_X - armR * Math.sin(armTh),
+        WHEEL_X + armR * Math.sin(armTh),
         WHEEL_Y - armR * Math.cos(armTh),
         armZ
       );
