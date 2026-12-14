@@ -5,7 +5,7 @@
  *   · 实心黑盘，盘面 6 个**白色盲孔**（指拨孔，不是通孔）
  *   · 盘面同心圆纹（轧制纹理），**没有十字辐条**
  *   · 指针是**细黑灰锥形针**，从轮心向外、端部带尖，落在刻度带缺口里
- *   · 外刻度带：0° 在正上方、±140° 向下，每 20° 标数字、每 5° 一道刻线
+ *   · 外刻度带：0° 在正上方、±140° 向下，每 20° 标数字、每 2° 一道刻线
  *   · 蜗卷弹簧在**盘前**（盘心附近的小发条，外端锁在摇杆上）
  *   · 阻尼线圈在**盘正下方**、紧贴轮缘，侧面丝印「电磁线圈」
  *   · 摇杆下端横向伸出**连杆**，一路接到电机前面板转盘的偏心销（没有中间横梁）
@@ -522,7 +522,7 @@ export class BohrBench {
     uv.needsUpdate = true;
   }
 
-  /** 画刻度环：0° 在正上方，向左右各 140°，每 20° 标数字、每 5° 一道刻线 */
+  /** 画刻度环：0° 在正上方，向左右各 140°，每 20° 标数字、每 2° 一道刻线 */
   _repaintDial() {
     const cv = this._dialCv;
     if (!cv) return;
@@ -552,12 +552,14 @@ export class BohrBench {
     const band = rOut - rIn;
 
     // 刻度：0° 在正上方（canvas 的 −y），左右对称、顺时针为 +
-    for (let d = -140; d <= 140; d += 5) {
+    // ★ 每 **2° 一道**（原来 5°）。三级：20° 长+标数、10° 中、2° 短。
+    for (let d = -140; d <= 140; d += 2) {
       const a = (d * Math.PI) / 180;
       const major = d % 20 === 0;
-      const len = major ? band * 0.34 : band * 0.19;
+      const mid = !major && d % 10 === 0;
+      const len = major ? band * 0.36 : mid ? band * 0.26 : band * 0.15;
       c.strokeStyle = major ? ink : inkDim;
-      c.lineWidth = major ? R * 0.0055 : R * 0.0030;
+      c.lineWidth = major ? R * 0.0050 : mid ? R * 0.0032 : R * 0.0022;
       c.beginPath();
       c.moveTo(R + Math.sin(a) * rIn, R - Math.cos(a) * rIn);
       c.lineTo(R + Math.sin(a) * (rIn + len), R - Math.cos(a) * (rIn + len));
@@ -716,7 +718,9 @@ export class BohrBench {
     this._yawGroup.add(this.armPivot);
 
     //   ★ 尖端只到轮心略上方（8 mm），不伸到盘心上半 —— 否则会盖住白色的 0° 指针
-    const ARM_TOP = 0.008;                  // 尖端：在转轴上（实物图摇杆起点就是轴心）
+    // ★ 摇杆向**上**加长到 +130 mm（摆轮半径 150 mm，差不多一样高）。
+    //   上段做成细尖片（宽 5 mm），避开画在盘面上的白色 0° 指针。
+    const ARM_TOP = 0.130;
     const ARM_BOT = -(WHEEL_Y - ROD_Y) + 0.012;   // 下端：连杆高度上方 12 mm（别压在横梁上）
     const armLen = ARM_TOP - ARM_BOT;
 
@@ -724,15 +728,17 @@ export class BohrBench {
     //   ★ 宽度收窄（中部 18→11 mm）：白色指针画在盘心正上方，摇杆立在它前面，
     //     摇杆太宽会把 0° 那条指针整根盖住。细长箭羽才让指针从两侧露出来。
     const rockerShape = new THREE.Shape();
-    rockerShape.moveTo(0, ARM_TOP + 0.010);         // 尖端（略高于轴心）
-    rockerShape.lineTo(0.0075, ARM_TOP - 0.030);
-    rockerShape.lineTo(0.0115, -0.030);             // 中部最宽（23 mm）
+    rockerShape.moveTo(0, ARM_TOP);                 // 顶尖（+130 mm，接近摆轮上缘）
+    rockerShape.lineTo(0.0026, ARM_TOP - 0.020);
+    rockerShape.lineTo(0.0030, 0.030);              // 上段细（仅 6 mm 宽，让开指针）
+    rockerShape.lineTo(0.0115, -0.010);             // 中部最宽 23 mm
     rockerShape.lineTo(0.0085, ARM_BOT + 0.020);
     rockerShape.lineTo(0.0085, ARM_BOT);            // 下端铰座
     rockerShape.lineTo(-0.0085, ARM_BOT);
     rockerShape.lineTo(-0.0085, ARM_BOT + 0.020);
-    rockerShape.lineTo(-0.0115, -0.030);
-    rockerShape.lineTo(-0.0075, ARM_TOP - 0.030);
+    rockerShape.lineTo(-0.0115, -0.010);
+    rockerShape.lineTo(-0.0030, 0.030);
+    rockerShape.lineTo(-0.0026, ARM_TOP - 0.020);
     rockerShape.closePath();
     const rockerGeo = new THREE.ExtrudeGeometry(rockerShape, { depth: 0.005, bevelEnabled: false });
     rockerGeo.translate(0, 0, -0.0025);
@@ -868,24 +874,24 @@ export class BohrBench {
     const dark = this._plastic(0x2b3238, 0.6, 0.3);
 
     // ⑮ 传感器支撑柱
-    // ★ 立柱加高到 270 mm：转盘抬得高，吊线才能拉长、砝码悬垂更明显（原来 150 mm 太矮）
-    const post = this._cyl(0.010, 0.270, metal, 'y', 16);
-    post.position.set(0, 0.135, 0);
+    // ★ 立柱高 190 mm：转盘中心降到 220 mm，使**滑轮槽与轴顶齐平**（左侧棉线才水平）
+    const post = this._cyl(0.010, 0.190, metal, 'y', 16);
+    post.position.set(0, 0.095, 0);
     g.add(post);
     // 柱顶的平台
     const top = this._box(0.060, 0.008, 0.070, dark);
-    top.position.set(0, 0.272, 0);
+    top.position.set(0, 0.192, 0);
     g.add(top);
 
     // ⑬ 转动传感器本体（立式，轴沿 z）
     const body = this._cyl(0.022, 0.030, dark, 'z', 24);
-    body.position.set(0, 0.300, -0.006);
+    body.position.set(0, 0.2205, -0.006);
     this.sensorGroup.add(body);
     this._edges(body, 0x0a0e11, 0.5);
 
     // ⑭ 传感器转盘（细轮，棉线绕在它的槽里）
     this.sensWheel = new THREE.Group();
-    this.sensWheel.position.set(0, 0.300, 0.014);
+    this.sensWheel.position.set(0, 0.2205, 0.014);
     g.add(this.sensWheel);
     const w = this._cyl(0.030, 0.010, this._metal(0xd6dde3, 0.3, 0.85), 'z', 36);
     this.sensWheel.add(w);
@@ -907,15 +913,16 @@ export class BohrBench {
     g.add(this.weight);
     const wMetal = this._metal(0x6f7a86, 0.34, 0.9);
     const wTop = this._metal(0xb9c2ca, 0.30, 0.92);
+    // ★ φ36（半径 18 mm）三层，比上一版 φ60 小一圈，接近实物 20 g 砝码的比例
     for (let i = 0; i < 3; i++) {
-      const disc = this._cyl(0.030, 0.011, i === 2 ? wTop : wMetal, 'y', 28);
-      disc.position.y = -0.006 - i * 0.012;
+      const disc = this._cyl(0.018, 0.008, i === 2 ? wTop : wMetal, 'y', 26);
+      disc.position.y = -0.004 - i * 0.009;
       this.weight.add(disc);
       this._edges(disc, 0x39424a, 0.5);
     }
     // 挂钩（吊线连在这里）
-    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.007, 0.0018, 6, 14, Math.PI), metal);
-    hook.position.set(0, 0.008, 0);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.005, 0.0014, 6, 14, Math.PI), metal);
+    hook.position.set(0, 0.005, 0);
     this.weight.add(hook);
     // ★ 砝码挂在转盘的**右侧切点**（x=+R），吊线从轮缘右下竖直垂下 ——
     //   原来挂在正下方，看着像"粘在轮心下面"，看不出是绕在滑轮上的。
@@ -933,7 +940,7 @@ export class BohrBench {
     this.weightLine.frustumCulled = false;
     g.add(this.weightLine);
     // 砝码基准高度（吊线长度 9.8 cm）
-    this._weightY0 = 0.300 - 0.120;           // 右切点(y=轴心 300) − 吊线长 120 mm（太低会被浮窗挡住）
+    this._weightY0 = 0.2205 - 0.090;          // 右切点(y=转盘中心 220.5) − 吊线长 90 mm
 
     // ⑩ 棉线：**在转轴上绕两圈** → 从上方拉到滑轮 → 垂下吊砝码
     //   ★ 原来只有一段直圆柱（轴下切点 → 滑轮），看不出"绕在轴上"。
@@ -1067,7 +1074,7 @@ export class BohrBench {
       // ★ 吊线从**滑轮右侧切点**（x = +R, y = 轴心高）垂直垂下到砝码挂钩
       //   （原来写的是"下切点"，线从轮子正下方出来 —— 看着不像绕过滑轮）
       if (this.weightLine) {
-        const top = 0.300;                         // 右切点与轴心等高（相对传感器组）
+        const top = 0.2205;                        // 右切点与转盘中心等高（相对传感器组）
         const bot = wy + 0.015;                    // 挂钩位置（砝码顶）
         const len = Math.max(0.002, top - bot);
         this.weightLine.position.set(this._weightX, (top + bot) / 2, this._weightZ);
@@ -1079,7 +1086,7 @@ export class BohrBench {
     //   ★ 原来只有"轴 → 滑轮上切点"一段，看着像线穿过轮子就断了。
     if (this.thread) {
       const a = new THREE.Vector3(WHEEL_X, WHEEL_Y + 0.0205, this._drumFaceZ);   // 轴面顶部
-      const b = new THREE.Vector3(SENS_X, BASE_H + 0.300 + 0.030, SENS_Z + 0.014);   // 滑轮上切点（用**槽平面**，不是组原点）
+      const b = new THREE.Vector3(SENS_X, BASE_H + 0.2205 + 0.030, SENS_Z + 0.014);   // 滑轮最高点（与轴顶等高 → 左侧水平）
       const dir = new THREE.Vector3().subVectors(b, a);
       const len = dir.length();
       this.thread.position.copy(a).addScaledVector(dir, 0.5);
@@ -1088,8 +1095,8 @@ export class BohrBench {
     }
     // ② 滑轮顶 → 右侧切点 的那一小段（跨过轮顶，连到右侧垂线）
     if (this.threadOver) {
-      const b = new THREE.Vector3(SENS_X, BASE_H + 0.300 + 0.030, SENS_Z + 0.014);   // 轮顶切点（槽平面）
-      const c = new THREE.Vector3(SENS_X + 0.030, BASE_H + 0.300, SENS_Z + this._weightZ);   // 右前切点（与砝码同一 z）
+      const b = new THREE.Vector3(SENS_X, BASE_H + 0.2205 + 0.030, SENS_Z + 0.014);   // 轮顶（最高点）
+      const c = new THREE.Vector3(SENS_X + 0.030, BASE_H + 0.2205, SENS_Z + this._weightZ);   // 右切点（绕过 1/4 圆周）
       const dir = new THREE.Vector3().subVectors(c, b);
       const len = dir.length();
       this.threadOver.position.copy(b).addScaledVector(dir, 0.5);
