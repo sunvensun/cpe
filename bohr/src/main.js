@@ -506,10 +506,11 @@ function renderResults() {
     return;
   }
   if (state.exp === 'damp') {
-    label.textContent = '阻尼系数 k_β（β–I 斜率）';
+    // ★★ 抛物线：β = β0 + kβ·I² → 对 **I²** 做线性拟合（x = I²），斜率就是 kβ
+    label.textContent = '阻尼系数 k_β（β = β₀ + k_β·I²）';
     if (rec.damp.length < 2) { box.textContent = '—'; sub.textContent = '至少测 2 组电压'; return; }
-    const f = linfit(rec.damp.map((r) => ({ x: r.I, y: r.beta })));
-    box.textContent = f ? `${fmt(f.b, 4)} s⁻¹/A` : '—';
+    const f = linfit(rec.damp.map((r) => ({ x: r.I * r.I, y: r.beta })));
+    box.textContent = f ? `${fmt(f.b, 4)} s⁻¹/A²` : '—';
     sub.textContent = f ? `截距 ${fmt(f.a, 4)}（≈β₀） · r² ${fmt(f.r2, 4)}` : '—';
     return;
   }
@@ -565,22 +566,34 @@ function renderCharts() {
     $('[data-t="c2-empty"]').hidden = true;
   }
 
-  // ── c2：β – I（阻尼振动）
+  // ── c2：β – I（阻尼振动）★ 抛物线 β = β0 + kβ·I²
   if (e === 'damp') {
-    setT('ch1-title', 'β – 阻尼电流 I');
-    setT('c1-note', '点：实测；虚线：最小二乘拟合。斜率 = k_β，截距 ≈ β₀。');
+    setT('ch1-title', 'β – 阻尼电流 I（抛物线）');
+    setT('c1-note', '点：实测；虚线：β = β₀ + k_β·I² 拟合。电磁阻尼 ∝ B² ∝ I²，所以是抛物线。');
     setT('ch2-title', 'β – 阻尼电压 U');
-    setT('c2-note', '电压与电流成正比（R ≈ 13.3 Ω），两条线形状相同。');
+    setT('c2-note', 'U ∝ I（R ≈ 13.3 Ω），所以 β–U 也是抛物线。');
     const pts = rec.damp.map((r) => ({ x: r.I, y: r.beta }));
     chart1.setPoints(pts);
-    const f = pts.length >= 2 ? linfit(pts) : null;
-    if (f) chart1.setCurve((x) => f.a + f.b * x, 'amber', [5, 4]);
+    // ★ 拟合：对 I² 做线性 → 得到 a（β₀）、b（kβ）；曲线画成 a + b·I²
+    const f2 = pts.length >= 2 ? linfit(pts.map((p) => ({ x: p.x * p.x, y: p.y }))) : null;
+    if (f2) chart1.setCurve((x) => f2.a + f2.b * x * x, 'amber', [5, 4]);
     else chart1.setCurve(null);
     chart1.opts.autoScale = true;
     chart1.render();
-    chart2.setPoints(rec.damp.map((r) => ({ x: r.U, y: r.beta })));
+    chart2.setPoints(pts.map((r, i) => ({ x: rec.damp[i].U, y: r.y })));
     chart2.opts.autoScale = true;
     chart2.render();
+    // ★ 图下的数据列表（U / I / β）：写进 c1 图下方的列表容器
+    const list = $('[data-t="damp-list"]');
+    if (list) {
+      if (!rec.damp.length) {
+        list.innerHTML = '<span class="mnote">还没有数据 —— 测完一组会在这里列出 U、I、β。</span>';
+      } else {
+        const rows = rec.damp.map((r) =>
+          `<tr><td>${fmt(r.U, 1)}</td><td>${fmt(r.I, 3)}</td><td>${fmt(r.beta, 4)}</td></tr>`).join('');
+        list.innerHTML = `<table class="dtable compact"><thead><tr><th>U/V</th><th>I/A</th><th>β/s⁻¹</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
+    }
     $('[data-t="c1-empty"]').hidden = rec.damp.length > 0;
     $('[data-t="c2-empty"]').hidden = rec.damp.length > 0;
   }

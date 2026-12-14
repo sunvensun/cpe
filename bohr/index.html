@@ -347,6 +347,7 @@
             <span class="chart-empty" data-t="c1-empty">还没有数据</span>
           </div>
           <p class="mnote" data-t="c1-note">自由振动下 β 应与初始振幅无关 —— 若明显散开，说明阻尼不是线性模型能描述的。</p>
+          <div class="damp-list" data-t="damp-list" style="margin-top:8px"></div>
         </section>
         <section class="card" data-chart-card="damp forced">
           <h3 data-t="ch2-title">β – 阻尼电流</h3>
@@ -354,7 +355,7 @@
             <canvas data-chart="c2"></canvas>
             <span class="chart-empty" data-t="c2-empty">还没有数据</span>
           </div>
-          <p class="mnote" data-t="c2-note">点：实测；虚线：最小二乘拟合直线。斜率就是 k_β。</p>
+          <p class="mnote" data-t="c2-note">点：实测；虚线：β = β₀ + k_β·I² 抛物线拟合。</p>
         </section>
         <section class="card" data-chart-card="forced">
           <h3 data-t="ch3-title">幅频 / 相频特性</h3>
@@ -460,7 +461,7 @@
         由 β = (1/nT)ln(A₀/Aₙ) 算出 β₀，并检验它与初始振幅无关。</span></li>
       <li><b>阻尼振动</b><span> —— 阻尼线圈通电，摆轮穿过磁场受电磁阻尼。
         电压从 0 V 加到 8 V（电流 0~0.6 A），每组测一次 10 周期振幅衰减，
-        作 β–I 曲线 —— 斜率就是线圈的阻尼系数 k<sub>β</sub>。</span></li>
+        作 β–I 抛物线（β = β₀ + k<sub>β</sub>·I²）—— 平方项系数就是线圈的阻尼系数 k<sub>β</sub>。</span></li>
       <li><b>受迫振动</b><span> —— 阻尼保持 7 V，电机经偏心盘、连杆、摇杆给摆轮施加简谐力矩。
         PWM 从 800 Hz 扫到 1080 Hz（0.50~0.75 Hz），记下每个频率的稳态振幅与相位差，
         作<b>幅频</b>与<b>相频</b>曲线。找共振点，确认它落在 ω/ω₀ &lt; 1 一侧。</span></li>

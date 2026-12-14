@@ -743,11 +743,15 @@ export class BohrBench {
     //     弹簧外端在 `(cos a0·r1, sin a0·r1)` = 正上方 **+46 mm**，所以螺钉要放在
     //     摇杆 y ≈ +46 mm 处（摇杆上段），才真的"夹住弹簧"。
     const SCREW_Y = SPRING_R1;                 // +46 mm：弹簧外端在正上方
-    const screw = this._cyl(0.0040, 0.016, this._metal(0x8d99a3, 0.3, 0.9), 'z', 12);
-    screw.position.set(0, SCREW_Y, 0.009);
+    //   ★★ 螺钉是**夹持弹簧用的**：必须同时穿过「蜗卷弹簧(z≈−0.012)」和「摇杆(z≈±0.0025)」。
+    //      原来杆心 z=0.009 在摇杆前方 → 弹簧（在摇杆后 12 mm）彻底够不着，"夹持"名不副实。
+    //      现在：杆长 23 mm、中心局部 z=−0.002 → 世界 z 0.004~0.027，
+    //      从弹簧(0.006)穿到摇杆前表面(0.0205)，头压在摇杆正面。
+    const screw = this._cyl(0.0040, 0.023, this._metal(0x8d99a3, 0.3, 0.9), 'z', 12);
+    screw.position.set(0, SCREW_Y, -0.002);
     this.armPivot.add(screw);
     const screwHead = this._cyl(0.0075, 0.004, this._metal(0xb9c1c8, 0.3, 0.85), 'z', 14);
-    screwHead.position.set(0, SCREW_Y, 0.018);
+    screwHead.position.set(0, SCREW_Y, 0.010);
     this.armPivot.add(screwHead);
 
     // 下端铰座（连杆套环套在这里）

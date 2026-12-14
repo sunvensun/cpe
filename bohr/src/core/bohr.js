@@ -59,19 +59,20 @@ export function periodDamped(beta) {
 
 // ═══════════════════════════════════════ 阻尼系数
 /**
- * β 与阻尼电流 Iβ 的关系：β = β0 + kβ·Iβ
+ * β 与阻尼电流 Iβ 的关系：**β = β0 + kβ·Iβ²**（抛物线）
  *   β0：仪器自带阻尼（棉线、砝码、空气）—— 电流为 0 时也测得出来的那个值
- *   kβ：线圈的阻尼系数（与 B² 成正比，B ∝ I → 近似线性，教材也按线性作图）
+ *   kβ：线圈的阻尼系数 —— 电磁阻尼由**涡流/磁场力**产生，B ∝ I，阻尼功率 ∝ B² ∝ I²，
+ *       所以 β 随 I **平方增长**（不是直线）。教材按线性近似作图，这里按物理用抛物线。
  *   ★ I=0 时 β 不为 0，这正是"自由振动其实也有阻尼"的物理事实。
  */
 export function betaOf(current) {
   const I = clamp(current, 0, INSTR.iMax);
-  return INSTR.beta0 + INSTR.kBeta * I;
+  return INSTR.beta0 + INSTR.kBeta * I * I;
 }
 
 /** 反过来：要得到某个 β，需要多大电流（用于 03 里按 β 反查电压） */
 export function currentOf(beta) {
-  return clamp((beta - INSTR.beta0) / INSTR.kBeta, 0, INSTR.iMax);
+  return clamp(Math.sqrt(Math.max(0, (beta - INSTR.beta0) / INSTR.kBeta)), 0, INSTR.iMax);
 }
 
 // ═══════════════════════════════════════ 自由 / 阻尼振动
