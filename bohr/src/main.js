@@ -536,6 +536,23 @@ function renderResults() {
 function renderCharts() {
   const e = state.exp;
 
+  // ★★ 图下的数据列表（U/I/β）**只在 02 阻尼振动显示**，别的项目一律清空
+  //   （它挂在 c1 卡里，c1 卡在 free/damp/forced 都会显示 → 不清就会残留上一轮的数据）
+  const dampList = $('[data-t="damp-list"]');
+  if (dampList) {
+    if (e === 'damp') {
+      if (!rec.damp.length) {
+        dampList.innerHTML = '<span class="mnote">还没有数据 —— 测完一组会在这里列出 U、I、β。</span>';
+      } else {
+        const rows = rec.damp.map((r) =>
+          `<tr><td>${fmt(r.U, 1)}</td><td>${fmt(r.I, 3)}</td><td>${fmt(r.beta, 4)}</td></tr>`).join('');
+        dampList.innerHTML = `<table class="dtable compact"><thead><tr><th>U/V</th><th>I/A</th><th>β/s⁻¹</th></tr></thead><tbody>${rows}</tbody></table>`;
+      }
+    } else {
+      dampList.innerHTML = '';
+    }
+  }
+
   // ★ 轴标签随页签换（1 号图在三个页签里画的是三种不同的关系）
   const AX = {
     free:   { c1: ['A₀ / °', 'β / s⁻¹'], c2: ['A₀ / °', 'β / s⁻¹'] },
@@ -561,6 +578,7 @@ function renderCharts() {
     chart1.render();
     chart1.setCurve((x) => stats(rec.free.map((r) => r.beta)).mean, 'amber', [5, 4]);
     chart2.setPoints([]);
+    chart2.setCurve(null);      // ★ 清掉上个实验残留的曲线（比如 forced 的相频曲线）
     chart2.render();
     $('[data-t="c1-empty"]').hidden = rec.free.length > 0;
     $('[data-t="c2-empty"]').hidden = true;
@@ -583,17 +601,6 @@ function renderCharts() {
     chart2.setPoints(pts.map((r, i) => ({ x: rec.damp[i].U, y: r.y })));
     chart2.opts.autoScale = true;
     chart2.render();
-    // ★ 图下的数据列表（U / I / β）：写进 c1 图下方的列表容器
-    const list = $('[data-t="damp-list"]');
-    if (list) {
-      if (!rec.damp.length) {
-        list.innerHTML = '<span class="mnote">还没有数据 —— 测完一组会在这里列出 U、I、β。</span>';
-      } else {
-        const rows = rec.damp.map((r) =>
-          `<tr><td>${fmt(r.U, 1)}</td><td>${fmt(r.I, 3)}</td><td>${fmt(r.beta, 4)}</td></tr>`).join('');
-        list.innerHTML = `<table class="dtable compact"><thead><tr><th>U/V</th><th>I/A</th><th>β/s⁻¹</th></tr></thead><tbody>${rows}</tbody></table>`;
-      }
-    }
     $('[data-t="c1-empty"]').hidden = rec.damp.length > 0;
     $('[data-t="c2-empty"]').hidden = rec.damp.length > 0;
   }

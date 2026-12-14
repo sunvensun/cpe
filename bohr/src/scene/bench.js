@@ -656,18 +656,28 @@ export class BohrBench {
     // ⑤ 蜗卷弹簧（★ 在**盘前**）：内端固定在**转轴**上、外端固定在**摇杆**上
     //   ★ 螺线要绕够圈数才有"发条"的样子；只画 1 圈多会看成同心圆环。
     //   ★ 外端半径要留在摇杆箭头能插进去的位置（r1≈0.104），这样"摇杆扭弹簧"看得懂。
+    // ★★ 蜗卷弹簧是**会扭的**：内端固定在转轴上、外端固定在摇杆上。
+    //   所以不能整盘刚性跟着摆轮转（那就没有"扭转"了）——
+    //   这里每帧按两端的角**重建螺旋线**：
+    //     内端(t=0) 随 θ（转轴）、外端(t=1) 随 φ（摇杆），中间按半径线性插值。
+    //   这样夹持块（挂在摇杆上）永远夹在弹簧外端上。
+    // ★★ a0 要选得让**末端(t=1)落在正上方 90°**（那里才是夹持块的位置）——
+    //   原来 a0=90° 时末端 = 90° + 3.2×360° = 162°，与夹块(90°) 差 72° → 根本没夹住。
+    //   令 a0 + turns·2π = π/2 → a0 = π/2 − turns·2π。
+    const springTurns = 3.2;
+    this._spring = { turns: springTurns, r0: 0.014, r1: SPRING_R1, N: 120,
+                     a0: Math.PI * 0.5 - springTurns * Math.PI * 2 };
+    const { r0, r1, a0 } = this._spring;      // 局部别名（下面还要用）
     const pts = [];
-    const turns = 3.2, r0 = 0.014, r1 = SPRING_R1;   // 半径小、圈数多，才像发条
-    const N = 280;
-    const a0 = Math.PI * 0.5;                  // 外端从正上方开始（箭头朝上）
-    for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      const a = a0 + t * turns * Math.PI * 2;   // 向外旋
-      const r = r0 + (r1 - r0) * t;
+    const S = this._spring;
+    for (let i = 0; i <= S.N; i++) {
+      const t = i / S.N;
+      const a = S.a0 + t * S.turns * Math.PI * 2;   // 向外旋
+      const r = S.r0 + (S.r1 - S.r0) * t;
       pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0));
     }
     const curve = new THREE.CatmullRomCurve3(pts);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 320, 0.0018, 6, false), steel);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.0018, 6, false), steel);
     tube.castShadow = true;
     this.springMesh = tube;
 
@@ -681,6 +691,7 @@ export class BohrBench {
     const hubClamp = this._box(0.020, 0.008, 0.008, this._metal(0x6f7a84, 0.45, 0.6));
     hubClamp.position.set(r0 * 0.6, 0, 0.002);
     this.springPivot.add(hubClamp);
+    this._hubClamp = hubClamp;   // ★ 内端固定块：它在转轴上，要跟 theta 转（见 _updateSpring）
 
     // ★★ 外端固定块（弹簧夹持块）：**必须挂在摇杆 armPivot 上**，与摆杆相对固定 ——
     //   摆杆不动它不动、摆杆摆动它跟着动（用户强调）。
@@ -689,6 +700,39 @@ export class BohrBench {
     //   位置与弹簧外端重合（y=+46 mm），z 保持原世界 0.007（armPivot 局部 −0.011）。
     this._springClampLocal = new THREE.Vector3(Math.cos(a0) * r1, Math.sin(a0) * r1, 0);
     this._springEndLocal = this._springClampLocal.clone();
+  }
+
+  // ═══════════════════════════════════════ 弹簧扭转（内端随 θ、外端随 φ）
+  /**
+   * 重建蜗卷弹簧的螺旋线：
+   *   内端（t=0）转角 = theta（转轴/摆轮），外端（t=1）转角 = armTh（摇杆）
+   *   中间按半径线性插值 → 摆轮与摇杆的相对角 φ−θ 就表现为"被扭了多少"。
+   * ★ 只在角度变化明显时重建（>0.1°），避免每帧无谓刷新几何。
+   */
+  _updateSpring(theta, armTh) {
+    const S = this._spring;
+    if (!S || !this.springMesh) return;
+    const prev = this._springPrev;
+    if (prev && Math.abs(prev[0] - theta) < 0.0017 && Math.abs(prev[1] - armTh) < 0.0017) return;
+    this._springPrev = [theta, armTh];
+    const pts = [];
+    for (let i = 0; i <= S.N; i++) {
+      const t = i / S.N;
+      // 基础角（外端在 t=1 时 = a0+turns·2π，正好在 +y 方向）
+      const a = S.a0 + t * S.turns * Math.PI * 2;
+      const r = S.r0 + (S.r1 - S.r0) * t;
+      // ★ 两端各自的角度贡献：内端（t=0）加 theta，外端（t=1）加 armTh
+      //   等价于：整体绕 armTh 转 + 内端相对扭转 (theta−armTh)*(1−t)
+      const rot = armTh + (theta - armTh) * (1 - t);
+      const ca = Math.cos(a + rot), sa = Math.sin(a + rot);
+      pts.push(new THREE.Vector3(ca * r, sa * r, 0));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const old = this.springMesh.geometry;
+    this.springMesh.geometry = new THREE.TubeGeometry(curve, 160, 0.0018, 6, false);
+    if (old && old.dispose) old.dispose();
+    // 内端固定块（压在转轴上）随 theta 转
+    if (this._hubClamp) this._hubClamp.rotation.z = theta;
   }
 
   // ═══════════════════════════════════════ ⑱ 连杆（实物图：盘下这根深灰横梁）
@@ -1095,10 +1139,7 @@ export class BohrBench {
     // 摆轮转（指针跟着）
     if (this.wheelPivot) this.wheelPivot.rotation.z = th;
 
-    // 蜗卷弹簧：**内端固定在转轴**（随 th 转）、**外端固定在摇杆**上（摇杆也随 th 转）
-    //   → 弹簧两端同向同量转 = 整盘跟着转；真实的扭转（弹簧被扭了多少）体现在
-    //   摇杆与转轴之间的相对角，这里两者都等于 th，所以整盘刚性跟随即可。
-    if (this.springMesh) this.springPivot.rotation.z = th;
+    // 蜗卷弹簧：待算完 armTh 再更新（见下方）—— 内端随 th、外端随 armTh
 
     const driveA = this.state.driveAngle || 0;
 
@@ -1118,6 +1159,9 @@ export class BohrBench {
 
     // 摇杆：由连杆几何反算出的角度（受迫时随偏心角摆，自由/阻尼时静止）
     if (this.armPivot) this.armPivot.rotation.z = armTh;
+
+    // ★ 弹簧按两端角**重建**：内端跟 th（转轴）、外端跟 armTh（摇杆）→ 看得见扭转
+    this._updateSpring(th, armTh);
 
     // 偏心盘转
     if (this.crank) this.crank.rotation.z = driving ? driveA : 0;
