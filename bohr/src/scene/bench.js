@@ -23,7 +23,7 @@ const D2R = Math.PI / 180;
 // ══════════════ 关键尺寸（m）
 const BASE_W = 0.78, BASE_D = 0.38, BASE_H = 0.045;
 const WHEEL_R = 0.150;                    // 摆轮半径（φ300）
-const WHEEL_T = 0.006;                    // 摆轮厚度（薄盘，与刻度环同厚）
+const WHEEL_T = 0.004;                    // 摆轮厚度（薄盘，与刻度环同厚）★ 6→4 mm（用户要求再薄一点）
 const WHEEL_Y = BASE_H + 0.185;           // 轮心高度
 const WHEEL_Z = -0.015;                   // 轮面所在 z（略靠后）
 const WHEEL_X = -0.055;                   // 摆轮偏左，右侧留给电机与传感器（实物布置）
@@ -450,7 +450,7 @@ export class BohrBench {
     this._reg(ptrMat, 0xffffff);
     const PH = 0.0030;                     // 针半宽 6 mm（画在盘上，比金属针略宽才看得清）
     const P0 = 0.006;                       // 起于轮心旁
-    const P1 = WHEEL_R * 0.94;              // 针尖：到盘缘内侧（刻度环 1.10R~1.28R 在外）
+    const P1 = WHEEL_R * 1.05;              // ★ 针尖**超出摆轮一点**（1.05R，仍在刻度环 1.10R 内侧）
     const s = new THREE.Shape();
     s.moveTo(-PH, P0);
     s.lineTo(PH, P0);
@@ -1181,16 +1181,20 @@ export class BohrBench {
     if (this.rod && this.crank) {
       const pinR = CRANK_E;
       const a = driving ? driveA : 0;
+      // ★★ 连杆**两端必须共面**（同一个 z）：原来 p1 的 z 是死值 0.0215，
+      //   而摇杆下端 armZ = WHEEL_Z + WHEEL_T/2 + 0.030 随摆轮厚度变 →
+      //   两者差 3.5 mm（WHEEL_T=6）→ 摆轮减薄后差到 4.5 mm，连杆会斜着走。
+      //   现在 p1.z 直接用 armZ，两端严格同平面。
+      const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
       const p1 = new THREE.Vector3(
         MOTOR_X + Math.cos(a) * pinR,
         MOTOR_Y + Math.sin(a) * pinR,          // 电机（偏心盘）中心高度
-        MOTOR_Z + 0.0315 + 0.0095 + 0.006   // 销中心（盘面 31.5 + 销 9.5 mm 处）
+        armZ                                 // ★ 与摇杆下端同 z（连杆两端共面）
       );
       // 摇杆下端铰点：绕轮心转 armTh —— ★ 用上面**由偏心角反算**的那个 armTh，
       //   绝不能再写 `th`（那是摆轮角，两者不同步）。
       //   ★★ 臂长必须正好等于"轮心 → 摇杆下端"（WHEEL_Y − ROD_Y = 157 mm）。
       const armR = ARM_LEN;                    // 157 mm：轮心到摇杆下端（严格重合）
-      const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
       // ★★ 符号必须与 Three.js 的 rotation.z 一致！
       //    rotation.z = +armTh 把局部 (0, −L) 转到 **(+L·sin, −L·cos)**（右手系）。
       //    原来写 `WHEEL_X − armR·sin` 得到 −x 侧，与摇杆实际位置**镜像相反**，
