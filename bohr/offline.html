@@ -58512,7 +58512,7 @@ class BohrBench {
     // ★ 摇杆向**上**加长到 +130 mm（摆轮半径 150 mm，差不多一样高）。
     //   上段做成细尖片（宽 5 mm），避开画在盘面上的白色 0° 指针。
     const ARM_TOP = 0.130;
-    //   ★★ 下端必须**严格**落在连杆轴线上（−202 mm = 轮心到 ROD_Y）。
+    //   ★★ 下端必须**严格**落在连杆轴线上（−157 mm = 轮心到 ROD_Y）。
     //      原来写 `+0.012`（−190 mm），摇杆比连杆端短 12 mm，视觉上连杆像"挂空"。
     const ARM_BOT = -ARM_LEN;                      // −157 mm：与连杆左端重合
     const armLen = ARM_TOP - ARM_BOT;
@@ -58746,16 +58746,16 @@ class BohrBench {
     g.add(this.weight);
     const wMetal = this._metal(0x6f7a86, 0.34, 0.9);
     const wTop = this._metal(0xb9c2ca, 0.30, 0.92);
-    // ★ φ36（半径 18 mm）三层，比上一版 φ60 小一圈，接近实物 20 g 砝码的比例
+    // ★ φ28（半径 14 mm）三层：从 φ36 再缩小一圈（用户要求"砝码尺寸再调小一些"）
     for (let i = 0; i < 3; i++) {
-      const disc = this._cyl(0.018, 0.008, i === 2 ? wTop : wMetal, 'y', 26);
-      disc.position.y = -0.004 - i * 0.009;
+      const disc = this._cyl(0.014, 0.007, i === 2 ? wTop : wMetal, 'y', 26);
+      disc.position.y = -0.004 - i * 0.008;
       this.weight.add(disc);
       this._edges(disc, 0x39424a, 0.5);
     }
     // 挂钩（吊线连在这里）
-    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.005, 0.0014, 6, 14, Math.PI), metal);
-    hook.position.set(0, 0.005, 0);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.004, 0.0012, 6, 14, Math.PI), metal);
+    hook.position.set(0, 0.004, 0);
     this.weight.add(hook);
     // ★ 砝码挂在转盘的**右侧切点**（x=+R），吊线从轮缘右下竖直垂下 ——
     //   原来挂在正下方，看着像"粘在轮心下面"，看不出是绕在滑轮上的。
@@ -58939,8 +58939,8 @@ class BohrBench {
       );
       // 摇杆下端铰点：绕轮心转 armTh —— ★ 用上面**由偏心角反算**的那个 armTh，
       //   绝不能再写 `th`（那是摆轮角，两者不同步）。
-      //   ★★ 臂长必须正好等于"轮心 → 摇杆下端"（WHEEL_Y − ROD_Y = 202 mm）。
-      const armR = ARM_LEN;                    // 202 mm：轮心到摇杆下端（严格重合）
+      //   ★★ 臂长必须正好等于"轮心 → 摇杆下端"（WHEEL_Y − ROD_Y = 157 mm）。
+      const armR = ARM_LEN;                    // 157 mm：轮心到摇杆下端（严格重合）
       const armZ = WHEEL_Z + WHEEL_T / 2 + 0.030;
       // ★★ 符号必须与 Three.js 的 rotation.z 一致！
       //    rotation.z = +armTh 把局部 (0, −L) 转到 **(+L·sin, −L·cos)**（右手系）。
@@ -58981,7 +58981,7 @@ class BohrBench {
       //   （图上红圈：砝码就在传感器正下方；原来挂在右切点，位置偏右）
       if (this.weightLine) {
         const top = 0.2245;                        // 右侧切点（与中心等高）
-        const bot = wy + 0.015;                    // 挂钩位置（砝码顶）
+        const bot = wy + 0.009;                    // 挂钩顶部（φ28 砝码，hook 顶 = wy+0.0092）
         const len = Math.max(0.002, top - bot);
         this.weightLine.position.set(this._weightX, (top + bot) / 2, this._weightZ);
         this.weightLine.scale.set(1, len / 0.1, 1);
