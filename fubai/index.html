@@ -63,11 +63,12 @@
         <section class="ctrl-group">
           <div class="group-title">① 选择悬点孔位</div>
           <p class="note">
-            摆杆上有一排圆孔，孔心离<b>重心 G</b> 的距离 h 从两侧 4 cm 排到 28 cm（步长 2 cm）。
-            把某个孔套在立柱上端的<b>三角形刀口</b>上，该孔就是悬点 O，复摆绕它摆动。
+            摆杆上有一排圆孔，孔心离<b>重心 G</b> 的刻度 h 从两侧 4 cm 排到 28 cm（步长 2 cm，每孔有刻度）。
+            立柱上端的<b>等边三角形刀口</b>托住所选孔的<b>上边缘</b>（不是孔心）—— 悬点 O 是孔的上缘，
+            摆杆绕这个接触点（楞）摆动，所以悬点到重心的距离 = h + 孔半径 6 mm。
           </p>
           <div class="ctrl">
-            <label><span class="ctrl-name">悬点距重心 h</span><span class="ctrl-val"><b data-t="h-val">+4.0</b> <i>cm</i></span></label>
+            <label><span class="ctrl-name">孔位刻度 h（孔心到重心 G）</span><span class="ctrl-val"><b data-t="h-val">+4.0</b> <i>cm</i></span></label>
             <input type="range" data-slider="h" min="-28" max="28" step="2" value="4" />
             <div class="btn-row" style="margin-top:6px">
               <button class="btn btn-ghost btn-step" data-action="h-up">+2 cm</button>
@@ -75,22 +76,20 @@
               <button class="btn btn-ghost btn-step" data-action="h-flip">翻面（±）</button>
             </div>
           </div>
-          <div class="judge" data-t-judge="j-hole">悬点 O 在重心 G 上方 4.0 cm（h = +4.0 cm）</div>
+          <div class="judge" data-t-judge="j-hole">孔心在重心 G 下方 4.0 cm · 悬点（孔上缘）距 G 4.6 cm</div>
         </section>
 
         <section class="ctrl-group">
           <div class="group-title">② 释放摆杆 · 光电计时</div>
           <p class="note">
-            把摆杆拨到 θ₀ = <b>5°</b>（小角度，sinθ ≈ θ）处由静止释放。摆杆下端的<b>挡光针</b>
-            每摆过一次<b>光电门</b>（侧面、开口朝摆杆）就挡一次光 —— 每次通过是半个周期。<br>
-            数字毫秒计<b>第 1 次触发不计</b>，从第 2 次开始计时，测 n 个周期。
+            把摆杆拨到 θ₀ = <b>5°</b>（小角度，sinθ ≈ θ）处由静止释放。摆杆摆到该侧最大位置时，
+            挡光针挡住<b>光电门</b>（摆杆侧面、开口朝摆杆、检测处水平）的水平光束 —— <b>每摆过来一次计一次</b>（一个周期一次）。<br>
+            在右下「光电计数器」点「测量」：光电门<b>第一次被遮挡显示 00</b>，之后每过一个周期 +1，
+            测满 n 个周期（10 或 30）显示<b>平均周期（ms）</b>。
           </p>
-          <div class="ctrl">
-            <label><span class="ctrl-name">测量周期数 n</span><span class="ctrl-val"><b data-t="n-val">10</b> 个</span></label>
-            <input type="range" data-slider="n" min="1" max="30" step="1" value="10" />
-          </div>
+          <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（在右下「光电计数器」上按「次数」切换 10 / 30）</div>
           <div class="btn-row">
-            <button class="btn btn-primary" data-action="release">释放摆杆 · 测周期</button>
+            <button class="btn btn-primary" data-action="release">释放摆杆</button>
             <button class="btn btn-ghost" data-action="stop">停止</button>
           </div>
           <div class="judge" data-t-judge="j-run">等待释放</div>
@@ -241,22 +240,22 @@
       </div>
     </div>
 
-    <!-- 右下：光电计时器读数 -->
+    <!-- 右下：光电计数器（桌面上的计数器面板） -->
     <div class="scope-inset">
       <div class="inset-head">
-        <span>数字毫秒计</span>
-        <span class="scope-tag" data-t="scope-tag">等待释放</span>
+        <span>光电计数器</span>
+        <span class="scope-tag" data-t="scope-tag">待机</span>
       </div>
-      <div style="padding:10px 12px">
-        <table class="dtable compact">
-          <tbody>
-            <tr><td>测量次数</td><td class="mono"><b data-t="tm-n">10</b> <i>周期</i></td></tr>
-            <tr><td>总时间</td><td class="mono"><b data-t="tm-total">—</b> <i>s</i></td></tr>
-            <tr><td>平均周期 T</td><td class="mono"><b data-t="tm-T">—</b> <i>s</i></td></tr>
-          </tbody>
-        </table>
+      <div style="padding:8px 12px">
+        <div class="mono" style="font-size:24px;font-weight:700;letter-spacing:1px;text-align:center;line-height:1.3"><b data-t="cnt-disp">--</b></div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn btn-ghost" data-action="n-toggle" style="flex:1;padding:6px 4px">次数 <span data-t="nbtn">10</span></button>
+          <button class="btn btn-primary" data-action="measure" style="flex:1;padding:6px 4px">测量</button>
+        </div>
       </div>
-      <span class="scope-hint" data-t="scope-hint">释放摆杆后开始计数</span>
+      <div style="padding:0 12px 6px">
+        <span class="scope-hint" data-t="scope-hint" style="position:static">点「测量」开始 — 光电门第一次被挡住显示 00，测满 n 个周期显示平均周期（ms）</span>
+      </div>
     </div>
 
     <!-- 底部读数条 -->
@@ -381,17 +380,19 @@
     <p class="sub">任意形状的刚体绕水平固定轴在竖直面内做微小摆动 —— 用复摆的周期测重力加速度 g</p>
     <ol>
       <li><b>测周期</b><span> —— 把摆杆上的不同圆孔依次套到立柱顶端的<b>等边三角形刀口</b>上
-        （h = ±4 ~ ±28 cm，步长 2 cm，摆杆上每孔有对应刻度），在 θ₀ = 5° 处由静止释放。
-        光电门装在摆杆<b>侧面</b>、开口朝摆杆，经连杆固定在立柱上（可左右/上下/前后调节）——
-        摆杆摆过来挡光就计数一次。由 n 个周期的总时间得平均周期 T。</span></li>
+        （刀口托住孔的<b>上边缘</b>，悬点 O 是孔的上缘；h = ±4 ~ ±28 cm，步长 2 cm，每孔有刻度）。
+        在 θ₀ = 5° 处由静止释放。光电门装在摆杆<b>侧面</b>、开口朝摆杆、检测处水平，
+        经连杆固定在立柱上（可左右/上下/前后手动调节）—— 摆杆摆过来挡光就计数一次。
+        桌面上的计数器：按「次数」选 10 / 30，按「测量」开始计数；光电门第一次被挡显示 00，
+        测满 n 个周期显示<b>平均周期（ms）</b>。</span></li>
       <li><b>拟合求 g</b><span> —— 把 T²·h 对 h² 作直线（式 3-13、3-14），
         由斜率 A = 4π²/g 得 g，由截距 B = 4π²R<sub>G</sub>²/g 得回转半径 R<sub>G</sub>。</span></li>
       <li><b>共轭性</b><span> —— 在 T–h 曲线上取水平线 T，与曲线交 4 点；
         同侧两点的间距 = 等值单摆长 L，由 T = 2π√(L/g) 得 g。</span></li>
     </ol>
     <div class="modal-foot">
-      L 0.600 m · 孔位 ±4~±28 cm（步长 2）· θ₀ 5.0° · 毫秒计 0.001 s · n 1/10/30 个周期 ·
-      刀口：等边三角形（边长 6.4 mm）· g = 9.80 m/s² · R<sub>G</sub> = L/√12 ≈ 0.1732 m
+      L 0.600 m · 孔位 ±4~±28 cm（步长 2）· 孔 φ12 mm · θ₀ 5.0° · 毫秒计 0.001 s · n 10/30 个周期 ·
+      刀口：等边三角形（边长 6.4 mm）托在孔上缘 · g = 9.80 m/s² · R<sub>G</sub> = L/√12 ≈ 0.1732 m
     </div>
     <button class="btn btn-primary" data-help-close>开始实验</button>
   </div>

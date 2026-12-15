@@ -31,12 +31,13 @@ export const INSTR = {
   holeMin: 0.04,            // 最靠近重心的孔 h = ±4 cm
   holeMax: 0.28,            // 最远的孔 h = ±28 cm
   nHolesSide: 13,           // 两侧各 13 个孔（±4 ~ ±28，步长 2）→ 共 26 个
+  holeR: 0.006,             // 圆孔半径 R（φ12 mm）—— 刀口托在孔的上边缘，悬点在孔心上方 R
   /* 重力与周期 */
   g: 9.80,                  // 重力加速度 (m/s²) —— 教材取 9.80
   /* 摆幅：微小角 ≤5°（sinθ≈θ 的前提） */
   ampDeg: 5.0,
   /* 光电计时器 */
-  nPeriods: 10,             // 默认测 10 个周期（可选 1/10/30）——「第一个周期不计，从第 2 个起计」
+  nPeriods: 10,             // 默认测 10 个周期（可选 10 / 30）
   /** 计时分辨率：数字毫秒计 0.001 s */
   timerRes: 0.001,
   /** 摆杆刻度尺的分辨率：1 mm */
@@ -71,6 +72,12 @@ export function holes() {
   }
   return out.sort((a, b) => a.h - b.h);
 }
+
+/**
+ * ★ 悬挂点定位：孔心在刻度 h_k 处，刀口托在孔的上边缘 → 悬点 O 到重心的距离
+ *   h = h_k + R（R = INSTR.holeR）。
+ */
+export function hEff(hk) { return Math.abs(hk) + INSTR.holeR; }
 
 /** 复摆周期 T = 2π·√((R_G² + h²)/(g·h))，h 取绝对值 */
 export function periodOf(h, g = INSTR.g) {

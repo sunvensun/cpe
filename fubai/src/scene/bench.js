@@ -28,8 +28,8 @@ const D2R = Math.PI / 180;
 const ROD_L = INSTR.rodL;          // 0.60
 const ROD_W = 0.046;              // 摆杆宽
 const ROD_T = 0.006;              // 摆杆厚
-const HOLE_R = 0.0042;            // 圆孔半径（φ8.4 mm）
-const KNIFE_H = 0.022;            // 刀口高
+const HOLE_R = 0.006;              // 圆孔半径（φ12 mm）★ 刀口托在孔的上边缘
+const KNIFE_H = 0.022;            // 刀口高（旧，保留）
 
 const BASE_Y = 0.0;               // 地面
 const BASE_H = 0.040;             // 底座厚
@@ -44,6 +44,10 @@ const KNIFE_Z = ROD_Z;            // 刀口在摆杆平面（尖端对准悬点�
 
 /** 默认孔位：h = +4 cm（重心上方 4 cm 处的孔挂到刀口） */
 const H_DEF = 0.04;
+
+/** 光电门默认位置常数（固定，不随 h 自动变 —— 高度是手动调的） */
+const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 - 0.010;   // 默认光束高度
+const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L / 2 + 0.010);
 
 export class FubaiBench {
   constructor(canvas) {
@@ -509,11 +513,12 @@ export class FubaiBench {
 
   setH(h) {
     this.state.h = h;
-    const a = Math.abs(h);
+    // ★ 刀口托在圆孔的**上边缘**（不是孔心）：悬点 O 到重心 G 的距离 = |h| + HOLE_R
+    const a = Math.abs(h) + HOLE_R;
     this.rodGroup.position.set(0, -a, 0);
     this.rodGroup.rotation.z = h < 0 ? Math.PI : 0;
     this._updateRodVisual();
-    this._placeGate();
+    // ★ 光电门位置**不随 h 自动变**（高度由用户手动调）
   }
 
   /** 光电门高度随挂孔变化：门的光束对准「摆杆下端挡光针」的高度 */
@@ -528,29 +533,28 @@ export class FubaiBench {
     if (this._holeRing) this._holeRing.visible = true;
   }
 
-  // ═══════════════════════════════════════ 光电门（摆杆侧面，开口朝摆杆，三向可调）
+  // ═══════════════════════════════════════ 光电门（摆杆侧面，开口朝摆杆，检测处水平，三向可调）
   _buildGate() {
-    // gateGroup 的原点 = **光束中心**（世界坐标 = (gateX, gateY, ROD_Z + gateZ)）
+    // gateGroup 的原点 = **光束中心**
     const g = new THREE.Group();
-    g.position.set(this.state.gateX, O_Y - 0.55, ROD_Z);
+    g.position.set(GATE_X0, GATE_Y0, ROD_Z);
     this.scene.add(g);
     this.gateGroup = g;
 
     const bodyMat = this._metal(0x232c33, 0.65, 0.2);
     const armLen = 0.060;      // 臂长（x 方向，从光束向 +x 伸）
-    const gap = 0.036;         // 上下两臂间距（光束在这中间）
-    const armW = 0.011;        // 臂厚（y 方向）
-    const armD = 0.022;        // 臂宽（z 方向）
-    // 上臂 / 下臂（沿 x 向，从 x=−0.010 到 x=+armLen）
-    const armGeo = new THREE.BoxGeometry(armLen + 0.010, armW, armD);
-    for (const sy of [1, -1]) {
-      const arm = new THREE.Mesh(armGeo, bodyMat);
-      arm.position.set((armLen - 0.010) / 2, sy * (gap / 2 + armW / 2), 0);
+    const gapZ = 0.030;        // 前后两臂的间距（z）—— 光束沿 z 水平穿过中间
+    const armH = 0.012;        // 臂高（y）
+    const armZ = 0.008;        // 臂厚（z）
+    // ★ **检测处水平放置**：两臂前后各一（z=±gapZ/2），沿 x 向从 x=−0.005 伸到 +armLen
+    for (const sz of [1, -1]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen + 0.005, armH, armZ), bodyMat);
+      arm.position.set((armLen - 0.005) / 2, 0, sz * (gapZ / 2 + armZ / 2));
       arm.castShadow = true; arm.receiveShadow = true;
       g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
     }
     // 背板（竖直，把两臂连起来）在 x = armLen 端
-    const back = this._box(0.012, gap + 2 * armW + 0.010, armD, bodyMat);
+    const back = this._box(0.012, armH + 0.008, gapZ + 2 * armZ + 0.010, bodyMat);
     back.position.set(armLen, 0, 0);
     g.add(back); this._edges(back, 0x0a0e11, 0.5);
     // 背板外侧的小轴（连杆的接点）
@@ -558,11 +562,12 @@ export class FubaiBench {
     this._gateKnob.position.set(armLen + 0.006, 0, 0);
     g.add(this._gateKnob);
 
-    // 红外对射光束：竖直细线，穿在上下两臂之间（x=0，y 从 −gap/2 到 +gap/2）
+    // ★ 红外对射光束：**水平**（沿 z），穿在前后两臂之间（x=0, y=0）
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0008, 0.0008, gap, 6),
+      new THREE.CylinderGeometry(0.0008, 0.0008, gapZ + 0.004, 6),
       new THREE.MeshBasicMaterial({ color: 0xff5a52 })
     );
+    beam.rotation.x = Math.PI / 2;       // 沿 z 水平
     beam.position.set(0, 0, 0);
     this.gateBeam = beam;
     g.add(beam);
@@ -571,35 +576,87 @@ export class FubaiBench {
     const rodMat = this._metal(0x8a949e, 0.4, 0.8);
     this._gateRod = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 10), rodMat);
     this._gateRod.castShadow = true;
-    this.scene.add(this._gateRod);   // 世界坐标下直接摆（两端点每帧重算）
-    // 立柱上的夹块（固定在 z=O_Z 处，跟着 gateY/gateZ 走）
+    this.scene.add(this._gateRod);
+    // 立柱上的夹块（固定在 z=O_Z 处）
     this._gateClamp = this._box(0.034, 0.016, 0.030, bodyMat);
     this.scene.add(this._gateClamp);
-    // 门后的小横杆（从背板接点到光束对应位置，作"可调"的视觉提示）
+
+    // ★ 信号线：从光电门 → 桌面上的**计数器**
+    const wireMat = new THREE.MeshStandardMaterial({ color: 0x1a1d20, roughness: 0.8, metalness: 0.1 });
+    this._gateWire = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.1, 6), wireMat);
+    this.scene.add(this._gateWire);
+    // 计数器（放在底座旁、桌面右侧）
+    this._buildCounter();
 
     this._placeGate();
   }
 
+  /** 桌面上的计数器盒（接收光电门信号） */
+  _buildCounter() {
+    const cg = new THREE.Group();
+    this.scene.add(cg);
+    this.counterGroup = cg;
+
+    const x0 = 0.30, y0 = 0.0, z0 = 0.16;     // 桌面（底座旁）
+    const bodyMat = this._metal(0x2b343b, 0.6, 0.3);
+    const W = 0.135, H = 0.075, D = 0.105;
+    const box = this._box(W, H, D, bodyMat);
+    box.position.set(x0, H / 2, z0);
+    cg.add(box); this._edges(box, 0x0a0e11, 0.5);
+
+    // 屏幕（深色，发光数字用 canvas 贴图绘制）
+    this._counterCv = document.createElement('canvas');
+    this._counterCv.width = 256; this._counterCv.height = 96;
+    const c = this._counterCv.getContext('2d');
+    c.fillStyle = '#0a1418'; c.fillRect(0, 0, 256, 96);
+    c.fillStyle = '#53ffc4'; c.font = 'bold 46px Consolas, monospace';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('--', 128, 50);
+    this._counterTex = new THREE.CanvasTexture(this._counterCv);
+    this._counterTex.colorSpace = THREE.SRGBColorSpace;
+    const scr = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.085, 0.032),
+      new THREE.MeshBasicMaterial({ map: this._counterTex })
+    );
+    scr.position.set(x0 - 0.008, H * 0.62, z0 + D / 2 + 0.0006);
+    cg.add(scr);
+    this._counterScreen = scr;
+
+    // 两个按钮（小球/圆柱突起）：「次数」「测量」
+    const btnMat = this._metal(0x8a949e, 0.4, 0.7);
+    const mkBtn = (bx, label) => {
+      const b = this._cyl(0.008, 0.007, btnMat, 'z', 18);
+      b.position.set(x0 + bx, H * 0.22, z0 + D / 2 + 0.0035);
+      cg.add(b);
+      this._edges(b, 0x0a0e11, 0.5);
+    };
+    mkBtn(-0.035, '次数');
+    mkBtn(0.015, '测量');
+  }
+
+  /** 把计数器 3D 屏的字改成当前显示 */
+  setCounterText(txt) {
+    if (!this._counterCv) return;
+    const c = this._counterCv.getContext('2d');
+    c.fillStyle = '#0a1418'; c.fillRect(0, 0, 256, 96);
+    c.fillStyle = '#53ffc4'; c.font = 'bold 44px Consolas, monospace';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(txt, 128, 50);
+    if (this._counterTex) this._counterTex.needsUpdate = true;
+  }
+
   /**
-   * 把光电门摆到 (gateX, gateY, ROD_Z + gateZ)：
-   *   gateY = 0 → 默认高度 = 摆杆下端挡光针所在的高度（随挂孔自动对准）
-   * 并更新连杆（立柱 → 门背板接点）。
+   * 把光电门摆到 (GATE_X0 + gateX, GATE_Y0 + gateY, ROD_Z + gateZ) 并更新连杆 + 信号线。
    */
   _placeGate() {
     if (!this.gateGroup) return;
-    const a = Math.abs(this.state.h || 0.04);
-    const yDefault = Math.max(0.075, O_Y - a - ROD_L / 2 - 0.010);
-    const gy = yDefault + (this.state.gateY || 0);   // gateY 是**相对默认（挡光针高度）的偏移**（m）
+    const gx = GATE_X0 + (this.state.gateX || 0);
+    const gy = GATE_Y0 + (this.state.gateY || 0);
     const gz = ROD_Z + (this.state.gateZ || 0);
-    // ★ 左右默认位置 = 摆杆摆到**该侧最大位置**时挡光针的 x（sinθ₀·(h + ROD_L/2 + 0.010)）
-    //   gateX 是相对这个默认位置的偏移（m）；摆杆摆过来（到极限）就挡一次光
-    const xMax = Math.sin(INSTR.ampDeg * Math.PI / 180) * (a + ROD_L / 2 + 0.010);
-    const gx = xMax + (this.state.gateX || 0);
     this._gateAbsX = gx;
     this.gateGroup.position.set(gx, gy, gz);
-    // beam 的长短不变
 
-    // ── 连杆：从立柱 (0, gy, O_Z) 到门背板接点 (gateX + armLen, gy, gz)
+    // 连杆：立柱 (0, gy, O_Z) → 门背板接点 (gx + armLen, gy, gz)
     if (this._gateRod) {
       const a1 = new THREE.Vector3(0, gy, O_Z);
       const a2 = new THREE.Vector3(gx + 0.060, gy, gz);
@@ -609,8 +666,17 @@ export class FubaiBench {
       this._gateRod.position.copy(a1).addScaledVector(dir, 0.5);
       this._gateRod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     }
-    if (this._gateClamp) {
-      this._gateClamp.position.set(0, gy, O_Z);
+    if (this._gateClamp) this._gateClamp.position.set(0, gy, O_Z);
+
+    // ★ 信号线：门背板 → 桌面计数器
+    if (this._gateWire && this.counterGroup) {
+      const w1 = new THREE.Vector3(gx + 0.066, gy, gz);
+      const w2 = new THREE.Vector3(0.30 - 0.08, 0.04, 0.16 - 0.052);  // 计数器左侧
+      const d = new THREE.Vector3().subVectors(w2, w1);
+      const L = Math.max(0.01, d.length());
+      this._gateWire.scale.set(1, L / 0.1, 1);
+      this._gateWire.position.copy(w1).addScaledVector(d, 0.5);
+      this._gateWire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
     }
   }
 
@@ -652,9 +718,8 @@ export class FubaiBench {
 
   // ═══════════════════════════════════════ 视角
   setView(name) {
-    // ★ 光电门视角：目标点跟着门的高度走（门在摆到极限时的位置附近）
-    const a = Math.abs(this.state.h || 0.04);
-    const gy = Math.max(0.075, O_Y - a - ROD_L / 2 - 0.010);
+    // ★ 光电门视角：目标点 = 门的实际位置（随 gateY 调节走）
+    const gy = this.gateGroup ? this.gateGroup.position.y : GATE_Y0;
     const V = {
       iso:   { p: [0.80, 1.16, 1.80], t: [0.00, 0.42, 0.03] },
       rod:   { p: [0.34, 0.46, 0.92], t: [0.00, 0.38, 0.042] },

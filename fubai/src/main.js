@@ -31,13 +31,18 @@ const state = {
   gateY: 0,             // 光电门上下偏移（mm，相对挡光针）
   gateZ: 0,             // 光电门前后偏移（mm，相对摆杆平面）
   // 运行时
-  mode: 'idle',         // idle | running
+  mode: 'idle',         // idle | swing（摆杆在摆）
+  measuring: false,     // 计数器是否在测量
+  mStart: 0,            // 点「测量」的时刻（simT）
+  cntK0: 0,             // 第一次被遮挡的触发序号 k0
+  cnt: -1,              // 计数器显示：-1=--，0..n=计数，n 完成后=_done
+  done: false,          // 本次测量完成
   t0: 0,                // 动作起始墙钟
   simT: 0,              // 动作内已过的模拟时间（s）
   theta: 0,             // 当前摆角（rad）
   pass: 0,              // 经过光电门的次数
   total: 0,             // 计时总时间（s，量化后）
-  T: NaN,               // 上次测得的平均周期
+  T: NaN,               // 上次测得的平均周期（s）
   Traw: NaN,
 };
 
@@ -70,8 +75,10 @@ const expName = (k) => ({ measure: '测周期', fit: '拟合求 g', conj: '共�
 
 /** 当前 h（带符号，单位 m） */
 function hM() { return state.h / 100; }
-/** 当前 |h|（m） */
-function hAbs() { return Math.abs(state.h) / 100; }
+/** 当前悬点到重心的距离 |h|（m） = 孔位刻度 + 孔半径（刀口托在孔上缘） */
+function hAbs() { return Math.abs(state.h) / 100 + INSTR.holeR; }
+/** 孔位刻度（cm）→ 悬点到重心的距离 h（m） */
+function hEffOf(hcm) { return Math.abs(hcm) / 100 + INSTR.holeR; }
 
 // ═══════════════════════════════════════ 动画主循环（墙钟驱动）
 let lastFrame = performance.now();
@@ -92,24 +99,30 @@ function tick() {
   const th = thetaAt(state.simT, hAbs(), INSTR.ampDeg);
   state.theta = th;
 
-  // ── 光电门：在摆杆**侧面**，开口朝摆杆，摆杆摆过来（到该侧最大位置）挡光 → 计数一次
-  //    θ(t)=θ₀cos(ωt)：θ=−θ₀（该侧极限）在 t = T/2, 3T/2, 5T/2, … → 每**周期**一次
-  //    数字毫秒计：**第 1 次触发不计**，从第 2 次触发开始计时，测 n 个周期
-  //      → 计时区间长度 = n·T
-  const tStart = T / 2 + T;              // 第 2 次触发（开始计时）
-  const tEnd = tStart + state.n * T;     // 再过 n 个周期（停表）
+  // ── 光电门：在摆杆**右侧**（x>0）、开口朝摆杆；摆杆摆到该侧最大位置（θ=+θ₀）时挡光 → 计数一次
+  //    θ(t)=θ₀cos(ωt)：θ=+θ₀ 在 t = 0, T, 2T, … → 每**周期**一次
+  //    触发时刻：t_k = k·T  (k = 0,1,2,…)
+  state.pass = state.simT < 0 ? 0 : Math.floor(state.simT / T) + 1;
 
-  // 已过门次数（用于读数显示）：floor((simT − T/2)/T) + 1
-  state.pass = state.simT < T / 2 ? 0 : Math.floor((state.simT - T / 2) / T) + 1;
-
-  if (state.simT >= tEnd) {
-    const total = tEnd - tStart;    // = n·T
-    state.total = quantTime(total);
-    state.Traw = total / state.n;
-    state.T = state.total / state.n;
-    state.pass = state.n + 1;   // 最终过门次数（第 n+1 次停表）
-    finishRelease();
-    return;
+  // ── 计数器测量：点「测量」后等第一次被遮挡 → 显示 00；之后每次 +1；
+  //    测满 n 个周期（第 n 个周期结束）显示平均周期（ms）
+  if (state.measuring) {
+    const kNow = Math.floor(state.simT / T);   // 当前已到的最大触发序号
+    if (kNow >= state.cntK0) {
+      state.cnt = kNow - state.cntK0;
+      if (state.cnt >= state.n) {
+        // 完成：时间 = (t_{k0+n} − t_{k0}) = n·T
+        state.cnt = state.n;
+        state.total = quantTime(state.n * T);
+        state.Traw = T;
+        state.T = state.total / state.n;
+        state.measuring = false;
+        state.done = true;
+        finishMeasure();
+        return;
+      }
+    }
+    renderLive();
   }
 
   bench.update({ theta: th, running: true, mode: 'running' });
@@ -117,53 +130,82 @@ function tick() {
 }
 lastFrame = performance.now();
 
-function finishRelease() {
-  state.mode = 'idle';
-  state.theta = 0;
-  state.simT = 0;
-  bench.update({ theta: 0, running: false, mode: 'idle' });
-  setT('tm-total', fmt(state.total, 3));
-  setT('tm-T', fmt(state.T, 3));
+function finishMeasure() {
   setT('cur-T', fmt(state.T, 3));
   setT('cur-L', fmt(equivLength(hAbs()), 3));
   setT('hud-T', fmt(state.T, 3));
   const jr = $('[data-t-judge="j-run"]');
-  if (jr) jr.textContent = `测完：T = ${fmt(state.T, 3)} s（n = ${state.n} 个周期）`;
+  if (jr) jr.textContent = `测完：T = ${fmt(state.T * 1000, 1)} ms（n = ${state.n} 个周期）`;
   setT('scope-tag', '测量完成');
-  setT('scope-hint', `测完 ${state.n} 个周期，可点「记录当前数据」`);
-  toast(`测完：T = ${fmt(state.T, 3)} s`);
+  setT('scope-hint', `测完 ${state.n} 个周期 —— 可点「记录当前数据」`);
+  toast(`平均周期 T = ${fmt(state.T * 1000, 1)} ms`);
+  bench.setCounterText(fmt(state.T * 1000, 1));
   renderAll();
 }
 
-
 // ═══════════════════════════════════════ 动作
 function startRelease() {
-  if (state.mode !== 'idle') { toast('摆还在摆，等它停'); return; }
-  state.mode = 'running';
+  // 释放摆杆：从 θ₀ 由静止开始摆（一直摆下去，直到「停止」）
+  state.mode = 'swing';
   state.t0 = performance.now();
   state.simT = 0;
   state.theta = rad(INSTR.ampDeg);
   state.pass = 0;
   state.total = 0;
   state.T = NaN;
+  state.measuring = false;
+  state.done = false;
+  state.cnt = -1;
   const jr = $('[data-t-judge="j-run"]');
-  if (jr) jr.textContent = '摆动中…';
-  setT('tm-total', '—');
-  setT('tm-T', '—');
-  setT('scope-tag', '计时中');
-  setT('scope-hint', `从第 2 次过门起计时，共 ${state.n} 个周期`);
-  toast('摆杆已释放 —— 等它测完');
+  if (jr) jr.textContent = '摆动中 —— 在右下「光电计数器」点「测量」开始计数';
+  setT('scope-tag', '摆动中');
+  setT('scope-hint', '点「光电计数器」的「测量」按钮开始计数');
+  bench.setCounterText('--');
+  toast('摆杆已释放 —— 点计数器「测量」开始计数');
   renderAll();
 }
 
 function stopMotion() {
   state.mode = 'idle';
+  state.measuring = false;
+  state.done = false;
   state.simT = 0;
   state.theta = 0;
   state.pass = 0;
+  state.cnt = -1;
   bench.update({ theta: 0, running: false, mode: 'idle' });
-  setT('scope-tag', '等待释放');
-  setT('scope-hint', '释放摆杆后开始计数');
+  setT('scope-tag', '待机');
+  setT('scope-hint', '释放摆杆后，点计数器「测量」开始计数');
+  renderAll();
+}
+
+/** 计数器「测量」按钮：开始计数（摆杆必须在摆） */
+function startMeasure() {
+  if (state.mode !== 'swing') { toast('先「释放摆杆」让它摆起来'); return; }
+  const T = periodOf(hAbs());
+  // 第一次被遮挡 = 大于 mStart 的第一个触发 t_k = k·T
+  const k0 = Math.max(0, Math.floor(state.simT / T) + 1);
+  state.measuring = true;
+  state.done = false;
+  state.mStart = state.simT;
+  state.cntK0 = k0;
+  state.cnt = -1;
+  state.T = NaN;
+  setT('scope-tag', '测量中');
+  setT('scope-hint', '等待光电门第一次被遮挡…');
+  bench.setCounterText('--');
+  toast('测量中 —— 摆杆摆过来挡光即开始计数');
+  renderAll();
+}
+
+/** 计数器「次数」按钮：10 ↔ 30 */
+function toggleN() {
+  state.n = state.n === 10 ? 30 : 10;
+  state.measuring = false;
+  state.done = false;
+  state.cnt = -1;
+  setT('scope-tag', state.mode === 'swing' ? '待测量' : '待机');
+  bench.setCounterText('--');
   renderAll();
 }
 
@@ -188,10 +230,21 @@ function renderLive() {
   setT('rd-th', fmt(deg(state.theta), 1));
   setT('rd-t', fmt(state.simT, 3));
   setT('rd-pass', String(state.pass));
+  setT('nbtn', String(state.n));
+  // 计数器显示：-- → 00, 01 … n → 平均周期 ms（完成）
+  let disp = '--';
+  if (state.done && isFinite(state.T)) disp = fmt(state.T * 1000, 1) + ' ms';
+  else if (state.measuring && state.cnt >= 0) disp = String(state.cnt).padStart(2, '0');
+  setT('cnt-disp', disp);
+  // 3D 计数器屏幕也同步（仅内容变化时才重绘 canvas）
+  if (bench._lastCounterText !== disp) {
+    bench._lastCounterText = disp;
+    bench.setCounterText(disp);
+  }
   const jh = $('[data-t-judge="j-hole"]');
   if (jh) {
     const dir = state.h > 0 ? `重心 G 下方 ${fmt(Math.abs(state.h), 1)} cm` : `重心 G 上方 ${fmt(Math.abs(state.h), 1)} cm`;
-    jh.textContent = `悬点 O 在${dir}（h = ${state.h > 0 ? '+' : ''}${fmt(state.h, 1)} cm）`;
+    jh.textContent = `孔心在${dir} · 悬点（孔上缘）距 G ${fmt(Math.abs(state.h) + INSTR.holeR * 100, 1)} cm`;
   }
 }
 
@@ -206,14 +259,14 @@ function renderTables() {
   tb.innerHTML = rec.list.map((r, i) => `<tr data-i="${i}">
     <td>${r.h > 0 ? '+' : ''}${fmt(r.h, 1)}</td>
     <td><b>${fmt(r.T, 3)}</b></td>
-    <td>${fmt(r.T * r.T * Math.abs(r.h) / 100, 4)}</td>
-    <td>${fmt((r.h / 100) ** 2, 4)}</td>
+    <td>${fmt(r.T * r.T * hEffOf(r.h), 4)}</td>
+    <td>${fmt(hEffOf(r.h) ** 2, 4)}</td>
   </tr>`).join('');
 }
 
 function renderCharts() {
   // ── T–h 曲线（x = h/m，y = T/s）
-  const pts = rec.list.map((r) => ({ x: r.h / 100, y: r.T }));
+  const pts = rec.list.map((r) => ({ x: hEffOf(r.h), y: r.T }));
   chart1.opts.xLabel = 'h / m'; chart1.opts.yLabel = 'T / s';
   chart1.opts.autoScale = false;
   chart1.opts.xMin = -0.30; chart1.opts.xMax = 0.30;
@@ -231,10 +284,10 @@ function renderCharts() {
 
   // ── T²h–h² 直线
   const f2 = rec.list.length >= 2
-    ? fitT2h(rec.list.map((r) => ({ h: r.h / 100, T: r.T })))
+    ? fitT2h(rec.list.map((r) => ({ h: hEffOf(r.h), T: r.T })))
     : null;
   fitRes = f2;
-  const pts2 = rec.list.map((r) => ({ x: (r.h / 100) ** 2, y: r.T * r.T * Math.abs(r.h) / 100 }));
+  const pts2 = rec.list.map((r) => ({ x: hEffOf(r.h) ** 2, y: r.T * r.T * hEffOf(r.h) }));
   chart2.opts.xLabel = 'h² / m²'; chart2.opts.yLabel = 'T²·h / s²·m';
   chart2.opts.autoScale = false;
   chart2.opts.xMin = 0; chart2.opts.xMax = 0.09;
@@ -276,7 +329,6 @@ function bind() {
     stopMotion();
     bench.setH(v / 100);
   });
-  sl('[data-slider="n"]', 'n');
   sl('[data-slider="Tcut"]', 'Tcut');
   sl('[data-slider="gateX"]', 'gateX', (v) => { bench.setGate(v / 1000, undefined, undefined); });
   sl('[data-slider="gateY"]', 'gateY', (v) => { bench.setGate(undefined, v / 1000, undefined); });
@@ -300,6 +352,8 @@ function bind() {
   // 释放 / 停止
   act('release', startRelease);
   act('stop', () => { stopMotion(); toast('已停止'); });
+  act('n-toggle', toggleN);
+  act('measure', startMeasure);
   act('gate-reset', () => {
     state.gateX = 0; state.gateY = 0; state.gateZ = 0;
     for (const [k, d] of [['gateX', 0], ['gateY', 0], ['gateZ', 0]]) {
@@ -334,7 +388,7 @@ function bind() {
   // 02 拟合
   act('compute', () => {
     if (rec.list.length < 2) { toast('至少需要 2 个不同孔位的数据'); return; }
-    fitRes = fitT2h(rec.list.map((r) => ({ h: r.h / 100, T: r.T })));
+    fitRes = fitT2h(rec.list.map((r) => ({ h: hEffOf(r.h), T: r.T })));
     if (!fitRes) { toast('拟合失败'); return; }
     setT('r-main', `${fmt(fitRes.g, 3)} m/s²`);
     setT('r-sub', `R_G = ${fmt(fitRes.Rg, 4)} m · 斜率 A = ${fmt(fitRes.A, 4)} · 截距 B = ${fmt(fitRes.B, 4)} · r² = ${fmt(fitRes.r2, 4)}`);
@@ -422,7 +476,6 @@ function init() {
   bench.applyTheme();
 
   const hEl = $('[data-slider="h"]'); if (hEl) hEl.value = String(state.h);
-  const nEl = $('[data-slider="n"]'); if (nEl) nEl.value = String(state.n);
   const tEl = $('[data-slider="Tcut"]'); if (tEl) tEl.value = String(state.Tcut);
 
   bind();
