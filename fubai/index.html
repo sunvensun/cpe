@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>复摆的研究 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M16 4v24' stroke='%2353ffc4' stroke-width='2'/%3E%3Ccircle cx='16' cy='18' r='3' fill='%2353ffc4'/%3E%3Cpath d='M9 4l7 5 7-5' fill='none' stroke='%23ffd166' stroke-width='1.6'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M16 4v24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="16" cy="17" r="3.2" fill="currentColor"/>
+        <path d="M9 4l7 5 7-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>复摆的研究</h1>
+      <p>Physical Pendulum · 复摆周期的测量 / T–h 曲线 / T²h–h² 拟合 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="measure"><span class="num">01</span>测周期</button>
+    <button class="exp-btn" data-exp="fit"><span class="num">02</span>拟合求 g</button>
+    <button class="exp-btn" data-exp="conj"><span class="num">03</span>共轭性</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">浅色主题</span></button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title data-t="ctrl-title">测周期</span>
+      <span class="panel-tag">FB-1</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ───────── 01 测周期 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="measure">
+        <section class="ctrl-group">
+          <div class="group-title">① 选择悬点孔位</div>
+          <p class="note">
+            摆杆上有一排圆孔，孔心离<b>重心 G</b> 的距离 h 从两侧 4 cm 排到 28 cm（步长 2 cm）。
+            把某个孔套在立柱上端的<b>三角形刀口</b>上，该孔就是悬点 O，复摆绕它摆动。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">悬点距重心 h</span><span class="ctrl-val"><b data-t="h-val">+4.0</b> <i>cm</i></span></label>
+            <input type="range" data-slider="h" min="-28" max="28" step="2" value="4" />
+            <div class="btn-row" style="margin-top:6px">
+              <button class="btn btn-ghost btn-step" data-action="h-up">+2 cm</button>
+              <button class="btn btn-ghost btn-step" data-action="h-down">−2 cm</button>
+              <button class="btn btn-ghost btn-step" data-action="h-flip">翻面（±）</button>
+            </div>
+          </div>
+          <div class="judge" data-t-judge="j-hole">悬点 O 在重心 G 上方 4.0 cm（h = +4.0 cm）</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 释放摆杆 · 光电计时</div>
+          <p class="note">
+            把摆杆拨到 θ₀ = <b>5°</b>（小角度，sinθ ≈ θ）处由静止释放。摆杆下端的<b>挡光针</b>
+            每过一次<b>光电门</b>就挡一次光 —— 每次通过是半个周期。<br>
+            数字毫秒计<b>第 1 次触发不计</b>，从第 2 次开始计时，测 n 个周期。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">测量周期数 n</span><span class="ctrl-val"><b data-t="n-val">10</b> 个</span></label>
+            <input type="range" data-slider="n" min="1" max="30" step="1" value="10" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="release">释放摆杆 · 测周期</button>
+            <button class="btn btn-ghost" data-action="stop">停止</button>
+          </div>
+          <div class="judge" data-t-judge="j-run">等待释放</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 记录本次数据</div>
+          <p class="note">
+            测完一次后点「记录」，把当前孔位的 (h, T) 记入数据表。<br>
+            把 h = ±4 ~ ±28 cm 各孔都测一遍，再换到「02 拟合求 g」或「03 共轭性」。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录当前数据</button>
+            <button class="btn btn-ghost" data-action="clear">清空数据</button>
+          </div>
+          <div class="judge" data-t="j-rec">还没记录</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">④ 仪器参数</div>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>摆杆总长 L</td><td class="mono"><b>0.600</b> <i>m</i></td></tr>
+              <tr><td>孔位 h 范围</td><td class="mono"><b>±4 ~ ±28</b> <i>cm</i></td></tr>
+              <tr><td>孔距</td><td class="mono"><b>2</b> <i>cm</i></td></tr>
+              <tr><td>摆幅 θ₀</td><td class="mono"><b>5.0</b> <i>°</i></td></tr>
+              <tr><td>毫秒计分辨率</td><td class="mono"><b>0.001</b> <i>s</i></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">按均匀细杆建模：I<sub>G</sub>/m = L²/12，T = 2π√(I<sub>G</sub>/m + h²)/(g·h)。</p>
+        </section>
+      </div>
+
+      <!-- ───────── 02 拟合求 g ───────── -->
+      <div class="exp-pane" data-exp-pane="fit">
+        <section class="ctrl-group">
+          <div class="group-title">① 用拟合直线求 g</div>
+          <p class="note">
+            把周期公式改写成 <b>T²·h = (4π²/g)·(h² + R<sub>G</sub>²)</b>，
+            以 <b>x = h²</b>、<b>y = T²·h</b> 作直线。<br>
+            斜率 <b>A = 4π²/g</b>，截距 <b>B = 4π²·R<sub>G</sub>²/g</b>
+            → g = 4π²/A，R<sub>G</sub> = √(B/A)。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="compute">处理数据（最小二乘拟合）</button>
+          </div>
+          <div class="result-box">
+            <span class="rb-label" data-t="rb-label">拟合结果</span>
+            <span class="rb-value" data-t="r-main">—</span>
+            <span class="rb-sub" data-t="r-sub">至少需要 2 个不同孔位的数据</span>
+          </div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">② 说明</div>
+          <p class="mnote" style="line-height:1.7">
+            在「01 测周期」里测出多个 h 的周期 T 并记录，回到这里点「处理数据」。
+            数据会在下方 T²h–h² 图里出现拟合直线。
+          </p>
+        </section>
+      </div>
+
+      <!-- ───────── 03 共轭性 ───────── -->
+      <div class="exp-pane" data-exp-pane="conj">
+        <section class="ctrl-group">
+          <div class="group-title">① 用共轭性求 g</div>
+          <p class="note">
+            在 T–h 曲线上画一条水平线 T，与曲线交于 <b>a、b、c、d</b> 四点；
+            同侧的两点（如 a 与 c）共轭，它们的水平间距就是**等值单摆长** L。<br>
+            由 <b>T = 2π√(L/g)</b> 得 g = 4π²·L / T²。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">取水平线周期 T</span><span class="ctrl-val"><b data-t="Tcut-val">1.40</b> s</span></label>
+            <input type="range" data-slider="Tcut" min="1.20" max="1.75" step="0.01" value="1.40" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="conj">找共轭点 · 求 g</button>
+          </div>
+          <div class="result-box">
+            <span class="rb-label" data-t="rbconj-label">共轭性结果</span>
+            <span class="rb-value" data-t="r-conj">—</span>
+            <span class="rb-sub" data-t="r-conj-sub">先在上面选好 T 再点按钮</span>
+          </div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">② 说明</div>
+          <p class="mnote" style="line-height:1.7">
+            共轭性：以 O 为悬点与以 C 为悬点的周期相等。两共轭点到重心的距离之和 = 等值单摆长 L。<br>
+            在 T–h 图上，同一 T 的两个 |h| 之和就是 L。
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 中间：三维 ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 测周期</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="rod">摆杆</button>
+      <button class="chip" data-view="knife">刀口</button>
+      <button class="chip" data-view="gate">光电门</button>
+      <button class="chip" data-view="top">俯视</button>
+    </div>
+
+    <!-- 左下：实时读数 -->
+    <div class="lcd-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>摆角 θ</td><td class="mono"><b data-t="rd-th">0.0</b> <i>°</i></td></tr>
+            <tr><td>悬点 h</td><td class="mono"><b data-t="rd-h">+4.0</b> <i>cm</i></td></tr>
+            <tr><td>计时</td><td class="mono"><b data-t="rd-t">0.000</b> <i>s</i></td></tr>
+            <tr><td>通过次数</td><td class="mono"><b data-t="rd-pass">0</b> <i>次</i></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 右下：光电计时器读数 -->
+    <div class="scope-inset">
+      <div class="inset-head">
+        <span>数字毫秒计</span>
+        <span class="scope-tag" data-t="scope-tag">等待释放</span>
+      </div>
+      <div style="padding:10px 12px">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>测量次数</td><td class="mono"><b data-t="tm-n">10</b> <i>周期</i></td></tr>
+            <tr><td>总时间</td><td class="mono"><b data-t="tm-total">—</b> <i>s</i></td></tr>
+            <tr><td>平均周期 T</td><td class="mono"><b data-t="tm-T">—</b> <i>s</i></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <span class="scope-hint" data-t="scope-hint">释放摆杆后开始计数</span>
+    </div>
+
+    <!-- 底部读数条 -->
+    <div class="hud-bottom">
+      <div class="hud-cell"><span>实验</span><b data-t="hud-exp">测周期</b></div>
+      <div class="hud-cell"><span>摆角</span><b data-t="hud-th">0.0</b><i>°</i></div>
+      <div class="hud-cell"><span>周期 T</span><b data-t="hud-T">—</b><i>s</i></div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <!-- 数据 -->
+      <div class="tab-pane is-active" data-pane="data">
+        <section class="card">
+          <h3>测量数据 <span class="badge" data-t="j-count">0 条</span></h3>
+          <div class="scroll-table">
+            <table class="dtable compact" data-table-main>
+              <thead><tr><th>h/cm</th><th>T/s</th><th>T²h/s²·m</th><th>h²/m²</th></tr></thead>
+              <tbody data-rows="main"></tbody>
+            </table>
+          </div>
+          <p class="mnote" data-t="table-note">在「01 测周期」里选孔、释放、记录。至少 2 个不同 |h| 才能拟合。</p>
+        </section>
+
+        <section class="card">
+          <h3>当前测量</h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>悬点 h</td><td class="mono"><b data-t="cur-h">+4.0</b> <i>cm</i></td></tr>
+              <tr><td>周期 T</td><td class="mono"><b data-t="cur-T">—</b> <i>s</i></td></tr>
+              <tr><td>等值单摆长 L</td><td class="mono"><b data-t="cur-L">—</b> <i>m</i></td></tr>
+            </tbody>
+          </table>
+          <p class="mnote">等值单摆长 L = R<sub>G</sub>²/h + h（式 3-10）。</p>
+        </section>
+      </div>
+
+      <!-- 曲线 -->
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3>T – h 曲线</h3>
+          <div class="chart-box">
+            <canvas data-chart="c1"></canvas>
+            <span class="chart-empty" data-t="c1-empty">还没有数据</span>
+          </div>
+          <p class="mnote">点：实测；虚线：理论 T–h 曲线（两侧对称）。最低点在 h = R<sub>G</sub> ≈ 0.173 m。</p>
+        </section>
+        <section class="card">
+          <h3>T²h – h² 直线拟合</h3>
+          <div class="chart-box">
+            <canvas data-chart="c2"></canvas>
+            <span class="chart-empty" data-t="c2-empty">至少记录 2 个不同 |h| 的数据</span>
+          </div>
+          <p class="mnote">点：实测；虚线：最小二乘拟合。斜率 A = 4π²/g，截距 B = 4π²R<sub>G</sub>²/g。</p>
+        </section>
+      </div>
+
+      <!-- 原理 -->
+      <div class="tab-pane" data-pane="theory">
+        <section class="card">
+          <h3>复摆的振动周期（式 3-6）</h3>
+          <p class="mnote" style="line-height:1.8">
+            复摆受重力矩 <b>M = −mgh·sinθ</b>；θ &lt; 5° 时 sinθ ≈ θ，得 <b>M ≈ −mgh·θ</b>。<br>
+            由转动定律 <b>I·θ″ = −mgh·θ</b> → 简谐振动，圆频率 <b>ω = √(mgh/I)</b>，<br>
+            <b>T = 2π·√(I/(mgh))</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>转动惯量 · 回转半径 · 等值单摆长（式 3-7 ~ 3-10）</h3>
+          <p class="mnote" style="line-height:1.8">
+            平行轴定理 <b>I = I<sub>G</sub> + mh²</b>，<br>
+            <b>T = 2π·√((R<sub>G</sub>² + h²)/(g·h))</b>，其中 <b>R<sub>G</sub> = √(I<sub>G</sub>/m)</b>。<br>
+            令 <b>L = R<sub>G</sub>²/h + h</b> → <b>T = 2π√(L/g)</b>，L 称为<b>等值单摆长</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>共轭性（式 3-11、3-12）</h3>
+          <p class="mnote" style="line-height:1.8">
+            对同一周期 T，方程 <b>h² − L·h + R<sub>G</sub>² = 0</b> 有两个根 h₁、h₂，<br>
+            <b>h₁ + h₂ = L</b>（等值单摆长），<b>h₁·h₂ = R<sub>G</sub>²</b>。<br>
+            以 O 为悬点与以 C 为悬点时，周期相同 —— 两点互为<b>共轭</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>用拟合直线求 g（式 3-13、3-14）</h3>
+          <p class="mnote" style="line-height:1.8">
+            <b>T²·h = (4π²/g)·(h² + R<sub>G</sub>²)</b><br>
+            令 <b>y = T²·h</b>、<b>x = h²</b> → 直线 <b>y = A·x + B</b>，<br>
+            <b>g = 4π²/A</b>，<b>R<sub>G</sub> = √(B/A)</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>操作要点</h3>
+          <p class="mnote" style="line-height:1.8">
+            ① 摆幅必须 <b>θ &lt; 5°</b>（sinθ≈θ 的前提），否则 T 偏大；<br>
+            ② 摆杆挂在刀口上要<b>只摆动、不扭转</b>；<br>
+            ③ 计时从释放到数满 n 个周期，<b>第一次触发不计</b>；<br>
+            ④ 孔位 h 要读两边的孔（换到重心另一侧），才能得到对称的 T–h 曲线；<br>
+            ⑤ 测 g 最好用 h 较小的一侧（周期变化快，误差小）。
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<div data-toast></div>
+
+<!-- ═════════════════ 开场说明 ═════════════════ -->
+<div class="modal" data-help hidden>
+  <div class="modal-card">
+    <h2>复摆的研究 · 实验说明</h2>
+    <p class="sub">任意形状的刚体绕水平固定轴在竖直面内做微小摆动 —— 用复摆的周期测重力加速度 g</p>
+    <ol>
+      <li><b>测周期</b><span> —— 把摆杆上的不同圆孔依次套到立柱的<b>三角形刀口</b>上
+        （h = ±4 ~ ±28 cm，步长 2 cm），在 θ₀ = 5° 处由静止释放，光电计时器
+        测出 n 个周期的总时间，得平均周期 T。</span></li>
+      <li><b>拟合求 g</b><span> —— 把 T²·h 对 h² 作直线（式 3-13、3-14），
+        由斜率 A = 4π²/g 得 g，由截距 B = 4π²R<sub>G</sub>²/g 得回转半径 R<sub>G</sub>。</span></li>
+      <li><b>共轭性</b><span> —— 在 T–h 曲线上取水平线 T，与曲线交 4 点；
+        同侧两点的间距 = 等值单摆长 L，由 T = 2π√(L/g) 得 g。</span></li>
+    </ol>
+    <div class="modal-foot">
+      L 0.600 m · 孔位 ±4~±28 cm（步长 2）· θ₀ 5.0° · 毫秒计 0.001 s · n 1/10/30 个周期 ·
+      g = 9.80 m/s² · R<sub>G</sub> = L/√12 ≈ 0.1732 m
+    </div>
+    <button class="btn btn-primary" data-help-close>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
