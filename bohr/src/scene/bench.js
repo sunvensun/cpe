@@ -991,16 +991,22 @@ export class BohrBench {
     g.add(this.weight);
     const wMetal = this._metal(0x6f7a86, 0.34, 0.9);
     const wTop = this._metal(0xb9c2ca, 0.30, 0.92);
-    // ★ φ28（半径 14 mm）三层：从 φ36 再缩小一圈（用户要求"砝码尺寸再调小一些"）
-    for (let i = 0; i < 3; i++) {
-      const disc = this._cyl(0.014, 0.007, i === 2 ? wTop : wMetal, 'y', 26);
-      disc.position.y = -0.004 - i * 0.008;
-      this.weight.add(disc);
-      this._edges(disc, 0x39424a, 0.5);
-    }
-    // 挂钩（吊线连在这里）
-    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.004, 0.0012, 6, 14, Math.PI), metal);
-    hook.position.set(0, 0.004, 0);
+    // ★★ 用户要求：**圆柱形金属物体即可，不需要条纹**（原来是三层盘片叠的"条纹状"，去掉）。
+    //   单层实心圆柱：φ28（半径 14 mm）、高 22 mm、顶面在 y = 0。
+    //   ★ 不加 _edges（那正是"条纹"的来源）。
+    const wBody = this._cyl(0.014, 0.022, wMetal, 'y', 26);
+    wBody.position.y = -0.011;              // 顶面 y=0、底面 y=−0.022
+    this.weight.add(wBody);
+    // ★★ 挂钩（吊线连在这里）：必须是**下半圆**（朝下开）才"挂"在圆柱顶面上。
+    //   TorusGeometry 的 arc=π 画的是**上半圆**（0→180°）→ 两端在 y=hook.position.y，
+    //   端点悬在盘顶上方 4.5 mm → 图上就是"挂钩与砝码断开"。
+    //   改成 arc 从 π 到 2π（下半圆）：两端在顶面(y=0)、弧底在 y=−0.004。
+    //   用一个 Group 绕 x 转 180° 得到下半圆，位置放到 y=0.002 使两端埋进顶面。
+    const hook = new THREE.Group();
+    const tor = new THREE.Mesh(new THREE.TorusGeometry(0.004, 0.0012, 6, 14, Math.PI), metal);
+    hook.add(tor);
+    hook.rotation.x = Math.PI;              // 上半圆 → 下半圆（两端在顶面，弧往下垂）
+    hook.position.set(0, 0.0, 0);           // 端点在 y=0 = 圆柱顶面 → 真正接上（弧往下垂到 −4 mm）
     this.weight.add(hook);
     // ★ 砝码挂在转盘的**右侧切点**（x=+R），吊线从轮缘右下竖直垂下 ——
     //   原来挂在正下方，看着像"粘在轮心下面"，看不出是绕在滑轮上的。
@@ -1112,12 +1118,10 @@ export class BohrBench {
     const prev = this._armThPrev;
     let best;
     if (prev === undefined) {
-      let bestV = -2;
-      best = 0;
-      for (const t of cand) {
-        const u = Math.cos(t), v = Math.sin(t);
-        if (v > bestV) { bestV = v; best = Math.atan2(u, v); }
-      }
+      // ★ 首帧：cand 已经是 φ 值，不能再对它做 cos/sin（那是把 φ 当 t 用了！）。
+      //   "杆最朝下" = cos φ 最大。
+      best = cand[0];
+      if (Math.cos(cand[1]) > Math.cos(cand[0])) best = cand[1];
     } else {
       best = Math.abs(cand[0] - prev) <= Math.abs(cand[1] - prev) ? cand[0] : cand[1];
     }
@@ -1226,7 +1230,7 @@ export class BohrBench {
       //   （图上红圈：砝码就在传感器正下方；原来挂在右切点，位置偏右）
       if (this.weightLine) {
         const top = 0.2245;                        // 右侧切点（与中心等高）
-        const bot = wy + 0.009;                    // 挂钩顶部（φ28 砝码，hook 顶 = wy+0.0092）
+        const bot = wy;                           // ★ 挂钩端点就在 y=0（= 圆柱顶面）→ 吊线直接连到挂钩
         const len = Math.max(0.002, top - bot);
         this.weightLine.position.set(this._weightX, (top + bot) / 2, this._weightZ);
         this.weightLine.scale.set(1, len / 0.1, 1);
