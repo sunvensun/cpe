@@ -27,6 +27,9 @@ const state = {
   h: 4,                 // 当前孔位（cm，带符号）
   n: 10,                // 测量周期数（1 / 10 / 30）
   Tcut: 1.40,           // 03 共轭性用的水平线周期（s）
+  gateX: 0,             // 光电门左右偏移（mm）
+  gateY: 0,             // 光电门上下偏移（mm，相对挡光针）
+  gateZ: 0,             // 光电门前后偏移（mm，相对摆杆平面）
   // 运行时
   mode: 'idle',         // idle | running
   t0: 0,                // 动作起始墙钟
@@ -89,16 +92,15 @@ function tick() {
   const th = thetaAt(state.simT, hAbs(), INSTR.ampDeg);
   state.theta = th;
 
-  // ── 光电门：每 T/2 经过平衡位置一次（挡光针过门）
-  //    触发时刻：t_k = T/4 + k·T/2   (k=0,1,2,… 第 1 次 k=0)
-  //    数字毫秒计：**第 1 次触发不计**，从第 2 次触发（k=1）开始计时，
-  //    测 n 个周期 → 到「同方向再过 n 个周期」的那次触发（k = 1+2n）停表
+  // ── 光电门：在摆杆**侧面**，开口朝摆杆，摆杆摆过来（到该侧最大位置）挡光 → 计数一次
+  //    θ(t)=θ₀cos(ωt)：θ=−θ₀（该侧极限）在 t = T/2, 3T/2, 5T/2, … → 每**周期**一次
+  //    数字毫秒计：**第 1 次触发不计**，从第 2 次触发开始计时，测 n 个周期
   //      → 计时区间长度 = n·T
-  const tStart = T / 4 + T / 2;          // 第 2 次触发（k=1，开始计时）
-  const tEnd = tStart + state.n * T;     // 再过 n 个周期（k = 1+2n，停表）
+  const tStart = T / 2 + T;              // 第 2 次触发（开始计时）
+  const tEnd = tStart + state.n * T;     // 再过 n 个周期（停表）
 
-  // 已过门次数（用于读数显示）：floor((simT − T/4)/(T/2)) + 1
-  state.pass = state.simT < T / 4 ? 0 : Math.floor((state.simT - T / 4) / (T / 2)) + 1;
+  // 已过门次数（用于读数显示）：floor((simT − T/2)/T) + 1
+  state.pass = state.simT < T / 2 ? 0 : Math.floor((state.simT - T / 2) / T) + 1;
 
   if (state.simT >= tEnd) {
     const total = tEnd - tStart;    // = n·T
@@ -174,6 +176,11 @@ function renderAll() {
 
 function renderLive() {
   setT('h-val', (state.h > 0 ? '+' : '') + fmt(state.h, 1));
+  setT('gx-val', String(state.gateX));
+  setT('gy-val', String(state.gateY));
+  setT('gz-val', String(state.gateZ));
+  const jg = $('[data-t="j-gate"]');
+  if (jg) jg.textContent = `光电门位置：左右 ${state.gateX} mm · 上下 ${state.gateY} mm · 前后 ${state.gateZ} mm`;
   setT('rd-h', (state.h > 0 ? '+' : '') + fmt(state.h, 1));
   setT('cur-h', (state.h > 0 ? '+' : '') + fmt(state.h, 1));
   setT('n-val', String(state.n));
@@ -271,6 +278,9 @@ function bind() {
   });
   sl('[data-slider="n"]', 'n');
   sl('[data-slider="Tcut"]', 'Tcut');
+  sl('[data-slider="gateX"]', 'gateX', (v) => { bench.setGate(v / 1000, undefined, undefined); });
+  sl('[data-slider="gateY"]', 'gateY', (v) => { bench.setGate(undefined, v / 1000, undefined); });
+  sl('[data-slider="gateZ"]', 'gateZ', (v) => { bench.setGate(undefined, undefined, v / 1000); });
 
   // h 步进 / 翻面
   const act = (name, fn) => $$(`[data-action="${name}"]`).forEach((b) => b.addEventListener('click', fn));
@@ -290,6 +300,15 @@ function bind() {
   // 释放 / 停止
   act('release', startRelease);
   act('stop', () => { stopMotion(); toast('已停止'); });
+  act('gate-reset', () => {
+    state.gateX = 0; state.gateY = 0; state.gateZ = 0;
+    for (const [k, d] of [['gateX', 0], ['gateY', 0], ['gateZ', 0]]) {
+      const el = $(`[data-slider="${k}"]`); if (el) el.value = String(d);
+    }
+    bench.setGate(0, 0, 0);
+    toast('光电门已复位');
+    renderAll();
+  });
 
   // 记录
   act('record', () => {

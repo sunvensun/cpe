@@ -82,7 +82,7 @@
           <div class="group-title">② 释放摆杆 · 光电计时</div>
           <p class="note">
             把摆杆拨到 θ₀ = <b>5°</b>（小角度，sinθ ≈ θ）处由静止释放。摆杆下端的<b>挡光针</b>
-            每过一次<b>光电门</b>就挡一次光 —— 每次通过是半个周期。<br>
+            每摆过一次<b>光电门</b>（侧面、开口朝摆杆）就挡一次光 —— 每次通过是半个周期。<br>
             数字毫秒计<b>第 1 次触发不计</b>，从第 2 次开始计时，测 n 个周期。
           </p>
           <div class="ctrl">
@@ -94,6 +94,30 @@
             <button class="btn btn-ghost" data-action="stop">停止</button>
           </div>
           <div class="judge" data-t-judge="j-run">等待释放</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">②′ 光电门位置（连杆可调）</div>
+          <p class="note">
+            光电门装在<b>摆杆侧面</b>，开口朝向摆杆，经连杆固定在立柱上。
+            可<b>左右 · 上下 · 前后</b>三个方向调节 —— 摆杆摆过来挡住光束就计数一次。
+          </p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">左右（x）</span><span class="ctrl-val"><b data-t="gx-val">0</b> <i>mm</i></span></label>
+            <input type="range" data-slider="gateX" min="-30" max="30" step="1" value="0" />
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">上下（y，相对挡光针）</span><span class="ctrl-val"><b data-t="gy-val">0</b> <i>mm</i></span></label>
+            <input type="range" data-slider="gateY" min="-60" max="60" step="1" value="0" />
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">前后（z，相对摆杆平面）</span><span class="ctrl-val"><b data-t="gz-val">0</b> <i>mm</i></span></label>
+            <input type="range" data-slider="gateZ" min="-20" max="20" step="1" value="0" />
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-step" data-action="gate-reset">复位光电门（对准挡光针）</button>
+          </div>
+          <div class="judge" data-t="j-gate">光电门已对准挡光针（左右 0 / 上下 0 / 前后 0 mm）</div>
         </section>
 
         <section class="ctrl-group">
@@ -356,9 +380,10 @@
     <h2>复摆的研究 · 实验说明</h2>
     <p class="sub">任意形状的刚体绕水平固定轴在竖直面内做微小摆动 —— 用复摆的周期测重力加速度 g</p>
     <ol>
-      <li><b>测周期</b><span> —— 把摆杆上的不同圆孔依次套到立柱的<b>三角形刀口</b>上
-        （h = ±4 ~ ±28 cm，步长 2 cm），在 θ₀ = 5° 处由静止释放，光电计时器
-        测出 n 个周期的总时间，得平均周期 T。</span></li>
+      <li><b>测周期</b><span> —— 把摆杆上的不同圆孔依次套到立柱顶端的<b>等边三角形刀口</b>上
+        （h = ±4 ~ ±28 cm，步长 2 cm，摆杆上每孔有对应刻度），在 θ₀ = 5° 处由静止释放。
+        光电门装在摆杆<b>侧面</b>、开口朝摆杆，经连杆固定在立柱上（可左右/上下/前后调节）——
+        摆杆摆过来挡光就计数一次。由 n 个周期的总时间得平均周期 T。</span></li>
       <li><b>拟合求 g</b><span> —— 把 T²·h 对 h² 作直线（式 3-13、3-14），
         由斜率 A = 4π²/g 得 g，由截距 B = 4π²R<sub>G</sub>²/g 得回转半径 R<sub>G</sub>。</span></li>
       <li><b>共轭性</b><span> —— 在 T–h 曲线上取水平线 T，与曲线交 4 点；
@@ -366,7 +391,7 @@
     </ol>
     <div class="modal-foot">
       L 0.600 m · 孔位 ±4~±28 cm（步长 2）· θ₀ 5.0° · 毫秒计 0.001 s · n 1/10/30 个周期 ·
-      g = 9.80 m/s² · R<sub>G</sub> = L/√12 ≈ 0.1732 m
+      刀口：等边三角形（边长 6.4 mm）· g = 9.80 m/s² · R<sub>G</sub> = L/√12 ≈ 0.1732 m
     </div>
     <button class="btn btn-primary" data-help-close>开始实验</button>
   </div>

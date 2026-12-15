@@ -53,7 +53,9 @@ export class FubaiBench {
       running: false,
       mode: 'idle',       // idle | running
       h: H_DEF,           // 当前悬点 → 重心 的距离（带符号：正=重心在悬点下方）
-      gateX: 0.0,         // 光电门中心的 x 位置（可拖）
+      gateX: 0.0,         // 光电门光束的 x（左右可调，m）
+      gateY: 0.0,         // 上下可调：**相对默认（挡光针高度）的偏移**（m）
+      gateZ: 0.0,         // 光电门相对摆杆平面的 z 偏移（前后可调，m）
       gateOn: true,
       view: 'iso',
     };
@@ -285,7 +287,7 @@ export class FubaiBench {
     g.add(knob);
   }
 
-  // ═══════════════════════════════════════ ③ 三角形刀口
+  // ═══════════════════════════════════════ ③ 三角形刀口（等边三角形）
   _buildKnife() {
     const g = new THREE.Group();
     g.position.set(0, O_Y, KNIFE_Z);
@@ -298,15 +300,19 @@ export class FubaiBench {
     arm.position.set(0, -0.012, (O_Z - KNIFE_Z) / 2 - 0.0);
     g.add(arm); this._edges(arm, 0x0a0e11, 0.4);
 
-    // 三角形棱柱（尖端朝上）：用自定义几何拉出三棱柱
-    // 截面三角：尖端在 (0, +KNIFE_H/2)，底边 (-0.018, -KNIFE_H/2) → (0.018, -KNIFE_H/2)
+    // ★ 等边三角形截面的刀口（尖朝上，尖端 = 悬点 O）
+    //   边长 s = 6.4 mm；外接圆半径 = s/√3 ≈ 3.7 mm < 孔半径 4.2 mm（能穿过圆孔，略小）
+    //   顶点 (0,0) 落在悬点 O；底边两角 (±s/2, −s·√3/2)
+    const S = 0.0064;                      // 等边三角形边长
+    const HS = S * Math.sqrt(3) / 2;       // 三角形的高
     const shape = new THREE.Shape();
-    shape.moveTo(-0.020, -KNIFE_H / 2);
-    shape.lineTo(0.020, -KNIFE_H / 2);
-    shape.lineTo(0.0, KNIFE_H / 2);
-    shape.lineTo(-0.020, -KNIFE_H / 2);
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.026, bevelEnabled: false });
-    geo.translate(0, -KNIFE_H / 2 - 0.002, -0.013);
+    shape.moveTo(0, 0);                    // 尖
+    shape.lineTo(S / 2, -HS);
+    shape.lineTo(-S / 2, -HS);
+    shape.lineTo(0, 0);
+    const DEPTH = 0.022;                   // 沿 z 的厚度（摆杆厚 6 mm，刀口穿过）
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: false });
+    geo.translate(0, 0, -DEPTH / 2);       // z 居中（穿过摆杆所在的 z 平面）
     const mat = this._metal(0xc9d1d8, 0.25, 0.95);
     const knife = new THREE.Mesh(geo, mat);
     knife.castShadow = true; knife.receiveShadow = true;
@@ -315,7 +321,7 @@ export class FubaiBench {
 
     // 刀口尖点高亮（悬点标记）
     const tip = new THREE.Mesh(
-      new THREE.SphereGeometry(0.0024, 10, 8),
+      new THREE.SphereGeometry(0.0018, 10, 8),
       new THREE.MeshBasicMaterial({ color: 0xffd166 })
     );
     tip.position.set(0, 0, 0);
@@ -342,6 +348,10 @@ export class FubaiBench {
     body.position.set(0, 0, 0);         // 本组原点 = 重心 G
     rodGroup.add(body);
     this._edges(body, 0x0a0e11, 0.4);
+
+    // ★ 摆杆刻度尺：每 2 cm 一个孔，对应一条刻线 + 数字（从重心 G 向上下两侧数）
+    //   用一张 CanvasTexture 贴在摆杆两面（不是独立 mesh，省 draw call）
+    this._addRodScale(rodGroup);
 
     // 圆孔：在摆杆两面画深色小圆片（孔心距 G 为 h）
     const holeMat = new THREE.MeshBasicMaterial({
@@ -407,6 +417,96 @@ export class FubaiBench {
    *          —— 倒转后重心仍在悬点下方 |h| 处（稳定的摆），只是摆杆的朝向反过来。
    * 所以 3D 里：重心始终在悬点下方 |h|；h<0 时把摆杆组绕 z 转 π。
    */
+  /** ★ 摆杆刻度：每 2 cm 一个孔 → 一条刻线 + 数字（CanvasTexture 贴两面） */
+  _addRodScale(rodGroup) {
+    const CW = 256, CH = 1024;            // 贴图像素（宽:高 = ROD_W:ROD_L）
+    const cv = document.createElement('canvas');
+    cv.width = CW; cv.height = CH;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, CW, CH);
+
+    // 纵向映射：画布 y=0 对应摆杆顶（+ROD_L/2），y=CH 对应底（−ROD_L/2）
+    const mmPerPxY = (ROD_L * 1000) / CH;   // mm/px（≈0.586）
+    const yOf = (hmm) => CH / 2 - hmm / mmPerPxY;   // hmm：相对重心 G 的 mm（+上 / −下）
+
+    c.imageSmoothingEnabled = true;
+    // 摆杆底色（与金属色接近，避免"白条")
+    c.fillStyle = '#d8dee4';
+    c.fillRect(0, 0, CW, CH);
+
+    // 刻线 + 数字：从重心起 ±4 → ±28 cm，每 2 cm 一格
+    const xTick0 = 6, xTick1 = 30;        // 左侧刻线 x 范围（px）
+    const xNum = 34;                       // 数字起点
+    c.strokeStyle = '#5a6672';
+    c.fillStyle = '#4a5560';
+    c.font = 'bold 19px "Microsoft YaHei", Arial, sans-serif';
+    c.textBaseline = 'middle';
+    c.lineWidth = 2.2;
+
+    // 最短的刻度线在 j = 0 处（h=0）也可画：只画刻线不写字
+    // 重心 G 处：一条细横线 + 标「G」
+    {
+      const y = yOf(0);
+      c.beginPath();
+      c.moveTo(xTick0, y); c.lineTo(CW - xTick0, y);
+      c.strokeStyle = '#8a96a2';
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.fillStyle = '#8a96a2';
+      c.font = 'bold 17px "Microsoft YaHei", Arial, sans-serif';
+      c.fillText('G', CW / 2 - 6, y - 16);
+      c.font = 'bold 19px "Microsoft YaHei", Arial, sans-serif';
+      c.fillStyle = '#4a5560';
+    }
+
+    for (let i = 0; i < INSTR.nHolesSide; i++) {
+      const hmm = (INSTR.holeMin + i * INSTR.holeStep) * 1000;   // mm（正）
+      for (const sgn of [1, -1]) {
+        const y = yOf(sgn * hmm);
+        // 刻线（短横线，从左边伸到孔边）
+        c.beginPath();
+        c.moveTo(xTick0, y);
+        c.lineTo(xTick1 + 8, y);
+        c.lineWidth = 2.4;
+        c.strokeStyle = '#5a6672';
+        c.stroke();
+        // 数字（cm，两位）
+        const cmv = Math.round(hmm / 10);
+        const txt = String(cmv);
+        // 数字放在刻线右方（靠近孔的那侧）；孔在中央 x=128，所以数字要在孔左边
+        c.fillText(txt, xNum, y);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy?.() || 1;
+
+    // ★ 背面（−z）用**镜像翻转的同一张图**：rotation.y=π 会把贴图左右镜像，
+    //   所以先把图在 canvas 里水平翻转一份，两面数字都正着读
+    const cv2 = document.createElement('canvas');
+    cv2.width = CW; cv2.height = CH;
+    const c2 = cv2.getContext('2d');
+    c2.translate(CW, 0); c2.scale(-1, 1);
+    c2.drawImage(cv, 0, 0);
+    const tex2 = new THREE.CanvasTexture(cv2);
+    tex2.colorSpace = THREE.SRGBColorSpace;
+    tex2.anisotropy = this.renderer.capabilities.getMaxAnisotropy?.() || 1;
+
+    // 贴两面（+z 用 tex，−z 用镜像 tex2）：PlaneGeometry + MeshBasicMaterial（不受光照）
+    for (const sz of [1, -1]) {
+      const mat = new THREE.MeshBasicMaterial({ map: sz > 0 ? tex : tex2, transparent: false, depthWrite: false });
+      mat.userData.noAdjust = true;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(ROD_W, ROD_L), mat);
+      pl.position.set(0, 0, sz * (ROD_T / 2 + 0.0002));
+      pl.renderOrder = 1;
+      if (sz < 0) pl.rotation.y = Math.PI;
+      rodGroup.add(pl);
+      this._scaleTexMats = this._scaleTexMats || [];
+      this._scaleTexMats.push(mat);
+    }
+  }
+
   setH(h) {
     this.state.h = h;
     const a = Math.abs(h);
@@ -428,41 +528,102 @@ export class FubaiBench {
     if (this._holeRing) this._holeRing.visible = true;
   }
 
-  // ═══════════════════════════════════════ 光电门
+  // ═══════════════════════════════════════ 光电门（摆杆侧面，开口朝摆杆，三向可调）
   _buildGate() {
+    // gateGroup 的原点 = **光束中心**（世界坐标 = (gateX, gateY, ROD_Z + gateZ)）
     const g = new THREE.Group();
     g.position.set(this.state.gateX, O_Y - 0.55, ROD_Z);
     this.scene.add(g);
     this.gateGroup = g;
 
     const bodyMat = this._metal(0x232c33, 0.65, 0.2);
-    // U 形门：左右两根立柱 + 顶部横梁，一个口朝下的门
-    const W = 0.070, H = 0.060;
-    for (const sx of [-1, 1]) {
-      const p = this._box(0.012, H, 0.022, bodyMat);
-      p.position.set(sx * W / 2, 0, 0);
-      g.add(p); this._edges(p, 0x0a0e11, 0.5);
+    const armLen = 0.060;      // 臂长（x 方向，从光束向 +x 伸）
+    const gap = 0.036;         // 上下两臂间距（光束在这中间）
+    const armW = 0.011;        // 臂厚（y 方向）
+    const armD = 0.022;        // 臂宽（z 方向）
+    // 上臂 / 下臂（沿 x 向，从 x=−0.010 到 x=+armLen）
+    const armGeo = new THREE.BoxGeometry(armLen + 0.010, armW, armD);
+    for (const sy of [1, -1]) {
+      const arm = new THREE.Mesh(armGeo, bodyMat);
+      arm.position.set((armLen - 0.010) / 2, sy * (gap / 2 + armW / 2), 0);
+      arm.castShadow = true; arm.receiveShadow = true;
+      g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
     }
-    const top = this._box(W + 0.012, 0.012, 0.022, bodyMat);
-    top.position.set(0, H / 2, 0);
-    g.add(top); this._edges(top, 0x0a0e11, 0.5);
+    // 背板（竖直，把两臂连起来）在 x = armLen 端
+    const back = this._box(0.012, gap + 2 * armW + 0.010, armD, bodyMat);
+    back.position.set(armLen, 0, 0);
+    g.add(back); this._edges(back, 0x0a0e11, 0.5);
+    // 背板外侧的小轴（连杆的接点）
+    this._gateKnob = new THREE.Mesh(new THREE.SphereGeometry(0.005, 10, 8), this._metal(0x8a949e, 0.3, 0.9));
+    this._gateKnob.position.set(armLen + 0.006, 0, 0);
+    g.add(this._gateKnob);
 
-    // 红外对射线（红色细线，横跨门内）
+    // 红外对射光束：竖直细线，穿在上下两臂之间（x=0，y 从 −gap/2 到 +gap/2）
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0008, 0.0008, W, 6),
+      new THREE.CylinderGeometry(0.0008, 0.0008, gap, 6),
       new THREE.MeshBasicMaterial({ color: 0xff5a52 })
     );
-    beam.rotation.z = Math.PI / 2;
     beam.position.set(0, 0, 0);
     this.gateBeam = beam;
     g.add(beam);
-    this._placeGate();     // 门高对准当前挂孔的挡光针
+
+    // ★ 连杆：从立柱（x=0, z=O_Z）伸到门背板的接点 —— 每帧按门位置重新拉
+    const rodMat = this._metal(0x8a949e, 0.4, 0.8);
+    this._gateRod = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 10), rodMat);
+    this._gateRod.castShadow = true;
+    this.scene.add(this._gateRod);   // 世界坐标下直接摆（两端点每帧重算）
+    // 立柱上的夹块（固定在 z=O_Z 处，跟着 gateY/gateZ 走）
+    this._gateClamp = this._box(0.034, 0.016, 0.030, bodyMat);
+    this.scene.add(this._gateClamp);
+    // 门后的小横杆（从背板接点到光束对应位置，作"可调"的视觉提示）
+
+    this._placeGate();
+  }
+
+  /**
+   * 把光电门摆到 (gateX, gateY, ROD_Z + gateZ)：
+   *   gateY = 0 → 默认高度 = 摆杆下端挡光针所在的高度（随挂孔自动对准）
+   * 并更新连杆（立柱 → 门背板接点）。
+   */
+  _placeGate() {
+    if (!this.gateGroup) return;
+    const a = Math.abs(this.state.h || 0.04);
+    const yDefault = Math.max(0.075, O_Y - a - ROD_L / 2 - 0.010);
+    const gy = yDefault + (this.state.gateY || 0);   // gateY 是**相对默认（挡光针高度）的偏移**（m）
+    const gz = ROD_Z + (this.state.gateZ || 0);
+    // ★ 左右默认位置 = 摆杆摆到**该侧最大位置**时挡光针的 x（sinθ₀·(h + ROD_L/2 + 0.010)）
+    //   gateX 是相对这个默认位置的偏移（m）；摆杆摆过来（到极限）就挡一次光
+    const xMax = Math.sin(INSTR.ampDeg * Math.PI / 180) * (a + ROD_L / 2 + 0.010);
+    const gx = xMax + (this.state.gateX || 0);
+    this._gateAbsX = gx;
+    this.gateGroup.position.set(gx, gy, gz);
+    // beam 的长短不变
+
+    // ── 连杆：从立柱 (0, gy, O_Z) 到门背板接点 (gateX + armLen, gy, gz)
+    if (this._gateRod) {
+      const a1 = new THREE.Vector3(0, gy, O_Z);
+      const a2 = new THREE.Vector3(gx + 0.060, gy, gz);
+      const dir = new THREE.Vector3().subVectors(a2, a1);
+      const len = Math.max(0.01, dir.length());
+      this._gateRod.scale.set(1, len / 0.1, 1);
+      this._gateRod.position.copy(a1).addScaledVector(dir, 0.5);
+      this._gateRod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    }
+    if (this._gateClamp) {
+      this._gateClamp.position.set(0, gy, O_Z);
+    }
   }
 
   /** 移动光电门到指定 x（相对立柱） */
   setGateX(x) {
     this.state.gateX = x;
-    if (this.gateGroup) this.gateGroup.position.x = x;
+    this._placeGate();
+  }
+  setGate(x, y, z) {
+    if (x !== undefined) this.state.gateX = x;
+    if (y !== undefined) this.state.gateY = y;
+    if (z !== undefined) this.state.gateZ = z;
+    this._placeGate();
   }
 
   // ═══════════════════════════════════════ 状态 → 场景
@@ -473,7 +634,8 @@ export class FubaiBench {
     // 光电门光束：被挡光针遮住时变亮/变暗
     if (this.gateBeam) {
       const xPin = this.pinX ? this.pinX() : 0;
-      const dx = Math.abs(xPin - this.state.gateX);
+      const gx = this._gateAbsX !== undefined ? this._gateAbsX : (this.state.gateX || 0);
+      const dx = Math.abs(xPin - gx);
       const blocked = dx < 0.012;
       this.gateBeam.material.color.setHex(blocked ? 0x53ffc4 : 0xff5a52);
     }
@@ -490,11 +652,14 @@ export class FubaiBench {
 
   // ═══════════════════════════════════════ 视角
   setView(name) {
+    // ★ 光电门视角：目标点跟着门的高度走（门在摆到极限时的位置附近）
+    const a = Math.abs(this.state.h || 0.04);
+    const gy = Math.max(0.075, O_Y - a - ROD_L / 2 - 0.010);
     const V = {
       iso:   { p: [0.80, 1.16, 1.80], t: [0.00, 0.42, 0.03] },
       rod:   { p: [0.34, 0.46, 0.92], t: [0.00, 0.38, 0.042] },
       knife: { p: [0.18, 0.82, 0.34], t: [0.00, 0.66, 0.042] },
-      gate:  { p: [0.30, 0.24, 0.48], t: [0.00, 0.16, 0.042] },
+      gate:  { p: [0.30, gy + 0.16, 0.42], t: [0.02, gy, 0.042] },
       top:   { p: [0.04, 1.90, 0.40], t: [0.00, 0.36, 0.042] },
     }[name] || null;
     if (!V) return;
