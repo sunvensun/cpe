@@ -5,21 +5,24 @@
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
 
-| 塞曼效应 · 测微目镜法 | 液晶电光效应 |
+| **塞曼效应 · 测微目镜法** | **液晶电光效应** |
 |:---:|:---:|
-| ![塞曼效应](docs/shot-zeeman.png) | ![液晶电光效应](docs/shot-lcd.png) |
+| ![塞曼效应 · 测微目镜法](docs/shot-zeeman.png) | ![液晶电光效应](docs/shot-lcd.png) |
 | **牛顿环 · 等厚干涉** | **亥姆霍兹线圈磁场的测量** |
-| ![牛顿环](docs/shot-newton.png) | ![亥姆霍兹线圈](docs/shot-helmholtz.png) |
+| ![牛顿环 · 等厚干涉](docs/shot-newton.png) | ![亥姆霍兹线圈磁场的测量](docs/shot-helmholtz.png) |
 | **夫兰克—赫兹实验** | **分光仪的调整及三棱镜顶角的测量** |
-| ![夫兰克—赫兹](docs/shot-fh.png) | ![分光仪](docs/shot-spec.png) |
+| ![夫兰克—赫兹实验](docs/shot-fh.png) | ![分光仪的调整及三棱镜顶角的测量](docs/shot-spec.png) |
 | **金属钨的逸出功** | **扭摆法测转动惯量** |
 | ![金属钨的逸出功](docs/shot-workfunc.png) | ![扭摆法测转动惯量](docs/shot-torsion.png) |
 | **光电效应法测普朗克常量** | **密立根油滴实验** |
 | ![光电效应法测普朗克常量](docs/shot-photoelectric.png) | ![密立根油滴实验](docs/shot-millikan.png) |
 | **拉伸法测金属丝的杨氏模量** | **用冷却法测金属的比热容** |
 | ![拉伸法测金属丝的杨氏模量](docs/shot-youngs.png) | ![用冷却法测金属的比热容](docs/shot-specific-heat.png) |
-| **波尔共振的研究** | |
-| ![波尔共振的研究](docs/shot-bohr.png) | |
+| **波尔共振的研究** | **电表的改装与校准** |
+| ![波尔共振的研究](docs/shot-bohr.png) | ![电表的改装与校准](docs/shot-meter.png) |
+| **迈克尔逊干涉仪** | **液体表面张力系数的测量** |
+| ![迈克尔逊干涉仪](docs/shot-michelson.png) | ![液体表面张力系数的测量](docs/shot-surface-tension.png) |
+
 
 ---
 
