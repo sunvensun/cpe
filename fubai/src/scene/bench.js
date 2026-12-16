@@ -331,39 +331,33 @@ export class FubaiBench {
     this.scene.add(g);
     this.knifeGroup = g;
 
-    // ★ 刀口支架（托臂）：后端一直伸到立柱里（z 从 −0.024 起，立柱柱心在 O_Z、半径 14 mm），
-    //   前端伸过刀口 16 mm —— 保证**托臂后面与立柱相连**
+    // ★ 去掉托臂（旧「物块1」）。
+    //   「物块2」：一个方块，**向后移到立柱上、与立柱连在一起**（x 覆盖柱宽，z 跨柱心），
+    //   三棱柱长条的**后端**接在它的**前端中心**。
     const armMat = this._metal(0x8a949e, 0.4, 0.8);
-    const armBack = O_Z - 0.024;                     // 托臂后端（插进立柱）
-    const armFwd = KNIFE_Z + 0.016;                  // 托臂前端 z
-    const arm = this._box(0.030, 0.014, armFwd - armBack, armMat);
-    arm.position.set(0, -0.012, (armBack + armFwd) / 2);
-    g.add(arm); this._edges(arm, 0x0a0e11, 0.4);
-    // 立柱上的抱箍（把托臂后端卡在立柱上，tie 一下更"连"）
-    this._armClamp = this._box(0.036, 0.024, 0.040, armMat);
-    this._armClamp.position.set(0, -0.012 - 0.008, O_Z - 0.004);
-    g.add(this._armClamp); this._edges(this._armClamp, 0x0a0e11, 0.4);
+    const blkW = 0.036, blkH = 0.024;
+    const blkBack = O_Z - 0.020, blkFwd = O_Z + 0.026;     // 物块2 的 z 范围（抱住立柱，柱心 O_Z）
+    const blk = this._box(blkW, blkH, blkFwd - blkBack, armMat);
+    blk.position.set(0, -0.012, (blkBack + blkFwd) / 2);
+    g.add(blk); this._edges(blk, 0x0a0e11, 0.4);
+    this._armClamp = blk;
+    this._blkFwd = blkFwd;                                 // 物块2 前端 z（局部）
 
-    // ★ 等边三角形截面的刀口（尖朝上，尖端 = 悬点 O）
-    //   边长 s = 6.4 mm；外接圆半径 = s/√3 ≈ 3.7 mm < 孔半径 6 mm（能穿过圆孔，略小）
-    //   顶点 (0,0) 落在悬点 O；底边两角 (±s/2, −s·√3/2)
-    //   ★ 三棱柱沿 z **伸长**（DEPTH 22→36 mm），且**稍微下移**（y −1.5 mm）——
-    //     下移后仍靠在托臂上、与向前伸长的托臂相接
+    // ★ 三棱柱长条：后端从物块2 的前端中心起 → 向前伸过刀口 16 mm
+    //   前端与悬点关系：悬点 O（尖的顶点）在 z=KNIFE_Z，即长条跨 [blkFwd, KNIFE_Z+0.016]
     const S = 0.0064;                      // 等边三角形边长
     const HS = S * Math.sqrt(3) / 2;       // 三角形的高
     const shape = new THREE.Shape();
-    shape.moveTo(0, 0);                    // 尖
+    shape.moveTo(0, 0);                    // 尖 = 悬点 O
     shape.lineTo(S / 2, -HS);
     shape.lineTo(-S / 2, -HS);
     shape.lineTo(0, 0);
-    // ★ 三棱柱长条沿 z 一直**搭到托臂**（从托臂中段到托臂前端，与托臂有重叠）
-    //   → 后面与托臂相连（DEPTH 36→72 mm，前端与托臂前端齐）
     const KNIFE_DY = -0.0015;              // 稍微下移（m）
-    const kBack = KNIFE_Z - 0.030;         // 三棱柱后端 z（在托臂上）
-    const kFwd = KNIFE_Z + 0.016;          // 三棱柱前端 z（= 托臂前端）
-    const DEPTH = kFwd - kBack;            // 72 mm
+    const kBack = blkFwd;                  // 三棱柱后端 z（局部）= 物块2 前端中心
+    const kFwd = KNIFE_Z + 0.016;          // 三棱柱前端 z（局部）
+    const DEPTH = kFwd - kBack;            // 长度
     const geo = new THREE.ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: false });
-    geo.translate(0, KNIFE_DY, -DEPTH / 2);   // 局部 z 居中（组在 z=KNIFE_Z）→ 覆盖 [kBack, kFwd]
+    geo.translate(0, KNIFE_DY, -DEPTH / 2 + (kBack + kFwd) / 2);
     const mat = this._metal(0xc9d1d8, 0.25, 0.95);
     const knife = new THREE.Mesh(geo, mat);
     knife.castShadow = true; knife.receiveShadow = true;
@@ -569,7 +563,7 @@ export class FubaiBench {
     const a = this._hungA();
     return {
       px: 0, py: O_Y, pz: ROD_Z,
-      prz: 0,                       // pivot 旋转（挂上时由 update() 用摆角 θ 覆盖）
+      prx: 0, prz: 0,               // pivot 旋转（挂上时由 update() 用摆角 θ 覆盖）
       gx: 0, gy: -a, gz: 0,
       grz: this.state.h < 0 ? Math.PI : 0,   // rodGroup 倒转
     };
@@ -577,20 +571,23 @@ export class FubaiBench {
 
   /** ★ 平放在台面上：摆杆躺平（pivot 绕 z 转 90°→杆长沿 x），G 贴着桌面 */
   _tableTransforms() {
+    // ★ 平放：杆的**大面 (46×600) 朝上**、厚 6 mm 竖直向上贴桌面（不再嵌进桌面）
+    //   euler (−π/2, 0, π/2)：局部 y(长)→−x, 局部 z(厚)→+y, 局部 x(宽)→−z
+    //   → rod 中心在 pivot 原点；pivot.y = ROD_T/2 = 3 mm → 底面正贴桌面 y=0
     return {
-      px: 0.05, py: 0.006, pz: 0.30,  // pivot 原点在桌面上方 6 mm
-      prz: Math.PI / 2,               // 杆长沿 x（平躺）
-      gx: 0, gy: 0.016, gz: 0,        // rodGroup 抬高一点 → 贴桌面
+      px: 0.06, py: ROD_T / 2, pz: 0.30,
+      prx: -Math.PI / 2, prz: Math.PI / 2,
+      gx: 0, gy: 0, gz: 0,
       grz: 0,
     };
   }
 
   _applyTf(t) {
     this.rodPivot.position.set(t.px, t.py, t.pz);
-    this.rodPivot.rotation.z = t.prz;
-    this.state.rotZ = t.prz;
+    this.rodPivot.rotation.set(t.prx || 0, 0, t.prz || 0);
+    this.state.rotZ = t.prz || 0;
     this.rodGroup.position.set(t.gx, t.gy, t.gz);
-    this.rodGroup.rotation.z = t.grz;
+    this.rodGroup.rotation.z = t.grz || 0;
   }
 
   /** 当前变换（动画中取插值） */
@@ -599,7 +596,7 @@ export class FubaiBench {
       const a = this._hangAnim, e = a.t * a.t * (3 - 2 * a.t);
       const L = (k) => a.from[k] + (a.to[k] - a.from[k]) * e;
       const hangAmt = a.to.prz === 0 ? e : 1 - e;   // 0=平放 1=挂上（prz: π/2→0 是挂上）
-      return { px: L('px'), py: L('py'), pz: L('pz'), prz: L('prz'),
+      return { px: L('px'), py: L('py'), pz: L('pz'), prx: L('prx'), prz: L('prz'),
                gx: L('gx'), gy: L('gy'), gz: L('gz'), grz: L('grz'), hangAmt };
     }
     return { ...(this.state.hung ? this._hungTransforms() : this._tableTransforms()),
@@ -633,10 +630,9 @@ export class FubaiBench {
     a.t = Math.min(1, a.t + dt / a.dur);
     const e = a.t * a.t * (3 - 2 * a.t);
     const tf = this._curTf();
-    // pivot 旋转：平放 π/2 ↔ 挂上 θ（按 e 插值）
+    // pivot 的 z 转角：平放 π/2 ↔ 挂上 θ（按 e 插值）
     const rotS = a.th0 * e + (Math.PI / 2) * (1 - e);
-    const rot = a.to.prz === 0 ? rotS : (Math.PI / 2) * e + a.th0 * (1 - e);
-    tf.prz = rot;
+    tf.prz = a.to.prz === 0 ? rotS : (Math.PI / 2) * e + a.th0 * (1 - e);
     this._applyTf(tf);
     if (a.t >= 1) {
       this._hangAnim = null;
@@ -870,7 +866,8 @@ export class FubaiBench {
     const th = this.state.theta || 0;
     // ★ 挂上时才按摆角 θ 转；平放时 pivot 转 π/2（躺）；挂杆动画期间由 _stepHang 控制
     if (this.rodPivot && !this._hangAnim) {
-      this.rodPivot.rotation.z = this.state.hung ? th : Math.PI / 2;
+      if (this.state.hung) this.rodPivot.rotation.set(0, 0, th);
+      else this.rodPivot.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
       this.state.rotZ = this.rodPivot.rotation.z;
     }
     // 光电门光束：被挡光针遮住时变亮/变暗
