@@ -28,7 +28,7 @@ const state = {
   n: 10,                // 测量周期数（1 / 10 / 30）
   Tcut: 1.40,           // 03 共轭性用的水平线周期（s）
   gateX: 0,             // 光电门左右偏移（mm）
-  gateY: 0,             // 光电门上下偏移（mm，相对挡光针）
+  gateY: 0,             // 光电门上下偏移（mm，相对摆杆下端）
   gateZ: 0,             // 光电门前后偏移（mm，相对摆杆平面）
   // 运行时
   mode: 'idle',         // idle | swing（摆杆在摆）
@@ -146,12 +146,13 @@ function finishMeasure() {
 
 // ═══════════════════════════════════════ 动作
 function startRelease() {
-  // ★ 实验开始：摆杆先**挂到三棱柱刀口上**（从台面平放 → 挂上，0.55 s 动画）
-  if (!bench.state.hung) bench.setHung(true, true);
+  // ★ 挂/取由「挂上/取下」按钮控制（释放不再自动挂）
+  if (!bench.state.hung) { toast('先点「挂上」把摆杆挂到刀口上'); return; }
+  if (state.mode === 'swing') { toast('摆杆在摆 —— 先「停止」'); return; }
   // 释放摆杆：从 θ₀ 由静止开始摆（一直摆下去，直到「停止」）
   state.mode = 'swing';
   state.t0 = performance.now();
-  state.simT = -0.60;          // 负值 = 挂杆动画时间（期间停在 θ₀）
+  state.simT = 0;
   state.theta = rad(INSTR.ampDeg);
   state.pass = 0;
   state.total = 0;
@@ -176,8 +177,7 @@ function stopMotion() {
   state.theta = 0;
   state.pass = 0;
   state.cnt = -1;
-  // ★ 停止后摆杆**放回台面**（平放）
-  bench.setHung(false, true);
+  // ★ 停止只停摆动；挂/取由「挂上/取下」按钮控制（不自动取下）
   bench.update({ theta: 0, running: false, mode: 'idle' });
   setT('scope-tag', '待机');
   setT('scope-hint', '释放摆杆后，点计数器「测量」开始计数');
@@ -201,6 +201,16 @@ function startMeasure() {
   setT('scope-hint', '等待光电门第一次被遮挡…');
   bench.setCounterText('--');
   toast('测量中 —— 摆杆摆过来挡光即开始计数');
+  renderAll();
+}
+
+/** ★ 「挂上/取下」：把摆杆挂到刀口上 / 取下放回台面（仅在未摆动时） */
+function toggleHang() {
+  if (state.mode === 'swing') { toast('摆杆在摆 —— 先「停止」再取下'); return; }
+  const on = !bench.state.hung;
+  bench.setHung(on, true);
+  state.measuring = false; state.done = false; state.cnt = -1;
+  toast(on ? '摆杆已挂到刀口上' : '摆杆已取下、放回台面');
   renderAll();
 }
 
@@ -232,6 +242,7 @@ function renderLive() {
   setT('rd-h', (state.h > 0 ? '+' : '') + fmt(state.h, 1));
   setT('cur-h', (state.h > 0 ? '+' : '') + fmt(state.h, 1));
   setT('n-val', String(state.n));
+  setT('hang-btn', bench.state.hung ? '取下' : '挂上');
   setT('Tcut-val', fmt(state.Tcut, 2));
   setT('rd-th', fmt(deg(state.theta), 1));
   setT('rd-t', fmt(state.simT, 3));
@@ -356,6 +367,7 @@ function bind() {
   act('h-flip', () => setH(-state.h));
 
   // 释放 / 停止
+  act('hang', toggleHang);
   act('release', startRelease);
   act('stop', () => { stopMotion(); toast('已停止'); });
   act('n-toggle', toggleN);

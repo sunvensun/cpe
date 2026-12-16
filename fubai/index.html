@@ -82,17 +82,19 @@
         <section class="ctrl-group">
           <div class="group-title">② 释放摆杆 · 光电计时</div>
           <p class="note">
-            <b>摆杆默认平放在台面上</b> —— 点「释放摆杆」后它会先自动<b>挂到刀口上</b>（0.55 s），再在 θ₀ = <b>5°</b> 处释放。摆杆摆到该侧最大位置时，
-            挡光针挡住<b>光电门</b>（摆杆侧面、开口朝摆杆、检测处水平）的水平光束 —— <b>每摆过来一次计一次</b>（一个周期一次）。<br>
+            <b>摆杆默认平放在台面上</b> —— 先点「<b>挂上</b>」把摆杆挂到刀口上（再点一次「<b>取下</b>」放回台面），
+            然后点「释放摆杆」在 θ₀ = <b>5°</b> 处释放。摆杆摆到该侧最大位置时，
+            挡住<b>光电门</b>（摆杆侧面、开口朝摆杆、检测处水平）的水平光束 —— <b>每摆过来一次计一次</b>（一个周期一次）。<br>
             在右下「光电计数器」点「测量」：光电门<b>第一次被遮挡显示 00</b>，之后每过一个周期 +1，
             测满 n 个周期（10 或 30）显示<b>平均周期（ms）</b>。
           </p>
           <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（在右下「光电计数器」上按「次数」切换 10 / 30）</div>
           <div class="btn-row">
+            <button class="btn btn-ghost" data-action="hang"><span data-t="hang-btn">挂上</span></button>
             <button class="btn btn-primary" data-action="release">释放摆杆</button>
             <button class="btn btn-ghost" data-action="stop">停止</button>
           </div>
-          <div class="judge" data-t-judge="j-run">等待释放</div>
+          <div class="judge" data-t-judge="j-run">等待挂上并释放</div>
         </section>
 
         <section class="ctrl-group">
@@ -106,7 +108,7 @@
             <input type="range" data-slider="gateX" min="-30" max="30" step="1" value="0" />
           </div>
           <div class="ctrl">
-            <label><span class="ctrl-name">上下（y，相对挡光针）</span><span class="ctrl-val"><b data-t="gy-val">0</b> <i>mm</i></span></label>
+            <label><span class="ctrl-name">上下（y，相对摆杆下端）</span><span class="ctrl-val"><b data-t="gy-val">0</b> <i>mm</i></span></label>
             <input type="range" data-slider="gateY" min="-60" max="60" step="1" value="0" />
           </div>
           <div class="ctrl">
@@ -114,9 +116,9 @@
             <input type="range" data-slider="gateZ" min="-20" max="20" step="1" value="0" />
           </div>
           <div class="btn-row">
-            <button class="btn btn-ghost btn-step" data-action="gate-reset">复位光电门（对准挡光针）</button>
+            <button class="btn btn-ghost btn-step" data-action="gate-reset">复位光电门（对准摆杆下端）</button>
           </div>
-          <div class="judge" data-t="j-gate">光电门已对准挡光针（左右 0 / 上下 0 / 前后 0 mm）</div>
+          <div class="judge" data-t="j-gate">光电门已对准摆杆下端（左右 0 / 上下 0 / 前后 0 mm）</div>
         </section>
 
         <section class="ctrl-group">

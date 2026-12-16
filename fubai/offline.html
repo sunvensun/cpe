@@ -1463,17 +1463,19 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">② 释放摆杆 · 光电计时</div>
           <p class="note">
-            <b>摆杆默认平放在台面上</b> —— 点「释放摆杆」后它会先自动<b>挂到刀口上</b>（0.55 s），再在 θ₀ = <b>5°</b> 处释放。摆杆摆到该侧最大位置时，
-            挡光针挡住<b>光电门</b>（摆杆侧面、开口朝摆杆、检测处水平）的水平光束 —— <b>每摆过来一次计一次</b>（一个周期一次）。<br>
+            <b>摆杆默认平放在台面上</b> —— 先点「<b>挂上</b>」把摆杆挂到刀口上（再点一次「<b>取下</b>」放回台面），
+            然后点「释放摆杆」在 θ₀ = <b>5°</b> 处释放。摆杆摆到该侧最大位置时，
+            挡住<b>光电门</b>（摆杆侧面、开口朝摆杆、检测处水平）的水平光束 —— <b>每摆过来一次计一次</b>（一个周期一次）。<br>
             在右下「光电计数器」点「测量」：光电门<b>第一次被遮挡显示 00</b>，之后每过一个周期 +1，
             测满 n 个周期（10 或 30）显示<b>平均周期（ms）</b>。
           </p>
           <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（在右下「光电计数器」上按「次数」切换 10 / 30）</div>
           <div class="btn-row">
+            <button class="btn btn-ghost" data-action="hang"><span data-t="hang-btn">挂上</span></button>
             <button class="btn btn-primary" data-action="release">释放摆杆</button>
             <button class="btn btn-ghost" data-action="stop">停止</button>
           </div>
-          <div class="judge" data-t-judge="j-run">等待释放</div>
+          <div class="judge" data-t-judge="j-run">等待挂上并释放</div>
         </section>
 
         <section class="ctrl-group">
@@ -1487,7 +1489,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <input type="range" data-slider="gateX" min="-30" max="30" step="1" value="0" />
           </div>
           <div class="ctrl">
-            <label><span class="ctrl-name">上下（y，相对挡光针）</span><span class="ctrl-val"><b data-t="gy-val">0</b> <i>mm</i></span></label>
+            <label><span class="ctrl-name">上下（y，相对摆杆下端）</span><span class="ctrl-val"><b data-t="gy-val">0</b> <i>mm</i></span></label>
             <input type="range" data-slider="gateY" min="-60" max="60" step="1" value="0" />
           </div>
           <div class="ctrl">
@@ -1495,9 +1497,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <input type="range" data-slider="gateZ" min="-20" max="20" step="1" value="0" />
           </div>
           <div class="btn-row">
-            <button class="btn btn-ghost btn-step" data-action="gate-reset">复位光电门（对准挡光针）</button>
+            <button class="btn btn-ghost btn-step" data-action="gate-reset">复位光电门（对准摆杆下端）</button>
           </div>
-          <div class="judge" data-t="j-gate">光电门已对准挡光针（左右 0 / 上下 0 / 前后 0 mm）</div>
+          <div class="judge" data-t="j-gate">光电门已对准摆杆下端（左右 0 / 上下 0 / 前后 0 mm）</div>
         </section>
 
         <section class="ctrl-group">
@@ -58356,11 +58358,7 @@ class FubaiBench {
     this.gcMark = gc;
     rodGroup.add(gc);
 
-    // 挡光针（摆杆下端，**沿 z 向前**伸出）：摆杆摆动时它在 x 方向扫过光电门的光束
-    const pinMat = this._metal(0x2a3238, 0.5, 0.5);
-    const pin = this._cyl(0.0026, 0.030, pinMat, 'z', 12);
-    pin.position.set(0.0, -ROD_L / 2 - 0.010, 0.022);
-    rodGroup.add(pin);
+    // ★ 已去掉挡光针（图上摆杆一端的黑色小圆柱）：摆杆本身摆过来挡住光电门光束即可
 
     // 悬点孔高亮环（当前套在刀口上的孔）—— 挂在 pivot 原点（=悬点 O，恒在刀口处）
     const ring = new THREE.Mesh(
@@ -58741,10 +58739,14 @@ class FubaiBench {
     this._updateWire(gx + 0.066, gy, gz);
   }
 
-  /** ★ 自然弯曲的信号线：门背板 → 计数器左侧（CatmullRomCurve3 + TubeGeometry） */
+  /** ★ 自然弯曲的信号线：门背板 → 计数器左侧面（CatmullRomCurve3 + TubeGeometry） */
   _updateWire(wx, wy, wz) {
     if (!this._wireMat) return;
-    const c0 = new THREE.Vector3(0.30 - 0.080, 0.045, 0.16 - 0.052);  // 计数器左侧插口
+    // ★ 端点落在计数器盒的**左侧面**上（x = x0 − W/2 = 0.30 − 0.0675 = 0.2325）
+    const x0 = 0.30, z0 = 0.16;
+    const Wc = 0.135, Hc = 0.075, Dc = 0.105;
+    const c0 = new THREE.Vector3(x0 - Wc / 2 - 0.001, Hc * 0.45, z0);   // 计数器左侧面插口
+    this._counterJack = c0;
     const w1 = new THREE.Vector3(wx, wy, wz);
     if (!this.counterGroup) return;
     // 控制点：从门背板出来 → 下垂靠近桌面 → 弯到计数器
@@ -58756,7 +58758,7 @@ class FubaiBench {
     const p1 = new THREE.Vector3(w1.x + 0.012, w1.y - 0.030, w1.z + 0.012);
     const p2 = new THREE.Vector3((w1.x + mid.x) / 2 + 0.01, 0.06, (w1.z + mid.z) / 2 + 0.04);
     const p3 = new THREE.Vector3(mid.x, 0.014, mid.z);
-    const p4 = new THREE.Vector3((mid.x + c0.x) / 2, 0.02, (mid.z + c0.z) / 2 + 0.01);
+    const p4 = new THREE.Vector3(c0.x - 0.045, 0.03, c0.z + 0.012);
     const curve = new THREE.CatmullRomCurve3([w1, p1, p2, p3, p4, c0], false, 'catmullrom', 0.5);
     const geo = new THREE.TubeGeometry(curve, 64, 0.0016, 6, false);
     if (this._gateWire) {
@@ -58800,9 +58802,9 @@ class FubaiBench {
     }
   }
 
-  /** 当前挡光针的世界 x（供判断是否过门） */
+  /** 摆杆下端（原挡光针处）的世界 x（供判断是否过门） */
   pinX() {
-    // 挡光针在 rodGroup 局部 (0, -ROD_L/2 - 0.010)，rodGroup 再偏移 (0, −h)；
+    // 取摆杆下端处 (rodGroup 局部 y = -ROD_L/2 - 0.010)，rodGroup 再偏移 (0, −h)；
     // 绕 z 转 θ 后：x' = 0·cosθ − y·sinθ = −y·sinθ
     const th = this.state.rotZ || 0;   // 用状态里的旋转（不依赖 three 的 matrix 是否已更新）
     const yRelO = (this.rodGroup ? this.rodGroup.position.y : 0) + (-ROD_L / 2 - 0.010);
@@ -59282,7 +59284,7 @@ const state = {
   n: 10,                // 测量周期数（1 / 10 / 30）
   Tcut: 1.40,           // 03 共轭性用的水平线周期（s）
   gateX: 0,             // 光电门左右偏移（mm）
-  gateY: 0,             // 光电门上下偏移（mm，相对挡光针）
+  gateY: 0,             // 光电门上下偏移（mm，相对摆杆下端）
   gateZ: 0,             // 光电门前后偏移（mm，相对摆杆平面）
   // 运行时
   mode: 'idle',         // idle | swing（摆杆在摆）
@@ -59400,12 +59402,13 @@ function finishMeasure() {
 
 // ═══════════════════════════════════════ 动作
 function startRelease() {
-  // ★ 实验开始：摆杆先**挂到三棱柱刀口上**（从台面平放 → 挂上，0.55 s 动画）
-  if (!bench.state.hung) bench.setHung(true, true);
+  // ★ 挂/取由「挂上/取下」按钮控制（释放不再自动挂）
+  if (!bench.state.hung) { toast('先点「挂上」把摆杆挂到刀口上'); return; }
+  if (state.mode === 'swing') { toast('摆杆在摆 —— 先「停止」'); return; }
   // 释放摆杆：从 θ₀ 由静止开始摆（一直摆下去，直到「停止」）
   state.mode = 'swing';
   state.t0 = performance.now();
-  state.simT = -0.60;          // 负值 = 挂杆动画时间（期间停在 θ₀）
+  state.simT = 0;
   state.theta = rad(INSTR.ampDeg);
   state.pass = 0;
   state.total = 0;
@@ -59430,8 +59433,7 @@ function stopMotion() {
   state.theta = 0;
   state.pass = 0;
   state.cnt = -1;
-  // ★ 停止后摆杆**放回台面**（平放）
-  bench.setHung(false, true);
+  // ★ 停止只停摆动；挂/取由「挂上/取下」按钮控制（不自动取下）
   bench.update({ theta: 0, running: false, mode: 'idle' });
   setT('scope-tag', '待机');
   setT('scope-hint', '释放摆杆后，点计数器「测量」开始计数');
@@ -59455,6 +59457,16 @@ function startMeasure() {
   setT('scope-hint', '等待光电门第一次被遮挡…');
   bench.setCounterText('--');
   toast('测量中 —— 摆杆摆过来挡光即开始计数');
+  renderAll();
+}
+
+/** ★ 「挂上/取下」：把摆杆挂到刀口上 / 取下放回台面（仅在未摆动时） */
+function toggleHang() {
+  if (state.mode === 'swing') { toast('摆杆在摆 —— 先「停止」再取下'); return; }
+  const on = !bench.state.hung;
+  bench.setHung(on, true);
+  state.measuring = false; state.done = false; state.cnt = -1;
+  toast(on ? '摆杆已挂到刀口上' : '摆杆已取下、放回台面');
   renderAll();
 }
 
@@ -59486,6 +59498,7 @@ function renderLive() {
   setT('rd-h', (state.h > 0 ? '+' : '') + fmt(state.h, 1));
   setT('cur-h', (state.h > 0 ? '+' : '') + fmt(state.h, 1));
   setT('n-val', String(state.n));
+  setT('hang-btn', bench.state.hung ? '取下' : '挂上');
   setT('Tcut-val', fmt(state.Tcut, 2));
   setT('rd-th', fmt(deg(state.theta), 1));
   setT('rd-t', fmt(state.simT, 3));
@@ -59610,6 +59623,7 @@ function bind() {
   act('h-flip', () => setH(-state.h));
 
   // 释放 / 停止
+  act('hang', toggleHang);
   act('release', startRelease);
   act('stop', () => { stopMotion(); toast('已停止'); });
   act('n-toggle', toggleN);

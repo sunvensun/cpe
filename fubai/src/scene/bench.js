@@ -447,11 +447,7 @@ export class FubaiBench {
     this.gcMark = gc;
     rodGroup.add(gc);
 
-    // 挡光针（摆杆下端，**沿 z 向前**伸出）：摆杆摆动时它在 x 方向扫过光电门的光束
-    const pinMat = this._metal(0x2a3238, 0.5, 0.5);
-    const pin = this._cyl(0.0026, 0.030, pinMat, 'z', 12);
-    pin.position.set(0.0, -ROD_L / 2 - 0.010, 0.022);
-    rodGroup.add(pin);
+    // ★ 已去掉挡光针（图上摆杆一端的黑色小圆柱）：摆杆本身摆过来挡住光电门光束即可
 
     // 悬点孔高亮环（当前套在刀口上的孔）—— 挂在 pivot 原点（=悬点 O，恒在刀口处）
     const ring = new THREE.Mesh(
@@ -832,10 +828,14 @@ export class FubaiBench {
     this._updateWire(gx + 0.066, gy, gz);
   }
 
-  /** ★ 自然弯曲的信号线：门背板 → 计数器左侧（CatmullRomCurve3 + TubeGeometry） */
+  /** ★ 自然弯曲的信号线：门背板 → 计数器左侧面（CatmullRomCurve3 + TubeGeometry） */
   _updateWire(wx, wy, wz) {
     if (!this._wireMat) return;
-    const c0 = new THREE.Vector3(0.30 - 0.080, 0.045, 0.16 - 0.052);  // 计数器左侧插口
+    // ★ 端点落在计数器盒的**左侧面**上（x = x0 − W/2 = 0.30 − 0.0675 = 0.2325）
+    const x0 = 0.30, z0 = 0.16;
+    const Wc = 0.135, Hc = 0.075, Dc = 0.105;
+    const c0 = new THREE.Vector3(x0 - Wc / 2 - 0.001, Hc * 0.45, z0);   // 计数器左侧面插口
+    this._counterJack = c0;
     const w1 = new THREE.Vector3(wx, wy, wz);
     if (!this.counterGroup) return;
     // 控制点：从门背板出来 → 下垂靠近桌面 → 弯到计数器
@@ -847,7 +847,7 @@ export class FubaiBench {
     const p1 = new THREE.Vector3(w1.x + 0.012, w1.y - 0.030, w1.z + 0.012);
     const p2 = new THREE.Vector3((w1.x + mid.x) / 2 + 0.01, 0.06, (w1.z + mid.z) / 2 + 0.04);
     const p3 = new THREE.Vector3(mid.x, 0.014, mid.z);
-    const p4 = new THREE.Vector3((mid.x + c0.x) / 2, 0.02, (mid.z + c0.z) / 2 + 0.01);
+    const p4 = new THREE.Vector3(c0.x - 0.045, 0.03, c0.z + 0.012);
     const curve = new THREE.CatmullRomCurve3([w1, p1, p2, p3, p4, c0], false, 'catmullrom', 0.5);
     const geo = new THREE.TubeGeometry(curve, 64, 0.0016, 6, false);
     if (this._gateWire) {
@@ -891,9 +891,9 @@ export class FubaiBench {
     }
   }
 
-  /** 当前挡光针的世界 x（供判断是否过门） */
+  /** 摆杆下端（原挡光针处）的世界 x（供判断是否过门） */
   pinX() {
-    // 挡光针在 rodGroup 局部 (0, -ROD_L/2 - 0.010)，rodGroup 再偏移 (0, −h)；
+    // 取摆杆下端处 (rodGroup 局部 y = -ROD_L/2 - 0.010)，rodGroup 再偏移 (0, −h)；
     // 绕 z 转 θ 后：x' = 0·cosθ − y·sinθ = −y·sinθ
     const th = this.state.rotZ || 0;   // 用状态里的旋转（不依赖 three 的 matrix 是否已更新）
     const yRelO = (this.rodGroup ? this.rodGroup.position.y : 0) + (-ROD_L / 2 - 0.010);
