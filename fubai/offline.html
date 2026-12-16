@@ -57970,23 +57970,24 @@ const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L
 const GATE_Z0 = ROD_Z - 0.018;              // 门在摆杆平面后方 18 mm
 
 /**
- * ★ 立柱顶座（A）：水平方向（x 左右、z 前后）各 **2 倍**（原 50×30 → 100×60 mm），
- *   并**上移**一些。三棱柱长条（4）的**后端**接在 A 的**前端中间**。
- */
-/** ★ 三棱柱刀口长条（4）的总长（沿 z）。悬点 O 在长条的**中间**（摆杆挂在中间） */
-const KNIFE_LEN = 0.100;
-const KNIFE_BACK = KNIFE_Z - KNIFE_LEN / 2;   // 长条后端 z（世界，相对 O 为 −50 mm）
-const KNIFE_FWD = KNIFE_Z + KNIFE_LEN / 2;    // 长条前端 z（世界，+50 mm）
-
-/**
- * ★ 立柱顶座（3 / A）：水平方向（x 左右、z 前后）各 **2 倍**（原 50×30 → 100×60 mm），
- *   并**上移** 8 mm。**4 的后端接在 A 的前端中间** → A 前端 z = KNIFE_BACK
+ * ★ 立柱顶座（3 / A）：中心**位于立柱顶部**（x=0, z=O_Z 柱轴线上；y = 柱顶）；
+ *   水平方向（x 左右、z 前后）各 **2 倍**（原 50×30 → 100×60 mm）。
  */
 const HEAD_W = 0.100, HEAD_H = 0.018, HEAD_D = 0.060;
-const HEAD_Y = O_Y - 0.014 - 0.009 + 0.008;   // 原为 O_Y − 0.023；上移 8 mm
-const HEAD_FWD = KNIFE_BACK;                   // A 的前端 z（世界）= 4 的后端
-const HEAD_Z = HEAD_FWD - HEAD_D / 2;          // A 中心 z（−0.038）
-const HEAD_BACK = HEAD_Z - HEAD_D / 2;         // A 的后端 z
+const HEAD_Z = O_Z;                            // ★ 中心 = 柱轴（z=0）
+const HEAD_FWD = HEAD_Z + HEAD_D / 2;          // A 的前端 z（世界）= +30 mm
+const HEAD_BACK = HEAD_Z - HEAD_D / 2;         // A 的后端 z（世界）= −30 mm
+const COL_TOP = BASE_H + POST_H - 0.012;       // 立柱可见顶（收在顶座内）
+const HEAD_Y = COL_TOP;                        // ★ 顶座中心 y = 立柱顶部
+
+/**
+ * ★ 三棱柱刀口长条（4）：总长使 **悬点 O 在中间**，且**后端接顶座 A 的前端中间**：
+ *   A 前端 = HEAD_FWD(+30 mm)；O = KNIFE_Z(42 mm) → 长条 = 2×(42−30) = 24 mm
+ *   即 [HEAD_FWD, 2·KNIFE_Z − HEAD_FWD] = [30 mm, 54 mm]
+ */
+const KNIFE_BACK = HEAD_FWD;                   // 长条后端 z（世界）
+const KNIFE_FWD = 2 * KNIFE_Z - HEAD_FWD;      // 长条前端 z（世界）
+const KNIFE_LEN = KNIFE_FWD - KNIFE_BACK;      // 24 mm
 
 class FubaiBench {
   constructor(canvas) {
@@ -58235,7 +58236,7 @@ class FubaiBench {
     this.scene.add(g);
     const mat = this._metal(0x8a949e, 0.35, 0.85);
     // 立柱：顶端收在顶座 A 里面（不探到刀口高度上）
-    const POST_VIS = POST_H - 0.012;
+    const POST_VIS = COL_TOP - BASE_H;          // = POST_H − 12 mm（柱顶收在顶座内）
     const post = this._cyl(0.014, POST_VIS, mat, 'y', 24);
     post.position.set(0, BASE_H + POST_VIS / 2, O_Z);
     g.add(post); this._edges(post, 0x0a0e11, 0.35);
