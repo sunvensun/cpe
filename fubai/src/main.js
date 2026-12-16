@@ -270,7 +270,7 @@ function renderCharts() {
   chart1.opts.xLabel = 'h / m'; chart1.opts.yLabel = 'T / s';
   chart1.opts.autoScale = false;
   chart1.opts.xMin = -0.30; chart1.opts.xMax = 0.30;
-  chart1.opts.yMin = 0.9; chart1.opts.yMax = 1.95;
+  chart1.opts.yMin = 0.9; chart1.opts.yMax = 2.35;
   chart1.opts.xTickFormat = (v) => v.toFixed(2);
   chart1.opts.yTickFormat = (v) => v.toFixed(2);
   chart1.setPoints(pts);
@@ -278,7 +278,7 @@ function renderCharts() {
   chart1.setCurve((x) => {
     if (Math.abs(x) < 0.036) return NaN;
     const t = periodOf(Math.abs(x));
-    return t > 1.95 ? NaN : t;
+    return t > 2.35 ? NaN : t;
   }, 'amber', [5, 4]);
   chart1.render();
 
