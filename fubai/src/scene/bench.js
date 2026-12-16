@@ -329,15 +329,19 @@ export class FubaiBench {
     this.scene.add(g);
     this.knifeGroup = g;
 
-    // 刀口支架：从立柱顶（z=O_Z）向前伸到刀口（z=KNIFE_Z）
+    // ★ 刀口支架（托臂）：从立柱顶（z=O_Z）向前伸过刀口 —— 比 KNIFE_Z 再往前 16 mm
+    //   （蓝色箭头处：托臂再向前伸长一些，刀口就搭在伸出的托臂上）
     const armMat = this._metal(0x8a949e, 0.4, 0.8);
-    const arm = this._box(0.030, 0.014, KNIFE_Z - O_Z, armMat);
-    arm.position.set(0, -0.012, (O_Z - KNIFE_Z) / 2 - 0.0);
+    const armFwd = KNIFE_Z + 0.016;                  // 托臂前端 z
+    const arm = this._box(0.030, 0.014, armFwd - O_Z, armMat);
+    arm.position.set(0, -0.012, (O_Z + armFwd) / 2);
     g.add(arm); this._edges(arm, 0x0a0e11, 0.4);
 
     // ★ 等边三角形截面的刀口（尖朝上，尖端 = 悬点 O）
-    //   边长 s = 6.4 mm；外接圆半径 = s/√3 ≈ 3.7 mm < 孔半径 4.2 mm（能穿过圆孔，略小）
+    //   边长 s = 6.4 mm；外接圆半径 = s/√3 ≈ 3.7 mm < 孔半径 6 mm（能穿过圆孔，略小）
     //   顶点 (0,0) 落在悬点 O；底边两角 (±s/2, −s·√3/2)
+    //   ★ 三棱柱沿 z **伸长**（DEPTH 22→36 mm），且**稍微下移**（y −1.5 mm）——
+    //     下移后仍靠在托臂上、与向前伸长的托臂相接
     const S = 0.0064;                      // 等边三角形边长
     const HS = S * Math.sqrt(3) / 2;       // 三角形的高
     const shape = new THREE.Shape();
@@ -345,22 +349,24 @@ export class FubaiBench {
     shape.lineTo(S / 2, -HS);
     shape.lineTo(-S / 2, -HS);
     shape.lineTo(0, 0);
-    const DEPTH = 0.022;                   // 沿 z 的厚度（摆杆厚 6 mm，刀口穿过）
+    const DEPTH = 0.036;                   // 沿 z 的厚度（伸长：22→36 mm）
+    const KNIFE_DY = -0.0015;              // 稍微下移（m）
     const geo = new THREE.ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: false });
-    geo.translate(0, 0, -DEPTH / 2);       // z 居中（穿过摆杆所在的 z 平面）
+    geo.translate(0, KNIFE_DY, -DEPTH / 2); // z 居中；y 下移 1.5 mm
     const mat = this._metal(0xc9d1d8, 0.25, 0.95);
     const knife = new THREE.Mesh(geo, mat);
     knife.castShadow = true; knife.receiveShadow = true;
     g.add(knife);
     this._edges(knife, 0x0a0e11, 0.4);
 
-    // 刀口尖点高亮（悬点标记）
+    // 刀口尖点高亮（悬点标记）—— 跟着三棱柱一起下移
     const tip = new THREE.Mesh(
       new THREE.SphereGeometry(0.0018, 10, 8),
       new THREE.MeshBasicMaterial({ color: 0xffd166 })
     );
-    tip.position.set(0, 0, 0);
+    tip.position.set(0, KNIFE_DY, 0);
     g.add(tip);
+    this._knifeDy = KNIFE_DY;
   }
 
   // ═══════════════════════════════════════ ⑧⑨⑩ 摆杆（含 28 孔 + 挡光针）
