@@ -60,14 +60,24 @@ const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L
 /** ★ 光电门整体向后（−z）挪一点（相对摆杆平面） */
 const GATE_Z0 = ROD_Z - 0.018;              // 门在摆杆平面后方 18 mm
 
-/** ★ 三棱柱刀口长条的总长（沿 z）。悬点 O 在长条的**中间**（摆杆挂在中间） */
+/**
+ * ★ 立柱顶座（A）：水平方向（x 左右、z 前后）各 **2 倍**（原 50×30 → 100×60 mm），
+ *   并**上移**一些。三棱柱长条（4）的**后端**接在 A 的**前端中间**。
+ */
+/** ★ 三棱柱刀口长条（4）的总长（沿 z）。悬点 O 在长条的**中间**（摆杆挂在中间） */
 const KNIFE_LEN = 0.100;
 const KNIFE_BACK = KNIFE_Z - KNIFE_LEN / 2;   // 长条后端 z（世界，相对 O 为 −50 mm）
 const KNIFE_FWD = KNIFE_Z + KNIFE_LEN / 2;    // 长条前端 z（世界，+50 mm）
-/** 物块2（B）的世界 z 范围：后端 = 三棱柱后端 −46 mm，前端 = 三棱柱后端
- *  → 与立柱（z ±14 mm）及立柱顶座 A（z ±15 mm）都有重叠，**A、B、柱相连** */
-const BLK_WORLD_BACK = KNIFE_BACK - 0.046;
-const BLK_WORLD_FWD = KNIFE_BACK;
+
+/**
+ * ★ 立柱顶座（3 / A）：水平方向（x 左右、z 前后）各 **2 倍**（原 50×30 → 100×60 mm），
+ *   并**上移** 8 mm。**4 的后端接在 A 的前端中间** → A 前端 z = KNIFE_BACK
+ */
+const HEAD_W = 0.100, HEAD_H = 0.018, HEAD_D = 0.060;
+const HEAD_Y = O_Y - 0.014 - 0.009 + 0.008;   // 原为 O_Y − 0.023；上移 8 mm
+const HEAD_FWD = KNIFE_BACK;                   // A 的前端 z（世界）= 4 的后端
+const HEAD_Z = HEAD_FWD - HEAD_D / 2;          // A 中心 z（−0.038）
+const HEAD_BACK = HEAD_Z - HEAD_D / 2;         // A 的后端 z
 
 export class FubaiBench {
   constructor(canvas) {
@@ -315,23 +325,21 @@ export class FubaiBench {
     const g = new THREE.Group();
     this.scene.add(g);
     const mat = this._metal(0x8a949e, 0.35, 0.85);
-    const post = this._cyl(0.014, POST_H, mat, 'y', 24);
-    post.position.set(0, BASE_H + POST_H / 2, O_Z);
+    // 立柱：顶端收在顶座 A 里面（不探到刀口高度上）
+    const POST_VIS = POST_H - 0.012;
+    const post = this._cyl(0.014, POST_VIS, mat, 'y', 24);
+    post.position.set(0, BASE_H + POST_VIS / 2, O_Z);
     g.add(post); this._edges(post, 0x0a0e11, 0.35);
 
-    // 立柱顶部托座（A）：z ±15 mm（抱在柱顶）；它与物块2（B）有 7 mm 重叠 → 连在一起
-    const head = this._box(0.050, 0.018, 0.030, this._metal(0x555f67, 0.45, 0.7));
-    head.position.set(0, O_Y - 0.014 - 0.009, O_Z);
+    // ★ 立柱顶部托座（A）：上移一点；水平方向（左右 x、前后 z）各扩到 **2 倍**：
+    //   原来 50 × 18 × 30 mm → 现 100 × 18 × 60 mm；中心比原来上移 8 mm
+    //   三棱柱长条的后端接在它的**前端中间**（z = 前端 = 下面 HEAD_FWD 计算里）
+    const head = this._box(HEAD_W, HEAD_H, HEAD_D, this._metal(0x555f67, 0.45, 0.7));
+    head.position.set(0, HEAD_Y, HEAD_Z);
     g.add(head); this._edges(head, 0x0a0e11, 0.45);
     this._headBox = head;
 
-    // 固定螺丝（柱身侧）
-    const screw = this._cyl(0.006, 0.022, this._metal(0xb9c1c8, 0.3, 0.9), 'x', 14);
-    screw.position.set(0.022, O_Y - 0.075, O_Z);
-    g.add(screw);
-    const knob = this._cyl(0.011, 0.008, this._metal(0x8a949e, 0.3, 0.85), 'x', 18);
-    knob.position.set(0.037, O_Y - 0.075, O_Z);
-    g.add(knob);
+    // ★ 已去掉柱身侧面的螺钉/旋钮（图上的 2）
   }
 
   // ═══════════════════════════════════════ ③ 三角形刀口（等边三角形）
@@ -341,21 +349,10 @@ export class FubaiBench {
     this.scene.add(g);
     this.knifeGroup = g;
 
-    // ★ 去掉托臂（旧「物块1」）。
-    //   「物块2」：一个方块，**向后移到立柱上、与立柱连在一起**（x 覆盖柱宽，z 跨柱心），
-    //   三棱柱长条的**后端**接在它的**前端中心**。
-    const armMat = this._metal(0x8a949e, 0.4, 0.8);
-    const blkW = 0.036, blkH = 0.024;
-    // ★ 物块2（B）：世界 z [KNIFE_BACK−46mm, KNIFE_BACK]，组在 z=KNIFE_Z → 局部 z 要减 KNIFE_Z
-    const blkBack = BLK_WORLD_BACK - KNIFE_Z, blkFwd = BLK_WORLD_FWD - KNIFE_Z;
-    const blk = this._box(blkW, blkH, blkFwd - blkBack, armMat);
-    blk.position.set(0, -0.012, (blkBack + blkFwd) / 2);
-    g.add(blk); this._edges(blk, 0x0a0e11, 0.4);
-    this._armClamp = blk;
-    this._blkFwd = blkFwd;                                 // 物块2 前端 z（局部）
+    // ★ 已去掉「物块2」（图上的 1）—— 现在 4 直接接到顶座 3（A）的前端中间。
 
-    // ★ 三棱柱长条：后端从物块2 的前端中心起 → 向前伸过刀口 16 mm
-    //   前端与悬点关系：悬点 O（尖的顶点）在 z=KNIFE_Z，即长条跨 [blkFwd, KNIFE_Z+0.016]
+    // ★ 三棱柱长条（4）：总长 KNIFE_LEN，悬点 O 在中点 → 跨 [KNIFE_BACK, KNIFE_FWD]
+    //   后端（KNIFE_BACK）接顶座 3（A）的前端中间（HEAD_FWD = HEAD_Z + HEAD_D/2）
     const S = 0.0064;                      // 等边三角形边长
     const HS = S * Math.sqrt(3) / 2;       // 三角形的高
     const shape = new THREE.Shape();
