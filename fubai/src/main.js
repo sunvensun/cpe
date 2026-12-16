@@ -96,7 +96,8 @@ function tick() {
   state.simT += simDt;
 
   const T = periodOf(hAbs());
-  const th = thetaAt(state.simT, hAbs(), INSTR.ampDeg);
+  // ★ 挂杆动画期间（simT<0）摆杆停在 θ₀ 处；simT≥0 才开始摆动
+  const th = state.simT < 0 ? rad(INSTR.ampDeg) : thetaAt(state.simT, hAbs(), INSTR.ampDeg);
   state.theta = th;
 
   // ── 光电门：在摆杆**右侧**（x>0）、开口朝摆杆；摆杆摆到该侧最大位置（θ=+θ₀）时挡光 → 计数一次
@@ -145,10 +146,12 @@ function finishMeasure() {
 
 // ═══════════════════════════════════════ 动作
 function startRelease() {
+  // ★ 实验开始：摆杆先**挂到三棱柱刀口上**（从台面平放 → 挂上，0.55 s 动画）
+  if (!bench.state.hung) bench.setHung(true, true);
   // 释放摆杆：从 θ₀ 由静止开始摆（一直摆下去，直到「停止」）
   state.mode = 'swing';
   state.t0 = performance.now();
-  state.simT = 0;
+  state.simT = -0.60;          // 负值 = 挂杆动画时间（期间停在 θ₀）
   state.theta = rad(INSTR.ampDeg);
   state.pass = 0;
   state.total = 0;
@@ -173,6 +176,8 @@ function stopMotion() {
   state.theta = 0;
   state.pass = 0;
   state.cnt = -1;
+  // ★ 停止后摆杆**放回台面**（平放）
+  bench.setHung(false, true);
   bench.update({ theta: 0, running: false, mode: 'idle' });
   setT('scope-tag', '待机');
   setT('scope-hint', '释放摆杆后，点计数器「测量」开始计数');
@@ -182,6 +187,7 @@ function stopMotion() {
 /** 计数器「测量」按钮：开始计数（摆杆必须在摆） */
 function startMeasure() {
   if (state.mode !== 'swing') { toast('先「释放摆杆」让它摆起来'); return; }
+  if (state.simT < 0) { toast('摆杆正在挂到刀口上… 稍等'); return; }
   const T = periodOf(hAbs());
   // 第一次被遮挡 = 大于 mStart 的第一个触发 t_k = k·T
   const k0 = Math.max(0, Math.floor(state.simT / T) + 1);

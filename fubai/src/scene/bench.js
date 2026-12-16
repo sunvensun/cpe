@@ -50,9 +50,9 @@ const H_DEF = 0.04;
 const TABLE_W = 1.40, TABLE_D = 0.86, TABLE_TH = 0.030;
 const LEG_H = 0.36;                         // 桌腿高
 const FLOOR_Y = -TABLE_TH - LEG_H - 0.004;  // 地面（桌腿底部之下）
-/** ★ 桌面 3 个底角（俯视草图里 3 个红圈的正下方）：左横梁端 / 右横梁端 / 后伸臂端 */
+/** ★ 桌面 4 个底角：左右 × 前后（4 条腿） */
 const TABLE_FEET = [
-  [-0.60, 0.0], [0.60, 0.0], [0.0, -0.35],
+  [-0.60, -0.35], [0.60, -0.35], [-0.60, 0.35], [0.60, 0.35],
 ];
 /** 光电门默认位置常数（固定，不随 h 自动变 —— 高度是手动调的） */
 const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 - 0.010;   // 默认光束高度
@@ -65,6 +65,8 @@ export class FubaiBench {
     this.canvas = canvas;
     this.state = {
       theta: 0,           // 当前摆角（rad）
+      hung: false,        // ★ 摆杆是否挂在刀口上（false = 默认平放在台面上）
+      rotZ: Math.PI / 2,  // 当前 rodPivot.rotation.z（平放=π/2，挂上=θ）
       running: false,
       mode: 'idle',       // idle | running
       h: H_DEF,           // 当前悬点 → 重心 的距离（带符号：正=重心在悬点下方）
@@ -329,13 +331,18 @@ export class FubaiBench {
     this.scene.add(g);
     this.knifeGroup = g;
 
-    // ★ 刀口支架（托臂）：从立柱顶（z=O_Z）向前伸过刀口 —— 比 KNIFE_Z 再往前 16 mm
-    //   （蓝色箭头处：托臂再向前伸长一些，刀口就搭在伸出的托臂上）
+    // ★ 刀口支架（托臂）：后端一直伸到立柱里（z 从 −0.024 起，立柱柱心在 O_Z、半径 14 mm），
+    //   前端伸过刀口 16 mm —— 保证**托臂后面与立柱相连**
     const armMat = this._metal(0x8a949e, 0.4, 0.8);
+    const armBack = O_Z - 0.024;                     // 托臂后端（插进立柱）
     const armFwd = KNIFE_Z + 0.016;                  // 托臂前端 z
-    const arm = this._box(0.030, 0.014, armFwd - O_Z, armMat);
-    arm.position.set(0, -0.012, (O_Z + armFwd) / 2);
+    const arm = this._box(0.030, 0.014, armFwd - armBack, armMat);
+    arm.position.set(0, -0.012, (armBack + armFwd) / 2);
     g.add(arm); this._edges(arm, 0x0a0e11, 0.4);
+    // 立柱上的抱箍（把托臂后端卡在立柱上，tie 一下更"连"）
+    this._armClamp = this._box(0.036, 0.024, 0.040, armMat);
+    this._armClamp.position.set(0, -0.012 - 0.008, O_Z - 0.004);
+    g.add(this._armClamp); this._edges(this._armClamp, 0x0a0e11, 0.4);
 
     // ★ 等边三角形截面的刀口（尖朝上，尖端 = 悬点 O）
     //   边长 s = 6.4 mm；外接圆半径 = s/√3 ≈ 3.7 mm < 孔半径 6 mm（能穿过圆孔，略小）
@@ -349,10 +356,14 @@ export class FubaiBench {
     shape.lineTo(S / 2, -HS);
     shape.lineTo(-S / 2, -HS);
     shape.lineTo(0, 0);
-    const DEPTH = 0.036;                   // 沿 z 的厚度（伸长：22→36 mm）
+    // ★ 三棱柱长条沿 z 一直**搭到托臂**（从托臂中段到托臂前端，与托臂有重叠）
+    //   → 后面与托臂相连（DEPTH 36→72 mm，前端与托臂前端齐）
     const KNIFE_DY = -0.0015;              // 稍微下移（m）
+    const kBack = KNIFE_Z - 0.030;         // 三棱柱后端 z（在托臂上）
+    const kFwd = KNIFE_Z + 0.016;          // 三棱柱前端 z（= 托臂前端）
+    const DEPTH = kFwd - kBack;            // 72 mm
     const geo = new THREE.ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: false });
-    geo.translate(0, KNIFE_DY, -DEPTH / 2); // z 居中；y 下移 1.5 mm
+    geo.translate(0, KNIFE_DY, -DEPTH / 2);   // 局部 z 居中（组在 z=KNIFE_Z）→ 覆盖 [kBack, kFwd]
     const mat = this._metal(0xc9d1d8, 0.25, 0.95);
     const knife = new THREE.Mesh(geo, mat);
     knife.castShadow = true; knife.receiveShadow = true;
@@ -447,8 +458,10 @@ export class FubaiBench {
     this._holeRing = ring;
     pivot.add(ring);
 
-    // 初始状态：按 h = H_DEF 摆放
+    // 初始状态：按 h = H_DEF 摆放（默认**平放在台面上**，见 _applyHang）
     this.setH(this.state.h);
+    this._applyHang();
+    this.state.rotZ = this.rodPivot.rotation.z;
   }
 
   /**
@@ -548,21 +561,98 @@ export class FubaiBench {
     }
   }
 
+  /** 悬点 O 到重心 G 的距离：|h| + HOLE_R（刀口托在圆孔上边缘，不是孔心） */
+  _hungA() { return Math.abs(this.state.h || 0) + HOLE_R; }
+
+  /** ★ 挂到刀口上：pivot 在悬点 O；rodGroup 的 G 在 O 下方 a=H+HOLE_R；h<0 时倒转 180° */
+  _hungTransforms() {
+    const a = this._hungA();
+    return {
+      px: 0, py: O_Y, pz: ROD_Z,
+      prz: 0,                       // pivot 旋转（挂上时由 update() 用摆角 θ 覆盖）
+      gx: 0, gy: -a, gz: 0,
+      grz: this.state.h < 0 ? Math.PI : 0,   // rodGroup 倒转
+    };
+  }
+
+  /** ★ 平放在台面上：摆杆躺平（pivot 绕 z 转 90°→杆长沿 x），G 贴着桌面 */
+  _tableTransforms() {
+    return {
+      px: 0.05, py: 0.006, pz: 0.30,  // pivot 原点在桌面上方 6 mm
+      prz: Math.PI / 2,               // 杆长沿 x（平躺）
+      gx: 0, gy: 0.016, gz: 0,        // rodGroup 抬高一点 → 贴桌面
+      grz: 0,
+    };
+  }
+
+  _applyTf(t) {
+    this.rodPivot.position.set(t.px, t.py, t.pz);
+    this.rodPivot.rotation.z = t.prz;
+    this.state.rotZ = t.prz;
+    this.rodGroup.position.set(t.gx, t.gy, t.gz);
+    this.rodGroup.rotation.z = t.grz;
+  }
+
+  /** 当前变换（动画中取插值） */
+  _curTf() {
+    if (this._hangAnim) {
+      const a = this._hangAnim, e = a.t * a.t * (3 - 2 * a.t);
+      const L = (k) => a.from[k] + (a.to[k] - a.from[k]) * e;
+      const hangAmt = a.to.prz === 0 ? e : 1 - e;   // 0=平放 1=挂上（prz: π/2→0 是挂上）
+      return { px: L('px'), py: L('py'), pz: L('pz'), prz: L('prz'),
+               gx: L('gx'), gy: L('gy'), gz: L('gz'), grz: L('grz'), hangAmt };
+    }
+    return { ...(this.state.hung ? this._hungTransforms() : this._tableTransforms()),
+             hangAmt: this.state.hung ? 1 : 0 };
+  }
+
+  /** ★ 状态：hung=true 挂到刀口；false 平放台面 */
+  _applyHang() {
+    this._hangAnim = null;
+    this._applyTf(this.state.hung ? this._hungTransforms() : this._tableTransforms());
+    if (this._holeRing) this._holeRing.visible = !!this.state.hung;
+  }
+
+  /**
+   * 把摆杆挂到刀口上 / 放下到台面（动画 0.55 s）
+   */
+  setHung(on, animate = true) {
+    on = !!on;
+    if (this.state.hung === on && !this._hangAnim) return;
+    const from = this._curTf();
+    this.state.hung = on;
+    const to = on ? this._hungTransforms() : this._tableTransforms();
+    if (!animate) { this._hangAnim = null; this._applyTf(to); this._holeRing && (this._holeRing.visible = on); return; }
+    this._hangAnim = { t: 0, dur: 0.55, from, to, th0: this.state.theta || 0 };
+  }
+
+  /** 每帧推进"挂杆"动画 */
+  _stepHang(dt) {
+    const a = this._hangAnim;
+    if (!a) return;
+    a.t = Math.min(1, a.t + dt / a.dur);
+    const e = a.t * a.t * (3 - 2 * a.t);
+    const tf = this._curTf();
+    // pivot 旋转：平放 π/2 ↔ 挂上 θ（按 e 插值）
+    const rotS = a.th0 * e + (Math.PI / 2) * (1 - e);
+    const rot = a.to.prz === 0 ? rotS : (Math.PI / 2) * e + a.th0 * (1 - e);
+    tf.prz = rot;
+    this._applyTf(tf);
+    if (a.t >= 1) {
+      this._hangAnim = null;
+      this._applyTf(this.state.hung ? this._hungTransforms() : this._tableTransforms());
+    }
+  }
+
   setH(h) {
     this.state.h = h;
     // ★ 刀口托在圆孔的**上边缘**（不是孔心）：悬点 O 到重心 G 的距离 = |h| + HOLE_R
-    const a = Math.abs(h) + HOLE_R;
-    this.rodGroup.position.set(0, -a, 0);
-    this.rodGroup.rotation.z = h < 0 ? Math.PI : 0;
-    this._updateRodVisual();
-    // ★ 光电门位置**不随 h 自动变**（高度由用户手动调）
-  }
-
-  /** 光电门高度随挂孔变化：门的光束对准「摆杆下端挡光针」的高度 */
-  _placeGate() {
-    if (!this.gateGroup) return;
-    const yPin = O_Y - Math.abs(this.state.h) - ROD_L / 2 - 0.010;
-    this.gateGroup.position.y = Math.max(0.062, yPin);
+    if (this.state.hung) {
+      const t = this._hungTransforms();          // 挂上：立即按新 h 重新定位（θ 由下一帧 update 设置）
+      this._applyTf(t);
+    }
+    // 平放：只更新 state.h（挂上时生效）
+    if (this._holeRing) this._holeRing.visible = !!this.state.hung;
   }
 
   _updateRodVisual() {
@@ -778,7 +868,11 @@ export class FubaiBench {
   update(st) {
     this.state = { ...this.state, ...st };
     const th = this.state.theta || 0;
-    if (this.rodPivot) this.rodPivot.rotation.z = th;
+    // ★ 挂上时才按摆角 θ 转；平放时 pivot 转 π/2（躺）；挂杆动画期间由 _stepHang 控制
+    if (this.rodPivot && !this._hangAnim) {
+      this.rodPivot.rotation.z = this.state.hung ? th : Math.PI / 2;
+      this.state.rotZ = this.rodPivot.rotation.z;
+    }
     // 光电门光束：被挡光针遮住时变亮/变暗
     if (this.gateBeam) {
       const xPin = this.pinX ? this.pinX() : 0;
@@ -793,7 +887,7 @@ export class FubaiBench {
   pinX() {
     // 挡光针在 rodGroup 局部 (0, -ROD_L/2 - 0.010)，rodGroup 再偏移 (0, −h)；
     // 绕 z 转 θ 后：x' = 0·cosθ − y·sinθ = −y·sinθ
-    const th = this.rodPivot ? this.rodPivot.rotation.z : 0;
+    const th = this.state.rotZ || 0;   // 用状态里的旋转（不依赖 three 的 matrix 是否已更新）
     const yRelO = (this.rodGroup ? this.rodGroup.position.y : 0) + (-ROD_L / 2 - 0.010);
     return -Math.sin(th) * yRelO;
   }
@@ -843,6 +937,7 @@ export class FubaiBench {
     const now = performance.now();
     const dt = this._t0 ? Math.min(0.05, (now - this._t0) / 1000) : 0.016;
     this._t0 = now;
+    this._stepHang(dt);
     this._stepCam(dt);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
