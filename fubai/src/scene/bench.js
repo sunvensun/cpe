@@ -307,13 +307,15 @@ export class FubaiBench {
     //   腿底 = **底座顶面** y = BASE_H = 0.040（整个配重块"盖"在支架底座上，不再落到台面）；
     //   顶梁底 yb = 腿顶 = yLeg + HL = 0.084，顶梁顶 yt = yb + WT = 0.098；门洞 y ∈ [y0, yb]。
     //   GAP = 132：两腿在 x≈±0.073，跨在底座（x∈±0.045）左右外侧 → 门洞宽，透过门洞能看到后伸臂/桌面
-    const WW = 0.160, WT = 0.014, HL = 0.044, GAP = 0.132;
+    // ★ 本轮（用户："配重块要下移，盖在底座上"）：腿底 = 台面 y0 = 0；腿高 HL = 54 → 顶梁底 yb = 0.054，
+    //   门洞 y ∈ [0, 0.054] 正好"罩"住高 40 mm 的底座 → 整个配重块下移并盖在底座上（原来腿底停在底座顶面 0.040，
+    //   看起来像悬在底座上面）。顶梁顶 yt = yb + WT = 0.068。
+    const WW = 0.160, WT = 0.014, HL = 0.054, GAP = 0.132;
     const WD = GAP + 2 * WT;                    // 160 mm（x 方向总宽）
     const wz = -BASE_D + 0.065;                 // 中心 z = −0.235（仅注释/对照）
-    const yLeg = BASE_H;                        // 腿底 = 底座顶面（0.040）→ 盖在底座上
-    const yb = yLeg + HL;                       // 顶梁底 = 腿顶 = 0.084（腿高 HL = 44 mm）
-    const yt = yb + WT;                         // 顶梁顶 = 0.098
-    const y0 = yLeg;                            // 腿底（= 0.040）
+    const y0 = 0;                               // ★ 腿底 = 台面（0）→ 配重块落在台面上并罩住底座
+    const yb = y0 + HL;                         // 顶梁底 = 腿顶 = 0.054（门洞顶）
+    const yt = yb + WT;                         // 顶梁顶 = 0.068
     // 截面轮廓（x 右为正，y 上为正）：外轮廓 ∩ 形 —— 顶梁在 y∈[yb,yt]、两腿在 x∈[±(WD/2−WT), ±WD/2] 一直下到 y0；
     //   门洞：x∈[−(WD/2−WT), WD/2−WT]、y∈[y0, yb]。
     const shp = new THREE.Shape();
@@ -782,7 +784,7 @@ export class FubaiBench {
     this.scene.add(cg);
     this.counterGroup = cg;
 
-    const x0 = 0.42, y0 = 0.0, z0 = 0.33;     // 桌面（右后）—— ★ 截图新位置（右 0.12 后 0.17；勿再后移否则摆杆桌面上会压到盒子）
+    const x0 = 0.30, y0 = 0.0, z0 = 0.16;     // 桌面（底座旁）—— ★ 方向修正：回到最初位置
     const bodyMat = this._metal(0x2b343b, 0.6, 0.3);
     const W = 0.135, H = 0.075, D = 0.105;
     const box = this._box(W, H, D, bodyMat);
@@ -874,7 +876,7 @@ export class FubaiBench {
   _updateWire(wx, wy, wz) {
     if (!this._wireMat) return;
     // ★ 端点落在计数器盒的**左侧面**上（x = x0 − W/2 = 0.30 − 0.0675 = 0.2325）
-    const x0 = 0.42, z0 = 0.33;   // ★ 与 _buildCounter 同源
+    const x0 = 0.30, z0 = 0.16;   // ★ 与 _buildCounter 同源
     const Wc = 0.135, Hc = 0.075, Dc = 0.105;
     const c0 = new THREE.Vector3(x0 - Wc / 2 - 0.001, Hc * 0.45, z0);   // 计数器左侧面插口
     this._counterJack = c0;
