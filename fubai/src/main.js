@@ -398,7 +398,12 @@ function bind() {
   sl('[data-slider="Tcut"]', 'Tcut');
   sl('[data-slider="gateX"]', 'gateX', (v) => { bench.setGate(v / 1000, undefined, undefined); });
   sl('[data-slider="gateY"]', 'gateY', (v) => { bench.setGate(undefined, v / 1000, undefined); });
-  sl('[data-slider="gateZ"]', 'gateZ', (v) => { bench.setGate(undefined, undefined, v / 1000); });
+  sl('[data-slider="gateZ"]', 'gateZ', (v) => {
+    // ★ 前后（z）调节范围限制在 ±10 mm（滑杆 min/max 已改，这里再夹一次防越界）
+    v = clamp(v, -10, 10);
+    state.gateZ = v;
+    bench.setGate(undefined, undefined, v / 1000);
+  });
 
   // h 步进 / 翻面
   const act = (name, fn) => $$(`[data-action="${name}"]`).forEach((b) => b.addEventListener('click', fn));
