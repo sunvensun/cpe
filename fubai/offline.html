@@ -915,7 +915,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 
 /* 左下：实时读数浮窗 */
 .lcd-inset, .tp-inset {
-  position: absolute; left: 13px; bottom: 74px; width: 236px;
+  position: absolute; left: 13px; bottom: 14px; width: 236px;
   border: 1px solid var(--line); border-radius: 8px;
   background: rgba(9, 17, 23, 0.9); backdrop-filter: blur(10px);
   overflow: hidden; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
@@ -1373,7 +1373,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 
 /* ══════════ 右下：示波窗（θ–t 实时曲线） ══════════ */
 .scope-inset {
-  position: absolute; right: 12px; bottom: 74px; width: 300px;
+  position: absolute; right: 12px; bottom: 14px; width: 300px;
   border: 1px solid var(--line); border-radius: 8px;
   background: rgba(7, 13, 18, 0.92); backdrop-filter: blur(10px);
   overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,0.5);
@@ -1400,7 +1400,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 }
 
 /* 左栏浮窗位置（让开底部读数条） */
-.lcd-inset, .tp-inset { bottom: 74px; }
+.lcd-inset, .tp-inset { bottom: 14px; }
 
 /* 双纵轴标注（幅频/相频图用） */
 .axis-note {
@@ -1664,12 +1664,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       </div>
     </div>
 
-    <!-- 底部读数条 -->
-    <div class="hud-bottom">
-      <div class="hud-cell"><span>实验</span><b data-t="hud-exp">测周期</b></div>
-      <div class="hud-cell"><span>摆角</span><b data-t="hud-th">0.0</b><i>°</i></div>
-      <div class="hud-cell"><span>周期 T</span><b data-t="hud-T">—</b><i>s</i></div>
-    </div>
   </section>
 
   <!-- ═════════════════ 右栏 ═════════════════ -->
@@ -59636,13 +59630,12 @@ lastFrame = performance.now();
 function finishMeasure() {
   setT('cur-T', fmt(state.T, 3));
   setT('cur-L', fmt(equivLength(hAbs()), 3));
-  setT('hud-T', fmt(state.T, 3));
   const jr = $('[data-t-judge="j-run"]');
-  if (jr) jr.textContent = `测完：T = ${fmt(state.T * 1000, 1)} ms（n = ${state.n} 个周期）`;
+  if (jr) jr.textContent = `测完：T = ${Math.round(state.T * 1000)} ms（n = ${state.n} 个周期）`;
   setT('scope-tag', '测量完成');
   setT('scope-hint', `测完 ${state.n} 个周期 —— 可点「记录当前数据」`);
-  toast(`平均周期 T = ${fmt(state.T * 1000, 1)} ms`);
-  bench.setCounterText(fmt(state.T * 1000, 1));
+  toast(`平均周期 T = ${Math.round(state.T * 1000)} ms`);
+  bench.setCounterText(Math.round(state.T * 1000) + ' ms');
   renderAll();
 }
 
@@ -59752,12 +59745,22 @@ function renderLive() {
   setT('rd-pass', String(state.pass));
   setT('nbtn', String(state.n));
   // 计数器显示：--/n → 00/n, 01/n … → 平均周期 ms（完成）
-  // ★ 「/10」「/30」后缀始终跟着当前次数 n
+  // ★ 「/10」「/30」后缀始终跟着当前次数 n；★ ms 取整到 1 ms（0.1 ms 精度不要）
   const suf = '/' + state.n;
   let disp = '--' + suf;
-  if (state.done && isFinite(state.T)) disp = fmt(state.T * 1000, 1) + ' ms';
+  if (state.done && isFinite(state.T)) disp = Math.round(state.T * 1000) + ' ms';
   else if (state.measuring && state.cnt >= 0) disp = String(state.cnt).padStart(2, '0') + suf;
   setT('cnt-disp', disp);
+  // ★ 测量进行中：提示文字随计数推进（已开始计数 → 显示"正在计数 …"，不再停在"等待第一次被遮挡"）
+  if (state.measuring) {
+    const hint = state.warned ? '光电门检测不到摆杆：请调“光电门位置”使光束对准摆杆摆过的位置'
+      : state.cnt < 0 ? '等待光电门第一次被遮挡…'
+      : `正在计数 ${state.cnt} / ${state.n} —— 已测 ${state.cnt} 个周期`;
+    setT('scope-hint', hint);
+  } else if (state.mode === 'swing' && !state.done) {
+    // 摆动中但未在测量（如已停止测量）→ 提示已回到待测状态
+    setT('scope-hint', '点「光电计数器」的「测量」按钮开始计数');
+  }
   // 3D 计数器屏幕也同步（仅内容变化时才重绘 canvas）
   if (bench._lastCounterText !== disp) {
     bench._lastCounterText = disp;

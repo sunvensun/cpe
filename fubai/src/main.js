@@ -180,13 +180,12 @@ lastFrame = performance.now();
 function finishMeasure() {
   setT('cur-T', fmt(state.T, 3));
   setT('cur-L', fmt(equivLength(hAbs()), 3));
-  setT('hud-T', fmt(state.T, 3));
   const jr = $('[data-t-judge="j-run"]');
-  if (jr) jr.textContent = `测完：T = ${fmt(state.T * 1000, 1)} ms（n = ${state.n} 个周期）`;
+  if (jr) jr.textContent = `测完：T = ${Math.round(state.T * 1000)} ms（n = ${state.n} 个周期）`;
   setT('scope-tag', '测量完成');
   setT('scope-hint', `测完 ${state.n} 个周期 —— 可点「记录当前数据」`);
-  toast(`平均周期 T = ${fmt(state.T * 1000, 1)} ms`);
-  bench.setCounterText(fmt(state.T * 1000, 1));
+  toast(`平均周期 T = ${Math.round(state.T * 1000)} ms`);
+  bench.setCounterText(Math.round(state.T * 1000) + ' ms');
   renderAll();
 }
 
@@ -296,12 +295,22 @@ function renderLive() {
   setT('rd-pass', String(state.pass));
   setT('nbtn', String(state.n));
   // 计数器显示：--/n → 00/n, 01/n … → 平均周期 ms（完成）
-  // ★ 「/10」「/30」后缀始终跟着当前次数 n
+  // ★ 「/10」「/30」后缀始终跟着当前次数 n；★ ms 取整到 1 ms（0.1 ms 精度不要）
   const suf = '/' + state.n;
   let disp = '--' + suf;
-  if (state.done && isFinite(state.T)) disp = fmt(state.T * 1000, 1) + ' ms';
+  if (state.done && isFinite(state.T)) disp = Math.round(state.T * 1000) + ' ms';
   else if (state.measuring && state.cnt >= 0) disp = String(state.cnt).padStart(2, '0') + suf;
   setT('cnt-disp', disp);
+  // ★ 测量进行中：提示文字随计数推进（已开始计数 → 显示"正在计数 …"，不再停在"等待第一次被遮挡"）
+  if (state.measuring) {
+    const hint = state.warned ? '光电门检测不到摆杆：请调“光电门位置”使光束对准摆杆摆过的位置'
+      : state.cnt < 0 ? '等待光电门第一次被遮挡…'
+      : `正在计数 ${state.cnt} / ${state.n} —— 已测 ${state.cnt} 个周期`;
+    setT('scope-hint', hint);
+  } else if (state.mode === 'swing' && !state.done) {
+    // 摆动中但未在测量（如已停止测量）→ 提示已回到待测状态
+    setT('scope-hint', '点「光电计数器」的「测量」按钮开始计数');
+  }
   // 3D 计数器屏幕也同步（仅内容变化时才重绘 canvas）
   if (bench._lastCounterText !== disp) {
     bench._lastCounterText = disp;
