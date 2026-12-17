@@ -57967,9 +57967,9 @@ const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 + 0.020;   // 默认光束高
  */
 const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L / 2) - 0.005;   // ≈ 0.0252
 /** ★ 光电门整体向后（−z）挪一点（相对摆杆平面） */
-const GATE_Z0 = ROD_Z - 0.018;              // 门在摆杆平面后方 18 mm
+const GATE_Z0 = ROD_Z - 0.008;              // ★ 本轮（用户）：相对摆杆平面向 +z 移动 10 mm（−18 → −8 mm，门仍略在杆后）
 /** 光电门几何（_buildGate 与挡光/碰撞判定共用） */
-const GATE_GAPZ = 0.030;   // ★ 两臂间距（半宽 15 mm）—— 摆杆(z 0.042±0.003 = [0.039,0.045]) 在两臂**之间**
+const GATE_GAPZ = 0.030;   // （已不用：改为单梁门，保留常量兼容）
                            //   +z 臂中心 = gz+gapZ/2+armZ/2 = 0.024+0.015+0.0025 = 0.0415 → 臂 z∈[0.039,0.044]（与杆同高，不碰：杆在两臂之间的空隙）
 const GATE_ARMH = 0.007, GATE_ARMZ = 0.005, GATE_ARMLEN = 0.038;   // ★ 再缩小一档：臂高 7、臂厚 5、臂长 38（原 9/6/48）
 const GATE_BACKW = 0.008;
@@ -58628,18 +58628,16 @@ class FubaiBench {
 
     const bodyMat = this._metal(0x232c33, 0.65, 0.2);
     const armLen = GATE_ARMLEN;   // 臂长（x 方向，从光束向 +x 伸）
-    const gapZ = GATE_GAPZ;       // 前后两臂的间距（z）—— 摆杆从中间穿过
     const armH = GATE_ARMH;       // 臂高（y）
     const armZ = GATE_ARMZ;       // 臂厚（z）
-    // ★ **检测处水平放置**：两臂前后各一（z=±gapZ/2），沿 x 向从 x=−0.005 伸到 +armLen
-    for (const sz of [1, -1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen - GATE_ARMX0, armH, armZ), bodyMat);
-      arm.position.set((armLen + GATE_ARMX0) / 2, 0, sz * (gapZ / 2 + armZ / 2));
-      arm.castShadow = true; arm.receiveShadow = true;
-      g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
-    }
-    // 背板（竖直，把两臂连起来）在 x = armLen 端
-    const back = this._box(GATE_BACKW, armH + GATE_BACKH, gapZ + 2 * armZ + 2 * GATE_BACKH, bodyMat);
+    // ★ **单梁门**（不再有两根前后臂）：横梁沿 x 从 x=−0.005 伸到 +armLen，
+    //   z 向只有 armZ=5 mm，整块门在摆杆平面之外（杆在门前面穿）→ 杆永远碰不到门、不会穿模。
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen - GATE_ARMX0, armH, armZ), bodyMat);
+    arm.position.set((armLen + GATE_ARMX0) / 2, 0, 0);
+    arm.castShadow = true; arm.receiveShadow = true;
+    g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
+    // 背板（竖直，接在横梁 x = armLen 端）
+    const back = this._box(GATE_BACKW, armH + GATE_BACKH, armZ + 2 * GATE_BACKH, bodyMat);
     back.position.set(armLen, 0, 0);
     g.add(back); this._edges(back, 0x0a0e11, 0.5);
     // 背板外侧的小轴（连杆的接点）
@@ -58647,13 +58645,14 @@ class FubaiBench {
     this._gateKnob.position.set(armLen + GATE_BACKW / 2, 0, 0);
     g.add(this._gateKnob);
 
-    // ★ 红外对射光束：**水平**（沿 z），穿在前后两臂之间（x=0, y=0）；长度 = 两臂内侧面间距（不穿出臂外）
+    // ★ 红外光束：**水平**（沿 z）从横梁（x=0, y=0）向前射向摆杆平面（不穿到杆的另一侧）
+    const beamLen = Math.max(0.006, ROD_Z - GATE_Z0);
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0006, 0.0006, gapZ, 6),
+      new THREE.CylinderGeometry(0.0006, 0.0006, beamLen, 6),
       new THREE.MeshBasicMaterial({ color: 0xff5a52 })
     );
     beam.rotation.x = Math.PI / 2;       // 沿 z 水平
-    beam.position.set(0, 0, 0);
+    beam.position.set(0, 0, beamLen / 2);   // 从横梁 z=0 向前到摆杆平面
     this.gateBeam = beam;
     g.add(beam);
 
@@ -58839,32 +58838,42 @@ class FubaiBench {
     return pts;
   }
 
-  /** 门体实体（世界 x-y 矩形）—— 两臂 + 背板；z 与摆杆不重叠的返回空（不会碰） */
+  /**
+   * ★ 穿模判定（几何全量）：杆(4 角 OBB) 与 门体（梁 x∈[gx+ARMX0, gx+ARMLEN]、y∈gy±ARMH/2；
+   *   背板 x∈[gx+ARMLEN−BACKW, gx+ARMLEN]、y∈gy±(ARMH+BACKH)/2）是否**真的重叠**——z 向严格重叠。
+   *   ★ 只算"杆的实体"（宽 ROD_W=46mm、厚 6mm）；不取 ARM 起点后的"检测处"，避免误报正常挡光。
+   *   返回空 = 不穿模；返回矩形列表 = 穿模位置。
+   */
   _gateSolidRects() {
     if (!this.gateGroup) return [];
     const p = this.gateGroup.position;
     const zr0 = ROD_Z - ROD_T / 2, zr1 = ROD_Z + ROD_T / 2;
-    const zOv = (a, b) => a < zr1 && b > zr0;
+    const zOv = (a, b) => a < zr1 && b > zr0;          // 严格重叠（含边界相等不算）
     const out = [];
-    const ac = GATE_GAPZ / 2 + GATE_ARMZ / 2;     // 臂中心 z 偏移
-    // 两臂：x∈[gx+GATE_ARMX0, gx+armLen], y∈gy±armH/2
-    // ★ 两臂必须**分别**判定：+z 臂与摆杆 z 不重叠（间距 40mm 时完全错开），−z 臂才可能重叠
-    // ★ 碰撞只算臂的**最右 20 mm 段**（x ≥ gx + 28 mm，贴近背板）：
-    //   x∈[gx−5, gx+28] 是"检测处"，杆在最大摆角时杆边会伸到 gx+19mm，被压到是正常的挡光（不能算撞）；
-    //   臂的实体从 gx+28 起才可能与杆相撞（此时杆已越过最大摆角 → 肯定是门被推太近 / 挡在路上）
-    const ax0 = p.x + Math.max(GATE_ARMX0, 0.028);
-    if (zOv(p.z + ac - GATE_ARMZ / 2, p.z + ac + GATE_ARMZ / 2)) {
-      out.push({ x0: ax0, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
+    const az0 = p.z - GATE_ARMZ / 2, az1 = p.z + GATE_ARMZ / 2;
+    if (zOv(az0, az1)) {
+      out.push({ x0: p.x + GATE_ARMX0, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
     }
-    if (zOv(p.z - ac - GATE_ARMZ / 2, p.z - ac + GATE_ARMZ / 2)) {
-      out.push({ x0: ax0, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
-    }
-    // 背板：x∈[gx+armLen−backW, gx+armLen], y∈gy±(armH+0.008)/2, z=gz±(gapZ+2armZ+0.010)/2
-    const bh = (GATE_ARMH + GATE_BACKH) / 2, bz = (GATE_GAPZ + 2 * GATE_ARMZ + 2 * GATE_BACKH) / 2;
+    const bh = (GATE_ARMH + GATE_BACKH) / 2, bz = GATE_ARMZ / 2 + GATE_BACKH;
     if (zOv(p.z - bz, p.z + bz)) {
       out.push({ x0: p.x + GATE_ARMLEN - GATE_BACKW, x1: p.x + GATE_ARMLEN, y0: p.y - bh, y1: p.y + bh });
     }
     return out;
+  }
+
+  /** 杆实体是否与门体相交（全量、不做检测处豁免）—— 用来保证"任何位置都不穿模" */
+  rodPenetratesGate(th) {
+    if (!this.state.hung) return false;
+    const c = this._rodCorners(th);
+    for (const r of this._gateSolidRects()) if (this._obbAabb(c, r)) return true;
+    return false;
+  }
+  /** 门位置是否与摆杆过近（会在摆幅内穿模）—— 用最大摆角 ±θ₀ 与 θ=0 三点检查 */
+  gateTooClose() {
+    if (!this.state.hung) return false;
+    const a = this._amp();
+    for (const th of [-a, 0, a]) if (this.rodPenetratesGate(th)) return true;
+    return false;
   }
 
   /** OBB(4 角) 与 AABB 是否相交（分离轴：x、y 轴 + OBB 自身两轴 e1、e2） */
@@ -58883,12 +58892,9 @@ class FubaiBench {
     return true;
   }
 
-  /** ★ 摆杆在摆角 θ 时是否**碰到光电门**（= 已越过最大摆角仍压着门体，即门被推得太近 / 挡在路上） */
+  /** ★ 摆杆在摆角 θ 时是否**碰到光电门**（杆实体与门体真的重叠 = 穿模 → 立即停摆提示"位置不合适"） */
   rodHitsGate(th) {
-    if (!this.state.hung) return false;
-    const c = this._rodCorners(th);
-    for (const r of this._gateSolidRects()) if (this._obbAabb(c, r)) return true;
-    return false;
+    return this.rodPenetratesGate(th);
   }
   /** 最大摆角 θ₀（rad） */
   _amp() { return INSTR.ampDeg * Math.PI / 180; }
@@ -58911,8 +58917,8 @@ class FubaiBench {
   gateBlockScore(th) {
     if (!this.state.hung || !this.gateGroup) return -1;
     const p = this.gateGroup.position;
-    const zb = GATE_GAPZ / 2 + 0.001;
-    if (!(p.z - zb < ROD_Z + ROD_T / 2 && p.z + zb > ROD_Z - ROD_T / 2)) return -1;
+    // ★ 单梁门：光束从梁面向前(+z)射出，只要梁面在摆杆前表面之前（能在杆处相交）即可
+    if (!(p.z < ROD_Z + ROD_T / 2 + 0.001)) return -1;
     const dx = p.x, dy = p.y - O_Y;
     const lx = dx * Math.cos(th) + dy * Math.sin(th);
     const ly = -dx * Math.sin(th) + dy * Math.cos(th);
@@ -58926,9 +58932,8 @@ class FubaiBench {
   gateBlockedAt(th) {
     if (!this.state.hung || !this.gateGroup) return false;
     const p = this.gateGroup.position;
-    // z：光束沿 z 跨 gz±(gapZ/2)；摆杆 z ∈ ROD_Z±ROD_T/2
-    const zb = GATE_GAPZ / 2 + 0.001;
-    if (!(p.z - zb < ROD_Z + ROD_T / 2 && p.z + zb > ROD_Z - ROD_T / 2)) return false;
+    // ★ 单梁门：光束从梁面向前(+z)射出；梁面在杆前表面之前即可（光束穿过摆杆平面）
+    if (!(p.z < ROD_Z + ROD_T / 2 + 0.001)) return false;
     // 把光束点（x=p.x, y=p.y）逆旋转到摆杆坐标
     const dx = p.x, dy = p.y - O_Y;
     const lx = dx * Math.cos(th) + dy * Math.sin(th);
