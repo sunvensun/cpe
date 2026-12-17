@@ -1444,9 +1444,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">① 选择悬点孔位</div>
           <p class="note">
-            摆杆上有一排圆孔，孔心离<b>重心 G</b> 的刻度 h 从两侧 2 cm 排到 28 cm（步长 2 cm，每孔有刻度）。
-            立柱上端的<b>等边三角形刀口</b>托住所选孔的<b>上边缘</b>（不是孔心）—— 悬点 O 是孔的上缘，
-            摆杆绕这个接触点（楞）摆动，所以悬点到重心的距离 = h + 孔半径 6 mm。
+            选一个圆孔（刻度 h = ±2 ~ ±28 cm）：刀口托住孔的上缘，摆杆绕此接触点摆动。
           </p>
           <div class="ctrl">
             <label><span class="ctrl-name">孔位刻度 h（孔心到重心 G）</span><span class="ctrl-val"><b data-t="h-val">+4.0</b> <i>cm</i></span></label>
@@ -1463,13 +1461,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">② 释放摆杆 · 光电计时</div>
           <p class="note">
-            <b>摆杆默认平放在台面上</b> —— 先点「<b>挂上</b>」把摆杆挂到刀口上（再点一次「<b>取下</b>」放回台面），
-            然后点「释放摆杆」在 θ₀ = <b>5°</b> 处释放。摆杆摆到该侧最大位置时，
-            挡住<b>光电门</b>（摆杆侧面、开口朝摆杆、检测处水平）的水平光束 —— <b>每摆过来一次计一次</b>（一个周期一次）。<br>
-            在右下「光电计数器」点「测量」：光电门<b>第一次被遮挡显示 00</b>，之后每过一个周期 +1，
-            测满 n 个周期（10 或 30）显示<b>平均周期（ms）</b>。
+            先「<b>挂上</b>」→「<b>释放摆杆</b>」（θ₀ = 5°）→ 右下计数器点「<b>测量</b>」。<br>
+            光电门第一次被挡显示 00，测满 n 个周期显示<b>平均周期（ms）</b>。
           </p>
-          <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（在右下「光电计数器」上按「次数」切换 10 / 30）</div>
+          <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（右下「次数」切 10 / 30）</div>
           <div class="btn-row">
             <button class="btn btn-ghost" data-action="hang"><span data-t="hang-btn">挂上</span></button>
             <button class="btn btn-primary" data-action="release">释放摆杆</button>
@@ -1481,8 +1476,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">②′ 光电门位置（连杆可调）</div>
           <p class="note">
-            光电门装在<b>摆杆侧面</b>，开口朝向摆杆，经连杆固定在立柱上。
-            可<b>左右 · 上下 · 前后</b>三个方向调节 —— 摆杆摆过来挡住光束就计数一次。
+            光电门在摆杆侧面，可<b>左右 / 上下 / 前后</b>微调（默认已对准）。
           </p>
           <div class="ctrl">
             <label><span class="ctrl-name">左右（x）</span><span class="ctrl-val"><b data-t="gx-val">0</b> <i>mm</i></span></label>
@@ -1505,8 +1499,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="ctrl-group">
           <div class="group-title">③ 记录本次数据</div>
           <p class="note">
-            测完一次后点「记录」，把当前孔位的 (h, T) 记入数据表。<br>
-            把 h = ±2 ~ ±28 cm 各孔都测一遍，再换到「02 拟合求 g」或「03 共轭性」。
+            测完点「记录」存下 (h, T)；多测几个孔位后去「02 拟合求 g」/「03 共轭性」。
           </p>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="record">记录当前数据</button>
@@ -57966,10 +57959,14 @@ const TABLE_FEET = [
   [-0.60, -0.35], [0.60, -0.35], [-0.60, 0.35], [0.60, 0.35],
 ];
 /** 光电门默认位置常数（固定，不随 h 自动变 —— 高度是手动调的） */
-const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 - 0.010;   // 默认光束高度
+const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 + 0.020;   // 默认光束高度（摆杆下端往上 20 mm）
 const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L / 2 + 0.010);
 /** ★ 光电门整体向后（−z）挪一点（相对摆杆平面） */
 const GATE_Z0 = ROD_Z - 0.018;              // 门在摆杆平面后方 18 mm
+/** 光电门几何（_buildGate 与挡光/碰撞判定共用） */
+const GATE_GAPZ = 0.050;   // 前后两臂间距（半宽 25 mm）—— 摆杆(z 0.042±0.003) 在两臂**之间**（不碰）
+const GATE_ARMH = 0.012, GATE_ARMZ = 0.008, GATE_ARMLEN = 0.060;
+const GATE_BACKW = 0.012;
 
 /**
  * ★ 立柱顶座（3 / A）：中心**位于立柱顶部**（x=0, z=O_Z 柱轴线上；y = 柱顶）；
@@ -58360,15 +58357,7 @@ class FubaiBench {
 
     // ★ 已去掉挡光针（图上摆杆一端的黑色小圆柱）：摆杆本身摆过来挡住光电门光束即可
 
-    // 悬点孔高亮环（当前套在刀口上的孔）—— 挂在 pivot 原点（=悬点 O，恒在刀口处）
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(HOLE_R + 0.0015, HOLE_R + 0.0045, 22),
-      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
-    );
-    ring.renderOrder = 4;
-    ring.position.set(0, 0, ROD_T / 2 + 0.0008);
-    this._holeRing = ring;
-    pivot.add(ring);
+    // ★ 已去掉悬点孔的黄色高亮环（图中的黄圈）
 
     // 初始状态：按 h = H_DEF 摆放（默认**平放在台面上**，见 _applyHang）
     this.setH(this.state.h);
@@ -58525,7 +58514,6 @@ class FubaiBench {
   _applyHang() {
     this._hangAnim = null;
     this._applyTf(this.state.hung ? this._hungTransforms() : this._tableTransforms());
-    if (this._holeRing) this._holeRing.visible = !!this.state.hung;
   }
 
   /**
@@ -58537,7 +58525,7 @@ class FubaiBench {
     const from = this._curTf();
     this.state.hung = on;
     const to = on ? this._hungTransforms() : this._tableTransforms();
-    if (!animate) { this._hangAnim = null; this._applyTf(to); this._holeRing && (this._holeRing.visible = on); return; }
+    if (!animate) { this._hangAnim = null; this._applyTf(to); return; }
     this._hangAnim = { t: 0, dur: 0.55, from, to, th0: this.state.theta || 0 };
   }
 
@@ -58566,12 +58554,10 @@ class FubaiBench {
       this._applyTf(t);
     }
     // 平放：只更新 state.h（挂上时生效）
-    if (this._holeRing) this._holeRing.visible = !!this.state.hung;
   }
 
   _updateRodVisual() {
     if (!this.rodGroup) return;
-    if (this._holeRing) this._holeRing.visible = true;
   }
 
   // ═══════════════════════════════════════ 光电门（摆杆侧面，开口朝摆杆，检测处水平，三向可调）
@@ -58583,10 +58569,10 @@ class FubaiBench {
     this.gateGroup = g;
 
     const bodyMat = this._metal(0x232c33, 0.65, 0.2);
-    const armLen = 0.060;      // 臂长（x 方向，从光束向 +x 伸）
-    const gapZ = 0.030;        // 前后两臂的间距（z）—— 光束沿 z 水平穿过中间
-    const armH = 0.012;        // 臂高（y）
-    const armZ = 0.008;        // 臂厚（z）
+    const armLen = GATE_ARMLEN;   // 臂长（x 方向，从光束向 +x 伸）
+    const gapZ = GATE_GAPZ;       // 前后两臂的间距（z）—— 摆杆从中间穿过
+    const armH = GATE_ARMH;       // 臂高（y）
+    const armZ = GATE_ARMZ;       // 臂厚（z）
     // ★ **检测处水平放置**：两臂前后各一（z=±gapZ/2），沿 x 向从 x=−0.005 伸到 +armLen
     for (const sz of [1, -1]) {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen + 0.005, armH, armZ), bodyMat);
@@ -58782,6 +58768,98 @@ class FubaiBench {
     this._placeGate();
   }
 
+  // ═══════════════════════════════════════ ★ 几何判定（挡光 / 碰撞）
+  /** 摆杆四个角（世界 x-y，绕悬点 O 转 θ） */
+  _rodCorners(th) {
+    const a = this._hungA();
+    const hw = ROD_W / 2, hl = ROD_L / 2;
+    const ly = [ -a - hl, -a + hl ];
+    const pts = [];
+    for (const y of ly) for (const x of [-hw, hw]) {
+      pts.push([ x * Math.cos(th) - y * Math.sin(th), O_Y + x * Math.sin(th) + y * Math.cos(th) ]);
+    }
+    return pts;
+  }
+
+  /** 门体实体（世界 x-y 矩形）—— 两臂 + 背板；z 与摆杆不重叠的返回空（不会碰） */
+  _gateSolidRects() {
+    if (!this.gateGroup) return [];
+    const p = this.gateGroup.position;
+    const zr0 = ROD_Z - ROD_T / 2, zr1 = ROD_Z + ROD_T / 2;
+    const zOv = (a, b) => a < zr1 && b > zr0;
+    const out = [];
+    const ac = GATE_GAPZ / 2 + GATE_ARMZ / 2;     // 臂中心 z 偏移
+    // 两臂：x∈[gx−0.005, gx+armLen], y∈gy±armH/2
+    if (zOv(p.z + ac - GATE_ARMZ / 2, p.z + ac + GATE_ARMZ / 2) ||
+        zOv(p.z - ac - GATE_ARMZ / 2, p.z - ac + GATE_ARMZ / 2)) {
+      out.push({ x0: p.x - 0.005, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
+    }
+    // 背板：x∈[gx+armLen−backW, gx+armLen], y∈gy±(armH+0.008)/2, z=gz±(gapZ+2armZ+0.010)/2
+    const bh = (GATE_ARMH + 0.008) / 2, bz = (GATE_GAPZ + 2 * GATE_ARMZ + 0.010) / 2;
+    if (zOv(p.z - bz, p.z + bz)) {
+      out.push({ x0: p.x + GATE_ARMLEN - GATE_BACKW, x1: p.x + GATE_ARMLEN, y0: p.y - bh, y1: p.y + bh });
+    }
+    return out;
+  }
+
+  /** OBB(4 角) 与 AABB 是否相交（分离轴） */
+  _obbAabb(c, b) {
+    const ax = [[1, 0], [0, 1]];
+    const e1 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
+    const e2 = [c[2][0] - c[1][0], c[2][1] - c[1][1]];
+    const n1 = Math.hypot(e1[0], e1[1]) || 1, n2 = Math.hypot(e2[0], e2[1]) || 1;
+    ax.push([e1[0] / n1, e1[1] / n1], [e2[0] / n2, e2[1] / n2]);
+    const bc = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
+    for (const [ux, uy] of ax) {
+      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+      for (const [x, y] of c) { const t = x * ux + y * uy; if (t < a0) a0 = t; if (t > a1) a1 = t; }
+      for (const [x, y] of bc) { const t = x * ux + y * uy; if (t < b0) b0 = t; if (t > b1) b1 = t; }
+      if (a1 < b0 || b1 < a0) return false;
+    }
+    return true;
+  }
+
+  /** ★ 摆杆在摆角 θ 时是否**碰到光电门** */
+  rodHitsGate(th) {
+    if (!this.state.hung) return false;
+    const c = this._rodCorners(th);
+    for (const r of this._gateSolidRects()) if (this._obbAabb(c, r)) return true;
+    return false;
+  }
+
+  /**
+   * ★ 挡光"余量"（>0 被挡）：0.023 − |lx|，lx 为光束点在摆杆宽度方向上的偏移。
+   *   用于上升沿时刻的线性插值（提高 t_cross 精度）。不挡/不满足 z 时返回 −1。
+   */
+  gateBlockScore(th) {
+    if (!this.state.hung || !this.gateGroup) return -1;
+    const p = this.gateGroup.position;
+    const zb = GATE_GAPZ / 2 + 0.001;
+    if (!(p.z - zb < ROD_Z + ROD_T / 2 && p.z + zb > ROD_Z - ROD_T / 2)) return -1;
+    const dx = p.x, dy = p.y - O_Y;
+    const lx = dx * Math.cos(th) + dy * Math.sin(th);
+    const ly = -dx * Math.sin(th) + dy * Math.cos(th);
+    const yy = ly + this._hungA();
+    if (Math.abs(yy) > ROD_L / 2) return -1;
+    // 在杆长范围内：返回带符号余量（正=已挡；负=尚未挡，但仍在杆的 y 范围里）→ 供上升沿插值
+    return Math.max(-0.5, ROD_W / 2 - Math.abs(lx));
+  }
+
+  /** ★ 摆杆在摆角 θ 时是否**挡住光电门的光束**（光束点在摆杆矩形内 + z 上重叠） */
+  gateBlockedAt(th) {
+    if (!this.state.hung || !this.gateGroup) return false;
+    const p = this.gateGroup.position;
+    // z：光束沿 z 跨 gz±(gapZ/2)；摆杆 z ∈ ROD_Z±ROD_T/2
+    const zb = GATE_GAPZ / 2 + 0.001;
+    if (!(p.z - zb < ROD_Z + ROD_T / 2 && p.z + zb > ROD_Z - ROD_T / 2)) return false;
+    // 把光束点（x=p.x, y=p.y）逆旋转到摆杆坐标
+    const dx = p.x, dy = p.y - O_Y;
+    const lx = dx * Math.cos(th) + dy * Math.sin(th);
+    const ly = -dx * Math.sin(th) + dy * Math.cos(th);
+    const yy = ly + this._hungA();       // rodGroup 偏移 −a → 杆内局部
+    return Math.abs(lx) <= ROD_W / 2 && Math.abs(yy) <= ROD_L / 2;
+  }
+
   // ═══════════════════════════════════════ 状态 → 场景
   update(st) {
     this.state = { ...this.state, ...st };
@@ -58792,12 +58870,9 @@ class FubaiBench {
       else this.rodPivot.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
       this.state.rotZ = this.rodPivot.rotation.z;
     }
-    // 光电门光束：被挡光针遮住时变亮/变暗
+    // 光电门光束：摆杆挡住时变亮（几何判定：光束点是否落在摆杆矩形内）
     if (this.gateBeam) {
-      const xPin = this.pinX ? this.pinX() : 0;
-      const gx = this._gateAbsX !== undefined ? this._gateAbsX : (this.state.gateX || 0);
-      const dx = Math.abs(xPin - gx);
-      const blocked = dx < 0.012;
+      const blocked = this.gateBlockedAt(th);
       this.gateBeam.material.color.setHex(blocked ? 0x53ffc4 : 0xff5a52);
     }
   }
@@ -59290,7 +59365,11 @@ const state = {
   mode: 'idle',         // idle | swing（摆杆在摆）
   measuring: false,     // 计数器是否在测量
   mStart: 0,            // 点「测量」的时刻（simT）
-  cntK0: 0,             // 第一次被遮挡的触发序号 k0
+  prevBlocked: false,   // 上一帧是否挡光（上升沿检测）
+  prevScore: 0,         // 上一帧的挡光余量（亚帧插值）
+  warned: false,        // 本次测量是否已提示"检测不到"
+  lastTheta: 0,         // 上一帧摆角（撞门时停在这里）
+  tFirst: 0,            // 第一次挡光时刻（simT）
   cnt: -1,              // 计数器显示：-1=--，0..n=计数，n 完成后=_done
   done: false,          // 本次测量完成
   t0: 0,                // 动作起始墙钟
@@ -59354,37 +59433,77 @@ function tick() {
   const T = periodOf(hAbs());
   // ★ 挂杆动画期间（simT<0）摆杆停在 θ₀ 处；simT≥0 才开始摆动
   const th = state.simT < 0 ? rad(INSTR.ampDeg) : thetaAt(state.simT, hAbs(), INSTR.ampDeg);
+
+  // ★ 碰撞：摆杆摆到光电门的实体上 → 停在碰前的位置 + 提示"光电门位置不合适"
+  if (state.simT >= 0 && bench.rodHitsGate(th)) {
+    state.theta = state.lastTheta;
+    collideStop();
+    return;
+  }
   state.theta = th;
+  state.lastTheta = th;
 
-  // ── 光电门：在摆杆**右侧**（x>0）、开口朝摆杆；摆杆摆到该侧最大位置（θ=+θ₀）时挡光 → 计数一次
-  //    θ(t)=θ₀cos(ωt)：θ=+θ₀ 在 t = 0, T, 2T, … → 每**周期**一次
-  //    触发时刻：t_k = k·T  (k = 0,1,2,…)
-  state.pass = state.simT < 0 ? 0 : Math.floor(state.simT / T) + 1;
-
-  // ── 计数器测量：点「测量」后等第一次被遮挡 → 显示 00；之后每次 +1；
-  //    测满 n 个周期（第 n 个周期结束）显示平均周期（ms）
-  if (state.measuring) {
-    const kNow = Math.floor(state.simT / T);   // 当前已到的最大触发序号
-    if (kNow >= state.cntK0) {
-      state.cnt = kNow - state.cntK0;
-      if (state.cnt >= state.n) {
-        // 完成：时间 = (t_{k0+n} − t_{k0}) = n·T
-        state.cnt = state.n;
-        state.total = quantTime(state.n * T);
-        state.Traw = T;
-        state.T = state.total / state.n;
-        state.measuring = false;
-        state.done = true;
-        finishMeasure();
-        return;
+  // ★ 挡光判定：几何判断（光束点落在摆杆矩形里）→ 上升沿 = 一次"摆过来挡光"
+  const blocked = bench.gateBlockedAt(th);
+  const score = bench.gateBlockScore(th);
+  if (blocked && !state.prevBlocked) {
+    // 用余量做帧内线性插值，得到更准的过门时刻 tCross
+    let tCross = state.simT;
+    if (state.prevScore > -0.5 && state.prevScore < 0 && score > 0) {
+      const f = state.prevScore / (state.prevScore - score);   // 负 → 正 的过零点
+      tCross = state.simT - simDt + Math.max(0, Math.min(1, f)) * simDt;
+    }
+    state.pass++;
+    if (state.measuring) {
+      if (state.cnt < 0) { state.cnt = 0; state.tFirst = tCross; }   // 第一次被挡 → 显示 00
+      else {
+        state.cnt++;
+        if (state.cnt >= state.n) {
+          const total = tCross - state.tFirst;          // = n·T
+          state.total = quantTime(total);
+          state.Traw = total / state.n;
+          state.T = state.total / state.n;
+          state.measuring = false;
+          state.done = true;
+          state.prevBlocked = blocked;
+          finishMeasure();
+          return;
+        }
       }
     }
-    renderLive();
   }
+  state.prevBlocked = blocked;
+  state.prevScore = score;
+
+  // 测量中一直没等到第一次挡光 → 提示光电门位置不合适
+  if (state.measuring && state.cnt < 0 && !state.warned && state.simT - state.mStart > T * 1.5) {
+    state.warned = true;
+    toast('光电门位置不合适 —— 检测不到摆杆');
+    setT('scope-hint', '光电门检测不到摆杆：请调“光电门位置”使光束对准摆杆摆过的位置');
+  }
+
+  if (state.measuring) renderLive();
 
   bench.update({ theta: th, running: true, mode: 'running' });
   renderLive();
 }
+
+/** 撞到光电门：停下 */
+function collideStop() {
+  state.mode = 'idle';
+  state.measuring = false;
+  state.done = false;
+  state.cnt = -1;
+  state.simT = 0;
+  bench.update({ theta: state.theta, running: false, mode: 'idle' });
+  toast('光电门位置不合适 —— 摆杆碰到光电门，已停下');
+  setT('scope-tag', '已停止');
+  setT('scope-hint', '光电门位置不合适 —— 请调整光电门位置（左右 / 上下 / 前后）后再释放');
+  const jr = $('[data-t-judge="j-run"]');
+  if (jr) jr.textContent = '撞到光电门 —— 请调整光电门位置';
+  renderAll();
+}
+
 lastFrame = performance.now();
 
 function finishMeasure() {
@@ -59416,6 +59535,9 @@ function startRelease() {
   state.measuring = false;
   state.done = false;
   state.cnt = -1;
+  state.prevBlocked = false;
+  state.lastTheta = state.theta;
+  state.warned = false;
   const jr = $('[data-t-judge="j-run"]');
   if (jr) jr.textContent = '摆动中 —— 在右下「光电计数器」点「测量」开始计数';
   setT('scope-tag', '摆动中');
@@ -59433,6 +59555,7 @@ function stopMotion() {
   state.theta = 0;
   state.pass = 0;
   state.cnt = -1;
+  state.prevBlocked = false;
   // ★ 停止只停摆动；挂/取由「挂上/取下」按钮控制（不自动取下）
   bench.update({ theta: 0, running: false, mode: 'idle' });
   setT('scope-tag', '待机');
@@ -59444,14 +59567,11 @@ function stopMotion() {
 function startMeasure() {
   if (state.mode !== 'swing') { toast('先「释放摆杆」让它摆起来'); return; }
   if (state.simT < 0) { toast('摆杆正在挂到刀口上… 稍等'); return; }
-  const T = periodOf(hAbs());
-  // 第一次被遮挡 = 大于 mStart 的第一个触发 t_k = k·T
-  const k0 = Math.max(0, Math.floor(state.simT / T) + 1);
   state.measuring = true;
   state.done = false;
   state.mStart = state.simT;
-  state.cntK0 = k0;
   state.cnt = -1;
+  state.warned = false;
   state.T = NaN;
   setT('scope-tag', '测量中');
   setT('scope-hint', '等待光电门第一次被遮挡…');
@@ -59465,7 +59585,7 @@ function toggleHang() {
   if (state.mode === 'swing') { toast('摆杆在摆 —— 先「停止」再取下'); return; }
   const on = !bench.state.hung;
   bench.setHung(on, true);
-  state.measuring = false; state.done = false; state.cnt = -1;
+  state.measuring = false; state.done = false; state.cnt = -1; state.prevBlocked = false;
   toast(on ? '摆杆已挂到刀口上' : '摆杆已取下、放回台面');
   renderAll();
 }

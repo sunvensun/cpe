@@ -34,7 +34,11 @@ const state = {
   mode: 'idle',         // idle | swing（摆杆在摆）
   measuring: false,     // 计数器是否在测量
   mStart: 0,            // 点「测量」的时刻（simT）
-  cntK0: 0,             // 第一次被遮挡的触发序号 k0
+  prevBlocked: false,   // 上一帧是否挡光（上升沿检测）
+  prevScore: 0,         // 上一帧的挡光余量（亚帧插值）
+  warned: false,        // 本次测量是否已提示"检测不到"
+  lastTheta: 0,         // 上一帧摆角（撞门时停在这里）
+  tFirst: 0,            // 第一次挡光时刻（simT）
   cnt: -1,              // 计数器显示：-1=--，0..n=计数，n 完成后=_done
   done: false,          // 本次测量完成
   t0: 0,                // 动作起始墙钟
@@ -98,37 +102,77 @@ function tick() {
   const T = periodOf(hAbs());
   // ★ 挂杆动画期间（simT<0）摆杆停在 θ₀ 处；simT≥0 才开始摆动
   const th = state.simT < 0 ? rad(INSTR.ampDeg) : thetaAt(state.simT, hAbs(), INSTR.ampDeg);
+
+  // ★ 碰撞：摆杆摆到光电门的实体上 → 停在碰前的位置 + 提示"光电门位置不合适"
+  if (state.simT >= 0 && bench.rodHitsGate(th)) {
+    state.theta = state.lastTheta;
+    collideStop();
+    return;
+  }
   state.theta = th;
+  state.lastTheta = th;
 
-  // ── 光电门：在摆杆**右侧**（x>0）、开口朝摆杆；摆杆摆到该侧最大位置（θ=+θ₀）时挡光 → 计数一次
-  //    θ(t)=θ₀cos(ωt)：θ=+θ₀ 在 t = 0, T, 2T, … → 每**周期**一次
-  //    触发时刻：t_k = k·T  (k = 0,1,2,…)
-  state.pass = state.simT < 0 ? 0 : Math.floor(state.simT / T) + 1;
-
-  // ── 计数器测量：点「测量」后等第一次被遮挡 → 显示 00；之后每次 +1；
-  //    测满 n 个周期（第 n 个周期结束）显示平均周期（ms）
-  if (state.measuring) {
-    const kNow = Math.floor(state.simT / T);   // 当前已到的最大触发序号
-    if (kNow >= state.cntK0) {
-      state.cnt = kNow - state.cntK0;
-      if (state.cnt >= state.n) {
-        // 完成：时间 = (t_{k0+n} − t_{k0}) = n·T
-        state.cnt = state.n;
-        state.total = quantTime(state.n * T);
-        state.Traw = T;
-        state.T = state.total / state.n;
-        state.measuring = false;
-        state.done = true;
-        finishMeasure();
-        return;
+  // ★ 挡光判定：几何判断（光束点落在摆杆矩形里）→ 上升沿 = 一次"摆过来挡光"
+  const blocked = bench.gateBlockedAt(th);
+  const score = bench.gateBlockScore(th);
+  if (blocked && !state.prevBlocked) {
+    // 用余量做帧内线性插值，得到更准的过门时刻 tCross
+    let tCross = state.simT;
+    if (state.prevScore > -0.5 && state.prevScore < 0 && score > 0) {
+      const f = state.prevScore / (state.prevScore - score);   // 负 → 正 的过零点
+      tCross = state.simT - simDt + Math.max(0, Math.min(1, f)) * simDt;
+    }
+    state.pass++;
+    if (state.measuring) {
+      if (state.cnt < 0) { state.cnt = 0; state.tFirst = tCross; }   // 第一次被挡 → 显示 00
+      else {
+        state.cnt++;
+        if (state.cnt >= state.n) {
+          const total = tCross - state.tFirst;          // = n·T
+          state.total = quantTime(total);
+          state.Traw = total / state.n;
+          state.T = state.total / state.n;
+          state.measuring = false;
+          state.done = true;
+          state.prevBlocked = blocked;
+          finishMeasure();
+          return;
+        }
       }
     }
-    renderLive();
   }
+  state.prevBlocked = blocked;
+  state.prevScore = score;
+
+  // 测量中一直没等到第一次挡光 → 提示光电门位置不合适
+  if (state.measuring && state.cnt < 0 && !state.warned && state.simT - state.mStart > T * 1.5) {
+    state.warned = true;
+    toast('光电门位置不合适 —— 检测不到摆杆');
+    setT('scope-hint', '光电门检测不到摆杆：请调“光电门位置”使光束对准摆杆摆过的位置');
+  }
+
+  if (state.measuring) renderLive();
 
   bench.update({ theta: th, running: true, mode: 'running' });
   renderLive();
 }
+
+/** 撞到光电门：停下 */
+function collideStop() {
+  state.mode = 'idle';
+  state.measuring = false;
+  state.done = false;
+  state.cnt = -1;
+  state.simT = 0;
+  bench.update({ theta: state.theta, running: false, mode: 'idle' });
+  toast('光电门位置不合适 —— 摆杆碰到光电门，已停下');
+  setT('scope-tag', '已停止');
+  setT('scope-hint', '光电门位置不合适 —— 请调整光电门位置（左右 / 上下 / 前后）后再释放');
+  const jr = $('[data-t-judge="j-run"]');
+  if (jr) jr.textContent = '撞到光电门 —— 请调整光电门位置';
+  renderAll();
+}
+
 lastFrame = performance.now();
 
 function finishMeasure() {
@@ -160,6 +204,9 @@ function startRelease() {
   state.measuring = false;
   state.done = false;
   state.cnt = -1;
+  state.prevBlocked = false;
+  state.lastTheta = state.theta;
+  state.warned = false;
   const jr = $('[data-t-judge="j-run"]');
   if (jr) jr.textContent = '摆动中 —— 在右下「光电计数器」点「测量」开始计数';
   setT('scope-tag', '摆动中');
@@ -177,6 +224,7 @@ function stopMotion() {
   state.theta = 0;
   state.pass = 0;
   state.cnt = -1;
+  state.prevBlocked = false;
   // ★ 停止只停摆动；挂/取由「挂上/取下」按钮控制（不自动取下）
   bench.update({ theta: 0, running: false, mode: 'idle' });
   setT('scope-tag', '待机');
@@ -188,14 +236,11 @@ function stopMotion() {
 function startMeasure() {
   if (state.mode !== 'swing') { toast('先「释放摆杆」让它摆起来'); return; }
   if (state.simT < 0) { toast('摆杆正在挂到刀口上… 稍等'); return; }
-  const T = periodOf(hAbs());
-  // 第一次被遮挡 = 大于 mStart 的第一个触发 t_k = k·T
-  const k0 = Math.max(0, Math.floor(state.simT / T) + 1);
   state.measuring = true;
   state.done = false;
   state.mStart = state.simT;
-  state.cntK0 = k0;
   state.cnt = -1;
+  state.warned = false;
   state.T = NaN;
   setT('scope-tag', '测量中');
   setT('scope-hint', '等待光电门第一次被遮挡…');
@@ -209,7 +254,7 @@ function toggleHang() {
   if (state.mode === 'swing') { toast('摆杆在摆 —— 先「停止」再取下'); return; }
   const on = !bench.state.hung;
   bench.setHung(on, true);
-  state.measuring = false; state.done = false; state.cnt = -1;
+  state.measuring = false; state.done = false; state.cnt = -1; state.prevBlocked = false;
   toast(on ? '摆杆已挂到刀口上' : '摆杆已取下、放回台面');
   renderAll();
 }

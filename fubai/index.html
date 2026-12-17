@@ -63,9 +63,7 @@
         <section class="ctrl-group">
           <div class="group-title">① 选择悬点孔位</div>
           <p class="note">
-            摆杆上有一排圆孔，孔心离<b>重心 G</b> 的刻度 h 从两侧 2 cm 排到 28 cm（步长 2 cm，每孔有刻度）。
-            立柱上端的<b>等边三角形刀口</b>托住所选孔的<b>上边缘</b>（不是孔心）—— 悬点 O 是孔的上缘，
-            摆杆绕这个接触点（楞）摆动，所以悬点到重心的距离 = h + 孔半径 6 mm。
+            选一个圆孔（刻度 h = ±2 ~ ±28 cm）：刀口托住孔的上缘，摆杆绕此接触点摆动。
           </p>
           <div class="ctrl">
             <label><span class="ctrl-name">孔位刻度 h（孔心到重心 G）</span><span class="ctrl-val"><b data-t="h-val">+4.0</b> <i>cm</i></span></label>
@@ -82,13 +80,10 @@
         <section class="ctrl-group">
           <div class="group-title">② 释放摆杆 · 光电计时</div>
           <p class="note">
-            <b>摆杆默认平放在台面上</b> —— 先点「<b>挂上</b>」把摆杆挂到刀口上（再点一次「<b>取下</b>」放回台面），
-            然后点「释放摆杆」在 θ₀ = <b>5°</b> 处释放。摆杆摆到该侧最大位置时，
-            挡住<b>光电门</b>（摆杆侧面、开口朝摆杆、检测处水平）的水平光束 —— <b>每摆过来一次计一次</b>（一个周期一次）。<br>
-            在右下「光电计数器」点「测量」：光电门<b>第一次被遮挡显示 00</b>，之后每过一个周期 +1，
-            测满 n 个周期（10 或 30）显示<b>平均周期（ms）</b>。
+            先「<b>挂上</b>」→「<b>释放摆杆</b>」（θ₀ = 5°）→ 右下计数器点「<b>测量</b>」。<br>
+            光电门第一次被挡显示 00，测满 n 个周期显示<b>平均周期（ms）</b>。
           </p>
-          <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（在右下「光电计数器」上按「次数」切换 10 / 30）</div>
+          <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（右下「次数」切 10 / 30）</div>
           <div class="btn-row">
             <button class="btn btn-ghost" data-action="hang"><span data-t="hang-btn">挂上</span></button>
             <button class="btn btn-primary" data-action="release">释放摆杆</button>
@@ -100,8 +95,7 @@
         <section class="ctrl-group">
           <div class="group-title">②′ 光电门位置（连杆可调）</div>
           <p class="note">
-            光电门装在<b>摆杆侧面</b>，开口朝向摆杆，经连杆固定在立柱上。
-            可<b>左右 · 上下 · 前后</b>三个方向调节 —— 摆杆摆过来挡住光束就计数一次。
+            光电门在摆杆侧面，可<b>左右 / 上下 / 前后</b>微调（默认已对准）。
           </p>
           <div class="ctrl">
             <label><span class="ctrl-name">左右（x）</span><span class="ctrl-val"><b data-t="gx-val">0</b> <i>mm</i></span></label>
@@ -124,8 +118,7 @@
         <section class="ctrl-group">
           <div class="group-title">③ 记录本次数据</div>
           <p class="note">
-            测完一次后点「记录」，把当前孔位的 (h, T) 记入数据表。<br>
-            把 h = ±2 ~ ±28 cm 各孔都测一遍，再换到「02 拟合求 g」或「03 共轭性」。
+            测完点「记录」存下 (h, T)；多测几个孔位后去「02 拟合求 g」/「03 共轭性」。
           </p>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="record">记录当前数据</button>

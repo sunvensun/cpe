@@ -55,10 +55,14 @@ const TABLE_FEET = [
   [-0.60, -0.35], [0.60, -0.35], [-0.60, 0.35], [0.60, 0.35],
 ];
 /** 光电门默认位置常数（固定，不随 h 自动变 —— 高度是手动调的） */
-const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 - 0.010;   // 默认光束高度
+const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 + 0.020;   // 默认光束高度（摆杆下端往上 20 mm）
 const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L / 2 + 0.010);
 /** ★ 光电门整体向后（−z）挪一点（相对摆杆平面） */
 const GATE_Z0 = ROD_Z - 0.018;              // 门在摆杆平面后方 18 mm
+/** 光电门几何（_buildGate 与挡光/碰撞判定共用） */
+const GATE_GAPZ = 0.050;   // 前后两臂间距（半宽 25 mm）—— 摆杆(z 0.042±0.003) 在两臂**之间**（不碰）
+const GATE_ARMH = 0.012, GATE_ARMZ = 0.008, GATE_ARMLEN = 0.060;
+const GATE_BACKW = 0.012;
 
 /**
  * ★ 立柱顶座（3 / A）：中心**位于立柱顶部**（x=0, z=O_Z 柱轴线上；y = 柱顶）；
@@ -449,15 +453,7 @@ export class FubaiBench {
 
     // ★ 已去掉挡光针（图上摆杆一端的黑色小圆柱）：摆杆本身摆过来挡住光电门光束即可
 
-    // 悬点孔高亮环（当前套在刀口上的孔）—— 挂在 pivot 原点（=悬点 O，恒在刀口处）
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(HOLE_R + 0.0015, HOLE_R + 0.0045, 22),
-      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
-    );
-    ring.renderOrder = 4;
-    ring.position.set(0, 0, ROD_T / 2 + 0.0008);
-    this._holeRing = ring;
-    pivot.add(ring);
+    // ★ 已去掉悬点孔的黄色高亮环（图中的黄圈）
 
     // 初始状态：按 h = H_DEF 摆放（默认**平放在台面上**，见 _applyHang）
     this.setH(this.state.h);
@@ -614,7 +610,6 @@ export class FubaiBench {
   _applyHang() {
     this._hangAnim = null;
     this._applyTf(this.state.hung ? this._hungTransforms() : this._tableTransforms());
-    if (this._holeRing) this._holeRing.visible = !!this.state.hung;
   }
 
   /**
@@ -626,7 +621,7 @@ export class FubaiBench {
     const from = this._curTf();
     this.state.hung = on;
     const to = on ? this._hungTransforms() : this._tableTransforms();
-    if (!animate) { this._hangAnim = null; this._applyTf(to); this._holeRing && (this._holeRing.visible = on); return; }
+    if (!animate) { this._hangAnim = null; this._applyTf(to); return; }
     this._hangAnim = { t: 0, dur: 0.55, from, to, th0: this.state.theta || 0 };
   }
 
@@ -655,12 +650,10 @@ export class FubaiBench {
       this._applyTf(t);
     }
     // 平放：只更新 state.h（挂上时生效）
-    if (this._holeRing) this._holeRing.visible = !!this.state.hung;
   }
 
   _updateRodVisual() {
     if (!this.rodGroup) return;
-    if (this._holeRing) this._holeRing.visible = true;
   }
 
   // ═══════════════════════════════════════ 光电门（摆杆侧面，开口朝摆杆，检测处水平，三向可调）
@@ -672,10 +665,10 @@ export class FubaiBench {
     this.gateGroup = g;
 
     const bodyMat = this._metal(0x232c33, 0.65, 0.2);
-    const armLen = 0.060;      // 臂长（x 方向，从光束向 +x 伸）
-    const gapZ = 0.030;        // 前后两臂的间距（z）—— 光束沿 z 水平穿过中间
-    const armH = 0.012;        // 臂高（y）
-    const armZ = 0.008;        // 臂厚（z）
+    const armLen = GATE_ARMLEN;   // 臂长（x 方向，从光束向 +x 伸）
+    const gapZ = GATE_GAPZ;       // 前后两臂的间距（z）—— 摆杆从中间穿过
+    const armH = GATE_ARMH;       // 臂高（y）
+    const armZ = GATE_ARMZ;       // 臂厚（z）
     // ★ **检测处水平放置**：两臂前后各一（z=±gapZ/2），沿 x 向从 x=−0.005 伸到 +armLen
     for (const sz of [1, -1]) {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen + 0.005, armH, armZ), bodyMat);
@@ -871,6 +864,98 @@ export class FubaiBench {
     this._placeGate();
   }
 
+  // ═══════════════════════════════════════ ★ 几何判定（挡光 / 碰撞）
+  /** 摆杆四个角（世界 x-y，绕悬点 O 转 θ） */
+  _rodCorners(th) {
+    const a = this._hungA();
+    const hw = ROD_W / 2, hl = ROD_L / 2;
+    const ly = [ -a - hl, -a + hl ];
+    const pts = [];
+    for (const y of ly) for (const x of [-hw, hw]) {
+      pts.push([ x * Math.cos(th) - y * Math.sin(th), O_Y + x * Math.sin(th) + y * Math.cos(th) ]);
+    }
+    return pts;
+  }
+
+  /** 门体实体（世界 x-y 矩形）—— 两臂 + 背板；z 与摆杆不重叠的返回空（不会碰） */
+  _gateSolidRects() {
+    if (!this.gateGroup) return [];
+    const p = this.gateGroup.position;
+    const zr0 = ROD_Z - ROD_T / 2, zr1 = ROD_Z + ROD_T / 2;
+    const zOv = (a, b) => a < zr1 && b > zr0;
+    const out = [];
+    const ac = GATE_GAPZ / 2 + GATE_ARMZ / 2;     // 臂中心 z 偏移
+    // 两臂：x∈[gx−0.005, gx+armLen], y∈gy±armH/2
+    if (zOv(p.z + ac - GATE_ARMZ / 2, p.z + ac + GATE_ARMZ / 2) ||
+        zOv(p.z - ac - GATE_ARMZ / 2, p.z - ac + GATE_ARMZ / 2)) {
+      out.push({ x0: p.x - 0.005, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
+    }
+    // 背板：x∈[gx+armLen−backW, gx+armLen], y∈gy±(armH+0.008)/2, z=gz±(gapZ+2armZ+0.010)/2
+    const bh = (GATE_ARMH + 0.008) / 2, bz = (GATE_GAPZ + 2 * GATE_ARMZ + 0.010) / 2;
+    if (zOv(p.z - bz, p.z + bz)) {
+      out.push({ x0: p.x + GATE_ARMLEN - GATE_BACKW, x1: p.x + GATE_ARMLEN, y0: p.y - bh, y1: p.y + bh });
+    }
+    return out;
+  }
+
+  /** OBB(4 角) 与 AABB 是否相交（分离轴） */
+  _obbAabb(c, b) {
+    const ax = [[1, 0], [0, 1]];
+    const e1 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
+    const e2 = [c[2][0] - c[1][0], c[2][1] - c[1][1]];
+    const n1 = Math.hypot(e1[0], e1[1]) || 1, n2 = Math.hypot(e2[0], e2[1]) || 1;
+    ax.push([e1[0] / n1, e1[1] / n1], [e2[0] / n2, e2[1] / n2]);
+    const bc = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
+    for (const [ux, uy] of ax) {
+      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+      for (const [x, y] of c) { const t = x * ux + y * uy; if (t < a0) a0 = t; if (t > a1) a1 = t; }
+      for (const [x, y] of bc) { const t = x * ux + y * uy; if (t < b0) b0 = t; if (t > b1) b1 = t; }
+      if (a1 < b0 || b1 < a0) return false;
+    }
+    return true;
+  }
+
+  /** ★ 摆杆在摆角 θ 时是否**碰到光电门** */
+  rodHitsGate(th) {
+    if (!this.state.hung) return false;
+    const c = this._rodCorners(th);
+    for (const r of this._gateSolidRects()) if (this._obbAabb(c, r)) return true;
+    return false;
+  }
+
+  /**
+   * ★ 挡光"余量"（>0 被挡）：0.023 − |lx|，lx 为光束点在摆杆宽度方向上的偏移。
+   *   用于上升沿时刻的线性插值（提高 t_cross 精度）。不挡/不满足 z 时返回 −1。
+   */
+  gateBlockScore(th) {
+    if (!this.state.hung || !this.gateGroup) return -1;
+    const p = this.gateGroup.position;
+    const zb = GATE_GAPZ / 2 + 0.001;
+    if (!(p.z - zb < ROD_Z + ROD_T / 2 && p.z + zb > ROD_Z - ROD_T / 2)) return -1;
+    const dx = p.x, dy = p.y - O_Y;
+    const lx = dx * Math.cos(th) + dy * Math.sin(th);
+    const ly = -dx * Math.sin(th) + dy * Math.cos(th);
+    const yy = ly + this._hungA();
+    if (Math.abs(yy) > ROD_L / 2) return -1;
+    // 在杆长范围内：返回带符号余量（正=已挡；负=尚未挡，但仍在杆的 y 范围里）→ 供上升沿插值
+    return Math.max(-0.5, ROD_W / 2 - Math.abs(lx));
+  }
+
+  /** ★ 摆杆在摆角 θ 时是否**挡住光电门的光束**（光束点在摆杆矩形内 + z 上重叠） */
+  gateBlockedAt(th) {
+    if (!this.state.hung || !this.gateGroup) return false;
+    const p = this.gateGroup.position;
+    // z：光束沿 z 跨 gz±(gapZ/2)；摆杆 z ∈ ROD_Z±ROD_T/2
+    const zb = GATE_GAPZ / 2 + 0.001;
+    if (!(p.z - zb < ROD_Z + ROD_T / 2 && p.z + zb > ROD_Z - ROD_T / 2)) return false;
+    // 把光束点（x=p.x, y=p.y）逆旋转到摆杆坐标
+    const dx = p.x, dy = p.y - O_Y;
+    const lx = dx * Math.cos(th) + dy * Math.sin(th);
+    const ly = -dx * Math.sin(th) + dy * Math.cos(th);
+    const yy = ly + this._hungA();       // rodGroup 偏移 −a → 杆内局部
+    return Math.abs(lx) <= ROD_W / 2 && Math.abs(yy) <= ROD_L / 2;
+  }
+
   // ═══════════════════════════════════════ 状态 → 场景
   update(st) {
     this.state = { ...this.state, ...st };
@@ -881,12 +966,9 @@ export class FubaiBench {
       else this.rodPivot.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
       this.state.rotZ = this.rodPivot.rotation.z;
     }
-    // 光电门光束：被挡光针遮住时变亮/变暗
+    // 光电门光束：摆杆挡住时变亮（几何判定：光束点是否落在摆杆矩形内）
     if (this.gateBeam) {
-      const xPin = this.pinX ? this.pinX() : 0;
-      const gx = this._gateAbsX !== undefined ? this._gateAbsX : (this.state.gateX || 0);
-      const dx = Math.abs(xPin - gx);
-      const blocked = dx < 0.012;
+      const blocked = this.gateBlockedAt(th);
       this.gateBeam.material.color.setHex(blocked ? 0x53ffc4 : 0xff5a52);
     }
   }
