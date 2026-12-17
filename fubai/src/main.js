@@ -104,7 +104,8 @@ function tick() {
   const th = state.simT < 0 ? rad(INSTR.ampDeg) : thetaAt(state.simT, hAbs(), INSTR.ampDeg);
 
   // ★ 碰撞：摆杆摆到光电门的实体上 → 停在碰前的位置 + 提示"光电门位置不合适"
-  if (state.simT >= 0 && bench.rodHitsGate(th)) {
+  //   判据两重：① 当前摆角 θ 撞门（正常摆动中）；② 刚释放时（simT<0.02s）若最大摆角就已压门 → 门推太近
+  if (state.simT >= 0 && (bench.rodHitsGate(th) || (state.simT < 0.02 && bench.rodAmplitudeHits()))) {
     state.theta = state.lastTheta;
     collideStop();
     return;
@@ -211,7 +212,7 @@ function startRelease() {
   if (jr) jr.textContent = '摆动中 —— 在右下「光电计数器」点「测量」开始计数';
   setT('scope-tag', '摆动中');
   setT('scope-hint', '点「光电计数器」的「测量」按钮开始计数');
-  bench.setCounterText('--');
+  bench.setCounterText('--/' + state.n);
   toast('摆杆已释放 —— 点计数器「测量」开始计数');
   renderAll();
 }
@@ -244,7 +245,7 @@ function startMeasure() {
   state.T = NaN;
   setT('scope-tag', '测量中');
   setT('scope-hint', '等待光电门第一次被遮挡…');
-  bench.setCounterText('--');
+  bench.setCounterText('--/' + state.n);
   toast('测量中 —— 摆杆摆过来挡光即开始计数');
   renderAll();
 }
@@ -266,7 +267,7 @@ function toggleN() {
   state.done = false;
   state.cnt = -1;
   setT('scope-tag', state.mode === 'swing' ? '待测量' : '待机');
-  bench.setCounterText('--');
+  bench.setCounterText('--/' + state.n);
   renderAll();
 }
 
@@ -293,10 +294,12 @@ function renderLive() {
   setT('rd-t', fmt(state.simT, 3));
   setT('rd-pass', String(state.pass));
   setT('nbtn', String(state.n));
-  // 计数器显示：-- → 00, 01 … n → 平均周期 ms（完成）
-  let disp = '--';
+  // 计数器显示：--/n → 00/n, 01/n … → 平均周期 ms（完成）
+  // ★ 「/10」「/30」后缀始终跟着当前次数 n
+  const suf = '/' + state.n;
+  let disp = '--' + suf;
   if (state.done && isFinite(state.T)) disp = fmt(state.T * 1000, 1) + ' ms';
-  else if (state.measuring && state.cnt >= 0) disp = String(state.cnt).padStart(2, '0');
+  else if (state.measuring && state.cnt >= 0) disp = String(state.cnt).padStart(2, '0') + suf;
   setT('cnt-disp', disp);
   // 3D 计数器屏幕也同步（仅内容变化时才重绘 canvas）
   if (bench._lastCounterText !== disp) {

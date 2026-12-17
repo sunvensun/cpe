@@ -81,7 +81,7 @@
           <div class="group-title">② 释放摆杆 · 光电计时</div>
           <p class="note">
             先「<b>挂上</b>」→「<b>释放摆杆</b>」（θ₀ = 5°）→ 右下计数器点「<b>测量</b>」。<br>
-            光电门第一次被挡显示 00，测满 n 个周期显示<b>平均周期（ms）</b>。
+            光电门第一次被挡显示 00/10（n=30 时 /30），测满 n 个周期显示<b>平均周期（ms）</b>。
           </p>
           <div class="judge">测量周期数 n = <b data-t="n-val">10</b> 个（右下「次数」切 10 / 30）</div>
           <div class="btn-row">
@@ -242,14 +242,14 @@
         <span class="scope-tag" data-t="scope-tag">待机</span>
       </div>
       <div style="padding:8px 12px">
-        <div class="mono" style="font-size:24px;font-weight:700;letter-spacing:1px;text-align:center;line-height:1.3"><b data-t="cnt-disp">--</b></div>
+        <div class="mono" style="font-size:24px;font-weight:700;letter-spacing:1px;text-align:center;line-height:1.3"><b data-t="cnt-disp">--/10</b></div>
         <div style="display:flex;gap:8px;margin-top:6px">
           <button class="btn btn-ghost" data-action="n-toggle" style="flex:1;padding:6px 4px">次数 <span data-t="nbtn">10</span></button>
           <button class="btn btn-primary" data-action="measure" style="flex:1;padding:6px 4px">测量</button>
         </div>
       </div>
       <div style="padding:0 12px 6px">
-        <span class="scope-hint" data-t="scope-hint" style="position:static">点「测量」开始 — 光电门第一次被挡住显示 00，测满 n 个周期显示平均周期（ms）</span>
+        <span class="scope-hint" data-t="scope-hint" style="position:static">点「测量」开始 — 光电门第一次被挡住显示 00/10（或 /30），测满 n 个周期显示平均周期（ms）</span>
       </div>
     </div>
 
@@ -378,7 +378,7 @@
         （刀口托住孔的<b>上边缘</b>，悬点 O 是孔的上缘；h = ±2 ~ ±28 cm，步长 2 cm，每孔有刻度）。
         在 θ₀ = 5° 处由静止释放。光电门装在摆杆<b>侧面</b>、开口朝摆杆、检测处水平，
         经连杆固定在立柱上（可左右/上下/前后手动调节）—— 摆杆摆过来挡光就计数一次。
-        桌面上的计数器：按「次数」选 10 / 30，按「测量」开始计数；光电门第一次被挡显示 00，
+        桌面上的计数器：按「次数」选 10 / 30，按「测量」开始计数；光电门第一次被挡显示 00/10（n=30 时 /30），
         测满 n 个周期显示<b>平均周期（ms）</b>。</span></li>
       <li><b>拟合求 g</b><span> —— 把 T²·h 对 h² 作直线（式 3-13、3-14），
         由斜率 A = 4π²/g 得 g，由截距 B = 4π²R<sub>G</sub>²/g 得回转半径 R<sub>G</sub>。</span></li>

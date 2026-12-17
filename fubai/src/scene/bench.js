@@ -56,13 +56,19 @@ const TABLE_FEET = [
 ];
 /** 光电门默认位置常数（固定，不随 h 自动变 —— 高度是手动调的） */
 const GATE_Y0 = O_Y - (H_DEF + HOLE_R) - ROD_L / 2 + 0.020;   // 默认光束高度（摆杆下端往上 20 mm）
-const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L / 2 + 0.010);
+/**
+ * ★ 光束默认 x = 摆杆下端在**最大摆角 θ₀** 处的中心再退回 4 mm（杆宽 46 mm 的一半 23 mm → 杆边缘留 19 mm 余量）。
+ *   公式：sinθ₀·(h+R+L/2) − 0.004 = 0.02616 → 光束在 θ=0..+θ₀ 之间被摆杆挡住。
+ *   （原公式 sinθ₀·(…+0.010)=0.03103 正好落在杆边缘上 → 一释放就碰/挡不到，已改）
+ */
+const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L / 2) - 0.005;   // ≈ 0.0252
 /** ★ 光电门整体向后（−z）挪一点（相对摆杆平面） */
 const GATE_Z0 = ROD_Z - 0.018;              // 门在摆杆平面后方 18 mm
 /** 光电门几何（_buildGate 与挡光/碰撞判定共用） */
-const GATE_GAPZ = 0.050;   // 前后两臂间距（半宽 25 mm）—— 摆杆(z 0.042±0.003) 在两臂**之间**（不碰）
-const GATE_ARMH = 0.012, GATE_ARMZ = 0.008, GATE_ARMLEN = 0.060;
-const GATE_BACKW = 0.012;
+const GATE_GAPZ = 0.040;   // 前后两臂间距（半宽 20 mm）—— 摆杆(z 0.042±0.003) 在两臂**之间**（[0.026,0.046] 与 [0.038,0.046] 不碰）
+const GATE_ARMH = 0.009, GATE_ARMZ = 0.006, GATE_ARMLEN = 0.048;   // ★ 整体缩小：原 12/8/60
+const GATE_BACKW = 0.010;
+const GATE_ARMX0 = -0.005;   // 臂的起端 x（从光束中心向 −x 伸 5 mm）
 
 /**
  * ★ 立柱顶座（3 / A）：中心**位于立柱顶部**（x=0, z=O_Z 柱轴线上；y = 柱顶）；
@@ -288,10 +294,25 @@ export class FubaiBench {
     arm.position.set(0, BASE_H / 2, -BASE_D / 2 + 0.05);
     g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
 
-    // 平衡铁块（压在后部，让仪器稳定）—— ★ 向后移一些（压到后伸臂末端）
-    const weight = this._box(0.16, 0.024, 0.11, ironMat);
-    weight.position.set(0, BASE_H + 0.012, -BASE_D + 0.045);
-    g.add(weight); this._edges(weight, 0x0a0e11, 0.5);
+    // ★ 配重块（压在后部，让仪器稳定）：形状 = 顶板 + 前后两条向下伸的支腿（∩ 形 / 倒 U 形），
+    //   两腿骑在后伸臂上、夹住臂的两侧，腿底坐在台面上；★ 比原来向前（+z）挪 20 mm。
+    //   原 中心 z = −BASE_D+0.045 = −0.255（z ∈ [−0.31, −0.20]）→ 现 z ∈ [−0.29, −0.18]
+    const WW = 0.16, WT = 0.016, WD = 0.11;
+    const WL = 0.030, WH = 0.030;          // 支腿：宽(x) 0.016、厚(z) 0.030、高(y) 0.030
+    const wz = -BASE_D + 0.065;            // 配重块中心 z = −0.235 → z ∈ [−0.29, −0.18]
+    const wyTop = BASE_H + WT / 2;         // 顶板底 = BASE_H（坐在后伸臂上表面）
+    const wt = new THREE.Group();
+    wt.position.set(0, 0, wz);
+    const plate = this._box(WW, WT, WD, ironMat);
+    plate.position.set(0, wyTop, 0);
+    wt.add(plate); this._edges(plate, 0x0a0e11, 0.5);
+    for (const sz of [1, -1]) {
+      const leg = this._box(WT, WH, WL, ironMat);
+      leg.position.set(0, wyTop - WT / 2 - WH / 2, sz * (WD / 2 - WL / 2));
+      wt.add(leg); this._edges(leg, 0x0a0e11, 0.5);
+    }
+    g.add(wt);
+    this._weight = wt;
 
     // ★ 去掉底脚（原来 4 个调节螺丝）—— 底座直接坐在实验台面上
 
@@ -671,18 +692,18 @@ export class FubaiBench {
     const armZ = GATE_ARMZ;       // 臂厚（z）
     // ★ **检测处水平放置**：两臂前后各一（z=±gapZ/2），沿 x 向从 x=−0.005 伸到 +armLen
     for (const sz of [1, -1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen + 0.005, armH, armZ), bodyMat);
-      arm.position.set((armLen - 0.005) / 2, 0, sz * (gapZ / 2 + armZ / 2));
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(armLen - GATE_ARMX0, armH, armZ), bodyMat);
+      arm.position.set((armLen + GATE_ARMX0) / 2, 0, sz * (gapZ / 2 + armZ / 2));
       arm.castShadow = true; arm.receiveShadow = true;
       g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
     }
     // 背板（竖直，把两臂连起来）在 x = armLen 端
-    const back = this._box(0.012, armH + 0.008, gapZ + 2 * armZ + 0.010, bodyMat);
+    const back = this._box(GATE_BACKW, armH + 0.008, gapZ + 2 * armZ + 0.010, bodyMat);
     back.position.set(armLen, 0, 0);
     g.add(back); this._edges(back, 0x0a0e11, 0.5);
     // 背板外侧的小轴（连杆的接点）
-    this._gateKnob = new THREE.Mesh(new THREE.SphereGeometry(0.005, 10, 8), this._metal(0x8a949e, 0.3, 0.9));
-    this._gateKnob.position.set(armLen + 0.006, 0, 0);
+    this._gateKnob = new THREE.Mesh(new THREE.SphereGeometry(0.004, 10, 8), this._metal(0x8a949e, 0.3, 0.9));
+    this._gateKnob.position.set(armLen + GATE_BACKW / 2, 0, 0);
     g.add(this._gateKnob);
 
     // ★ 红外对射光束：**水平**（沿 z），穿在前后两臂之间（x=0, y=0）
@@ -733,7 +754,7 @@ export class FubaiBench {
     this.scene.add(cg);
     this.counterGroup = cg;
 
-    const x0 = 0.30, y0 = 0.0, z0 = 0.16;     // 桌面（底座旁）
+    const x0 = 0.30, y0 = 0.0, z0 = 0.23;     // 桌面（底座旁）—— ★ 向后（−z）挪 70 mm（原 0.16 太靠前）
     const bodyMat = this._metal(0x2b343b, 0.6, 0.3);
     const W = 0.135, H = 0.075, D = 0.105;
     const box = this._box(W, H, D, bodyMat);
@@ -747,7 +768,7 @@ export class FubaiBench {
     c.fillStyle = '#0a1418'; c.fillRect(0, 0, 256, 96);
     c.fillStyle = '#53ffc4'; c.font = 'bold 46px Consolas, monospace';
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('--', 128, 50);
+    c.fillText('--/10', 128, 50);
     this._counterTex = new THREE.CanvasTexture(this._counterCv);
     this._counterTex.colorSpace = THREE.SRGBColorSpace;
     const scr = new THREE.Mesh(
@@ -796,11 +817,11 @@ export class FubaiBench {
     //   杆1：立柱 (0, gy, O_Z) → 向右到 (ex, gy, O_Z)
     //   杆2：→ 向前到 (ex, gy, gz)
     //   杆3：→ 向左到门背板接点 (gx+0.060, gy, gz)
-    const ex = gx + 0.090;               // 右侧拐点的 x（比门背板更右 30 mm）
+    const ex = gx + GATE_ARMLEN + 0.030; // 右侧拐点的 x（比门背板更右 30 mm）
     const P = (x, y, z) => new THREE.Vector3(x, y, z);
     const A1 = P(0, gy, O_Z), B1 = P(ex, gy, O_Z);
     const B2 = P(ex, gy, gz);
-    const B3 = P(gx + 0.060, gy, gz);
+    const B3 = P(gx + GATE_ARMLEN, gy, gz);
     const seg = (m, a, b) => {
       if (!m) return;
       const d = new THREE.Vector3().subVectors(b, a);
@@ -818,14 +839,14 @@ export class FubaiBench {
     if (this._gateJ2) this._gateJ2.position.copy(B2);
 
     // ★ 信号线：门背板 → 桌面计数器（自然弯曲）
-    this._updateWire(gx + 0.066, gy, gz);
+    this._updateWire(gx + GATE_ARMLEN + GATE_BACKW / 2, gy, gz);
   }
 
   /** ★ 自然弯曲的信号线：门背板 → 计数器左侧面（CatmullRomCurve3 + TubeGeometry） */
   _updateWire(wx, wy, wz) {
     if (!this._wireMat) return;
     // ★ 端点落在计数器盒的**左侧面**上（x = x0 − W/2 = 0.30 − 0.0675 = 0.2325）
-    const x0 = 0.30, z0 = 0.16;
+    const x0 = 0.30, z0 = 0.23;   // ★ 与 _buildCounter 同源
     const Wc = 0.135, Hc = 0.075, Dc = 0.105;
     const c0 = new THREE.Vector3(x0 - Wc / 2 - 0.001, Hc * 0.45, z0);   // 计数器左侧面插口
     this._counterJack = c0;
@@ -885,10 +906,17 @@ export class FubaiBench {
     const zOv = (a, b) => a < zr1 && b > zr0;
     const out = [];
     const ac = GATE_GAPZ / 2 + GATE_ARMZ / 2;     // 臂中心 z 偏移
-    // 两臂：x∈[gx−0.005, gx+armLen], y∈gy±armH/2
-    if (zOv(p.z + ac - GATE_ARMZ / 2, p.z + ac + GATE_ARMZ / 2) ||
-        zOv(p.z - ac - GATE_ARMZ / 2, p.z - ac + GATE_ARMZ / 2)) {
-      out.push({ x0: p.x - 0.005, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
+    // 两臂：x∈[gx+GATE_ARMX0, gx+armLen], y∈gy±armH/2
+    // ★ 两臂必须**分别**判定：+z 臂与摆杆 z 不重叠（间距 40mm 时完全错开），−z 臂才可能重叠
+    // ★ 碰撞只算臂的**最右 20 mm 段**（x ≥ gx + 28 mm，贴近背板）：
+    //   x∈[gx−5, gx+28] 是"检测处"，杆在最大摆角时杆边会伸到 gx+19mm，被压到是正常的挡光（不能算撞）；
+    //   臂的实体从 gx+28 起才可能与杆相撞（此时杆已越过最大摆角 → 肯定是门被推太近 / 挡在路上）
+    const ax0 = p.x + Math.max(GATE_ARMX0, 0.028);
+    if (zOv(p.z + ac - GATE_ARMZ / 2, p.z + ac + GATE_ARMZ / 2)) {
+      out.push({ x0: ax0, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
+    }
+    if (zOv(p.z - ac - GATE_ARMZ / 2, p.z - ac + GATE_ARMZ / 2)) {
+      out.push({ x0: ax0, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
     }
     // 背板：x∈[gx+armLen−backW, gx+armLen], y∈gy±(armH+0.008)/2, z=gz±(gapZ+2armZ+0.010)/2
     const bh = (GATE_ARMH + 0.008) / 2, bz = (GATE_GAPZ + 2 * GATE_ARMZ + 0.010) / 2;
@@ -898,13 +926,12 @@ export class FubaiBench {
     return out;
   }
 
-  /** OBB(4 角) 与 AABB 是否相交（分离轴） */
+  /** OBB(4 角) 与 AABB 是否相交（分离轴：x、y 轴 + OBB 自身两轴 e1、e2） */
   _obbAabb(c, b) {
-    const ax = [[1, 0], [0, 1]];
     const e1 = [c[1][0] - c[0][0], c[1][1] - c[0][1]];
     const e2 = [c[2][0] - c[1][0], c[2][1] - c[1][1]];
     const n1 = Math.hypot(e1[0], e1[1]) || 1, n2 = Math.hypot(e2[0], e2[1]) || 1;
-    ax.push([e1[0] / n1, e1[1] / n1], [e2[0] / n2, e2[1] / n2]);
+    const ax = [[1, 0], [0, 1], [e1[0] / n1, e1[1] / n1], [e2[0] / n2, e2[1] / n2]];
     const bc = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
     for (const [ux, uy] of ax) {
       let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
@@ -915,11 +942,24 @@ export class FubaiBench {
     return true;
   }
 
-  /** ★ 摆杆在摆角 θ 时是否**碰到光电门** */
+  /** ★ 摆杆在摆角 θ 时是否**碰到光电门**（= 已越过最大摆角仍压着门体，即门被推得太近 / 挡在路上） */
   rodHitsGate(th) {
     if (!this.state.hung) return false;
     const c = this._rodCorners(th);
     for (const r of this._gateSolidRects()) if (this._obbAabb(c, r)) return true;
+    return false;
+  }
+  /** 最大摆角 θ₀（rad） */
+  _amp() { return INSTR.ampDeg * Math.PI / 180; }
+  /** ★ 摆杆在最大摆角 θ₀ 或 −θ₀ 时就已经压在光电门实体上 → 门被推太近（释放即撞） */
+  rodAmplitudeHits() {
+    if (!this.state.hung) return false;
+    const a = this._amp();
+    const c1 = this._rodCorners(a), c2 = this._rodCorners(-a);
+    for (const r of this._gateSolidRects()) {
+      if (this._obbAabb(c1, r)) return true;
+      if (this._obbAabb(c2, r)) return true;
+    }
     return false;
   }
 
