@@ -105,7 +105,8 @@ function tick() {
 
   // ★ 碰撞：摆杆摆到光电门的实体上 → 停在碰前的位置 + 提示"光电门位置不合适"
   //   判据两重：① 当前摆角 θ 撞门（正常摆动中）；② 刚释放时（simT<0.02s）若最大摆角就已压门 → 门推太近
-  if (state.simT >= 0 && (bench.rodHitsGate(th) || (state.simT < 0.02 && bench.rodAmplitudeHits()))) {
+  // ★ 碰撞：摆杆摆到当前 θ 时若碰到门体实体（杆与门体 x-y 重叠且 z 严格重叠）→ 立即停摆提示
+  if (state.simT >= 0 && bench.rodHitsGate(th)) {
     state.theta = state.lastTheta;
     collideStop();
     return;
