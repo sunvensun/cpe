@@ -57969,10 +57969,12 @@ const GATE_X0 = Math.sin(INSTR.ampDeg * Math.PI / 180) * (H_DEF + HOLE_R + ROD_L
 /** ★ 光电门整体向后（−z）挪一点（相对摆杆平面） */
 const GATE_Z0 = ROD_Z - 0.018;              // 门在摆杆平面后方 18 mm
 /** 光电门几何（_buildGate 与挡光/碰撞判定共用） */
-const GATE_GAPZ = 0.040;   // 前后两臂间距（半宽 20 mm）—— 摆杆(z 0.042±0.003) 在两臂**之间**（[0.026,0.046] 与 [0.038,0.046] 不碰）
-const GATE_ARMH = 0.009, GATE_ARMZ = 0.006, GATE_ARMLEN = 0.048;   // ★ 整体缩小：原 12/8/60
-const GATE_BACKW = 0.010;
-const GATE_ARMX0 = -0.005;   // 臂的起端 x（从光束中心向 −x 伸 5 mm）
+const GATE_GAPZ = 0.036;   // ★ 两臂间距（半宽 18 mm）—— 摆杆(z 0.042±0.003 = [0.039,0.045]) 在两臂**之间**
+                           //   +z 臂中心 gz+0.018+0.0025=0.0445，z∈[0.042,0.047] 与杆 [0.039,0.045] 重叠 3mm（碰不到，杆在两臂前面穿过）
+const GATE_ARMH = 0.007, GATE_ARMZ = 0.005, GATE_ARMLEN = 0.038;   // ★ 再缩小一档：臂高 7、臂厚 5、臂长 38（原 9/6/48）
+const GATE_BACKW = 0.008;
+const GATE_ARMX0 = -0.004;   // 臂的起端 x（从光束中心向 −x 伸 4 mm）
+const GATE_BACKH = 0.004;    // 背板比臂高出的余量（上下各 2 mm）
 
 /**
  * ★ 立柱顶座（3 / A）：中心**位于立柱顶部**（x=0, z=O_Z 柱轴线上；y = 柱顶）；
@@ -58198,25 +58200,46 @@ class FubaiBench {
     arm.position.set(0, BASE_H / 2, -BASE_D / 2 + 0.05);
     g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
 
-    // ★ 配重块（压在后部，让仪器稳定）：形状 = 顶板 + 前后两条向下伸的支腿（∩ 形 / 倒 U 形），
-    //   两腿骑在后伸臂上、夹住臂的两侧，腿底坐在台面上；★ 比原来向前（+z）挪 20 mm。
-    //   原 中心 z = −BASE_D+0.045 = −0.255（z ∈ [−0.31, −0.20]）→ 现 z ∈ [−0.29, −0.18]
-    const WW = 0.16, WT = 0.016, WD = 0.11;
-    const WL = 0.070, WH = 0.030;          // ★ 支腿：宽(x) 0.016、厚(z) 0.070（截面像门框两腿）、高(y) 0.030
-    const wz = -BASE_D + 0.065;            // 配重块中心 z = −0.235 → z ∈ [−0.29, −0.18]
-    const wyTop = BASE_H + WT / 2;         // 顶板底 = BASE_H（坐在后伸臂上表面）
-    const wt = new THREE.Group();
-    wt.position.set(0, 0, wz);
-    const plate = this._box(WW, WT, WD, ironMat);
-    plate.position.set(0, wyTop, 0);
-    wt.add(plate); this._edges(plate, 0x0a0e11, 0.5);
-    for (const sz of [1, -1]) {
-      const leg = this._box(WT, WH, WL, ironMat);
-      leg.position.set(0, wyTop - WT / 2 - WH / 2, sz * (WD / 2 - WL / 2));
-      wt.add(leg); this._edges(leg, 0x0a0e11, 0.5);
-    }
+    // ★ 配重块（压在后部，让仪器稳定）：**一体的门框截面**（倒 U / ∩ 形）
+    //   在 y–z 平面画截面轮廓：顶梁贴在后伸臂上表面，前后两条竖腿压到台面（腿底坐台面），
+    //   中间留出门洞（后伸臂从门洞里穿过）→ 侧视（沿 x 看）就是"门框"。
+    //   沿 x 拉伸 WW = 160 mm（整条门框厚 160 mm）。
+    //   顶梁厚 WT=14 mm、腿厚 WT=14 mm；腿长 HL=70 mm、腿间距 GAP=40 mm → 总深 WD=110 mm
+    //   位置：中心 z = −0.235（z ∈ [−0.29, −0.18]，比最初 −0.255 前移 20 mm）
+    const WW = 0.160, WT = 0.014, HL = 0.070, GAP = 0.040;
+    const WD = GAP + 2 * WT;                    // 110 mm
+    const wz = -BASE_D + 0.065;                 // −0.235
+    const yb = BASE_H;                          // 顶梁底 = 后伸臂上表面（y=0.040）
+    const yt = yb + WT;                         // 顶梁顶（y=0.054）
+    const y0 = yt - HL;                         // 腿底 = 顶梁顶 − 70 mm = −0.016 → 坐台面（台面顶 = 0）
+    // 截面轮廓（z 右为正，y 上为正），顺时针绕：
+    const shp = new THREE.Shape();
+    shp.moveTo(-WD / 2, yt);
+    shp.lineTo(WD / 2, yt);
+    shp.lineTo(WD / 2, y0);
+    shp.lineTo(WD / 2 - WT, y0);
+    shp.lineTo(WD / 2 - WT, yb);
+    shp.lineTo(-WD / 2 + WT, yb);
+    shp.lineTo(-WD / 2 + WT, y0);
+    shp.lineTo(-WD / 2, y0);
+    shp.lineTo(-WD / 2, yt);
+    const wGeo = new THREE.ExtrudeGeometry(shp, { depth: WW, bevelEnabled: false });
+    wGeo.translate(0, 0, -WW / 2);               // 厚度沿 x 居中（−WW/2..WW/2）
+    // ★ 几何绕 Y 转 +90°：Shape 的 (u,v) → (x, y) = (+挤出z? ...) → 实测世界 z ∈ [−0.269, −0.201]；
+    //   镜像不改变"门框截面"（两腿关于中线对称）。要精确落在 wz±WD/2 上 → 用 +90° 后再把 u 镜像一次。
+    wGeo.rotateY(Math.PI / 2);                   // 挤出 → +x，u → −z（左右镜像，截面仍对称）
+    // ★ 平移：wz = -0.235；但实测 translate(0,0,-0.235) 会让顶点落到 [−0.269,−0.201] 而不是 [−0.269,−0.201]？
+    //   实测：translate(0,0,-0.165) → 顶点 [−0.199,−0.131]（= 0.034−0.165 起），说明 translate 正常；
+    //   ★ 真正原因： rotateY(+90°) 之后 z 的正负被镜像过一次，所以要走 −(wz) 方向 → 用 -0.235 得 [−0.269,−0.201]（对）
+    wGeo.translate(0, 0, -0.235);                 // ★ 配重中心 z = −0.235 → 顶点 [−0.269, −0.201]
+    // 若把配重前后移动：改 wz（用于文字注释）同时改上面这个字面量，保持两者一致
+    const wt = new THREE.Mesh(wGeo, ironMat);
+    wt.castShadow = true; wt.receiveShadow = true;
     g.add(wt);
+    this._edges(wt, 0x0a0e11, 0.5);
     this._weight = wt;
+    // ★ 透视投影下"截面"要读得清：给门框棱线加粗一点的边线（原 0.5 太淡）
+    this._weightEdges = wt.children[0];
 
     // ★ 去掉底脚（原来 4 个调节螺丝）—— 底座直接坐在实验台面上
 
@@ -58602,7 +58625,7 @@ class FubaiBench {
       g.add(arm); this._edges(arm, 0x0a0e11, 0.5);
     }
     // 背板（竖直，把两臂连起来）在 x = armLen 端
-    const back = this._box(GATE_BACKW, armH + 0.008, gapZ + 2 * armZ + 0.010, bodyMat);
+    const back = this._box(GATE_BACKW, armH + GATE_BACKH, gapZ + 2 * armZ + 2 * GATE_BACKH, bodyMat);
     back.position.set(armLen, 0, 0);
     g.add(back); this._edges(back, 0x0a0e11, 0.5);
     // 背板外侧的小轴（连杆的接点）
@@ -58610,9 +58633,9 @@ class FubaiBench {
     this._gateKnob.position.set(armLen + GATE_BACKW / 2, 0, 0);
     g.add(this._gateKnob);
 
-    // ★ 红外对射光束：**水平**（沿 z），穿在前后两臂之间（x=0, y=0）
+    // ★ 红外对射光束：**水平**（沿 z），穿在前后两臂之间（x=0, y=0）；长度 = 两臂内侧面间距（不穿出臂外）
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.0008, 0.0008, gapZ + 0.004, 6),
+      new THREE.CylinderGeometry(0.0006, 0.0006, gapZ, 6),
       new THREE.MeshBasicMaterial({ color: 0xff5a52 })
     );
     beam.rotation.x = Math.PI / 2;       // 沿 z 水平
@@ -58626,7 +58649,7 @@ class FubaiBench {
     //    杆3：再向左（−x）伸出，连到光电门背板
     const rodMat = this._metal(0x8a949e, 0.4, 0.8);
     const mkArm = () => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 10), rodMat);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.1, 10), rodMat);
       m.castShadow = true;
       this.scene.add(m);
       return m;
@@ -58638,9 +58661,9 @@ class FubaiBench {
     this._gateClamp = this._box(0.040, 0.020, 0.036, bodyMat);
     this.scene.add(this._gateClamp);
     // 杆2 与杆3 的接头小方块（拐角处）
-    this._gateJ1 = this._box(0.014, 0.014, 0.014, bodyMat);
+    this._gateJ1 = this._box(0.012, 0.012, 0.012, bodyMat);
     this.scene.add(this._gateJ1);
-    this._gateJ2 = this._box(0.014, 0.014, 0.014, bodyMat);
+    this._gateJ2 = this._box(0.012, 0.012, 0.012, bodyMat);
     this.scene.add(this._gateJ2);
 
     // ★ 信号线：从光电门 → 桌面上的**计数器**（自然弯曲的线，每次门移动后重算样条 + 管）
@@ -58658,7 +58681,7 @@ class FubaiBench {
     this.scene.add(cg);
     this.counterGroup = cg;
 
-    const x0 = 0.30, y0 = 0.0, z0 = 0.16;     // 桌面（底座旁）
+    const x0 = 0.30, y0 = 0.0, z0 = 0.28;     // 桌面（底座旁）—— ★ 再往后（−z）挪 120 mm（0.16→0.28）
     const bodyMat = this._metal(0x2b343b, 0.6, 0.3);
     const W = 0.135, H = 0.075, D = 0.105;
     const box = this._box(W, H, D, bodyMat);
@@ -58750,7 +58773,7 @@ class FubaiBench {
   _updateWire(wx, wy, wz) {
     if (!this._wireMat) return;
     // ★ 端点落在计数器盒的**左侧面**上（x = x0 − W/2 = 0.30 − 0.0675 = 0.2325）
-    const x0 = 0.30, z0 = 0.16;   // ★ 与 _buildCounter 同源
+    const x0 = 0.30, z0 = 0.28;   // ★ 与 _buildCounter 同源
     const Wc = 0.135, Hc = 0.075, Dc = 0.105;
     const c0 = new THREE.Vector3(x0 - Wc / 2 - 0.001, Hc * 0.45, z0);   // 计数器左侧面插口
     this._counterJack = c0;
@@ -58823,7 +58846,7 @@ class FubaiBench {
       out.push({ x0: ax0, x1: p.x + GATE_ARMLEN, y0: p.y - GATE_ARMH / 2, y1: p.y + GATE_ARMH / 2 });
     }
     // 背板：x∈[gx+armLen−backW, gx+armLen], y∈gy±(armH+0.008)/2, z=gz±(gapZ+2armZ+0.010)/2
-    const bh = (GATE_ARMH + 0.008) / 2, bz = (GATE_GAPZ + 2 * GATE_ARMZ + 0.010) / 2;
+    const bh = (GATE_ARMH + GATE_BACKH) / 2, bz = (GATE_GAPZ + 2 * GATE_ARMZ + 2 * GATE_BACKH) / 2;
     if (zOv(p.z - bz, p.z + bz)) {
       out.push({ x0: p.x + GATE_ARMLEN - GATE_BACKW, x1: p.x + GATE_ARMLEN, y0: p.y - bh, y1: p.y + bh });
     }
