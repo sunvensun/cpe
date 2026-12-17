@@ -93,29 +93,6 @@
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">②′ 光电门位置（连杆可调）</div>
-          <p class="note">
-            光电门在摆杆侧面，可<b>左右 / 上下 / 前后</b>微调（默认已对准）。
-          </p>
-          <div class="ctrl">
-            <label><span class="ctrl-name">左右（x）</span><span class="ctrl-val"><b data-t="gx-val">0</b> <i>mm</i></span></label>
-            <input type="range" data-slider="gateX" min="-30" max="30" step="1" value="0" />
-          </div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">上下（y，相对摆杆下端）</span><span class="ctrl-val"><b data-t="gy-val">0</b> <i>mm</i></span></label>
-            <input type="range" data-slider="gateY" min="-60" max="60" step="1" value="0" />
-          </div>
-          <div class="ctrl">
-            <label><span class="ctrl-name">前后（z，相对摆杆平面 ±10 mm）</span><span class="ctrl-val"><b data-t="gz-val">0</b> <i>mm</i></span></label>
-            <input type="range" data-slider="gateZ" min="-10" max="10" step="1" value="0" />
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-ghost btn-step" data-action="gate-reset">复位光电门（对准摆杆下端）</button>
-          </div>
-          <div class="judge" data-t="j-gate">光电门已对准摆杆下端（左右 0 / 上下 0 / 前后 0 mm）</div>
-        </section>
-
-        <section class="ctrl-group">
           <div class="group-title">③ 记录本次数据</div>
           <p class="note">
             测完点「记录」存下 (h, T)；多测几个孔位后去「02 拟合求 g」/「03 共轭性」。
@@ -209,6 +186,33 @@
     <canvas id="stage"></canvas>
 
     <div class="vp-tag tl" data-hud-tag>实验 01 · 测周期</div>
+
+    <!-- 左上：光电门位置（三向调节） -->
+    <div class="gate-inset" data-inset>
+      <div class="inset-head">
+        <span>光电门位置（连杆可调）</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <div class="ctrl">
+          <label><span class="ctrl-name">左右（x）</span><span class="ctrl-val"><b data-t="gx-val">0</b> <i>mm</i></span></label>
+          <input type="range" data-slider="gateX" min="-30" max="30" step="1" value="0" />
+        </div>
+        <div class="ctrl">
+          <label><span class="ctrl-name">上下（y，相对摆杆下端）</span><span class="ctrl-val"><b data-t="gy-val">0</b> <i>mm</i></span></label>
+          <input type="range" data-slider="gateY" min="-60" max="60" step="1" value="0" />
+        </div>
+        <div class="ctrl">
+          <label><span class="ctrl-name">前后（z，相对摆杆平面 ±10 mm）</span><span class="ctrl-val"><b data-t="gz-val">0</b> <i>mm</i></span></label>
+          <input type="range" data-slider="gateZ" min="-10" max="10" step="1" value="0" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-step" data-action="gate-reset">复位光电门（对准摆杆下端）</button>
+        </div>
+        <div class="judge" data-t="j-gate">光电门已对准摆杆下端（左右 0 / 上下 0 / 前后 0 mm）</div>
+      </div>
+    </div>
+
     <div class="view-chips" data-view-btns>
       <button class="chip is-active" data-view="iso">立体</button>
       <button class="chip" data-view="rod">摆杆</button>
