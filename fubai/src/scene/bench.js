@@ -298,7 +298,7 @@ export class FubaiBench {
     //   两腿骑在后伸臂上、夹住臂的两侧，腿底坐在台面上；★ 比原来向前（+z）挪 20 mm。
     //   原 中心 z = −BASE_D+0.045 = −0.255（z ∈ [−0.31, −0.20]）→ 现 z ∈ [−0.29, −0.18]
     const WW = 0.16, WT = 0.016, WD = 0.11;
-    const WL = 0.030, WH = 0.030;          // 支腿：宽(x) 0.016、厚(z) 0.030、高(y) 0.030
+    const WL = 0.070, WH = 0.030;          // ★ 支腿：宽(x) 0.016、厚(z) 0.070（截面像门框两腿）、高(y) 0.030
     const wz = -BASE_D + 0.065;            // 配重块中心 z = −0.235 → z ∈ [−0.29, −0.18]
     const wyTop = BASE_H + WT / 2;         // 顶板底 = BASE_H（坐在后伸臂上表面）
     const wt = new THREE.Group();
@@ -754,7 +754,7 @@ export class FubaiBench {
     this.scene.add(cg);
     this.counterGroup = cg;
 
-    const x0 = 0.30, y0 = 0.0, z0 = 0.23;     // 桌面（底座旁）—— ★ 向后（−z）挪 70 mm（原 0.16 太靠前）
+    const x0 = 0.30, y0 = 0.0, z0 = 0.16;     // 桌面（底座旁）
     const bodyMat = this._metal(0x2b343b, 0.6, 0.3);
     const W = 0.135, H = 0.075, D = 0.105;
     const box = this._box(W, H, D, bodyMat);
@@ -846,7 +846,7 @@ export class FubaiBench {
   _updateWire(wx, wy, wz) {
     if (!this._wireMat) return;
     // ★ 端点落在计数器盒的**左侧面**上（x = x0 − W/2 = 0.30 − 0.0675 = 0.2325）
-    const x0 = 0.30, z0 = 0.23;   // ★ 与 _buildCounter 同源
+    const x0 = 0.30, z0 = 0.16;   // ★ 与 _buildCounter 同源
     const Wc = 0.135, Hc = 0.075, Dc = 0.105;
     const c0 = new THREE.Vector3(x0 - Wc / 2 - 0.001, Hc * 0.45, z0);   // 计数器左侧面插口
     this._counterJack = c0;
