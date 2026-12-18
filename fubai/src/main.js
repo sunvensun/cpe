@@ -14,7 +14,7 @@ import { MiniChart } from './ui/chart.js';
 import { theme, applyTokens, savedTheme, saveTheme } from './ui/theme.js';
 import {
   INSTR, TAU, deg, rad, fmt, clamp, holes, periodOf, equivLength, Rg, Rg2,
-  thetaAt, measure, quantTime, linfit, fitT2h, gByConjugate, reference, screwOffset,
+  thetaAt, measure, quantTime, linfit, fitT2h, gByConjugate, reference,
   stats, relErr,
 } from './core/fubai.js';
 
@@ -30,7 +30,6 @@ const state = {
   gateX: 0,             // 光电门左右偏移（mm）
   gateY: 0,             // 光电门上下偏移（mm，相对摆杆下端）
   gateZ: 0,             // 光电门前后偏移（mm，相对摆杆平面）
-  screwMm: 5,           // ★ 正向调节螺钉位置（mm，0~10，默认 5）
   // 运行时
   mode: 'idle',         // idle | swing（摆杆在摆）
   measuring: false,     // 计数器是否在测量
@@ -83,14 +82,9 @@ const expName = (k) => ({ measure: '测周期', fit: '拟合求 g', conj: '共�
 /** 当前 h（带符号，单位 m） */
 function hM() { return state.h / 100; }
 /** 当前悬点到重心的距离 |h|（m） = 孔位刻度 + 孔半径（刀口托在孔上缘） */
-function hAbs() { return Math.abs(hEffOf(state.h)); }   // ★ 带螺钉偏移的 |h_eff|（周期随之略变）
+function hAbs() { return Math.abs(state.h) / 100 + INSTR.holeR; }
 /** 孔位刻度（cm）→ 悬点到重心的距离 h（m） */
-/**
- * ★ 悬点 O 到质心 G 的**带符号**距离（含正向螺钉配重偏移 δ）：
- *   h_eff = sgn(h)·(|h|/100 + R) + δ；δ = screwOffset()（螺钉 2 g、位置可调 0~10 mm）
- *   → 正向与负向不再完全对称（T–h 两支、T²h–h² 分组拟合都能看出）。
- */
-function hEffOf(hcm) { return (hcm >= 0 ? 1 : -1) * (Math.abs(hcm) / 100 + INSTR.holeR) + screwOffset(); }
+function hEffOf(hcm) { return Math.abs(hcm) / 100 + INSTR.holeR; }
 
 // ═══════════════════════════════════════ 动画主循环（墙钟驱动）
 let lastFrame = performance.now();
@@ -302,7 +296,6 @@ function renderLive() {
   setT('rd-t', fmt(state.simT, 3));
   setT('rd-pass', String(state.pass));
   setT('nbtn', String(state.n));
-  setT('screw-val', String(state.screwMm));
   // 计数器显示：--/n → 00/n, 01/n … → 平均周期 ms（完成）
   // ★ 「/10」「/30」后缀始终跟着当前次数 n；★ ms 取整到 1 ms（0.1 ms 精度不要）
   const suf = '/' + state.n;
@@ -353,7 +346,7 @@ function renderCharts() {
   // ── T–h 曲线（x = h/m，y = T/s）★ 实测按 h 的正负分**两支**：h>0 一支（青）、h<0 一支（红）
   //   （x 用带符号的悬点距离 h_eff = ±(|h|+0.6cm)，不再取绝对值 → 负值点画在左半轴）
   const pos = rec.list.filter((r) => r.h > 0).map((r) => ({ x: hEffOf(r.h), y: r.T }));
-  const neg = rec.list.filter((r) => r.h < 0).map((r) => ({ x: hEffOf(r.h), y: r.T }));   // 负值：h_eff 已带符号
+  const neg = rec.list.filter((r) => r.h < 0).map((r) => ({ x: -hEffOf(r.h), y: r.T }));
   chart1.opts.xLabel = 'h / m'; chart1.opts.yLabel = 'T / s';
   chart1.opts.autoScale = false;
   chart1.opts.xMin = -0.30; chart1.opts.xMax = 0.30;
@@ -437,13 +430,6 @@ function bind() {
     bench.setH(v / 100);
   });
   sl('[data-slider="Tcut"]', 'Tcut');
-  sl('[data-slider="screw"]', 'screwMm', (v) => {
-    v = clamp(v, 0, 10);
-    state.screwMm = v;
-    INSTR.screwPos = v / 1000;
-    bench.setScrewPos(v);
-    renderAll();
-  });
   sl('[data-slider="gateX"]', 'gateX', (v) => { bench.setGate(v / 1000, undefined, undefined); });
   sl('[data-slider="gateY"]', 'gateY', (v) => { bench.setGate(undefined, v / 1000, undefined); });
   sl('[data-slider="gateZ"]', 'gateZ', (v) => {
@@ -614,9 +600,6 @@ function init() {
 
   const hEl = $('[data-slider="h"]'); if (hEl) hEl.value = String(state.h);
   const tEl = $('[data-slider="Tcut"]'); if (tEl) tEl.value = String(state.Tcut);
-  const scEl = $('[data-slider="screw"]'); if (scEl) scEl.value = String(state.screwMm);
-  INSTR.screwPos = state.screwMm / 1000;
-  bench.setScrewPos(state.screwMm);
 
   bind();
   bench.setH(state.h / 100);

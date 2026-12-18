@@ -28,10 +28,6 @@ const D2R = Math.PI / 180;
 const ROD_L = INSTR.rodL;          // 0.60
 const ROD_W = 0.046;              // 摆杆宽
 const ROD_T = 0.006;              // 摆杆厚
-/** ★ 正向调节螺钉（小配重）：从 +x 侧面沿杆宽方向**径向**拧入，位置 y = ROD_L/2 − 10 mm 附近（正向端） */
-const SCREW_Y = ROD_L / 2 - 0.012;   // 螺钉轴线 y（离正向端 12 mm）
-const SCREW_R = 0.0022;              // 螺钉半径（M4 级）
-const SCREW_LEN0 = 0.010;            // 默认拧入长度（0~10 mm 可调 → 沿 +x 伸出 ROD_W/2 的可见段）
 const HOLE_R = 0.006;              // 圆孔半径（φ12 mm）★ 刀口托在孔的上边缘
 const KNIFE_H = 0.022;            // 刀口高（旧，保留）
 
@@ -513,32 +509,6 @@ export class FubaiBench {
     this.gcMark = gc;
     rodGroup.add(gc);
 
-    // ★ 正向调节螺钉（径向拧入 +x 侧面，y ≈ ROD_L/2−12mm）：可调 0~10 mm
-    const scrMat = this._metal(0xc8a44a, 0.4, 0.85);       // 黄铜色
-    const scrHeadMat = this._metal(0xa8873a, 0.45, 0.8);
-    const scrG = new THREE.Group();
-    scrG.position.set(0, SCREW_Y, 0);
-    // 螺杆沿 x（从 −x 穿入 → +x 伸出）；长度 = ROD_W/2 + 伸出量
-    // 螺杆：沿 x 从杆内(−ROD_W/2 附近)穿到杆外；默认伸出 5 mm → 外端在 +ROD_W/2+5mm
-    const scrRod = new THREE.Mesh(new THREE.CylinderGeometry(SCREW_R, SCREW_R, 0.030, 12), scrMat);
-    scrRod.rotation.z = Math.PI / 2;
-    scrRod.position.set(0, 0, 0);
-    scrRod.castShadow = true; scrRod.receiveShadow = true;
-    scrG.add(scrRod);
-    const scrHead = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0026, 16), scrHeadMat);
-    const scrWasher = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.0008, 16), this._metal(0x8a949e, 0.4, 0.7));
-    scrWasher.rotation.z = Math.PI / 2;
-    scrHead.rotation.z = Math.PI / 2;
-    scrHead.position.set(0, 0, 0);
-    scrHead.castShadow = true;
-    scrG.add(scrHead);
-    scrWasher.position.set(0, 0, 0);
-    scrWasher.castShadow = true;
-    scrG.add(scrWasher);
-    rodGroup.add(scrG);
-    this._screwGroup = scrG; this._screwRod = scrRod; this._screwHead = scrHead; this._screwWasher = scrWasher;
-    this.setScrewPos(5);
-
     // ★ 已去掉挡光针（图上摆杆一端的黑色小圆柱）：摆杆本身摆过来挡住光电门光束即可
 
     // ★ 已去掉悬点孔的黄色高亮环（图中的黄圈）
@@ -742,18 +712,6 @@ export class FubaiBench {
 
   _updateRodVisual() {
     if (!this.rodGroup) return;
-  }
-
-  /** ★ 调节螺钉位置 s（mm，0~10）：改变螺杆/钉头沿 +x 的伸出量（0 → 几乎与杆面平，10 → 伸出 10 mm 一侧） */
-  setScrewPos(mm) {
-    if (!this._screwGroup) return;
-    const s = Math.min(10, Math.max(0, mm)) / 1000;
-    // 杆半宽 = ROD_W/2（0.023）；钉头外端 = ROD_W/2 + s（s=0 → 平齐）
-    const headX = ROD_W / 2 + s;
-    this._screwHead.position.x = headX;
-    if (this._screwWasher) this._screwWasher.position.x = headX - 0.0016;
-    // 螺杆长 0.030，右端 = headX − 0.0012（埋进头里）→ 中心 = 右端 − 0.015
-    this._screwRod.position.x = headX - 0.0012 - 0.015;
   }
 
   // ═══════════════════════════════════════ 光电门（摆杆侧面，开口朝摆杆，检测处水平，三向可调）

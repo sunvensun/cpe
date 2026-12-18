@@ -42,13 +42,6 @@ export const INSTR = {
   timerRes: 0.001,
   /** 摆杆刻度尺的分辨率：1 mm */
   rulerRes: 0.001,
-  /* ★ 正向调节螺钉（小配重，破坏对称）：从摆杆侧面沿杆宽方向径向拧入，位置可调 0~10 mm
-   *   screwM：螺钉质量 2 g；screwPos：螺钉离杆几何中心的距离（正向，m，0~0.010） */
-  screwM: 0.002,            // 2 g
-  screwPos: 0.005,          // 默认 5 mm（0~10 mm 可调）
-  screwPosMin: 0.0,
-  screwPosMax: 0.010,
-  rodMass: 0.250,           // 摆杆质量 kg（取 0.25，使 2 g 螺钉的偏移 δ≈0.04 mm 可测）
 };
 
 export const TAU = Math.PI * 2;
@@ -64,31 +57,10 @@ export function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 /* ═══════════════════════════════ 物理量 */
 
-/** 回转半径平方 R_G² = I_G/m（细杆：L²/12；默认不含螺钉） */
+/** 回转半径平方 R_G² = I_G/m（细杆：L²/12） */
 export function Rg2() { return INSTR.rodL * INSTR.rodL / 12; }
 /** 回转半径 R_G = L/√12（细杆约 0.1732 m） */
 export function Rg() { return Math.sqrt(Rg2()); }
-
-/* ═══════════════════════════ ★ 正向调节螺钉（配重） */
-/** 螺钉配重：m_s（kg）在正向（+）离杆几何中心 s（m）处；返回质心偏移 δ = m_s·s/(m+m_s) */
-export function screwOffset(m = INSTR.screwM, s = INSTR.screwPos, m0 = INSTR.rodMass) {
-  return (m * s) / (m0 + m);
-}
-/** 含螺钉后的回转半径平方（绕**新质心 G**）：R_G² = [I_G0 + m0·δ² + m_s·(s−δ)²] / (m0+m_s) */
-export function Rg2WithScrew(m = INSTR.screwM, s = INSTR.screwPos, m0 = INSTR.rodMass) {
-  const d = screwOffset(m, s, m0);
-  const IG0 = m0 * INSTR.rodL * INSTR.rodL / 12;
-  return (IG0 + m0 * d * d + m * (s - d) * (s - d)) / (m0 + m);
-}
-/**
- * ★ 带符号的「悬点 O 到质心 G」距离（含螺钉偏移）：
- *   孔心在刻度 hk（带符号，+ 在重心一侧），h_eff = sgn(hk)·(|hk| + R) + δ  （δ 朝正向 +）
- *   → 正向挂孔时悬点到 G 的距离略短（G 被螺钉拉向 + 方）；负向时略长 → 曲线不再对称。
- */
-export function hEffSigned(hk) {
-  const sgn = hk >= 0 ? 1 : -1;
-  return sgn * (Math.abs(hk) + INSTR.holeR) + screwOffset();
-}
 
 /** 摆杆上所有孔位 h（m，带正负号）：+4~+28、−4~−28 */
 export function holes() {
@@ -111,7 +83,7 @@ export function hEff(hk) { return Math.abs(hk) + INSTR.holeR; }
 export function periodOf(h, g = INSTR.g) {
   const a = Math.abs(h);
   if (a <= 1e-9) return Infinity;
-  return TAU * Math.sqrt((Rg2WithScrew() + a * a) / (g * a));
+  return TAU * Math.sqrt((Rg2() + a * a) / (g * a));
 }
 
 /** 等值单摆长 L_等 = R_G²/h + h（共轭两孔之和） */
