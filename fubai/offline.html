@@ -1482,6 +1482,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             </div>
           </div>
           <div class="judge" data-t-judge="j-hole">孔心在重心 G 下方 4.0 cm · 悬点（孔上缘）距 G 4.6 cm</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">正向调节螺钉位置 s（配重 2 g，0~10 mm）</span><span class="ctrl-val"><b data-t="screw-val">5</b> <i>mm</i></span></label>
+            <input type="range" data-slider="screw" min="0" max="10" step="1" value="5" />
+          </div>
         </section>
 
         <section class="ctrl-group">
@@ -1519,6 +1523,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <tr><td>孔距</td><td class="mono"><b>2</b> <i>cm</i></td></tr>
               <tr><td>摆幅 θ₀</td><td class="mono"><b>5.0</b> <i>°</i></td></tr>
               <tr><td>毫秒计分辨率</td><td class="mono"><b>0.001</b> <i>s</i></td></tr>
+              <tr><td>调节螺钉（配重）</td><td class="mono"><b>2</b> <i>g · 0~10 mm（正向）</i></td></tr>
             </tbody>
           </table>
           <p class="mnote">按均匀细杆建模：I<sub>G</sub>/m = L²/12，T = 2π√(I<sub>G</sub>/m + h²)/(g·h)。</p>
@@ -57542,6 +57547,13 @@ const INSTR = {
   timerRes: 0.001,
   /** 摆杆刻度尺的分辨率：1 mm */
   rulerRes: 0.001,
+  /* ★ 正向调节螺钉（小配重，破坏对称）：从摆杆侧面沿杆宽方向径向拧入，位置可调 0~10 mm
+   *   screwM：螺钉质量 2 g；screwPos：螺钉离杆几何中心的距离（正向，m，0~0.010） */
+  screwM: 0.002,            // 2 g
+  screwPos: 0.005,          // 默认 5 mm（0~10 mm 可调）
+  screwPosMin: 0.0,
+  screwPosMax: 0.010,
+  rodMass: 0.250,           // 摆杆质量 kg（取 0.25，使 2 g 螺钉的偏移 δ≈0.04 mm 可测）
 };
 
 const TAU = Math.PI * 2;
@@ -57557,10 +57569,31 @@ function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 /* ═══════════════════════════════ 物理量 */
 
-/** 回转半径平方 R_G² = I_G/m（细杆：L²/12） */
+/** 回转半径平方 R_G² = I_G/m（细杆：L²/12；默认不含螺钉） */
 function Rg2() { return INSTR.rodL * INSTR.rodL / 12; }
 /** 回转半径 R_G = L/√12（细杆约 0.1732 m） */
 function Rg() { return Math.sqrt(Rg2()); }
+
+/* ═══════════════════════════ ★ 正向调节螺钉（配重） */
+/** 螺钉配重：m_s（kg）在正向（+）离杆几何中心 s（m）处；返回质心偏移 δ = m_s·s/(m+m_s) */
+function screwOffset(m = INSTR.screwM, s = INSTR.screwPos, m0 = INSTR.rodMass) {
+  return (m * s) / (m0 + m);
+}
+/** 含螺钉后的回转半径平方（绕**新质心 G**）：R_G² = [I_G0 + m0·δ² + m_s·(s−δ)²] / (m0+m_s) */
+function Rg2WithScrew(m = INSTR.screwM, s = INSTR.screwPos, m0 = INSTR.rodMass) {
+  const d = screwOffset(m, s, m0);
+  const IG0 = m0 * INSTR.rodL * INSTR.rodL / 12;
+  return (IG0 + m0 * d * d + m * (s - d) * (s - d)) / (m0 + m);
+}
+/**
+ * ★ 带符号的「悬点 O 到质心 G」距离（含螺钉偏移）：
+ *   孔心在刻度 hk（带符号，+ 在重心一侧），h_eff = sgn(hk)·(|hk| + R) + δ  （δ 朝正向 +）
+ *   → 正向挂孔时悬点到 G 的距离略短（G 被螺钉拉向 + 方）；负向时略长 → 曲线不再对称。
+ */
+function hEffSigned(hk) {
+  const sgn = hk >= 0 ? 1 : -1;
+  return sgn * (Math.abs(hk) + INSTR.holeR) + screwOffset();
+}
 
 /** 摆杆上所有孔位 h（m，带正负号）：+4~+28、−4~−28 */
 function holes() {
@@ -57583,7 +57616,7 @@ function hEff(hk) { return Math.abs(hk) + INSTR.holeR; }
 function periodOf(h, g = INSTR.g) {
   const a = Math.abs(h);
   if (a <= 1e-9) return Infinity;
-  return TAU * Math.sqrt((Rg2() + a * a) / (g * a));
+  return TAU * Math.sqrt((Rg2WithScrew() + a * a) / (g * a));
 }
 
 /** 等值单摆长 L_等 = R_G²/h + h（共轭两孔之和） */
@@ -57790,7 +57823,7 @@ function stats(arr) {
   return { n, mean, sd };
 }
 
-return { INSTR: INSTR, TAU: TAU, deg: deg, rad: rad, fmt: fmt, clamp: clamp, Rg2: Rg2, Rg: Rg, holes: holes, hEff: hEff, periodOf: periodOf, equivLength: equivLength, minPoint: minPoint, conjugateForT: conjugateForT, thetaAt: thetaAt, omegaAt: omegaAt, isBlocked: isBlocked, gateTriggerTimes: gateTriggerTimes, measurePeriodTime: measurePeriodTime, makeRng: makeRng, measure: measure, roundTo: roundTo, quantTime: quantTime, linfit: linfit, fitT2h: fitT2h, gByConjugate: gByConjugate, reference: reference, relErr: relErr, stats: stats };
+return { INSTR: INSTR, TAU: TAU, deg: deg, rad: rad, fmt: fmt, clamp: clamp, Rg2: Rg2, Rg: Rg, screwOffset: screwOffset, Rg2WithScrew: Rg2WithScrew, hEffSigned: hEffSigned, holes: holes, hEff: hEff, periodOf: periodOf, equivLength: equivLength, minPoint: minPoint, conjugateForT: conjugateForT, thetaAt: thetaAt, omegaAt: omegaAt, isBlocked: isBlocked, gateTriggerTimes: gateTriggerTimes, measurePeriodTime: measurePeriodTime, makeRng: makeRng, measure: measure, roundTo: roundTo, quantTime: quantTime, linfit: linfit, fitT2h: fitT2h, gByConjugate: gByConjugate, reference: reference, relErr: relErr, stats: stats };
 })();
 
 // ────────── src/ui/theme.js ──────────
@@ -57955,6 +57988,10 @@ const D2R = Math.PI / 180;
 const ROD_L = INSTR.rodL;          // 0.60
 const ROD_W = 0.046;              // 摆杆宽
 const ROD_T = 0.006;              // 摆杆厚
+/** ★ 正向调节螺钉（小配重）：从 +x 侧面沿杆宽方向**径向**拧入，位置 y = ROD_L/2 − 10 mm 附近（正向端） */
+const SCREW_Y = ROD_L / 2 - 0.012;   // 螺钉轴线 y（离正向端 12 mm）
+const SCREW_R = 0.0022;              // 螺钉半径（M4 级）
+const SCREW_LEN0 = 0.010;            // 默认拧入长度（0~10 mm 可调 → 沿 +x 伸出 ROD_W/2 的可见段）
 const HOLE_R = 0.006;              // 圆孔半径（φ12 mm）★ 刀口托在孔的上边缘
 const KNIFE_H = 0.022;            // 刀口高（旧，保留）
 
@@ -58436,6 +58473,32 @@ class FubaiBench {
     this.gcMark = gc;
     rodGroup.add(gc);
 
+    // ★ 正向调节螺钉（径向拧入 +x 侧面，y ≈ ROD_L/2−12mm）：可调 0~10 mm
+    const scrMat = this._metal(0xc8a44a, 0.4, 0.85);       // 黄铜色
+    const scrHeadMat = this._metal(0xa8873a, 0.45, 0.8);
+    const scrG = new THREE.Group();
+    scrG.position.set(0, SCREW_Y, 0);
+    // 螺杆沿 x（从 −x 穿入 → +x 伸出）；长度 = ROD_W/2 + 伸出量
+    // 螺杆：沿 x 从杆内(−ROD_W/2 附近)穿到杆外；默认伸出 5 mm → 外端在 +ROD_W/2+5mm
+    const scrRod = new THREE.Mesh(new THREE.CylinderGeometry(SCREW_R, SCREW_R, 0.030, 12), scrMat);
+    scrRod.rotation.z = Math.PI / 2;
+    scrRod.position.set(0, 0, 0);
+    scrRod.castShadow = true; scrRod.receiveShadow = true;
+    scrG.add(scrRod);
+    const scrHead = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0026, 16), scrHeadMat);
+    const scrWasher = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.0008, 16), this._metal(0x8a949e, 0.4, 0.7));
+    scrWasher.rotation.z = Math.PI / 2;
+    scrHead.rotation.z = Math.PI / 2;
+    scrHead.position.set(0, 0, 0);
+    scrHead.castShadow = true;
+    scrG.add(scrHead);
+    scrWasher.position.set(0, 0, 0);
+    scrWasher.castShadow = true;
+    scrG.add(scrWasher);
+    rodGroup.add(scrG);
+    this._screwGroup = scrG; this._screwRod = scrRod; this._screwHead = scrHead; this._screwWasher = scrWasher;
+    this.setScrewPos(5);
+
     // ★ 已去掉挡光针（图上摆杆一端的黑色小圆柱）：摆杆本身摆过来挡住光电门光束即可
 
     // ★ 已去掉悬点孔的黄色高亮环（图中的黄圈）
@@ -58639,6 +58702,18 @@ class FubaiBench {
 
   _updateRodVisual() {
     if (!this.rodGroup) return;
+  }
+
+  /** ★ 调节螺钉位置 s（mm，0~10）：改变螺杆/钉头沿 +x 的伸出量（0 → 几乎与杆面平，10 → 伸出 10 mm 一侧） */
+  setScrewPos(mm) {
+    if (!this._screwGroup) return;
+    const s = Math.min(10, Math.max(0, mm)) / 1000;
+    // 杆半宽 = ROD_W/2（0.023）；钉头外端 = ROD_W/2 + s（s=0 → 平齐）
+    const headX = ROD_W / 2 + s;
+    this._screwHead.position.x = headX;
+    if (this._screwWasher) this._screwWasher.position.x = headX - 0.0016;
+    // 螺杆长 0.030，右端 = headX − 0.0012（埋进头里）→ 中心 = 右端 − 0.015
+    this._screwRod.position.x = headX - 0.0012 - 0.015;
   }
 
   // ═══════════════════════════════════════ 光电门（摆杆侧面，开口朝摆杆，检测处水平，三向可调）
@@ -59464,7 +59539,7 @@ const { FubaiBench } = __m_scene_bench;
 const { MiniChart } = __m_ui_chart;
 const { theme, applyTokens, savedTheme, saveTheme } = __m_ui_theme;
 const { INSTR, TAU, deg, rad, fmt, clamp, holes, periodOf, equivLength, Rg, Rg2,
-  thetaAt, measure, quantTime, linfit, fitT2h, gByConjugate, reference,
+  thetaAt, measure, quantTime, linfit, fitT2h, gByConjugate, reference, screwOffset,
   stats, relErr, } = __m_core_fubai;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -59479,6 +59554,7 @@ const state = {
   gateX: 0,             // 光电门左右偏移（mm）
   gateY: 0,             // 光电门上下偏移（mm，相对摆杆下端）
   gateZ: 0,             // 光电门前后偏移（mm，相对摆杆平面）
+  screwMm: 5,           // ★ 正向调节螺钉位置（mm，0~10，默认 5）
   // 运行时
   mode: 'idle',         // idle | swing（摆杆在摆）
   measuring: false,     // 计数器是否在测量
@@ -59531,9 +59607,14 @@ const expName = (k) => ({ measure: '测周期', fit: '拟合求 g', conj: '共�
 /** 当前 h（带符号，单位 m） */
 function hM() { return state.h / 100; }
 /** 当前悬点到重心的距离 |h|（m） = 孔位刻度 + 孔半径（刀口托在孔上缘） */
-function hAbs() { return Math.abs(state.h) / 100 + INSTR.holeR; }
+function hAbs() { return Math.abs(hEffOf(state.h)); }   // ★ 带螺钉偏移的 |h_eff|（周期随之略变）
 /** 孔位刻度（cm）→ 悬点到重心的距离 h（m） */
-function hEffOf(hcm) { return Math.abs(hcm) / 100 + INSTR.holeR; }
+/**
+ * ★ 悬点 O 到质心 G 的**带符号**距离（含正向螺钉配重偏移 δ）：
+ *   h_eff = sgn(h)·(|h|/100 + R) + δ；δ = screwOffset()（螺钉 2 g、位置可调 0~10 mm）
+ *   → 正向与负向不再完全对称（T–h 两支、T²h–h² 分组拟合都能看出）。
+ */
+function hEffOf(hcm) { return (hcm >= 0 ? 1 : -1) * (Math.abs(hcm) / 100 + INSTR.holeR) + screwOffset(); }
 
 // ═══════════════════════════════════════ 动画主循环（墙钟驱动）
 let lastFrame = performance.now();
@@ -59745,6 +59826,7 @@ function renderLive() {
   setT('rd-t', fmt(state.simT, 3));
   setT('rd-pass', String(state.pass));
   setT('nbtn', String(state.n));
+  setT('screw-val', String(state.screwMm));
   // 计数器显示：--/n → 00/n, 01/n … → 平均周期 ms（完成）
   // ★ 「/10」「/30」后缀始终跟着当前次数 n；★ ms 取整到 1 ms（0.1 ms 精度不要）
   const suf = '/' + state.n;
@@ -59795,7 +59877,7 @@ function renderCharts() {
   // ── T–h 曲线（x = h/m，y = T/s）★ 实测按 h 的正负分**两支**：h>0 一支（青）、h<0 一支（红）
   //   （x 用带符号的悬点距离 h_eff = ±(|h|+0.6cm)，不再取绝对值 → 负值点画在左半轴）
   const pos = rec.list.filter((r) => r.h > 0).map((r) => ({ x: hEffOf(r.h), y: r.T }));
-  const neg = rec.list.filter((r) => r.h < 0).map((r) => ({ x: -hEffOf(r.h), y: r.T }));
+  const neg = rec.list.filter((r) => r.h < 0).map((r) => ({ x: hEffOf(r.h), y: r.T }));   // 负值：h_eff 已带符号
   chart1.opts.xLabel = 'h / m'; chart1.opts.yLabel = 'T / s';
   chart1.opts.autoScale = false;
   chart1.opts.xMin = -0.30; chart1.opts.xMax = 0.30;
@@ -59879,6 +59961,13 @@ function bind() {
     bench.setH(v / 100);
   });
   sl('[data-slider="Tcut"]', 'Tcut');
+  sl('[data-slider="screw"]', 'screwMm', (v) => {
+    v = clamp(v, 0, 10);
+    state.screwMm = v;
+    INSTR.screwPos = v / 1000;
+    bench.setScrewPos(v);
+    renderAll();
+  });
   sl('[data-slider="gateX"]', 'gateX', (v) => { bench.setGate(v / 1000, undefined, undefined); });
   sl('[data-slider="gateY"]', 'gateY', (v) => { bench.setGate(undefined, v / 1000, undefined); });
   sl('[data-slider="gateZ"]', 'gateZ', (v) => {
@@ -60049,6 +60138,9 @@ function init() {
 
   const hEl = $('[data-slider="h"]'); if (hEl) hEl.value = String(state.h);
   const tEl = $('[data-slider="Tcut"]'); if (tEl) tEl.value = String(state.Tcut);
+  const scEl = $('[data-slider="screw"]'); if (scEl) scEl.value = String(state.screwMm);
+  INSTR.screwPos = state.screwMm / 1000;
+  bench.setScrewPos(state.screwMm);
 
   bind();
   bench.setH(state.h / 100);

@@ -75,6 +75,10 @@
             </div>
           </div>
           <div class="judge" data-t-judge="j-hole">孔心在重心 G 下方 4.0 cm · 悬点（孔上缘）距 G 4.6 cm</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">正向调节螺钉位置 s（配重 2 g，0~10 mm）</span><span class="ctrl-val"><b data-t="screw-val">5</b> <i>mm</i></span></label>
+            <input type="range" data-slider="screw" min="0" max="10" step="1" value="5" />
+          </div>
         </section>
 
         <section class="ctrl-group">
@@ -112,6 +116,7 @@
               <tr><td>孔距</td><td class="mono"><b>2</b> <i>cm</i></td></tr>
               <tr><td>摆幅 θ₀</td><td class="mono"><b>5.0</b> <i>°</i></td></tr>
               <tr><td>毫秒计分辨率</td><td class="mono"><b>0.001</b> <i>s</i></td></tr>
+              <tr><td>调节螺钉（配重）</td><td class="mono"><b>2</b> <i>g · 0~10 mm（正向）</i></td></tr>
             </tbody>
           </table>
           <p class="mnote">按均匀细杆建模：I<sub>G</sub>/m = L²/12，T = 2π√(I<sub>G</sub>/m + h²)/(g·h)。</p>
