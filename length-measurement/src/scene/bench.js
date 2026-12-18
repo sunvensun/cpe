@@ -61,109 +61,132 @@ function scaleTexture(totalMm, pxPerMm, height, unitLabel) {
   });
 }
 
-/** 游标卡尺主尺：刻线贴近量爪一侧（贴图下沿），数字按 cm 标在上方 */
+/** 钢件拉丝底 */
+function brushed(c, w, h, top, mid, bot) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, top); g.addColorStop(0.55, mid); g.addColorStop(1, bot);
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.globalAlpha = 0.05; c.strokeStyle = '#ffffff'; c.lineWidth = 1;
+  for (let y = 2; y < h; y += 5) { c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(w, y + 0.5); c.stroke(); }
+  c.globalAlpha = 1;
+}
+
+/**
+ * 游标卡尺主尺（贴图 16 mm 宽 ↔ 尺身 z 向 16 mm）：
+ * 数字在上方（远侧），刻线从靠观察者的基线向上伸——长线 10 mm、中线 5 mm、短线 1 mm。
+ */
 function caliperScaleTexture(totalMm, pxPerMm, height) {
   return canvasTex(totalMm * pxPerMm, height, (c, w, h) => {
-    c.fillStyle = '#c9d3da'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#16232b'; c.fillStyle = '#16232b';
-    c.textAlign = 'center'; c.textBaseline = 'bottom';
-    c.font = `600 ${Math.round(pxPerMm * 1.35)}px "JetBrains Mono", Consolas, monospace`;
-    for (let mm = 0; mm <= totalMm; mm++) {
-      const x = mm * pxPerMm;
-      const big = mm % 10 === 0, mid = mm % 5 === 0;
-      c.lineWidth = big ? 2.2 : mid ? 1.6 : 1;
-      c.beginPath();
-      c.moveTo(x, h);
-      c.lineTo(x, h - (big ? h * 0.50 : mid ? h * 0.34 : h * 0.20));
-      c.stroke();
-      if (big) c.fillText(String(mm / 10), x, h - h * 0.56);
-    }
-    c.font = `600 ${Math.round(pxPerMm * 1.1)}px sans-serif`;
-    c.fillText('cm  0.02 mm', w - pxPerMm * 26, h * 0.16);
-  });
-}
-
-/** 游标：50 格 × 0.98 mm，刻线从靠主尺的上沿起，每 5 格标 0…9 */
-function vernierTexture() {
-  const px = 20;
-  return canvasTex(INSTR.caliper.vernierDivs * 0.98 * px, 150, (c, w, h) => {
-    c.fillStyle = '#b9c5ce'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#16232b'; c.fillStyle = '#16232b';
-    c.textAlign = 'center'; c.textBaseline = 'top';
-    c.font = '600 20px "JetBrains Mono", Consolas, monospace';
-    for (let i = 0; i <= 50; i++) {
-      const x = i * 0.98 * px;
-      const big = i % 5 === 0;
-      c.lineWidth = big ? 2.4 : 1.4;
-      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, big ? 62 : 40); c.stroke();
-      if (big && i < 50) c.fillText(String(i / 5), x, 70);
-    }
-  });
-}
-
-/** 套筒刻度窗：上排整毫米、下排半毫米，基线在中间 */
-function sleeveTexture() {
-  return canvasTex(1200, 260, (c, w, h) => {
-    c.fillStyle = '#c8d2da'; c.fillRect(0, 0, w, h);
-    const base = h * 0.52;
-    c.strokeStyle = '#16232b'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(0, base); c.lineTo(w, base); c.stroke();
-    c.fillStyle = '#16232b'; c.textAlign = 'center';
-    c.font = '600 42px "JetBrains Mono", Consolas, monospace';
-    const px = 48;   // 1 mm = 48 px（贴图覆盖 25 mm）
-    for (let mm = 0; mm <= 25; mm++) {
-      const x = mm * px;
-      c.lineWidth = mm % 5 === 0 ? 3.4 : 2.2;
-      c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - (mm % 5 === 0 ? 74 : 54)); c.stroke();
-      if (mm % 5 === 0) c.fillText(String(mm), x, base - 118);
-      if (mm < 25) {
-        c.lineWidth = 2;
-        c.beginPath(); c.moveTo(x + px / 2, base); c.lineTo(x + px / 2, base + 48); c.stroke();
-      }
-    }
-    c.font = '600 26px sans-serif';
-    c.fillText('mm', w - 70, h - 16);
-  });
-}
-
-/** 微分筒圆周：横向 50 格，纵向是轴向；每 5 格标数 */
-function drumTexture() {
-  return canvasTex(1024, 320, (c, w, h) => {
-    c.fillStyle = '#b7c2cb'; c.fillRect(0, 0, w, h);
+    brushed(c, w, h, '#bcc8d1', '#aebbc5', '#9aa8b3');
     c.strokeStyle = '#16232b'; c.fillStyle = '#16232b';
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const sx = w / 50;
-    for (let i = 0; i < 50; i++) {
-      const x = (i + 0.5) * sx;
-      const big = i % 5 === 0;
-      c.lineWidth = big ? 3.2 : 1.8;
-      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, big ? h * 0.30 : h * 0.18); c.stroke();
+    const base = h * 0.88;
+    for (let mm = 0; mm <= totalMm; mm++) {
+      const x = Math.max(1.6, Math.min(w - 1.6, mm * pxPerMm));
+      const big = mm % 10 === 0, mid = mm % 5 === 0;
+      c.lineWidth = big ? 2.5 : mid ? 1.7 : 1.05;
+      c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - (big ? h * 0.36 : mid ? h * 0.24 : h * 0.15)); c.stroke();
       if (big) {
-        c.font = '600 38px "JetBrains Mono", Consolas, monospace';
-        c.fillText(String(i), x, h * 0.52);
+        c.font = `600 ${Math.round(pxPerMm * 1.85)}px "JetBrains Mono", Consolas, monospace`;
+        c.fillText(String(mm / 10), x, h * 0.29);
       }
     }
-    c.fillStyle = '#8c99a3'; c.fillRect(0, h * 0.78, w, 3);
+    c.font = `600 ${Math.round(pxPerMm * 1.25)}px sans-serif`;
+    c.textAlign = 'right';
+    c.fillText('cm  0.02 mm', w - pxPerMm * 5, h * 0.2);
   });
 }
 
-/** 微分筒滚花 / 棘轮滚花：交叉网纹 */
+/** 游标：50 格 × 0.98 mm；贴图 50 mm 宽，左右各留 0.5 mm，0 刻线在 0.5 mm 处 */
+function vernierTexture() {
+  const px = 20, W = 50 * px, H = 120;
+  return canvasTex(W, H, (c, w, h) => {
+    brushed(c, w, h, '#b9c5ce', '#aab7c1', '#96a4b0');
+    c.strokeStyle = '#16232b'; c.fillStyle = '#16232b';
+    c.textAlign = 'center'; c.textBaseline = 'top';
+    c.font = `600 ${Math.round(px * 1.3)}px "JetBrains Mono", Consolas, monospace`;
+    for (let i = 0; i <= 50; i++) {
+      const x = (0.5 + i * 0.98) * px;
+      const big = i % 5 === 0;
+      c.lineWidth = big ? 2.4 : 1.5;
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, big ? 38 : 24); c.stroke();
+      if (big) c.fillText(i === 50 ? '0' : String(i / 5), x, 45);
+    }
+  });
+}
+
+/**
+ * 套筒轴向刻度（贴在套筒朝观察者的上半圈曲面片 a ∈ [-0.2, 1.4] rad，基准线在 0.6 rad 朝上前方）：
+ * canvas x = 轴向 30 mm（80 px/mm，贴图左端 = 套筒 x 0.0345 → 0 刻线在 1 mm 处）；
+ * canvas y 上 = 筒顶侧、下 = 朝观察者下侧；整毫米线向上伸、半毫米线向下伸。
+ */
+function sleeveScaleTexture() {
+  // 面片弧长 1.6 rad × r 6.92 mm = 11.07 mm ↔ 高 886 px，与轴向 80 px/mm 等比
+  const px = 80, W = 30 * px, H = 886;
+  return canvasTex(W, H, (c, w, h) => {
+    brushed(c, w, h, '#bcc6cf', '#d2dbe1', '#9fabb6');
+    const datum = Math.round(h * 0.5);
+    c.strokeStyle = '#16232b'; c.fillStyle = '#16232b';
+    c.lineWidth = 12;
+    c.beginPath(); c.moveTo(0, datum); c.lineTo(w, datum); c.stroke();
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.font = '600 112px "JetBrains Mono", Consolas, monospace';
+    for (let mm = 0; mm <= 27; mm++) {
+      const x = (mm + 1) * px;
+      const big = mm % 5 === 0;
+      c.lineWidth = big ? 13 : 9;
+      c.beginPath(); c.moveTo(x, datum); c.lineTo(x, datum - (big ? 208 : 132)); c.stroke();
+      if (big) c.fillText(String(mm), x, datum - 232);
+      if (mm <= 26) {
+        c.lineWidth = 9;
+        c.beginPath(); c.moveTo(x + px / 2, datum); c.lineTo(x + px / 2, datum + 124); c.stroke();
+      }
+    }
+  });
+}
+
+/**
+ * 微分筒斜切面刻度（整圈 50 格）：canvas x = 轴向（斜面宽 6 mm），canvas y = 圆周；
+ * y = 0.5h 处是「朝正上方」的第 0 格，往下 y 增大 = 往观察者一侧（格号递增）。
+ */
+function drumScaleTexture() {
+  // 斜面斜宽 7.57 mm × 周长 53.4 mm ↔ 480×3400（≈64 px/mm 等比；原先横向仅 14 px/mm，数字被拉长）
+  const W = 480, H = 3400;
+  return canvasTex(W, H, (c, w, h) => {
+    brushed(c, w, h, '#b6c1ca', '#d5dde3', '#98a5b0');
+    c.strokeStyle = '#16232b'; c.fillStyle = '#16232b';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '700 176px "JetBrains Mono", Consolas, monospace';
+    for (let i = 0; i < 50; i++) {
+      const big = i % 5 === 0;
+      for (const dy of [0, -h]) {
+        const y = (0.5 + i / 50) * h + dy;
+        if (y < -80 || y > h + 80) continue;
+        c.lineWidth = big ? 3.6 : 2.2;
+        c.beginPath(); c.moveTo(8, y); c.lineTo(big ? 160 : 112, y); c.stroke();
+        if (big) c.fillText(String(i), 316, y);
+      }
+    }
+  });
+}
+
+/** 微分筒滚花 / 棘轮滚花：480×240 可无缝平铺的斜交网纹 */
 function knurlTexture() {
-  return canvasTex(512, 256, (c, w, h) => {
-    c.fillStyle = '#aab5bf'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#6f7d88'; c.lineWidth = 2.2;
-    for (let i = -h; i < w + h; i += 15) {
+  return canvasTex(480, 240, (c, w, h) => {
+    c.fillStyle = '#8f9ca7'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#43505b'; c.lineWidth = 2.8;
+    for (let i = -h; i < w + h; i += 16) {
       c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke();
       c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke();
     }
-    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(0, 0, w, h * 0.5);
+    c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(0, 0, w, h * 0.45);
   });
 }
 
 /** 千分尺铸钢尺架的细密麻点表面 */
 function castTexture() {
   return canvasTex(256, 256, (c, w, h) => {
-    c.fillStyle = '#98a3ab'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#7f8a94'; c.fillRect(0, 0, w, h);
     let seed = 20261218;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
     for (let i = 0; i < 2600; i++) {
@@ -173,20 +196,62 @@ function castTexture() {
   });
 }
 
-/** 千分尺黑色护板上的丝印（不复制原厂商标，只保留结构感） */
-function panelTexture() {
-  return canvasTex(320, 160, (c, w, h) => {
-    c.fillStyle = '#14191e'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#e6edf2'; c.fillStyle = '#e6edf2';
-    c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 7;
-    c.beginPath();
-    c.moveTo(62, 34); c.lineTo(62, 126);
-    c.moveTo(62, 82); c.lineTo(108, 36);
-    c.moveTo(70, 76); c.lineTo(116, 126);
-    c.stroke();
-    c.font = '600 24px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText('0.01 mm', 224, 104);
+/** 卡尺固定量爪上的品牌丝印（不照抄原厂图形，只做小徽标 + 字条） */
+function brandTexture() {
+  return canvasTex(300, 160, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = '#18222a'; c.lineWidth = 10; c.lineCap = 'round';
+    c.beginPath(); c.ellipse(w * 0.5, h * 0.34, 44, 28, -0.5, 0.5, Math.PI * 1.7); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.5 - 34, h * 0.52); c.lineTo(w * 0.5 + 28, h * 0.2); c.stroke();
+    c.fillStyle = '#18222a'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '700 30px "Microsoft YaHei", sans-serif';
+    c.fillText('卡夫威尔', w * 0.5, h * 0.8);
   });
+}
+
+/** 千分尺黑色护板上的白色徽标 + 椭圆字牌 */
+function emblemTexture() {
+  return canvasTex(320, 200, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = '#eef3f6'; c.fillStyle = '#eef3f6';
+    c.lineWidth = 11; c.lineCap = 'round';
+    c.beginPath(); c.arc(w * 0.5, 62, 42, -2.5, 1.1); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.5 - 34, 88); c.lineTo(w * 0.5 + 28, 36); c.stroke();
+    c.beginPath(); c.ellipse(w * 0.5, 154, 66, 22, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#14191d'; c.font = '700 24px "Microsoft YaHei", sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('卡夫威尔', w * 0.5, 155);
+  });
+}
+
+/**
+ * 沿 x 轴的圆柱 / 圆锥面片（x0→x1 半径 r0→r1；圆周角 a0→a1）。
+ * 角度 a 从 +y（正上方）向 +z（朝观察者）为正：点 = (x, r cos a, r sin a)。
+ * uv：u 沿轴向（canvas x = 轴向），v=1−j/segA（flipY 后 canvas 顶部 = a0，底部 = a1）。
+ */
+function ringGeometry(x0, x1, r0, r1, a0, a1, segX = 1, segA = 64) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= segX; i++) {
+    const u = i / segX, x = x0 + (x1 - x0) * u, r = r0 + (r1 - r0) * u;
+    for (let j = 0; j <= segA; j++) {
+      const v = j / segA, a = a0 + (a1 - a0) * v;
+      pos.push(x, r * Math.cos(a), r * Math.sin(a));
+      uv.push(u, 1 - v);
+    }
+  }
+  const row = segA + 1;
+  for (let i = 0; i < segX; i++) {
+    for (let j = 0; j < segA; j++) {
+      const a = i * row + j, b = a + row;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 /* ══════════════════════════ 场景 */
@@ -297,11 +362,8 @@ export class LengthBench {
     return m;
   }
 
-  /** 在 x–z 平面画多边形并沿 −y 挤出（量爪、C 形尺架都平放在台面上） */
-  _plate(points, thickness, mat, parent, yTop) {
-    const shape = new THREE.Shape();
-    points.forEach(([x, z], i) => (i ? shape.lineTo(x, z) : shape.moveTo(x, z)));
-    shape.closePath();
+  /** 任意 Shape 在 x–z 平面内沿 −y 挤出（底 = yTop − thickness） */
+  _extrudeShape(shape, thickness, mat, parent, yTop) {
     const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
     const m = new THREE.Mesh(geo, mat);
     m.rotation.x = Math.PI / 2;   // 局部 (x, y) → 世界 (x, z)，挤出方向 → −y
@@ -309,6 +371,31 @@ export class LengthBench {
     m.castShadow = true; m.receiveShadow = true;
     parent.add(m);
     return m;
+  }
+
+  /** 在 x–z 平面画多边形并沿 −y 挤出（量爪、C 形尺架都平放在台面上） */
+  _plate(points, thickness, mat, parent, yTop) {
+    const shape = new THREE.Shape();
+    points.forEach(([x, z], i) => (i ? shape.lineTo(x, z) : shape.moveTo(x, z)));
+    shape.closePath();
+    return this._extrudeShape(shape, thickness, mat, parent, yTop);
+  }
+
+  /** 沿 x 轴的圆柱 / 圆台：rRight 在 +x 端，rLeft 在 −x 端 */
+  _cylX(parent, rRight, rLeft, len, mat, xCenter, y = 0, z = 0, seg = 40) {
+    const m = this._mesh(new THREE.CylinderGeometry(rRight, rLeft, len, seg), mat, parent, xCenter, y, z);
+    m.rotation.z = -Math.PI / 2;
+    return m;
+  }
+
+  /** 十字槽盘头螺钉（顶面在 yTop） */
+  _screw(parent, x, z, yTop, r = 0.0022, mat) {
+    this._mesh(new THREE.CylinderGeometry(r, r, 0.0011, 20), mat, parent, x, yTop + 0.00055, z);
+    const slot = new THREE.MeshStandardMaterial({ color: 0x10171d, roughness: 0.7, metalness: 0.3 });
+    for (const a of [0.5, 0.5 + Math.PI / 2]) {
+      const s = this._mesh(new THREE.BoxGeometry(r * 1.5, 0.00035, r * 0.34), slot, parent, x, yTop + 0.00116, z);
+      s.rotation.y = a;
+    }
   }
 
   _buildTable() {
@@ -356,214 +443,248 @@ export class LengthBench {
     this.rulerEdge.position.set(0.05, 0.0102, 0.002); g.add(this.rulerEdge);
   }
 
-  // ─────────────────────── 02 游标卡尺（平放；量爪朝观察者 +z）
+  // ─────────────────────── 02 游标卡尺（平放台面；外量爪朝 +z、内量爪朝 −z）
   _buildCaliper() {
     const g = new THREE.Group();
     g.position.set(...ORIGIN.caliper);
     this.scene.add(g);
     this.caliperGroup = g;
 
-    const steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.32, metalness: 0.85 });
-    const dark = new THREE.MeshStandardMaterial({ color: STEEL_D, roughness: 0.40, metalness: 0.80 });
-    const carbide = new THREE.MeshStandardMaterial({ color: 0xeef3f6, roughness: 0.24, metalness: 0.35 });
-    const screw = new THREE.MeshStandardMaterial({ color: 0x4d5a64, roughness: 0.35, metalness: 0.9 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0xa7b3bd, roughness: 0.36, metalness: 0.84 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xb4c0ca, roughness: 0.30, metalness: 0.88 });
+    const jawMat = new THREE.MeshStandardMaterial({ color: 0x93a0ab, roughness: 0.40, metalness: 0.82 });
+    const carbide = new THREE.MeshStandardMaterial({ color: 0xf1f4f6, roughness: 0.22, metalness: 0.30 });
+    const screw = new THREE.MeshStandardMaterial({ color: 0x2c363f, roughness: 0.45, metalness: 0.85 });
+    const knurl = (ru = 1, rv = 1) => {
+      const t = knurlTexture();
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ru, rv);
+      return new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.48, metalness: 0.62 });
+    };
 
-    // 尺身：0 ~ 220 mm，主尺零线在 x = 0.012（与固定外量爪测量面重合）
-    this._mesh(new THREE.BoxGeometry(0.220, 0.010, 0.026), steel, g, 0.110, 0.012, 0);
+    /* 尺身（16 mm 宽 × 5 mm 厚，底面贴台面 y = 0）——主尺 0 刻线在 x = 0.012 */
+    this._mesh(new THREE.BoxGeometry(0.172, 0.005, 0.016), steel, g, 0.082, 0.0025, 0);
     const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.200, 0.020),
-      new THREE.MeshBasicMaterial({ map: caliperScaleTexture(200, 10, 150) }),
+      new THREE.PlaneGeometry(0.150, 0.016),
+      new THREE.MeshBasicMaterial({ map: caliperScaleTexture(150, 10, 160) }),
     );
     face.rotation.x = -Math.PI / 2;
-    face.position.set(0.112, 0.0172, 0);
+    face.position.set(0.087, 0.00515, 0);
     g.add(face);
 
-    // 固定外量爪（+z 下爪，白刃朝内）与内量爪（−z 上爪，向左外张）
+    /* 固定部分：根部基板（略厚于尺身）+ 外量爪（白刃）+ 内量爪（尖叶） */
     this._plate([
-      [-0.004, 0.010], [0.012, 0.010], [0.012, 0.076], [0.004, 0.086],
-      [-0.012, 0.062], [-0.012, 0.030],
-    ], 0.006, dark, g, 0.016);
-    this._mesh(new THREE.BoxGeometry(0.006, 0.0055, 0.014), carbide, g, 0.009, 0.0132, 0.078);
-    this._plate([
-      [-0.004, -0.010], [0.004, -0.010], [0.002, -0.050],
-      [-0.014, -0.064], [-0.018, -0.056], [-0.010, -0.042],
-    ], 0.004, dark, g, 0.015);
+      [-0.016, -0.011], [-0.014, -0.014], [0.012, -0.014], [0.012, 0.014],
+      [-0.014, 0.014], [-0.016, 0.011],
+    ], 0.0056, jawMat, g, 0.0056);
+    const brand = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.0125, 0.0067),
+      new THREE.MeshBasicMaterial({ map: brandTexture(), transparent: true }),
+    );
+    brand.rotation.x = -Math.PI / 2;
+    brand.position.set(-0.0055, 0.00566, 0.0005);
+    g.add(brand);
 
-    // 活动部分：外量爪 / 内量爪 / 包裹式游标框（随读数平移）
+    // 固定内量爪：测量面 x = 0.012（朝活动爪），背面是弧斜刃
+    this._plate([
+      [0.000, -0.010], [0.012, -0.010], [0.012, -0.040], [0.0088, -0.0406],
+      [0.0042, -0.0372], [0.0006, -0.028], [-0.0022, -0.018], [-0.004, -0.010],
+    ], 0.005, jawMat, g, 0.005);
+    // 固定外量爪：测量面 x = 0.012（朝活动爪），刃口向左斜收
+    this._plate([
+      [0.012, 0.008], [0.012, 0.058], [0.0108, 0.0605], [0.0040, 0.0605],
+      [-0.0008, 0.046], [-0.0065, 0.031], [-0.0125, 0.018], [-0.016, 0.014],
+    ], 0.005, jawMat, g, 0.005);
+    // 硬质合金白刃（嵌在爪尖，与测量面齐平、略高出爪面）
+    this._mesh(new THREE.BoxGeometry(0.0055, 0.0054, 0.0173), carbide, g, 0.00925, 0.0027, 0.05215);
+
+    /* 活动部分（随读数平移 L）：外量爪 / 内量爪 / 中空游标框 */
     const mv = new THREE.Group();
     g.add(mv);
     this.caliperMove = mv;
-    this._plate([
-      [0.012, 0.010], [0.028, 0.010], [0.036, 0.058],
-      [0.030, 0.076], [0.020, 0.086], [0.012, 0.076],
-    ], 0.006, dark, mv, 0.016);
-    this._mesh(new THREE.BoxGeometry(0.006, 0.0055, 0.014), carbide, mv, 0.015, 0.0132, 0.078);
-    this._plate([
-      [0.020, -0.010], [0.028, -0.010], [0.038, -0.042],
-      [0.046, -0.056], [0.042, -0.064], [0.026, -0.050],
-    ], 0.004, dark, mv, 0.015);
 
-    // 游标框：上下两条横梁夹出窗口，主尺从窗口露出；游标零线在局部 x = 0.012
-    this._mesh(new THREE.BoxGeometry(0.064, 0.006, 0.012), steel, mv, 0.044, 0.020, -0.016);
-    this._mesh(new THREE.BoxGeometry(0.064, 0.006, 0.012), steel, mv, 0.044, 0.020, 0.016);
-    for (const sx of [0.012, 0.076]) {
-      this._mesh(new THREE.BoxGeometry(0.004, 0.006, 0.044), steel, mv, sx, 0.020, 0);
-    }
-    // 抱箍：从横梁外缘向下包住尺身
-    this._mesh(new THREE.BoxGeometry(0.064, 0.010, 0.004), dark, mv, 0.044, 0.012, -0.022);
-    this._mesh(new THREE.BoxGeometry(0.064, 0.010, 0.004), dark, mv, 0.044, 0.012, 0.022);
+    // 活动内量爪：测量面局部 x = 0.012，弧面朝右
+    this._plate([
+      [0.012, -0.010], [0.012, -0.040], [0.0152, -0.0406], [0.0198, -0.0372],
+      [0.0234, -0.028], [0.0262, -0.018], [0.028, -0.010],
+    ], 0.005, jawMat, mv, 0.005);
+    // 活动外量爪：测量面局部 x = 0.012，刃口向右斜收
+    this._plate([
+      [0.012, 0.008], [0.012, 0.058], [0.0132, 0.0605], [0.0200, 0.0605],
+      [0.0248, 0.046], [0.0305, 0.031], [0.0365, 0.018], [0.040, 0.014], [0.040, 0.008],
+    ], 0.005, jawMat, mv, 0.005);
+    this._mesh(new THREE.BoxGeometry(0.0055, 0.0054, 0.0173), carbide, mv, 0.01475, 0.0027, 0.05215);
+
+    // 游标框：整块钢板中间开窗（主尺从窗口露出），包住尺身且高出 2.5 mm
+    const frameShape = new THREE.Shape();
+    frameShape.moveTo(0.003, -0.0185); frameShape.lineTo(0.064, -0.0185);
+    frameShape.lineTo(0.064, 0.0185); frameShape.lineTo(0.003, 0.0185); frameShape.closePath();
+    const win = new THREE.Path();
+    win.moveTo(0.006, -0.0072); win.lineTo(0.006, 0.0072);
+    win.lineTo(0.0615, 0.0072); win.lineTo(0.0615, -0.0072); win.closePath();
+    frameShape.holes.push(win);
+    this._extrudeShape(frameShape, 0.0075, frameMat, mv, 0.0075);
+
+    // 游标刻线（近侧横梁上表面；0 刻线在局部 x = 0.012，正是活动爪测量面）
     const vern = new THREE.Mesh(
-      new THREE.PlaneGeometry(INSTR.caliper.vernierSpan / 1000, 0.012),
+      new THREE.PlaneGeometry(0.050, 0.006),
       new THREE.MeshBasicMaterial({ map: vernierTexture() }),
     );
     vern.rotation.x = -Math.PI / 2;
-    vern.position.set(0.012 + INSTR.caliper.vernierSpan / 2000, 0.0232, 0.016);
+    vern.position.set(0.0365, 0.00756, 0.0098);
     mv.add(vern);
-    // 上下横梁各三颗螺钉 + 上横梁中部的滚花锁紧钮 + 近侧圆滚轮
-    for (const sx of [0.020, 0.044, 0.068]) {
-      for (const sz of [-0.016, 0.016]) {
-        this._mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.0016, 16), screw, mv, sx, 0.0238, sz);
-      }
+
+    // 上下横梁各三颗十字槽螺钉
+    for (const sx of [0.0135, 0.0335, 0.0535]) {
+      this._screw(mv, sx, -0.0152, 0.0075, 0.0022, screw);
+      this._screw(mv, sx, 0.0152, 0.0075, 0.0022, screw);
     }
-    this._mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.010, 20), dark, mv, 0.038, 0.028, -0.016);
+    // 上横梁中部滚花锁紧钮
+    this._mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.007, 16), screw, mv, 0.0335, 0.011, -0.014);
     const lockCap = this._mesh(
-      new THREE.CylinderGeometry(0.0078, 0.0078, 0.0045, 28),
-      new THREE.MeshStandardMaterial({ map: knurlTexture(), color: 0xffffff, roughness: 0.5, metalness: 0.6 }),
-      mv, 0.038, 0.035, -0.016,
+      new THREE.CylinderGeometry(0.0062, 0.0062, 0.0052, 36), knurl(1, 1), mv, 0.0335, 0.0171, -0.014,
     );
-    lockCap.rotation.y = 0.2;
-    const roller = this._mesh(
-      new THREE.CylinderGeometry(0.008, 0.008, 0.005, 28),
-      new THREE.MeshStandardMaterial({ map: knurlTexture(), color: 0xffffff, roughness: 0.55, metalness: 0.6 }),
-      mv, 0.058, 0.022, 0.027,
-    );
-    this._mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 20), screw, mv, 0.058, 0.026, 0.027);
+    this._mesh(new THREE.BoxGeometry(0.0105, 0.0004, 0.001, 1), new THREE.MeshStandardMaterial({ color: 0x12191f, roughness: 0.6, metalness: 0.4 }),
+      mv, 0.0335, 0.0198, -0.014).rotation.y = 0.45;
+    // 近侧右端滚花圆滚轮（平躺，轮缘露在框外）
+    const rollerY = 0.0026;
+    this._mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 0.0052, 40, 1, true), knurl(2, 1), mv, 0.054, rollerY, 0.0195);
+    const rollerTop = new THREE.Mesh(new THREE.CircleGeometry(0.0078, 40), steel);
+    rollerTop.rotation.x = -Math.PI / 2; rollerTop.position.set(0.054, 0.00525, 0.0195); mv.add(rollerTop);
+    this._mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.0007, 20), screw, mv, 0.054, 0.00555, 0.0195);
 
-    // 工件：夹在两外量爪的测量面之间
+    /* 右端挡板（两颗螺钉）与深度杆 */
+    this._mesh(new THREE.BoxGeometry(0.008, 0.0052, 0.016), steel, g, 0.166, 0.0026, 0);
+    for (const sz of [-0.0045, 0.0045]) this._screw(g, 0.166, sz, 0.0052, 0.0020, screw);
+    this._mesh(new THREE.BoxGeometry(0.034, 0.003, 0.003), steel, g, 0.187, 0.0025, 0);
+
+    /* 被测工件：夹在固定/活动外量爪的测量面之间（x = 0.012 → 0.012 + L） */
     this.caliperBlock = this._mesh(
-      new THREE.BoxGeometry(0.02, 0.012, 0.016),
-      new THREE.MeshStandardMaterial({ color: 0x9fb0bd, roughness: 0.28, metalness: 0.90 }),
-      g, 0.020, 0.013, 0.058,
+      new THREE.BoxGeometry(1, 0.006, 0.012),
+      new THREE.MeshStandardMaterial({ color: 0xc2a26a, roughness: 0.34, metalness: 0.85 }),
+      g, 0.02, 0.003, 0.050,
     );
-
-    // 右端挡板（两颗螺钉）与深度杆
-    this._mesh(new THREE.BoxGeometry(0.008, 0.015, 0.034), steel, g, 0.216, 0.012, 0);
-    for (const sz of [-0.011, 0.011]) {
-      this._mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.0016, 16), screw, g, 0.216, 0.0202, sz);
-    }
-    this._mesh(new THREE.BoxGeometry(0.035, 0.0035, 0.0035), steel, g, 0.2375, 0.012, 0);
   }
 
-  // ─────────────────────── 03 螺旋测微器（平放；开口朝 −z，螺杆轴沿 x）
+  // ─────────────────────── 03 螺旋测微器（平放台面，尺架弧在近侧、开口朝 −z，螺杆轴沿 x）
   _buildMicro() {
     const g = new THREE.Group();
     g.position.set(...ORIGIN.micro);
     this.scene.add(g);
     this.microGroup = g;
 
-    const AXIS_Y = 0.024, AXIS_Z = 0.020;
-    const frame = new THREE.MeshStandardMaterial({
-      map: castTexture(), color: 0xffffff, roughness: 0.62, metalness: 0.42,
-    });
-    const steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.28, metalness: 0.88 });
-    const dark = new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.42, metalness: 0.72 });
-    const padMat = new THREE.MeshStandardMaterial({ color: 0x15191d, roughness: 0.88, metalness: 0.08 });
-    const screw = new THREE.MeshStandardMaterial({ color: 0x6b7680, roughness: 0.35, metalness: 0.9 });
+    const AXIS_Y = 0.0088, AXIS_Z = 0.0080;
+    const SLEEVE_ZERO = 0.0355;               // 套筒 0 刻线的 x（棘轮端为 +x）
+    const castMat = (ru = 28, rv = 28) => {
+      const t = castTexture();
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ru, rv);
+      return new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.68, metalness: 0.36 });
+    };
+    const steel = new THREE.MeshStandardMaterial({ color: 0xaab6c0, roughness: 0.32, metalness: 0.86 });
+    const darkSteel = new THREE.MeshStandardMaterial({ color: 0x7c8994, roughness: 0.40, metalness: 0.82 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x1a2025, roughness: 0.52, metalness: 0.35 });
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0x14171a, roughness: 0.58, metalness: 0.12 });
+    const screwMat = new THREE.MeshStandardMaterial({ color: 0x39434c, roughness: 0.42, metalness: 0.86 });
+    const knurl = (ru, rv) => {
+      const t = knurlTexture();
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(ru, rv);
+      return new THREE.MeshStandardMaterial({ map: t, color: 0xffffff, roughness: 0.46, metalness: 0.62 });
+    };
 
-    // C 形尺架：用圆弧点串代替折线，外缘与内缘都更接近照片的铸造圆角
-    const arc = (rx, z0, rz, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
-      const t = -Math.PI / 2 + (Math.PI * i) / n;
-      return [rx * Math.sin(t), z0 + rz * Math.cos(t)];
-    });
-    const outer = arc(0.056, 0.058, 0.048);          // x=±0.056 时 z≈0.058，中心 z=0.106
-    const inner = arc(0.034, 0.050, 0.035).reverse(); // 中心 z=0.085
-    this._plate([
-      [-0.056, 0.008], ...outer, [0.056, 0.008],
-      [0.034, 0.008], ...inner, [-0.034, 0.008],
-    ], 0.018, frame, g, 0.034);
-
-    // 黑色绝热护板（下半尺架）+ 两颗螺钉 + 丝印
-    this._plate([
-      [-0.048, 0.036], [-0.045, 0.066], [-0.030, 0.090], [-0.012, 0.102],
-      [0.012, 0.102], [0.030, 0.090], [0.045, 0.066], [0.048, 0.036],
-      [0.030, 0.040], [0.026, 0.060], [0.014, 0.074], [0, 0.078],
-      [-0.014, 0.074], [-0.026, 0.060], [-0.030, 0.040],
-    ], 0.0016, padMat, g, 0.0346);
-    for (const sx of [-0.030, 0.030]) {
-      this._mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0016, 18), screw, g, sx, 0.0360, 0.066);
+    /* C 形尺架：左臂(持测砧) + 右臂(主轴套/锁紧扳手) + 下弧；宽 53 mm、高 49 mm、厚 11 mm */
+    const innerU = [], outerU = [];
+    for (let i = 0; i <= 22; i++) {
+      const u = Math.PI + (Math.PI * i) / 22;
+      innerU.push([0.0035 + 0.0115 * Math.cos(u), 0.022 - 0.0115 * Math.sin(u)]);
     }
-    const logo = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.030, 0.015),
-      new THREE.MeshBasicMaterial({ map: panelTexture(), side: THREE.DoubleSide }),
+    for (let i = 0; i <= 26; i++) {
+      const v = (Math.PI * i) / 26;
+      outerU.push([0.0045 + 0.0265 * Math.cos(v), 0.022 + 0.027 * Math.sin(v)]);
+    }
+    this._plate([
+      [-0.022, -0.0005], [-0.008, -0.0005], ...innerU,
+      [0.015, -0.001], [0.031, -0.001], ...outerU,
+    ], 0.011, castMat(28, 28), g, 0.011);
+
+    // 左臂顶块（略高，托住测砧套环）与右臂方形主轴座（略高、略突出）
+    this._mesh(new THREE.BoxGeometry(0.0142, 0.0118, 0.012), castMat(3, 2), g, -0.0148, 0.0059, 0.0045);
+    this._mesh(new THREE.BoxGeometry(0.0175, 0.0122, 0.0235), castMat(4, 4), g, 0.0228, 0.0061, 0.0095);
+
+    /* 黑色护板（贴在下弧顶面，沿弧带）：外/内同为椭圆弧，两端斜边收口 */
+    const plateShape = new THREE.Shape();
+    const nP = 26;
+    for (let i = 0; i <= nP; i++) {
+      const v = 0.05 * Math.PI + (0.90 * Math.PI * i) / nP;
+      const x = 0.0045 + 0.0225 * Math.cos(v), z = 0.022 + 0.0235 * Math.sin(v);
+      i ? plateShape.lineTo(x, z) : plateShape.moveTo(x, z);
+    }
+    for (let i = nP; i >= 0; i--) {
+      const v = 0.05 * Math.PI + (0.90 * Math.PI * i) / nP;
+      plateShape.lineTo(0.0035 + 0.0135 * Math.cos(v), 0.022 + 0.0145 * Math.sin(v));
+    }
+    plateShape.closePath();
+    this._extrudeShape(plateShape, 0.0012, plateMat, g, 0.0122);
+    this._screw(g, -0.006, 0.037, 0.0122, 0.0028, screwMat);
+    this._screw(g, 0.015, 0.037, 0.0122, 0.0028, screwMat);
+    const emblem = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.012, 0.0075),
+      new THREE.MeshBasicMaterial({ map: emblemTexture(), transparent: true }),
     );
-    logo.rotation.x = -Math.PI / 2;
-    logo.position.set(0, 0.0358, 0.088);
-    g.add(logo);
+    emblem.rotation.x = -Math.PI / 2;
+    emblem.position.set(0.0045, 0.01226, 0.0410);
+    g.add(emblem);
 
-    // 测砧：右端面 x = 0
-    const anvil = this._mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.018, 32), steel, g, -0.009, AXIS_Y, AXIS_Z);
-    anvil.rotation.z = Math.PI / 2;
+    /* 测砧（固定在左臂上，端面 x = 0）+ 套环 */
+    this._cylX(g, 0.0023, 0.0023, 0.010, steel, -0.005, AXIS_Y, AXIS_Z);
+    this._cylX(g, 0.0036, 0.0042, 0.0045, darkSteel, -0.0085, AXIS_Y, AXIS_Z);
+    /* 右臂内侧主轴导套 */
+    this._cylX(g, 0.0042, 0.0042, 0.0038, darkSteel, 0.014, AXIS_Y, AXIS_Z);
 
-    // 被测件（夹在 x=0 与螺杆端面 x=pos 之间）
+    /* 被测工件：夹在测砧端面 x=0 与螺杆端面 x=pos 之间 */
     this.microBlock = this._mesh(
-      new THREE.BoxGeometry(0.008, 0.012, 0.012),
-      new THREE.MeshStandardMaterial({ color: 0xa6b6c2, roughness: 0.28, metalness: 0.90 }),
-      g, 0.004, AXIS_Y, AXIS_Z,
+      new THREE.BoxGeometry(1, 0.008, 0.008),
+      new THREE.MeshStandardMaterial({ color: 0xc2a26a, roughness: 0.34, metalness: 0.85 }),
+      g, 0.004, 0.004, AXIS_Z,
     );
 
-    // 测微螺杆：随位置平移，端面 x = pos/1000
+    /* 测微螺杆：随读数沿 +x 平移，端面 x = 读数 */
     const spindle = new THREE.Group(); g.add(spindle);
     this.microSpindle = spindle;
-    const rod = this._mesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.082, 32), steel, spindle, 0.041, AXIS_Y, AXIS_Z);
-    rod.rotation.z = Math.PI / 2;
+    this._cylX(spindle, 0.0027, 0.0027, 0.034, steel, 0.017, AXIS_Y, AXIS_Z);
 
-    // 固定套筒：圆柱 + 正对相机的刻度窗 + 基准线
-    const sleeve = this._mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.038, 40), steel, g, 0.052, AXIS_Y, AXIS_Z);
-    sleeve.rotation.z = Math.PI / 2;
-    const win = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.036, 0.017),
-      new THREE.MeshBasicMaterial({ map: sleeveTexture(), side: THREE.DoubleSide }),
+    /* 固定套筒（33.5 ~ 65 mm）+ 贴在上半圈的轴向刻度面片 */
+    this._cylX(g, 0.0082, 0.0082, 0.0035, darkSteel, 0.0325, AXIS_Y, AXIS_Z);
+    this._cylX(g, 0.0068, 0.0068, 0.0305, steel, 0.04925, AXIS_Y, AXIS_Z);
+    const scalePatch = new THREE.Mesh(
+      ringGeometry(0.0345, 0.0645, 0.00692, 0.00692, -0.2, 1.4, 1, 36),
+      new THREE.MeshStandardMaterial({ map: sleeveScaleTexture(), roughness: 0.5, metalness: 0.32 }),
     );
-    win.position.set(0.052, AXIS_Y, AXIS_Z + 0.0133);
-    g.add(win);
-    this.microIndex = new THREE.Mesh(
-      new THREE.BoxGeometry(0.036, 0.0009, 0.0009),
-      new THREE.MeshBasicMaterial({ color: theme.scene.colors.cyan }),
-    );
-    this.microIndex.position.set(0.052, AXIS_Y, AXIS_Z + 0.0143);
-    g.add(this.microIndex);
+    scalePatch.position.set(0, AXIS_Y, AXIS_Z);
+    g.add(scalePatch);
 
-    // 锁紧扳手（照片里套筒根部的小偏心扳手）
-    const lockBase = this._mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 24), dark, g, 0.047, 0.037, AXIS_Z);
-    const lever = this._mesh(new THREE.BoxGeometry(0.0045, 0.0045, 0.032), dark, g, 0.051, 0.038, 0.037);
-    lever.rotation.y = -0.42;
-    this._mesh(new THREE.SphereGeometry(0.004, 16, 12), dark, g, 0.058, 0.038, 0.052);
+    /* 锁紧扳手：右臂顶面的偏心圆座 + 斜向近侧的黑色扳杆 */
+    const lockX = 0.0205, lockZ = 0.0055;
+    this._mesh(new THREE.CylinderGeometry(0.0039, 0.0039, 0.003, 24), black, g, lockX, 0.0137, lockZ);
+    this._screw(g, lockX, lockZ, 0.0152, 0.0017, darkSteel);
+    const lever = this._mesh(new THREE.BoxGeometry(0.0036, 0.0032, 0.0165), black, g, 0.0243, 0.0141, 0.0108);
+    lever.rotation.y = Math.atan2(0.009, 0.011);
+    this._mesh(new THREE.SphereGeometry(0.0023, 16, 12), black, g, 0.0297, 0.0141, 0.0167);
 
-    // 微分筒：Group 绕 x 轴整体转（★ 不直接改圆柱 rotation.z，避免欧拉轴倾斜）
+    /* 微分筒组：随读数平移（x = SLEEVE_ZERO + 读数）并绕轴转动；斜切面刻度 + 滚花握柄 + 棘轮 */
     const drumPivot = new THREE.Group();
-    drumPivot.position.set(0.085, AXIS_Y, AXIS_Z);
+    drumPivot.position.set(SLEEVE_ZERO, AXIS_Y, AXIS_Z);
     g.add(drumPivot);
     this.microDrum = drumPivot;
-    const drum = this._mesh(
-      new THREE.CylinderGeometry(0.016, 0.016, 0.026, 64),
-      new THREE.MeshStandardMaterial({ map: drumTexture(), color: 0xffffff, roughness: 0.38, metalness: 0.58 }),
-      drumPivot, -0.003, 0, 0,
+
+    const bevel = new THREE.Mesh(
+      ringGeometry(0, 0.0075, 0.0080, 0.0090, -Math.PI, Math.PI, 1, 120),
+      new THREE.MeshStandardMaterial({ map: drumScaleTexture(), roughness: 0.36, metalness: 0.42 }),
     );
-    drum.rotation.z = -Math.PI / 2;
-    // 滚花段（与微分筒一起转）
-    const grip = this._mesh(
-      new THREE.CylinderGeometry(0.0165, 0.0165, 0.020, 48),
-      new THREE.MeshStandardMaterial({ map: knurlTexture(), color: 0xffffff, roughness: 0.55, metalness: 0.55 }),
-      drumPivot, 0.020, 0, 0,
-    );
-    grip.rotation.z = -Math.PI / 2;
-    // 棘轮测力装置
-    const ratchet = this._mesh(
-      new THREE.CylinderGeometry(0.010, 0.010, 0.014, 24),
-      new THREE.MeshStandardMaterial({ map: knurlTexture(), color: 0xffffff, roughness: 0.6, metalness: 0.5 }),
-      drumPivot, 0.036, 0, 0,
-    );
-    ratchet.rotation.z = -Math.PI / 2;
+    drumPivot.add(bevel);
+    this._cylX(drumPivot, 0.0090, 0.0090, 0.018, knurl(4, 2), 0.0165);
+    this._cylX(drumPivot, 0.0086, 0.0090, 0.0016, steel, 0.0263);
+    this._cylX(drumPivot, 0.0050, 0.0050, 0.007, darkSteel, 0.0306);
+    this._cylX(drumPivot, 0.0058, 0.0058, 0.0095, knurl(1.6, 0.9), 0.03835);
+    this._cylX(drumPivot, 0.0046, 0.0058, 0.0032, steel, 0.04465);
   }
 
   // ═══════════════════════ 状态 → 三维
@@ -590,28 +711,40 @@ export class LengthBench {
       const L = p.value / 1000;
       this.caliperMove.position.x = L;
       // 固定量爪测量面在 x=0.012，活动量爪测量面在 x=0.012+L
-      this.caliperBlock.scale.x = Math.max(0.004, L) / 0.02;
+      this.caliperBlock.scale.x = Math.max(0.002, L);
       this.caliperBlock.position.x = 0.012 + L / 2;
     } else {
       const p = microParts(mm);
       const x = p.value / 1000;
       this.microSpindle.position.x = x;
-      this.microBlock.scale.x = Math.max(0.004, x) / 0.008;
+      this.microBlock.scale.x = Math.max(0.002, x);
       this.microBlock.position.x = x / 2;
-      // 微分筒转一圈 = 0.5 mm；50 格 → 每格 2π/50
-      this.microDrum.rotation.x = -(p.drum / INSTR.micro.drumDivs) * Math.PI * 2;
+      // 微分筒与螺杆一体：沿轴平移（露出的套筒刻度变长）+ 绕轴转动（每格 2π/50）
+      this.microDrum.position.x = 0.0355 + x;
+      // 套筒基准线在 a = 0.6 rad（套筒刻度面片中心，筒顶偏观察者）；a'(i) = θ + 2πi/50 → 令第 drum 格正对基准线
+      this.microDrum.rotation.x = 0.6 - (p.drum / INSTR.micro.drumDivs) * Math.PI * 2;
     }
   }
 
   setView(name) {
     const k = this.state.kind;
     const O = ORIGIN[k];
-    const V = {
-      iso: { p: [0.18, 0.72, 1.05], t: [0, 0.02, 0.05] },
+    // 各仪器的特写机位与俯视机位（俯视取仪器平面中心）
+    const CLOSE = {
       ruler: { p: [O[0] + 0.05, 0.30, O[2] + 0.32], t: [O[0] + 0.10, 0.012, O[2]] },
-      caliper: { p: [O[0] + 0.10, 0.38, O[2] + 0.42], t: [O[0] + 0.10, 0.018, O[2] + 0.035] },
-      micro: { p: [O[0] + 0.14, 0.30, O[2] + 0.33], t: [O[0] + 0.035, 0.024, O[2] + 0.040] },
-    }[name] || null;
+      caliper: { p: [O[0] + 0.075, 0.225, O[2] + 0.245], t: [O[0] + 0.072, 0.006, O[2] + 0.024] },
+      micro: { p: [O[0] + 0.031, 0.155, O[2] + 0.165], t: [O[0] + 0.034, 0.007, O[2] + 0.026] },
+    };
+    const TOP = {
+      ruler: { p: [O[0] + 0.10, 0.42, O[2] + 0.001], t: [O[0] + 0.10, 0, O[2]] },
+      caliper: { p: [O[0] + 0.082, 0.36, O[2] + 0.023], t: [O[0] + 0.082, 0, O[2] + 0.022] },
+      micro: { p: [O[0] + 0.034, 0.26, O[2] + 0.023], t: [O[0] + 0.034, 0, O[2] + 0.022] },
+    };
+    let V = null;
+    if (name === 'iso') V = { p: [0.18, 0.72, 1.05], t: [0, 0.02, 0.05] };
+    else if (name === 'top') V = TOP[k];
+    else if (name === 'ruler') V = CLOSE[k];      // 旧按钮「特写」= 当前仪器特写
+    else if (name === k) V = CLOSE[k];
     if (!V) return;
     // ★ 墙钟计时：低帧率（含无头浏览器）下逐帧累加 dt 会把 0.6 s 拖成几秒
     this._camAnim = {
@@ -643,7 +776,6 @@ export class LengthBench {
     this.rimLight.intensity = S.rim;
     this.renderer.toneMappingExposure = S.exposure;
     if (this.rulerZero) this.rulerZero.material.color.setHex(S.colors.cyan);
-    if (this.microIndex) this.microIndex.material.color.setHex(S.colors.cyan);
     if (this.rulerEdge) this.rulerEdge.material.color.setHex(S.colors.rose);
   }
 
