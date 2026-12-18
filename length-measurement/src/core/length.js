@@ -28,7 +28,7 @@ export const INSTR = {
   caliper: {
     key: 'caliper', name: '游标卡尺', least: 0.02, unit: 'mm',
     est: 0, tol: 0.0101,         // 不估读：末位必为 0.02 的整数倍
-    min: 10, max: 50, step: 0.02,
+    min: 0, max: 50, step: 0.02,  // 合拢 0 mm 可看零位；试件 10 ~ 50 mm
     vernierDivs: 50, vernierSpan: 49,
     decimals: 2,
     specimens: [12.34, 18.56, 23.78, 31.20, 42.86, 27.44],
