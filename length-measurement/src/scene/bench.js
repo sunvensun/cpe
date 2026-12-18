@@ -51,12 +51,14 @@ function scaleTexture(totalMm, pxPerMm, height, unitLabel) {
     c.textAlign = 'center'; c.textBaseline = 'top';
     c.font = `600 ${Math.round(pxPerMm * 2.0)}px "JetBrains Mono", Consolas, monospace`;
     for (let mm = 0; mm <= totalMm; mm++) {
-      const x = mm * pxPerMm;
       const big = mm % 10 === 0, mid = mm % 5 === 0;
       c.lineWidth = big ? 2.2 : mid ? 1.6 : 1;
+      // ★ 0 刻线就在尺子最左端：线心内移半个线宽，整条线完整可见（不画半条）；
+      //   数字「0」也略向内收，避免被画布左缘裁掉一半
+      const x = mm === 0 ? c.lineWidth / 2 : mm * pxPerMm;
       // ★ 刻线基线贴近观察者一侧的尺边（h*0.006 ≈ 0.2 mm），不再留边距
       c.beginPath(); c.moveTo(x, h * 0.006); c.lineTo(x, big ? h * 0.44 : mid ? h * 0.32 : h * 0.21); c.stroke();
-      if (big) c.fillText(String(mm), x, h * 0.47);
+      if (big) c.fillText(String(mm), mm === 0 ? pxPerMm * 0.9 : x, h * 0.47);
     }
     c.font = `600 ${Math.round(pxPerMm * 1.05)}px sans-serif`;
     c.fillText(unitLabel, w - pxPerMm * 9, h * 0.80);
@@ -435,7 +437,7 @@ export class LengthBench {
     }
   }
 
-  // ─────────────────────── 01 米尺（薄板在下贴台面、米尺压在薄板之上；零刻线对薄板左边缘）
+  // ─────────────────────── 01 米尺（薄板在下贴台面、米尺压在薄板之上；尺从 0 刻线开始，薄板左边缘对 0 刻线，无青色零位线）
   _buildRuler() {
     const g = new THREE.Group();
     g.position.set(...ORIGIN.ruler);
@@ -447,8 +449,8 @@ export class LengthBench {
     const steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.34, metalness: 0.82 });
     const plateMat = new THREE.MeshStandardMaterial({ color: 0x4e5a66, roughness: 0.42, metalness: 0.80 });
 
-    // 米尺：底面贴在薄板上表面（y = T），左端零刻线在 x = 0
-    this._mesh(new THREE.BoxGeometry(0.225, RW, 0.032), steel, g, 0.105, T + RW / 2, 0);
+    // 米尺：底面贴在薄板上表面（y = T），★ 尺子从 0 刻线开始（左端即 x = 0，0 线之前没有伸出段）
+    this._mesh(new THREE.BoxGeometry(0.20, RW, 0.032), steel, g, 0.10, T + RW / 2, 0);
     // 刻度面（贴图 0~200 mm，左端 x=0 对准零刻线；铺满整条尺面 32 mm 宽，刻线直抵近侧尺边）
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(0.20, 0.032),
@@ -457,13 +459,6 @@ export class LengthBench {
     face.rotation.x = -Math.PI / 2;
     face.position.set(0.10, T + RW + 0.0002, 0);
     g.add(face);
-    // 零点标记（薄薄一条，压在尺面上方）
-    const zero = new THREE.Mesh(
-      new THREE.BoxGeometry(0.0012, 0.0007, 0.035),
-      new THREE.MeshBasicMaterial({ color: theme.scene.colors.cyan }),
-    );
-    zero.position.set(0, T + RW + 0.0003, 0); g.add(zero);
-    this.rulerZero = zero;
 
     // 被测薄板（在下，贴台面）：长 30~150 mm、宽 46 mm、厚 2.5 mm；左边缘在 x = 0
     this.rulerBlock = this._mesh(new THREE.BoxGeometry(1, T, 0.046), plateMat, g, 0.0374, T / 2, 0);
@@ -581,10 +576,10 @@ export class LengthBench {
 
     // 游标框（左端开口、**右端也不封口**，只剩上下两条梁；厚度减到 5.6 mm）：
     //   远侧梁 = 压在尺身上沿的深色钢条（z −0.0086 ~ −0.0042），露出下方主尺刻度；
-    //   近侧梁 = 银框（上移后 z 0.00715 ~ 0.0149，远侧留边收窄到 0.25 mm，游标刻线顶端距主尺刻线基线只剩 0.6 mm；
-    //   远缘仍离基线 0.35 mm，斜视特写时只压住刻线末端 0.1 mm，基线不被遮），顶面贴 50 格游标
+    //   近侧梁 = 银框（z 0.0068 ~ 0.0148，宽 8.0 mm：远缘与主尺刻线基线 z=0.0068 齐平、留边 0），
+    //   顶面贴 50 格游标（z 0.0068 ~ 0.0138）：游标刻线顶端与主尺刻线基线重合 → 两排刻线间隙 0.0 mm
     this._extrudeShape(leftRound(0.0126, 0.0645, -0.0086, -0.0042, 0.0015), FT, darkBar, mv, FT);
-    this._extrudeShape(leftRound(0.0126, 0.0645, 0.00715, 0.0149, 0.0018), FT, frameMat, mv, FT);
+    this._extrudeShape(leftRound(0.0126, 0.0645, 0.0068, 0.0148, 0.0018), FT, frameMat, mv, FT);
 
     // 游标刻线（近侧梁上表面；0 刻线在贴图左端 0.5 mm 处 → local x = 0.0145，与主尺零线对齐）
     const vern = new THREE.Mesh(
@@ -592,7 +587,7 @@ export class LengthBench {
       new THREE.MeshBasicMaterial({ map: vernierTexture() }),
     );
     vern.rotation.x = -Math.PI / 2;
-    vern.position.set(0.039, FT + 0.00002, 0.0109);
+    vern.position.set(0.039, FT + 0.00002, 0.0103);
     mv.add(vern);
 
     // 远侧深色梁上三颗十字槽螺钉
@@ -610,12 +605,12 @@ export class LengthBench {
     this._mesh(new THREE.BoxGeometry(0.0078, 0.0007, 0.00028),
       new THREE.MeshStandardMaterial({ color: 0x232c34, roughness: 0.7, metalness: 0.3 }),
       mv, 0.0340, lockY, lockZ - 0.01186).rotation.z = 0.5;
-    // 近侧右端滚花圆滚轮（平躺，轮缘露在近侧梁外；高度随减薄后的框下降）
-    const rollerY = 0.0026, rollerZ = 0.0206;
-    this._mesh(new THREE.CylinderGeometry(0.0074, 0.0074, 0.0052, 40, 1, true), knurl(2, 1), mv, 0.054, rollerY, rollerZ);
-    const rollerTop = new THREE.Mesh(new THREE.CircleGeometry(0.0074, 40), steel);
+    // 近侧右端拇指轮：★ 半圆形（上平下凸）——平边贴住近侧梁（z = 0.0148），弧边朝 +z 凸出 R 7.4 mm；
+    // 圆柱侧壁只取 +z 半圆（thetaStart −π/2、跨 π，滚花网纹），顶面同样是半圆钢片
+    const rollerY = 0.0026, rollerZ = 0.0148, rollerR = 0.0074;
+    this._mesh(new THREE.CylinderGeometry(rollerR, rollerR, 0.0052, 40, 1, true, -Math.PI / 2, Math.PI), knurl(1, 1), mv, 0.054, rollerY, rollerZ);
+    const rollerTop = new THREE.Mesh(new THREE.CircleGeometry(rollerR, 40, Math.PI, Math.PI), steel);
     rollerTop.rotation.x = -Math.PI / 2; rollerTop.position.set(0.054, 0.00525, rollerZ); mv.add(rollerTop);
-    this._mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.0007, 20), screw, mv, 0.054, 0.00555, rollerZ);
 
     /* 右端挡板（两颗螺钉）与测深杆（挂在游标框上，随读数从挡板伸出 = 读数） */
     this._mesh(new THREE.BoxGeometry(0.008, 0.0052, 0.016), steel, g, 0.166, 0.0026, 0);
@@ -873,7 +868,6 @@ export class LengthBench {
     this.keyLight.intensity = S.key;
     this.rimLight.intensity = S.rim;
     this.renderer.toneMappingExposure = S.exposure;
-    if (this.rulerZero) this.rulerZero.material.color.setHex(S.colors.cyan);
     if (this.rulerEdge) this.rulerEdge.material.color.setHex(S.colors.rose);
   }
 
