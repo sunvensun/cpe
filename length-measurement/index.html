@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>长度测量 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Crect x='4' y='11' width='24' height='10' rx='2' fill='none' stroke='%2353ffc4' stroke-width='1.6'/%3E%3Cpath d='M9 11v5m4-5v7m4-7v4m4-4v7m4-7v5' stroke='%23ffd166' stroke-width='1.4'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <rect x="4" y="11" width="24" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M9 11v5m4-5v7m4-7v4m4-4v7m4-7v5" stroke="currentColor" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>长度测量</h1>
+      <p>Length Measurement · 米尺 1 mm / 游标卡尺 0.02 mm / 螺旋测微器 0.01 mm · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="ruler"><span class="num">01</span>米尺</button>
+    <button class="exp-btn" data-exp="caliper"><span class="num">02</span>游标卡尺</button>
+    <button class="exp-btn" data-exp="micro"><span class="num">03</span>螺旋测微器</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status><span class="dot"></span><span data-status-text>系统就绪</span></div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题"><span data-t="theme-label">浅色主题</span></button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═══════════ 左栏：操作 ═══════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title data-t="ctrl-title">米尺</span>
+      <span class="panel-tag">LM-1</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ── 01 米尺 ── -->
+      <div class="exp-pane is-active" data-exp-pane="ruler">
+        <section class="ctrl-group">
+          <div class="group-title">① 调节量具</div>
+          <p class="note">拖动滑杆改变被测块长度，左端已对准零刻线。到右下角<b>放大读数窗</b>看刻线。</p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">被测块长度</span><span class="ctrl-val"><b data-t="pos-val">37.4</b> <i>mm</i></span></label>
+            <input type="range" data-slider="posR" min="0" max="200" step="0.1" value="37.4" />
+          </div>
+          <div class="btn-row" style="margin-top:6px">
+            <button class="btn btn-ghost btn-step" data-action="next-specimen">换一个试件</button>
+            <button class="btn btn-ghost btn-step" data-action="random-pos">随机位置</button>
+          </div>
+          <div class="judge" data-t-judge="j-specimen">试件 1/6 · 米尺分度值 1 mm</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">② 读数并判定</div>
+          <p class="note">米尺要<b>估读到 0.1 mm</b> —— 例如 <b>37.4</b> mm，不能只写 37。</p>
+          <div class="ans-row">
+            <input class="ans-input" data-answer type="text" inputmode="decimal" placeholder="读数" aria-label="读数" />
+            <span class="ans-unit">mm</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="submit">提交读数</button>
+            <button class="btn btn-ghost" data-action="reveal">看解析</button>
+          </div>
+          <div class="judge" data-t-judge="j-answer">先读放大窗的刻线，再填数提交</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">③ 记录本次</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录读数</button>
+            <button class="btn btn-ghost" data-action="clear">清空数据</button>
+          </div>
+          <div class="judge" data-t="j-rec">提交并判定后即可记录</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">④ 仪器参数</div>
+          <table class="dtable compact"><tbody>
+            <tr><td>分度值</td><td class="mono"><b>1</b> <i>mm</i></td></tr>
+            <tr><td>估读位</td><td class="mono"><b>0.1</b> <i>mm</i></td></tr>
+            <tr><td>仪器误差限</td><td class="mono"><b>±0.5</b> <i>mm</i></td></tr>
+            <tr><td>量程</td><td class="mono"><b>0 ~ 200</b> <i>mm</i></td></tr>
+          </tbody></table>
+        </section>
+      </div>
+
+      <!-- ── 02 游标卡尺 ── -->
+      <div class="exp-pane" data-exp-pane="caliper">
+        <section class="ctrl-group">
+          <div class="group-title">① 调节量具</div>
+          <p class="note">拖动滑杆张开外量爪夹住工件；看放大窗中<b>游标哪一条刻线与主尺对齐</b>。</p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">卡口开度</span><span class="ctrl-val"><b data-t="pos-val">12.34</b> <i>mm</i></span></label>
+            <input type="range" data-slider="posC" min="10" max="50" step="0.02" value="12.34" />
+          </div>
+          <div class="btn-row" style="margin-top:6px">
+            <button class="btn btn-ghost btn-step" data-action="next-specimen">换一个试件</button>
+            <button class="btn btn-ghost btn-step" data-action="random-pos">随机位置</button>
+          </div>
+          <div class="judge" data-t-judge="j-specimen">试件 1/6 · 50 分度游标（0.02 mm）</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">② 读数并判定</div>
+          <p class="note">读数 = <b>主尺整毫米 + 对齐格号 k × 0.02 mm</b>。<b>不估读</b>，写到小数点后 2 位。</p>
+          <div class="ans-row">
+            <input class="ans-input" data-answer type="text" inputmode="decimal" placeholder="读数" aria-label="读数" />
+            <span class="ans-unit">mm</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="submit">提交读数</button>
+            <button class="btn btn-ghost" data-action="reveal">看解析</button>
+          </div>
+          <div class="judge" data-t-judge="j-answer">找对齐的那条游标刻线，再填数提交</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">③ 记录本次</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录读数</button>
+            <button class="btn btn-ghost" data-action="clear">清空数据</button>
+          </div>
+          <div class="judge" data-t="j-rec">提交并判定后即可记录</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">④ 仪器参数</div>
+          <table class="dtable compact"><tbody>
+            <tr><td>主尺分度值</td><td class="mono"><b>1</b> <i>mm</i></td></tr>
+            <tr><td>游标</td><td class="mono"><b>50</b> 格跨 <b>49</b> mm</td></tr>
+            <tr><td>分度值</td><td class="mono"><b>0.02</b> <i>mm</i></td></tr>
+            <tr><td>估读</td><td class="mono"><b>不估读</b></td></tr>
+          </tbody></table>
+        </section>
+      </div>
+
+      <!-- ── 03 螺旋测微器 ── -->
+      <div class="exp-pane" data-exp-pane="micro">
+        <section class="ctrl-group">
+          <div class="group-title">① 调节量具</div>
+          <p class="note">转动微分筒改变测微螺杆位置。看<b>套筒露出的整/半毫米线</b>与<b>基准线对齐的微分筒格号</b>。</p>
+          <div class="ctrl">
+            <label><span class="ctrl-name">测微螺杆位置</span><span class="ctrl-val"><b data-t="pos-val">6.23</b> <i>mm</i></span></label>
+            <input type="range" data-slider="posM" min="5" max="10" step="0.01" value="6.23" />
+          </div>
+          <div class="btn-row" style="margin-top:6px">
+            <button class="btn btn-ghost btn-step" data-action="next-specimen">换一个试件</button>
+            <button class="btn btn-ghost btn-step" data-action="random-pos">随机位置</button>
+          </div>
+          <div class="judge" data-t-judge="j-specimen">试件 1/6 · 螺距 0.5 mm / 50 格</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">② 读数并判定</div>
+          <p class="note">读数 = <b>套筒读数（含半毫米线）+ 微分筒格号 × 0.01 mm</b>，再<b>估读到 0.001 mm</b>（末位可写 0）。</p>
+          <div class="ans-row">
+            <input class="ans-input" data-answer type="text" inputmode="decimal" placeholder="读数" aria-label="读数" />
+            <span class="ans-unit">mm</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="submit">提交读数</button>
+            <button class="btn btn-ghost" data-action="reveal">看解析</button>
+          </div>
+          <div class="judge" data-t-judge="j-answer">看半毫米线是否露出，再填数提交</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">③ 记录本次</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="record">记录读数</button>
+            <button class="btn btn-ghost" data-action="clear">清空数据</button>
+          </div>
+          <div class="judge" data-t="j-rec">提交并判定后即可记录</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">④ 仪器参数</div>
+          <table class="dtable compact"><tbody>
+            <tr><td>螺距</td><td class="mono"><b>0.5</b> <i>mm</i></td></tr>
+            <tr><td>微分筒</td><td class="mono"><b>50</b> 格</td></tr>
+            <tr><td>分度值</td><td class="mono"><b>0.01</b> <i>mm</i></td></tr>
+            <tr><td>估读位</td><td class="mono"><b>0.001</b> <i>mm</i></td></tr>
+          </tbody></table>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═══════════ 中间：三维 + 放大读数窗 ═══════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 米尺</div>
+
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="ruler">特写</button>
+      <button class="chip" data-view="top">俯视</button>
+    </div>
+
+    <!-- 左下：当前状态 -->
+    <div class="lcd-inset" data-inset>
+      <div class="inset-head"><span>当前状态</span><button class="inset-fold" data-fold>▾</button></div>
+      <div class="inset-body">
+        <table class="dtable compact"><tbody>
+          <tr><td>仪器</td><td class="mono"><b data-t="rd-kind">米尺</b></td></tr>
+          <tr><td>分度值</td><td class="mono"><b data-t="rd-least">1</b> <i>mm</i></td></tr>
+          <tr><td>试件</td><td class="mono"><b data-t="idx">1</b> <i>/ 6</i></td></tr>
+          <tr><td>判定</td><td class="mono"><b data-t="rd-check">未提交</b></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <!-- 右下：放大读数窗（核心教学组件） -->
+    <div class="read-inset" data-inset>
+      <div class="inset-head">
+        <span>放大读数窗</span>
+        <span class="scope-tag" data-t="gauge-tag">读刻线，不显示答案</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <canvas data-gauge></canvas>
+        <div class="gauge-foot" data-t="gauge-foot">提交读数或点「看解析」后显示分解式</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ═══════════ 右栏：数据 / 对比 / 原理 ═══════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="compare">对比</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <div class="tab-pane is-active" data-pane="data">
+        <section class="card">
+          <h3>测量记录 <span class="badge" data-t="j-count">0 条</span></h3>
+          <div class="scroll-table">
+            <table class="dtable compact" data-table-main>
+              <thead><tr><th>仪器</th><th>读数/mm</th><th>真值</th><th>误差/mm</th><th></th></tr></thead>
+              <tbody data-rows="main"></tbody>
+            </table>
+          </div>
+          <p class="mnote" data-t="table-note">在左侧读数并提交，判定后点「记录读数」。</p>
+        </section>
+        <section class="card">
+          <h3>统计 <span class="badge" data-t="stat-n">0 组</span></h3>
+          <table class="dtable compact"><tbody>
+            <tr><td>米尺 平均 / mm</td><td class="mono" data-t="st-ruler">—</td></tr>
+            <tr><td>卡尺 平均 / mm</td><td class="mono" data-t="st-caliper">—</td></tr>
+            <tr><td>千分尺 平均</td><td class="mono"><b data-t="st-micro">—</b></td></tr>
+          </tbody></table>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="compare">
+        <section class="card">
+          <h3>读数误差对比</h3>
+          <div class="chart-box" style="height:190px">
+            <canvas data-chart="c1"></canvas>
+            <span class="chart-empty" data-t="c1-empty">还没有数据</span>
+          </div>
+          <p class="mnote">纵轴 = 读数 − 真值（mm）。青：米尺，黄：卡尺，紫：千分尺。精度越高，点越靠近 0 线。</p>
+        </section>
+        <section class="card">
+          <h3>三种量具的精度</h3>
+          <table class="dtable compact"><tbody>
+            <tr><th>仪器</th><th>分度值</th><th>末位</th></tr>
+            <tr><td>米尺</td><td class="mono">1 mm</td><td class="mono">0.1 mm（估读）</td></tr>
+            <tr><td>游标卡尺</td><td class="mono">0.02 mm</td><td class="mono">0.02 mm</td></tr>
+            <tr><td>螺旋测微器</td><td class="mono">0.01 mm</td><td class="mono">0.001 mm（估读）</td></tr>
+          </tbody></table>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="theory">
+        <section class="card">
+          <h3>1 · 米尺：分度值与估读</h3>
+          <p class="mnote" style="line-height:1.8">
+            最小格 <b>1 mm</b>。测量值 = 整毫米 + <b>估读的一位</b>（0.1 mm）。<br>
+            读数要估读到分度值的下一位 —— 因此 37 mm 与 37.4 mm 的含义不同：
+            后者多一位有效数字，仪器误差限约 <b>±0.5 mm</b>。
+          </p>
+        </section>
+        <section class="card">
+          <h3>2 · 游标卡尺：用"错位"放大精度</h3>
+          <p class="mnote" style="line-height:1.8">
+            50 格游标总长 <b>49 mm</b>，故游标每格 <b>49/50 = 0.98 mm</b>，
+            与主尺 1 mm 相差 <b>0.02 mm</b>。<br>
+            读数 = <b>游标零线左侧主尺整毫米 + 与主尺对齐的格号 k × 0.02 mm</b>。<br>
+            游标卡尺<b>不估读</b>，读到 0.02 mm 这一位为止。
+          </p>
+        </section>
+        <section class="card">
+          <h3>3 · 螺旋测微器：把转角变成长度</h3>
+          <p class="mnote" style="line-height:1.8">
+            螺杆螺距 <b>0.5 mm</b>，微分筒转一圈前进 0.5 mm；圆周 50 等分 → 每格
+            <b>0.5/50 = 0.01 mm</b>。<br>
+            读数 = <b>套筒露出的整/半毫米 + 基准线对齐格号 × 0.01 mm</b>，
+            再估读一位到 <b>0.001 mm</b>。<br>
+            ★ 先看清 <b>0.5 mm 半毫米线是否露出</b>，否则会差 0.5 mm。
+          </p>
+        </section>
+        <section class="card">
+          <h3>4 · 有效数字与误差</h3>
+          <p class="mnote" style="line-height:1.8">
+            测量值的<b>最后一位是估读位</b>，它前面都是可靠位。
+            仪器越精密，能可靠读出的位数越多：米尺 0.1 mm、游标卡尺 0.02 mm、
+            千分尺 0.001 mm。<br>
+            同一量用不同仪器测，结果不应写成相同的小数位数 —— 那会丢失（或虚报）精度信息。
+          </p>
+        </section>
+        <section class="card">
+          <h3>操作要点</h3>
+          <p class="mnote" style="line-height:1.8">
+            ① 米尺让物体一端<b>对准零刻线</b>，读数时视线正对刻线；<br>
+            ② 卡尺先合拢检查<b>零位</b>，夹紧工件但不要用力过猛；<br>
+            ③ 千分尺最后用<b>测力装置（棘轮）</b>，听到"咔咔"声即停；<br>
+            ④ 多次测量取平均值可减小<b>随机误差</b>，但不能消除<b>系统误差</b>。
+          </p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<div data-toast></div>
+
+<!-- ═══════════ 开场说明 ═══════════ -->
+<div class="modal" data-help hidden>
+  <div class="modal-card">
+    <h2>长度测量 · 实验说明</h2>
+    <p class="sub">学会读三种常用量具：米尺、游标卡尺、螺旋测微器（千分尺）</p>
+    <ol>
+      <li><b>米尺</b><span>—— 分度值 <b>1 mm</b>，估读到 <b>0.1 mm</b>。滑块改变被测块长度，左端对准零刻线；在放大窗看右端落在哪两根刻线之间。</span></li>
+      <li><b>游标卡尺</b><span>—— 50 格游标跨 49 mm，分度值 <b>0.02 mm</b>，<b>不估读</b>。在放大窗找与主尺刻线对齐的那一条游标刻线，读数 = 主尺整毫米 + 格号 × 0.02 mm。</span></li>
+      <li><b>螺旋测微器</b><span>—— 螺距 0.5 mm / 微分筒 50 格，分度值 <b>0.01 mm</b>，估读到 <b>0.001 mm</b>。注意半毫米线是否露出，读数 = 套筒读数 + 格号 × 0.01 mm。</span></li>
+    </ol>
+    <div class="modal-foot">
+      读数要按各仪器的<b>有效数字</b>书写；提交后显示解析与真值，可把读数记入右侧数据表，
+      并在「对比」页看三种仪器的误差差别。
+    </div>
+    <button class="btn btn-primary" data-help-close>开始实验</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
