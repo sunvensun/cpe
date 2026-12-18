@@ -345,7 +345,7 @@ function renderCharts() {
   chart1.opts.xLabel = 'h / m'; chart1.opts.yLabel = 'T / s';
   chart1.opts.autoScale = false;
   chart1.opts.xMin = -0.30; chart1.opts.xMax = 0.30;
-  chart1.opts.yMin = 0.9; chart1.opts.yMax = 2.35;
+  chart1.opts.yMin = 1.00; chart1.opts.yMax = 1.80;   // ★ 本轮：T–h 曲线 y 轴范围 1.00 ~ 1.80
   chart1.opts.xTickFormat = (v) => v.toFixed(2);
   chart1.opts.yTickFormat = (v) => v.toFixed(2);
   chart1.setPoints(pts);
@@ -353,7 +353,7 @@ function renderCharts() {
   chart1.setCurve((x) => {
     if (Math.abs(x) < 0.036) return NaN;
     const t = periodOf(Math.abs(x));
-    return t > 2.35 ? NaN : t;
+    return t > 1.80 ? NaN : t;
   }, 'amber', [5, 4]);
   chart1.render();
 
