@@ -1680,7 +1680,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <h3>测量数据 <span class="badge" data-t="j-count">0 条</span></h3>
           <div class="scroll-table">
             <table class="dtable compact" data-table-main>
-              <thead><tr><th>h/cm</th><th>T/s</th><th>T²h/s²·m</th><th>h²/m²</th></tr></thead>
+              <thead><tr><th>h/cm</th><th>T/s</th><th>T²h/s²·m</th><th>h²/m²</th><th></th></tr></thead>
               <tbody data-rows="main"></tbody>
             </table>
           </div>
@@ -1708,7 +1708,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <canvas data-chart="c1"></canvas>
             <span class="chart-empty" data-t="c1-empty">还没有数据</span>
           </div>
-          <p class="mnote">点：实测；虚线：理论 T–h 曲线（两侧对称）。最低点在 h = R<sub>G</sub> ≈ 0.173 m。</p>
+          <p class="mnote">蓝：h &gt; 0 实测，红：h &lt; 0 实测（各连成一支）；虚线：理论 T–h 曲线（两侧对称）。最低点在 h = R<sub>G</sub> ≈ 0.173 m。</p>
         </section>
         <section class="card">
           <h3>T²h – h² 直线拟合</h3>
@@ -1716,7 +1716,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <canvas data-chart="c2"></canvas>
             <span class="chart-empty" data-t="c2-empty">至少记录 2 个不同 |h| 的数据</span>
           </div>
-          <p class="mnote">点：实测；虚线：最小二乘拟合。斜率 A = 4π²/g，截距 B = 4π²R<sub>G</sub>²/g。</p>
+          <p class="mnote">蓝：h &gt; 0 一组、红：h &lt; 0 一组，各做一次最小二乘拟合（虚线）；斜率 A = 4π²/g，截距 B = 4π²R<sub>G</sub>²/g。</p>
         </section>
       </div>
 
@@ -59502,7 +59502,9 @@ const state = {
 /** 记录的数据 */
 const rec = { list: [] };   // [{ h, T, h2, T2h }]
 let conjRes = null;         // 03 的结果缓存
-let fitRes = null;          // 02 的拟合缓存
+let fitRes = null;          // 02 的拟合缓存（h>0 为主）
+let fitResPos = null;       // 02 拟合：h > 0 组
+let fitResNeg = null;       // 02 拟合：h < 0 组
 
 // ═══════════════════════════════════════ 画布与三维
 const bench = new FubaiBench($('#stage'));
@@ -59777,7 +59779,7 @@ function renderTables() {
   if (!tb) return;
   setT('j-count', `${rec.list.length} 条`);
   if (!rec.list.length) {
-    tb.innerHTML = '<tr><td class="empty" colspan="4">还没有数据</td></tr>';
+    tb.innerHTML = '<tr><td class="empty" colspan="5">还没有数据</td></tr>';
     return;
   }
   tb.innerHTML = rec.list.map((r, i) => `<tr data-i="${i}">
@@ -59785,20 +59787,27 @@ function renderTables() {
     <td><b>${fmt(r.T, 3)}</b></td>
     <td>${fmt(r.T * r.T * hEffOf(r.h), 4)}</td>
     <td>${fmt(hEffOf(r.h) ** 2, 4)}</td>
+    <td style="text-align:right"><button class="btn btn-ghost btn-del" data-del="${i}" title="删除这一条" style="padding:1px 6px;font-size:11px;line-height:1.4">✕</button></td>
   </tr>`).join('');
 }
 
 function renderCharts() {
-  // ── T–h 曲线（x = h/m，y = T/s）
-  const pts = rec.list.map((r) => ({ x: hEffOf(r.h), y: r.T }));
+  // ── T–h 曲线（x = h/m，y = T/s）★ 实测按 h 的正负分**两支**：h>0 一支（青）、h<0 一支（红）
+  //   （x 用带符号的悬点距离 h_eff = ±(|h|+0.6cm)，不再取绝对值 → 负值点画在左半轴）
+  const pos = rec.list.filter((r) => r.h > 0).map((r) => ({ x: hEffOf(r.h), y: r.T }));
+  const neg = rec.list.filter((r) => r.h < 0).map((r) => ({ x: -hEffOf(r.h), y: r.T }));
   chart1.opts.xLabel = 'h / m'; chart1.opts.yLabel = 'T / s';
   chart1.opts.autoScale = false;
   chart1.opts.xMin = -0.30; chart1.opts.xMax = 0.30;
-  chart1.opts.yMin = 1.00; chart1.opts.yMax = 1.80;   // ★ 本轮：T–h 曲线 y 轴范围 1.00 ~ 1.80
+  chart1.opts.yMin = 1.00; chart1.opts.yMax = 1.80;   // ★ T–h 曲线 y 轴范围 1.00 ~ 1.80
   chart1.opts.xTickFormat = (v) => v.toFixed(2);
   chart1.opts.yTickFormat = (v) => v.toFixed(2);
-  chart1.setPoints(pts);
-  // 理论 T–h 曲线（左右两枝）
+  chart1.setPoints([]);                       // 主序列不用（两支用 extraSeries 分别配色）
+  chart1.setExtraSeries([
+    { points: pos, color: 'cyan', width: 1.8, dotR: 3.2 },
+    { points: neg, color: 'rose', width: 1.8, dotR: 3.2 },
+  ]);
+  // 理论 T–h 曲线（左右两枝，关于 h=0 对称）
   chart1.setCurve((x) => {
     if (Math.abs(x) < 0.036) return NaN;
     const t = periodOf(Math.abs(x));
@@ -59806,25 +59815,41 @@ function renderCharts() {
   }, 'amber', [5, 4]);
   chart1.render();
 
-  // ── T²h–h² 直线
-  const f2 = rec.list.length >= 2
-    ? fitT2h(rec.list.map((r) => ({ h: hEffOf(r.h), T: r.T })))
-    : null;
-  fitRes = f2;
-  const pts2 = rec.list.map((r) => ({ x: hEffOf(r.h) ** 2, y: r.T * r.T * hEffOf(r.h) }));
+  // ── T²h–h² 直线 ★ 按 h 正负**分别**拟合：h>0 一组（青）、h<0 一组（红）
+  const rsPos = rec.list.filter((r) => r.h > 0);
+  const rsNeg = rec.list.filter((r) => r.h < 0);
+  const dPos = rsPos.map((r) => ({ h: hEffOf(r.h), T: r.T }));
+  const dNeg = rsNeg.map((r) => ({ h: hEffOf(r.h), T: r.T }));
+  const fPos = dPos.length >= 2 ? fitT2h(dPos) : null;
+  const fNeg = dNeg.length >= 2 ? fitT2h(dNeg) : null;
+  fitRes = fPos; fitResPos = fPos; fitResNeg = fNeg;
+  // 点：x = |h|²、y = T²·|h|（与表格 T²h 列一致）
+  const p2 = (rs) => rs.map((r) => { const h = hEffOf(r.h); return { x: h * h, y: r.T * r.T * h }; });
   chart2.opts.xLabel = 'h² / m²'; chart2.opts.yLabel = 'T²·h / s²·m';
   chart2.opts.autoScale = false;
   chart2.opts.xMin = 0; chart2.opts.xMax = 0.09;
   chart2.opts.yMin = 0; chart2.opts.yMax = 0.5;
   chart2.opts.xTickFormat = (v) => v.toFixed(3);
   chart2.opts.yTickFormat = (v) => v.toFixed(2);
-  chart2.setPoints(pts2);
-  if (f2) chart2.setCurve((x) => f2.a + f2.b * x, 'rose', [5, 4]);
-  else chart2.setCurve(null);
+  chart2.setPoints([]);
+  // 拟合线（各自数据 x 范围 → 两点折线、虚线、不带点）
+  const lineSeg = (f, rs, color) => {
+    if (!f || !rs.length) return null;
+    const xs = rs.map((r) => hEffOf(r.h) ** 2);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    return { points: [{ x: x0, y: f.a + f.b * x0 }, { x: x1, y: f.a + f.b * x1 }], color, width: 1.4, dash: [5, 4], dots: false };
+  };
+  chart2.setCurve(null);
+  chart2.setExtraSeries([
+    { points: p2(rsPos), color: 'cyan', width: 2.0, dotR: 3.4 },
+    { points: p2(rsNeg), color: 'rose', width: 1.4, dotR: 2.2 },
+    lineSeg(fPos, rsPos, 'cyan'),
+    lineSeg(fNeg, rsNeg, 'rose'),
+  ].filter(Boolean));
   chart2.render();
 
   $('[data-t="c1-empty"]').hidden = rec.list.length > 0;
-  $('[data-t="c2-empty"]').hidden = rec.list.length >= 2;
+  $('[data-t="c2-empty"]').hidden = (dPos.length + dNeg.length) >= 2;
 }
 
 // ═══════════════════════════════════════ 动作绑定
@@ -59894,6 +59919,19 @@ function bind() {
     renderAll();
   });
 
+  // 测量数据表格：删除单条（事件委托，重绘 tbody 也不丢）
+  const tbMain = $('[data-rows="main"]');
+  if (tbMain) tbMain.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    const i = Number(b.dataset.del);
+    if (!(i >= 0) || i >= rec.list.length) return;
+    const r = rec.list.splice(i, 1)[0];
+    fitRes = null; fitResPos = null; fitResNeg = null;
+    toast(`已删除 h = ${r.h > 0 ? '+' : ''}${fmt(r.h, 1)} cm 那一条`);
+    renderAll();
+  });
+
   // 记录
   act('record', () => {
     if (!isFinite(state.T) || state.T <= 0) { toast('还没测出周期 —— 先释放摆杆测一次'); return; }
@@ -59910,19 +59948,23 @@ function bind() {
   // 清空
   act('clear', () => {
     rec.list.length = 0;
-    fitRes = null; conjRes = null;
+    fitRes = null; fitResPos = null; fitResNeg = null; conjRes = null;
     toast('数据已清空');
     renderAll();
   });
 
-  // 02 拟合
+  // 02 拟合（按 h 的正负分别拟合）
   act('compute', () => {
     if (rec.list.length < 2) { toast('至少需要 2 个不同孔位的数据'); return; }
-    fitRes = fitT2h(rec.list.map((r) => ({ h: hEffOf(r.h), T: r.T })));
-    if (!fitRes) { toast('拟合失败'); return; }
-    setT('r-main', `${fmt(fitRes.g, 3)} m/s²`);
-    setT('r-sub', `R_G = ${fmt(fitRes.Rg, 4)} m · 斜率 A = ${fmt(fitRes.A, 4)} · 截距 B = ${fmt(fitRes.B, 4)} · r² = ${fmt(fitRes.r2, 4)}`);
-    toast(`拟合完成：g = ${fmt(fitRes.g, 3)} m/s²`);
+    const mk = (rs) => rs.length >= 2 ? fitT2h(rs.map((r) => ({ h: hEffOf(r.h), T: r.T }))) : null;
+    const fPos = mk(rec.list.filter((r) => r.h > 0));
+    const fNeg = mk(rec.list.filter((r) => r.h < 0));
+    if (!fPos && !fNeg) { toast('正、负两组各至少需要 2 个数据点'); return; }
+    fitRes = fPos || fNeg; fitResPos = fPos; fitResNeg = fNeg;
+    const line = (f, tag) => f ? `${tag}：g = ${fmt(f.g, 3)} m/s² · R_G = ${fmt(f.Rg, 4)} m · A = ${fmt(f.A, 4)} · B = ${fmt(f.B, 4)} · r² = ${fmt(f.r2, 4)}` : `${tag}：数据不足（<2 点）`;
+    setT('r-main', fPos && fNeg ? `g = ${fmt(fPos.g, 3)} / ${fmt(fNeg.g, 3)} m/s²（h>0 / h<0）` : `${fmt((fPos || fNeg).g, 3)} m/s²`);
+    setT('r-sub', `${line(fPos, 'h > 0')} ； ${line(fNeg, 'h < 0')}`);
+    toast(`拟合完成：${fPos ? 'h>0 g=' + fmt(fPos.g, 3) : ''}${fPos && fNeg ? '，' : ''}${fNeg ? 'h<0 g=' + fmt(fNeg.g, 3) : ''} m/s²`);
     setTab('curve');
   });
 

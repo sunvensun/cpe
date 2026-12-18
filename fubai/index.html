@@ -273,7 +273,7 @@
           <h3>测量数据 <span class="badge" data-t="j-count">0 条</span></h3>
           <div class="scroll-table">
             <table class="dtable compact" data-table-main>
-              <thead><tr><th>h/cm</th><th>T/s</th><th>T²h/s²·m</th><th>h²/m²</th></tr></thead>
+              <thead><tr><th>h/cm</th><th>T/s</th><th>T²h/s²·m</th><th>h²/m²</th><th></th></tr></thead>
               <tbody data-rows="main"></tbody>
             </table>
           </div>
@@ -301,7 +301,7 @@
             <canvas data-chart="c1"></canvas>
             <span class="chart-empty" data-t="c1-empty">还没有数据</span>
           </div>
-          <p class="mnote">点：实测；虚线：理论 T–h 曲线（两侧对称）。最低点在 h = R<sub>G</sub> ≈ 0.173 m。</p>
+          <p class="mnote">蓝：h &gt; 0 实测，红：h &lt; 0 实测（各连成一支）；虚线：理论 T–h 曲线（两侧对称）。最低点在 h = R<sub>G</sub> ≈ 0.173 m。</p>
         </section>
         <section class="card">
           <h3>T²h – h² 直线拟合</h3>
@@ -309,7 +309,7 @@
             <canvas data-chart="c2"></canvas>
             <span class="chart-empty" data-t="c2-empty">至少记录 2 个不同 |h| 的数据</span>
           </div>
-          <p class="mnote">点：实测；虚线：最小二乘拟合。斜率 A = 4π²/g，截距 B = 4π²R<sub>G</sub>²/g。</p>
+          <p class="mnote">蓝：h &gt; 0 一组、红：h &lt; 0 一组，各做一次最小二乘拟合（虚线）；斜率 A = 4π²/g，截距 B = 4π²R<sub>G</sub>²/g。</p>
         </section>
       </div>
 
