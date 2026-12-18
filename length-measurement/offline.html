@@ -57845,8 +57845,7 @@ var __m_scene_bench = (function () {
  *
  * 桌面上并排放三台量具，同一时刻只显示当前选中的一台：
  *   01 米尺        钢直尺（上，厚 1 mm，刻线贴边）+ 被测薄板（下），薄板左边缘对准零刻线
- *   02 游标卡尺    尺身 + 游标框（厚 5.6 mm，两端开口的双梁，近侧梁为楔形：底面厚 8 mm、向上渐薄到顶棱为 0，
- *                  50 分度游标贴在斜面上）；外量爪在 +z（俯视下侧）、
+ *   02 游标卡尺    尺身 + 游标框（厚 5.6 mm，两端开口的上下双梁，50 分度）；外量爪在 +z（俯视下侧）、
  *                  内量爪在 −z（俯视上侧）；合拢 0.00 时内量爪拼成尖叶、外量爪白刃拼成尖头；测深杆伸出 = 读数；
  *                  尺头/护板丝印「虚拟仿真」；锁紧钮缩小装在框背面
  *   03 螺旋测微器  C 形尺架 + 测砧(#1) + 螺杆(#2) 同粗 Ø5.4、#1 短、套筒嵌进两臂 + 套筒 + 微分筒（50 格）；
@@ -58420,38 +58419,18 @@ class LengthBench {
 
     // 游标框（左端开口、**右端也不封口**，只剩上下两条梁；厚度减到 5.6 mm）：
     //   远侧梁 = 压在尺身上沿的深色钢条（z −0.0086 ~ −0.0042），露出下方主尺刻度；
-    //   近侧梁 = 楔形银框：底面（y=0）厚 8 mm（z 0.0068 ~ 0.0148），向上渐薄、顶棱收于 z=0.0068（厚度 0），
-    //   与主尺刻线基线齐平 → 两排刻线间隙 0.0 mm；游标刻度贴在楔形斜面上（从顶棱向下、向观察者展开）
+    //   近侧梁 = 银框（z 0.0068 ~ 0.0148，宽 8.0 mm：远缘与主尺刻线基线 z=0.0068 齐平、留边 0），
+    //   顶面贴 50 格游标（z 0.0068 ~ 0.0138）：游标刻线顶端与主尺刻线基线重合 → 两排刻线间隙 0.0 mm
     this._extrudeShape(leftRound(0.0126, 0.0645, -0.0086, -0.0042, 0.0015), FT, darkBar, mv, FT);
-    const NZ0 = 0.0068, NZ1 = 0.0148;
-    const beamGeo = new THREE.ExtrudeGeometry(
-      leftRound(0.0126, 0.0645, NZ0, NZ1, 0.0018), { depth: FT, bevelEnabled: false },
-    );
-    {
-      const bp = beamGeo.attributes.position;
-      for (let i = 0; i < bp.count; i++) {
-        const ez = bp.getZ(i);                       // 0 = 顶面（y=FT），FT = 底面（y=0）
-        const k = 1 - ez / FT;                       // 离底面的高度占比 0..1
-        bp.setZ(i, NZ0 + (bp.getY(i) - NZ0) * k);    // 截面 z 厚度向上线性收到 0
-      }
-      bp.needsUpdate = true;
-      beamGeo.computeVertexNormals();
-    }
-    const nearBeam = new THREE.Mesh(beamGeo, frameMat);
-    nearBeam.rotation.x = Math.PI / 2; nearBeam.position.y = FT;
-    nearBeam.castShadow = true; nearBeam.receiveShadow = true;
-    mv.add(nearBeam);
+    this._extrudeShape(leftRound(0.0126, 0.0645, 0.0068, 0.0148, 0.0018), FT, frameMat, mv, FT);
 
-    // 游标刻线（楔形斜面上；0 刻线在贴图左端 0.5 mm 处 → local x = 0.0145，与主尺零线对齐）
-    const slopeLen = Math.hypot(FT, NZ1 - NZ0);
-    const supA = Math.atan2(FT, NZ1 - NZ0);          // 斜面与水平面夹角
+    // 游标刻线（近侧梁上表面；0 刻线在贴图左端 0.5 mm 处 → local x = 0.0145，与主尺零线对齐）
     const vern = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.050, slopeLen),
+      new THREE.PlaneGeometry(0.050, 0.0070),
       new THREE.MeshBasicMaterial({ map: vernierTexture() }),
     );
-    vern.rotation.x = -Math.PI / 2 + supA;           // 顶边贴主尺基线、底边落在近侧底缘
-    const vnY = 0.8192, vnZ = 0.5735;                // 斜面法线（朝上偏观察者）
-    vern.position.set(0.039, FT / 2 + 0.00004 * vnY, (NZ0 + NZ1) / 2 + 0.00004 * vnZ);
+    vern.rotation.x = -Math.PI / 2;
+    vern.position.set(0.039, FT + 0.00002, 0.0103);
     mv.add(vern);
 
     // 远侧深色梁上三颗十字槽螺钉
