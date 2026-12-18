@@ -467,12 +467,12 @@ export class LengthBench {
 
     // 被测薄板（在下，贴台面）：长 30~150 mm、宽 46 mm、厚 2.5 mm；左边缘在 x = 0
     this.rulerBlock = this._mesh(new THREE.BoxGeometry(1, T, 0.046), plateMat, g, 0.0374, T / 2, 0);
-    // 薄板右端（被测边）：红色标记，薄板比米尺宽，两侧露出米尺之外可见
+    // 薄板右端（被测边）：玫红细端线（仅 0.35 mm 宽、比板面高 0.15 mm；尺身两侧露出的板边可见，俯视 / 斜视都是细线）
     this.rulerEdge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.0011, T + 0.0004, 0.047),
+      new THREE.BoxGeometry(0.00035, T + 0.00015, 0.046),
       new THREE.MeshBasicMaterial({ color: theme.scene.colors.rose }),
     );
-    this.rulerEdge.position.set(0.0374, (T + 0.0004) / 2, 0); g.add(this.rulerEdge);
+    this.rulerEdge.position.set(0.0374, (T + 0.00015) / 2, 0); g.add(this.rulerEdge);
   }
 
   // ─────────────────────── 02 游标卡尺（平放台面；俯视下侧 +z = 外量爪，上侧 −z = 内量爪）
@@ -581,9 +581,10 @@ export class LengthBench {
 
     // 游标框（左端开口、**右端也不封口**，只剩上下两条梁；厚度减到 5.6 mm）：
     //   远侧梁 = 压在尺身上沿的深色钢条（z −0.0086 ~ −0.0042），露出下方主尺刻度；
-    //   近侧梁 = 银框（z 0.0075 ~ 0.0155），顶面贴 50 格游标
+    //   近侧梁 = 银框（上移后 z 0.00715 ~ 0.0149，远侧留边收窄到 0.25 mm，游标刻线顶端距主尺刻线基线只剩 0.6 mm；
+    //   远缘仍离基线 0.35 mm，斜视特写时只压住刻线末端 0.1 mm，基线不被遮），顶面贴 50 格游标
     this._extrudeShape(leftRound(0.0126, 0.0645, -0.0086, -0.0042, 0.0015), FT, darkBar, mv, FT);
-    this._extrudeShape(leftRound(0.0126, 0.0645, 0.0075, 0.0155, 0.0018), FT, frameMat, mv, FT);
+    this._extrudeShape(leftRound(0.0126, 0.0645, 0.00715, 0.0149, 0.0018), FT, frameMat, mv, FT);
 
     // 游标刻线（近侧梁上表面；0 刻线在贴图左端 0.5 mm 处 → local x = 0.0145，与主尺零线对齐）
     const vern = new THREE.Mesh(
@@ -591,7 +592,7 @@ export class LengthBench {
       new THREE.MeshBasicMaterial({ map: vernierTexture() }),
     );
     vern.rotation.x = -Math.PI / 2;
-    vern.position.set(0.039, FT + 0.00002, 0.0115);
+    vern.position.set(0.039, FT + 0.00002, 0.0109);
     mv.add(vern);
 
     // 远侧深色梁上三颗十字槽螺钉
