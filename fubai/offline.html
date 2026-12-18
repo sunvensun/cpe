@@ -1563,8 +1563,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             由 <b>T = 2π√(L/g)</b> 得 g = 4π²·L / T²。
           </p>
           <div class="ctrl">
-            <label><span class="ctrl-name">取水平线周期 T</span><span class="ctrl-val"><b data-t="Tcut-val">1.40</b> s</span></label>
-            <input type="range" data-slider="Tcut" min="1.20" max="1.75" step="0.01" value="1.40" />
+            <label><span class="ctrl-name">取水平线周期 T（1.20~1.30 s）</span><span class="ctrl-val"><b data-t="Tcut-val">1.25</b> s</span></label>
+            <input type="range" data-slider="Tcut" min="1.20" max="1.30" step="0.01" value="1.25" />
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="conj">找共轭点 · 求 g</button>
@@ -59475,7 +59475,7 @@ const state = {
   exp: 'measure',       // measure | fit | conj
   h: 4,                 // 当前孔位（cm，带符号）
   n: 10,                // 测量周期数（1 / 10 / 30）
-  Tcut: 1.40,           // 03 共轭性用的水平线周期（s）
+  Tcut: 1.25,           // 03 共轭性用的水平线周期（s）—— 可调范围 1.20 ~ 1.30
   gateX: 0,             // 光电门左右偏移（mm）
   gateY: 0,             // 光电门上下偏移（mm，相对摆杆下端）
   gateZ: 0,             // 光电门前后偏移（mm，相对摆杆平面）
