@@ -58216,12 +58216,38 @@ class LengthBench {
     return m;
   }
 
-  /** 在 x–z 平面画多边形并沿 −y 挤出（量爪、C 形尺架都平放在台面上） */
+  /** 在 x–z 平面画多边形并沿 −y 挤出（C 形尺架、简单块体） */
   _plate(points, thickness, mat, parent, yTop) {
     const shape = new THREE.Shape();
     points.forEach(([x, z], i) => (i ? shape.lineTo(x, z) : shape.moveTo(x, z)));
     shape.closePath();
     return this._extrudeShape(shape, thickness, mat, parent, yTop);
+  }
+
+  /**
+   * 楔形量爪：x–z 多边形挤出后按 thin(px, pz) ∈ (0,1] 绕中面收拢厚度 ——
+   * 根部满厚、刃口逐渐压扁成薄刃（量爪不再是等厚平板）。
+   * 局部坐标：形状 (x, z) 在局部 XY、挤出深度 ez 在局部 Z（0 = 顶面）；rotation.x = π/2 后世界 y = yTop − ez。
+   */
+  _wedgePlate(points, thickness, mat, parent, yTop, thin) {
+    const shape = new THREE.Shape();
+    points.forEach(([x, z], i) => (i ? shape.lineTo(x, z) : shape.moveTo(x, z)));
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i), pz = pos.getY(i), ez = pos.getZ(i);
+      const k = Math.max(0.12, Math.min(1, thin(px, pz)));
+      pos.setZ(i, thickness / 2 - (thickness / 2 - ez) * k);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = Math.PI / 2;
+    m.position.y = yTop;
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m);
+    return m;
   }
 
   /** 沿 x 轴的圆柱 / 圆台：rRight 在 +x 端，rLeft 在 −x 端 */
@@ -58332,48 +58358,58 @@ class LengthBench {
     brand.position.set(-0.0055, 0.00566, 0.0005);
     g.add(brand);
 
+    // ★ 刃口渐变薄：外量爪沿 z 向爪尖（0.026 → 0.0605）由满厚 5 mm 压扁到约 1/3；内量爪向远端刀尖与测量面双向收拢
+    const clamp01 = (u) => Math.min(1, Math.max(0, u));
+    const thinOuter = (px, pz) => 1 - 0.66 * clamp01((pz - 0.026) / (0.0605 - 0.026));
+    const thinInFixed = (px, pz) => 1 - 0.52 * clamp01((-0.011 - pz) / 0.021) - 0.26 * clamp01((0.0195 - px) / 0.0075);
+    const thinInMove = (px, pz) => 1 - 0.52 * clamp01((-0.011 - pz) / 0.021) - 0.26 * clamp01((px - 0.0045) / 0.0075);
+
     // 固定内量爪（−z 侧 / 俯视上侧）：★ 测量面在 x = 0.012 朝 −x，与外量爪反向
     // 刀身向右伸出、内侧凹弧收向刀尖（与外量爪刀口相背；合拢时与活动内量爪背靠背成一枚叶片）
-    this._plate([
+    this._wedgePlate([
       [0.012, -0.010], [0.012, -0.032], [0.0131, -0.031], [0.01395, -0.0295],
       [0.01499, -0.027], [0.0160, -0.024], [0.01688, -0.021], [0.01766, -0.018],
       [0.01839, -0.015], [0.01907, -0.012], [0.0195, -0.010],
-    ], 0.004, jawMat, g, 0.0045);
+    ], 0.004, jawMat, g, 0.0045, thinInFixed);
     // 固定外量爪（+z 侧 / 俯视下侧）：测量面 x = 0.012 朝 +x（朝活动爪），刃口向左斜收
-    this._plate([
+    this._wedgePlate([
       [0.012, 0.008], [0.012, 0.058], [0.0108, 0.0605], [0.0040, 0.0605],
       [-0.0008, 0.046], [-0.0065, 0.031], [-0.0125, 0.018], [-0.016, 0.014],
-    ], 0.005, jawMat, g, 0.005);
-    // 硬质合金白刃（嵌在爪尖，与测量面齐平、略高出爪面）
-    this._mesh(new THREE.BoxGeometry(0.0055, 0.0054, 0.0173), carbide, g, 0.00925, 0.0027, 0.05215);
+    ], 0.005, jawMat, g, 0.005, thinOuter);
+    // 硬质合金白刃（嵌在爪尖）：与爪体同一条楔面逐渐压扁，不再是等厚方块
+    this._wedgePlate([
+      [0.0065, 0.0435], [0.012, 0.0435], [0.012, 0.0608], [0.0065, 0.0608],
+    ], 0.0054, carbide, g, 0.0054, thinOuter);
 
-    /* 活动部分（随读数平移 L）：外量爪 / 内量爪 / 中空游标框 */
+    /* 活动部分（随读数平移 L）：外量爪 / 内量爪 / 左端开口的游标框 */
     const mv = new THREE.Group();
     g.add(mv);
     this.caliperMove = mv;
 
     // 活动内量爪（−z 侧）：★ 测量面在局部 x = 0.012 朝 +x（朝外），刀身向左；较固定爪略高 1.5 mm，
     // 开口小时从上方看活动爪在前（两片刀叶上下错层，可像实物一样互相越过）
-    this._plate([
+    this._wedgePlate([
       [0.012, -0.010], [0.012, -0.032], [0.0109, -0.031], [0.01005, -0.0295],
       [0.00901, -0.027], [0.0080, -0.024], [0.00712, -0.021], [0.00634, -0.018],
       [0.00561, -0.015], [0.00493, -0.012], [0.0045, -0.010],
-    ], 0.004, jawMat, mv, 0.0065);
+    ], 0.004, jawMat, mv, 0.0065, thinInMove);
     // 活动外量爪（+z 侧）：测量面局部 x = 0.012 朝 −x，刃口向右斜收
-    this._plate([
+    this._wedgePlate([
       [0.012, 0.008], [0.012, 0.058], [0.0132, 0.0605], [0.0200, 0.0605],
       [0.0248, 0.046], [0.0305, 0.031], [0.0365, 0.018], [0.040, 0.014], [0.040, 0.008],
-    ], 0.005, jawMat, mv, 0.005);
-    this._mesh(new THREE.BoxGeometry(0.0055, 0.0054, 0.0173), carbide, mv, 0.01475, 0.0027, 0.05215);
+    ], 0.005, jawMat, mv, 0.005, thinOuter);
+    this._wedgePlate([
+      [0.012, 0.0435], [0.0175, 0.0435], [0.0175, 0.0608], [0.012, 0.0608],
+    ], 0.0054, carbide, mv, 0.0054, thinOuter);
 
-    // 游标框：整块钢板中间开窗（主尺从窗口露出）；宽 27 mm（只比 16 mm 尺身每侧宽出 5.5 mm，与实物一致）
+    // 游标框：上/下横梁 + 右立板，**左端开口**（旧版左立板在俯视里是一条横在刻度上的边框，已去掉）；
+    // 框宽 27 mm（只比 16 mm 尺身每侧宽出 5.5 mm，与实物一致），窗口里直接露出主尺
     const frameShape = new THREE.Shape();
     frameShape.moveTo(0.003, -0.0135); frameShape.lineTo(0.064, -0.0135);
-    frameShape.lineTo(0.064, 0.0135); frameShape.lineTo(0.003, 0.0135); frameShape.closePath();
-    const win = new THREE.Path();
-    win.moveTo(0.006, -0.0072); win.lineTo(0.006, 0.0072);
-    win.lineTo(0.0615, 0.0072); win.lineTo(0.0615, -0.0072); win.closePath();
-    frameShape.holes.push(win);
+    frameShape.lineTo(0.064, 0.0135); frameShape.lineTo(0.003, 0.0135);
+    frameShape.lineTo(0.003, 0.0072); frameShape.lineTo(0.0615, 0.0072);
+    frameShape.lineTo(0.0615, -0.0072); frameShape.lineTo(0.003, -0.0072);
+    frameShape.closePath();
     this._extrudeShape(frameShape, 0.0075, frameMat, mv, 0.0075);
     // 上横梁外侧的发黑压条（实物照片里压在银框上方的深色钢条）
     const darkBar = new THREE.MeshStandardMaterial({ color: 0x4f5b66, roughness: 0.44, metalness: 0.82 });
@@ -58393,15 +58429,18 @@ class LengthBench {
       this._screw(mv, sx, -0.0108, 0.0082, 0.0019, screw);
       this._screw(mv, sx, 0.0106, 0.0075, 0.0019, screw);
     }
-    // 上横梁中部滚花锁紧钮（螺杆穿过压条）
-    this._mesh(new THREE.CylinderGeometry(0.0021, 0.0021, 0.0065, 16), screw, mv, 0.0335, 0.01145, -0.0108);
-    this._mesh(
-      new THREE.CylinderGeometry(0.0060, 0.0060, 0.0052, 36), knurl(1, 1), mv, 0.0335, 0.0173, -0.0108,
-    );
-    // 钮顶的一字槽（细窄刻槽，别做成粗黑条）
-    this._mesh(new THREE.BoxGeometry(0.0082, 0.00028, 0.00062),
+    // ★ 上横梁中部滚花锁紧钮：装在框的**背面（−z 侧）**，轴线沿 z 向后伸出（旧版立在梁顶，已向后翻转 90°）
+    const lockY = 0.0047, lockZ = -0.0135;
+    this._mesh(new THREE.CylinderGeometry(0.0021, 0.0021, 0.0080, 16), screw, mv, 0.0335, lockY, lockZ - 0.0040)
+      .rotation.x = Math.PI / 2;
+    this._mesh(new THREE.CylinderGeometry(0.0060, 0.0060, 0.0052, 36), knurl(1, 1), mv, 0.0335, lockY, lockZ - 0.0106)
+      .rotation.x = Math.PI / 2;
+    // 钮外端面（朝 −z）与一字槽（细窄刻槽）
+    const knobFace = new THREE.Mesh(new THREE.CircleGeometry(0.0060, 36), steel);
+    knobFace.rotation.y = Math.PI; knobFace.position.set(0.0335, lockY, -0.02672); mv.add(knobFace);
+    this._mesh(new THREE.BoxGeometry(0.0086, 0.0007, 0.00028),
       new THREE.MeshStandardMaterial({ color: 0x232c34, roughness: 0.7, metalness: 0.3 }),
-      mv, 0.0335, 0.02005, -0.0108).rotation.y = 0.5;
+      mv, 0.0335, lockY, -0.02686).rotation.z = 0.5;
     // 近侧右端滚花圆滚轮（平躺，轮缘露在框外）
     const rollerY = 0.0026;
     this._mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 0.0052, 40, 1, true), knurl(2, 1), mv, 0.054, rollerY, 0.0175);
@@ -59227,11 +59266,13 @@ function drawMicrometer(canvas, posMm, opts = {}) {
   const d1 = w - 8, d0 = d1 - drumW, s1 = d0 - gap;
   const axisY = h - 50;
 
-  // 套筒窗口：跨 5.6 mm；右端 = 露出长度 + 0.6 mm，保证窗口里至少有一个 5 mm 整标号
+  // 套筒窗口：跨 5.6 mm；窗口随微分筒边缘连续滚动（边缘始终留在窗内距右 0.6 mm 处）
+  // ★ 边缘位置 = 螺杆伸出量 p.value（0.01 mm 连续），不能用套筒量化读数 p.sleeve（0.5 mm 才跳一次）
   const span = 5.6;
-  const lo = Math.max(0, p.sleeve + 0.6 - span), hi = lo + span;
+  const edge = p.value;
+  const lo = Math.max(0, edge + 0.6 - span), hi = lo + span;
   const X = (mm) => left + ((mm - lo) / (hi - lo)) * (s1 - left);
-  const xe = X(p.sleeve);                       // 微分筒边缘：套筒刻度只露出到 xe
+  const xe = X(edge);                          // 微分筒边缘：套筒刻度只露出到 xe
 
   // ── 套筒底：露出段（亮）+ 被微分筒遮住段（暗 + 斜线）
   ctx.fillStyle = C.grid; ctx.globalAlpha = 0.30;
@@ -59247,18 +59288,18 @@ function drawMicrometer(canvas, posMm, opts = {}) {
   }
   ctx.restore(); ctx.globalAlpha = 1;
 
-  // ── 整毫米线（★ 只画露出的：mm ≤ 套筒读数），每 5 mm 加长并标数
+  // ── 整毫米线（★ 只画露出的：刻线位置 mm ≤ 微分筒边缘 edge），每 5 mm 加长并标数
   for (let mm = Math.ceil(lo); mm <= Math.floor(hi + 1e-9); mm++) {
-    if (mm > p.sleeve + 1e-9 || mm > 10) continue;
+    if (mm > edge + 1e-9 || mm > 10) continue;
     const x = X(mm);
     const big = mm % 5 === 0;
     line(ctx, x, axisY, x, axisY - (big ? 21 : 14), C.label, big ? 1.5 : 1);
     if (big) label(ctx, String(mm), x, axisY - 25, C.label, 'center', 10);
   }
-  // ── 半毫米线（★ 只画露出的：mm + 0.5 ≤ 套筒读数），琥珀色
+  // ── 半毫米线（★ 只画露出的：mm + 0.5 ≤ edge），琥珀色
   for (let mm = Math.ceil(lo) - 1; mm <= Math.floor(hi + 1e-9); mm++) {
     const hx = mm + 0.5;
-    if (hx < lo - 1e-9 || hx > p.sleeve + 1e-9 || hx > 10) continue;
+    if (hx < lo - 1e-9 || hx > edge + 1e-9 || hx > 10) continue;
     const x = X(hx);
     line(ctx, x, axisY, x, axisY + 11, C.amber, 1.3);
   }

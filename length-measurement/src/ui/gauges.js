@@ -154,11 +154,13 @@ function drawMicrometer(canvas, posMm, opts = {}) {
   const d1 = w - 8, d0 = d1 - drumW, s1 = d0 - gap;
   const axisY = h - 50;
 
-  // 套筒窗口：跨 5.6 mm；右端 = 露出长度 + 0.6 mm，保证窗口里至少有一个 5 mm 整标号
+  // 套筒窗口：跨 5.6 mm；窗口随微分筒边缘连续滚动（边缘始终留在窗内距右 0.6 mm 处）
+  // ★ 边缘位置 = 螺杆伸出量 p.value（0.01 mm 连续），不能用套筒量化读数 p.sleeve（0.5 mm 才跳一次）
   const span = 5.6;
-  const lo = Math.max(0, p.sleeve + 0.6 - span), hi = lo + span;
+  const edge = p.value;
+  const lo = Math.max(0, edge + 0.6 - span), hi = lo + span;
   const X = (mm) => left + ((mm - lo) / (hi - lo)) * (s1 - left);
-  const xe = X(p.sleeve);                       // 微分筒边缘：套筒刻度只露出到 xe
+  const xe = X(edge);                          // 微分筒边缘：套筒刻度只露出到 xe
 
   // ── 套筒底：露出段（亮）+ 被微分筒遮住段（暗 + 斜线）
   ctx.fillStyle = C.grid; ctx.globalAlpha = 0.30;
@@ -174,18 +176,18 @@ function drawMicrometer(canvas, posMm, opts = {}) {
   }
   ctx.restore(); ctx.globalAlpha = 1;
 
-  // ── 整毫米线（★ 只画露出的：mm ≤ 套筒读数），每 5 mm 加长并标数
+  // ── 整毫米线（★ 只画露出的：刻线位置 mm ≤ 微分筒边缘 edge），每 5 mm 加长并标数
   for (let mm = Math.ceil(lo); mm <= Math.floor(hi + 1e-9); mm++) {
-    if (mm > p.sleeve + 1e-9 || mm > 10) continue;
+    if (mm > edge + 1e-9 || mm > 10) continue;
     const x = X(mm);
     const big = mm % 5 === 0;
     line(ctx, x, axisY, x, axisY - (big ? 21 : 14), C.label, big ? 1.5 : 1);
     if (big) label(ctx, String(mm), x, axisY - 25, C.label, 'center', 10);
   }
-  // ── 半毫米线（★ 只画露出的：mm + 0.5 ≤ 套筒读数），琥珀色
+  // ── 半毫米线（★ 只画露出的：mm + 0.5 ≤ edge），琥珀色
   for (let mm = Math.ceil(lo) - 1; mm <= Math.floor(hi + 1e-9); mm++) {
     const hx = mm + 0.5;
-    if (hx < lo - 1e-9 || hx > p.sleeve + 1e-9 || hx > 10) continue;
+    if (hx < lo - 1e-9 || hx > edge + 1e-9 || hx > 10) continue;
     const x = X(hx);
     line(ctx, x, axisY, x, axisY + 11, C.amber, 1.3);
   }
