@@ -2,9 +2,10 @@
  * 长度测量 · 三维仪器台（1 单位 = 1 m）
  *
  * 桌面上并排放三台量具，同一时刻只显示当前选中的一台：
- *   01 米尺        钢直尺 + 被测块，端点对齐零刻线
- *   02 游标卡尺    尺身 + 游标框（50 分度）+ 外量爪夹工件
- *   03 螺旋测微器  C 形尺架 + 测砧 + 螺杆 + 套筒 + 微分筒（50 格）
+ *   01 米尺        钢直尺（上）+ 被测薄板（下），薄板左边缘对准零刻线
+ *   02 游标卡尺    尺身 + 游标框（50 分度）；外量爪在 +z（俯视下侧）、内量爪在 −z（俯视上侧，刀口朝外）；
+ *                  测深杆随游标框伸出右端 = 读数
+ *   03 螺旋测微器  C 形尺架 + 测砧 + 螺杆 + 套筒 + 微分筒（50 格）；试件夹在测砧与螺杆之间（0~10 mm）
  *
  * ★ 精细读数靠「放大读数窗」（ui/gauges.js）；这里负责仪器外观与可动部件联动。
  * ★ 刻度贴图在 Canvas 上画，实物不随主题变色（只换台面/背景/强调色）。
@@ -48,13 +49,13 @@ function scaleTexture(totalMm, pxPerMm, height, unitLabel) {
     c.fillStyle = '#aab7c0'; c.fillRect(0, h - 6, w, 6);
     c.strokeStyle = '#1c2a33'; c.fillStyle = '#16232b';
     c.textAlign = 'center'; c.textBaseline = 'top';
-    c.font = `600 ${Math.round(pxPerMm * 1.25)}px "JetBrains Mono", Consolas, monospace`;
+    c.font = `600 ${Math.round(pxPerMm * 2.0)}px "JetBrains Mono", Consolas, monospace`;
     for (let mm = 0; mm <= totalMm; mm++) {
       const x = mm * pxPerMm;
       const big = mm % 10 === 0, mid = mm % 5 === 0;
       c.lineWidth = big ? 2.2 : mid ? 1.6 : 1;
-      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, big ? h * 0.42 : mid ? h * 0.30 : h * 0.20); c.stroke();
-      if (big) c.fillText(String(mm), x, h * 0.46);
+      c.beginPath(); c.moveTo(x, h * 0.03); c.lineTo(x, big ? h * 0.44 : mid ? h * 0.32 : h * 0.21); c.stroke();
+      if (big) c.fillText(String(mm), x, h * 0.47);
     }
     c.font = `600 ${Math.round(pxPerMm * 1.05)}px sans-serif`;
     c.fillText(unitLabel, w - pxPerMm * 9, h * 0.80);
@@ -408,42 +409,47 @@ export class LengthBench {
     }
   }
 
-  // ─────────────────────── 01 米尺
+  // ─────────────────────── 01 米尺（薄板在下贴台面、米尺压在薄板之上；零刻线对薄板左边缘）
   _buildRuler() {
     const g = new THREE.Group();
     g.position.set(...ORIGIN.ruler);
     this.scene.add(g);
     this.rulerGroup = g;
 
+    const T = 0.0025;                        // 薄板厚 2.5 mm（在下）
+    const RW = 0.005;                        // 米尺厚 5 mm（在薄板之上）
     const steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.34, metalness: 0.82 });
-    this._mesh(new THREE.BoxGeometry(0.225, 0.005, 0.032), steel, g, 0.105, 0.0025, 0);
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0x4e5a66, roughness: 0.42, metalness: 0.80 });
+
+    // 米尺：底面贴在薄板上表面（y = T），左端零刻线在 x = 0
+    this._mesh(new THREE.BoxGeometry(0.225, RW, 0.032), steel, g, 0.105, T + RW / 2, 0);
     // 刻度面（贴图 0~200 mm，左端 x=0 对准零刻线）
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(0.20, 0.029),
       new THREE.MeshBasicMaterial({ map: scaleTexture(200, 10, 170, 'mm') }),
     );
     face.rotation.x = -Math.PI / 2;
-    face.position.set(0.10, 0.0052, 0);
+    face.position.set(0.10, T + RW + 0.0002, 0);
     g.add(face);
     // 零点标记
     const zero = new THREE.Mesh(
       new THREE.BoxGeometry(0.0012, 0.001, 0.035),
       new THREE.MeshBasicMaterial({ color: theme.scene.colors.cyan }),
     );
-    zero.position.set(0, 0.0056, 0); g.add(zero);
+    zero.position.set(0, T + RW + 0.0004, 0); g.add(zero);
     this.rulerZero = zero;
 
-    // 被测块（左端贴零刻线，右端位置即读数）
-    const blockMat = new THREE.MeshStandardMaterial({ color: STEEL_D, roughness: 0.3, metalness: 0.85 });
-    this.rulerBlock = this._mesh(new THREE.BoxGeometry(0.05, 0.010, 0.013), blockMat, g, 0.025, 0.0102, 0.002);
+    // 被测薄板（在下，贴台面）：长 30~150 mm、宽 46 mm、厚 2.5 mm；左边缘在 x = 0
+    this.rulerBlock = this._mesh(new THREE.BoxGeometry(1, T, 0.046), plateMat, g, 0.0374, T / 2, 0);
+    // 薄板右端（被测边）：红色标记，薄板比米尺宽，两侧露出米尺之外可见
     this.rulerEdge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.0012, 0.011, 0.014),
+      new THREE.BoxGeometry(0.0011, T + 0.0004, 0.047),
       new THREE.MeshBasicMaterial({ color: theme.scene.colors.rose }),
     );
-    this.rulerEdge.position.set(0.05, 0.0102, 0.002); g.add(this.rulerEdge);
+    this.rulerEdge.position.set(0.0374, (T + 0.0004) / 2, 0); g.add(this.rulerEdge);
   }
 
-  // ─────────────────────── 02 游标卡尺（平放台面；外量爪朝 +z、内量爪朝 −z）
+  // ─────────────────────── 02 游标卡尺（平放台面；俯视下侧 +z = 外量爪，上侧 −z = 内量爪，测量面朝外）
   _buildCaliper() {
     const g = new THREE.Group();
     g.position.set(...ORIGIN.caliper);
@@ -484,12 +490,14 @@ export class LengthBench {
     brand.position.set(-0.0055, 0.00566, 0.0005);
     g.add(brand);
 
-    // 固定内量爪：测量面 x = 0.012（朝活动爪），背面是弧斜刃
+    // 固定内量爪（−z 侧 / 俯视上侧）：★ 测量面在 x = 0.012 朝 −x，与外量爪反向
+    // 刀身向右伸出、内侧凹弧收向刀尖（与外量爪刀口相背；合拢时与活动内量爪背靠背成一枚叶片）
     this._plate([
-      [0.000, -0.010], [0.012, -0.010], [0.012, -0.040], [0.0088, -0.0406],
-      [0.0042, -0.0372], [0.0006, -0.028], [-0.0022, -0.018], [-0.004, -0.010],
-    ], 0.005, jawMat, g, 0.005);
-    // 固定外量爪：测量面 x = 0.012（朝活动爪），刃口向左斜收
+      [0.012, -0.010], [0.012, -0.032], [0.0131, -0.031], [0.01395, -0.0295],
+      [0.01499, -0.027], [0.0160, -0.024], [0.01688, -0.021], [0.01766, -0.018],
+      [0.01839, -0.015], [0.01907, -0.012], [0.0195, -0.010],
+    ], 0.004, jawMat, g, 0.0045);
+    // 固定外量爪（+z 侧 / 俯视下侧）：测量面 x = 0.012 朝 +x（朝活动爪），刃口向左斜收
     this._plate([
       [0.012, 0.008], [0.012, 0.058], [0.0108, 0.0605], [0.0040, 0.0605],
       [-0.0008, 0.046], [-0.0065, 0.031], [-0.0125, 0.018], [-0.016, 0.014],
@@ -502,27 +510,32 @@ export class LengthBench {
     g.add(mv);
     this.caliperMove = mv;
 
-    // 活动内量爪：测量面局部 x = 0.012，弧面朝右
+    // 活动内量爪（−z 侧）：★ 测量面在局部 x = 0.012 朝 +x（朝外），刀身向左；较固定爪略高 1.5 mm，
+    // 开口小时从上方看活动爪在前（两片刀叶上下错层，可像实物一样互相越过）
     this._plate([
-      [0.012, -0.010], [0.012, -0.040], [0.0152, -0.0406], [0.0198, -0.0372],
-      [0.0234, -0.028], [0.0262, -0.018], [0.028, -0.010],
-    ], 0.005, jawMat, mv, 0.005);
-    // 活动外量爪：测量面局部 x = 0.012，刃口向右斜收
+      [0.012, -0.010], [0.012, -0.032], [0.0109, -0.031], [0.01005, -0.0295],
+      [0.00901, -0.027], [0.0080, -0.024], [0.00712, -0.021], [0.00634, -0.018],
+      [0.00561, -0.015], [0.00493, -0.012], [0.0045, -0.010],
+    ], 0.004, jawMat, mv, 0.0065);
+    // 活动外量爪（+z 侧）：测量面局部 x = 0.012 朝 −x，刃口向右斜收
     this._plate([
       [0.012, 0.008], [0.012, 0.058], [0.0132, 0.0605], [0.0200, 0.0605],
       [0.0248, 0.046], [0.0305, 0.031], [0.0365, 0.018], [0.040, 0.014], [0.040, 0.008],
     ], 0.005, jawMat, mv, 0.005);
     this._mesh(new THREE.BoxGeometry(0.0055, 0.0054, 0.0173), carbide, mv, 0.01475, 0.0027, 0.05215);
 
-    // 游标框：整块钢板中间开窗（主尺从窗口露出），包住尺身且高出 2.5 mm
+    // 游标框：整块钢板中间开窗（主尺从窗口露出）；宽 27 mm（只比 16 mm 尺身每侧宽出 5.5 mm，与实物一致）
     const frameShape = new THREE.Shape();
-    frameShape.moveTo(0.003, -0.0185); frameShape.lineTo(0.064, -0.0185);
-    frameShape.lineTo(0.064, 0.0185); frameShape.lineTo(0.003, 0.0185); frameShape.closePath();
+    frameShape.moveTo(0.003, -0.0135); frameShape.lineTo(0.064, -0.0135);
+    frameShape.lineTo(0.064, 0.0135); frameShape.lineTo(0.003, 0.0135); frameShape.closePath();
     const win = new THREE.Path();
     win.moveTo(0.006, -0.0072); win.lineTo(0.006, 0.0072);
     win.lineTo(0.0615, 0.0072); win.lineTo(0.0615, -0.0072); win.closePath();
     frameShape.holes.push(win);
     this._extrudeShape(frameShape, 0.0075, frameMat, mv, 0.0075);
+    // 上横梁外侧的发黑压条（实物照片里压在银框上方的深色钢条）
+    const darkBar = new THREE.MeshStandardMaterial({ color: 0x4f5b66, roughness: 0.44, metalness: 0.82 });
+    this._mesh(new THREE.BoxGeometry(0.0605, 0.0007, 0.0052), darkBar, mv, 0.0335, 0.00785, -0.0108);
 
     // 游标刻线（近侧横梁上表面；0 刻线在局部 x = 0.012，正是活动爪测量面）
     const vern = new THREE.Mesh(
@@ -530,32 +543,39 @@ export class LengthBench {
       new THREE.MeshBasicMaterial({ map: vernierTexture() }),
     );
     vern.rotation.x = -Math.PI / 2;
-    vern.position.set(0.0365, 0.00756, 0.0098);
+    vern.position.set(0.0365, 0.00756, 0.0099);
     mv.add(vern);
 
-    // 上下横梁各三颗十字槽螺钉
+    // 上下横梁各三颗十字槽螺钉（上排钉在深色压条上，下排在银框上）
     for (const sx of [0.0135, 0.0335, 0.0535]) {
-      this._screw(mv, sx, -0.0152, 0.0075, 0.0022, screw);
-      this._screw(mv, sx, 0.0152, 0.0075, 0.0022, screw);
+      this._screw(mv, sx, -0.0108, 0.0082, 0.0019, screw);
+      this._screw(mv, sx, 0.0106, 0.0075, 0.0019, screw);
     }
-    // 上横梁中部滚花锁紧钮
-    this._mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.007, 16), screw, mv, 0.0335, 0.011, -0.014);
-    const lockCap = this._mesh(
-      new THREE.CylinderGeometry(0.0062, 0.0062, 0.0052, 36), knurl(1, 1), mv, 0.0335, 0.0171, -0.014,
+    // 上横梁中部滚花锁紧钮（螺杆穿过压条）
+    this._mesh(new THREE.CylinderGeometry(0.0021, 0.0021, 0.0065, 16), screw, mv, 0.0335, 0.01145, -0.0108);
+    this._mesh(
+      new THREE.CylinderGeometry(0.0060, 0.0060, 0.0052, 36), knurl(1, 1), mv, 0.0335, 0.0173, -0.0108,
     );
-    this._mesh(new THREE.BoxGeometry(0.0105, 0.0004, 0.001, 1), new THREE.MeshStandardMaterial({ color: 0x12191f, roughness: 0.6, metalness: 0.4 }),
-      mv, 0.0335, 0.0198, -0.014).rotation.y = 0.45;
+    // 钮顶的一字槽（细窄刻槽，别做成粗黑条）
+    this._mesh(new THREE.BoxGeometry(0.0082, 0.00028, 0.00062),
+      new THREE.MeshStandardMaterial({ color: 0x232c34, roughness: 0.7, metalness: 0.3 }),
+      mv, 0.0335, 0.02005, -0.0108).rotation.y = 0.5;
     // 近侧右端滚花圆滚轮（平躺，轮缘露在框外）
     const rollerY = 0.0026;
-    this._mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 0.0052, 40, 1, true), knurl(2, 1), mv, 0.054, rollerY, 0.0195);
+    this._mesh(new THREE.CylinderGeometry(0.0078, 0.0078, 0.0052, 40, 1, true), knurl(2, 1), mv, 0.054, rollerY, 0.0175);
     const rollerTop = new THREE.Mesh(new THREE.CircleGeometry(0.0078, 40), steel);
-    rollerTop.rotation.x = -Math.PI / 2; rollerTop.position.set(0.054, 0.00525, 0.0195); mv.add(rollerTop);
-    this._mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.0007, 20), screw, mv, 0.054, 0.00555, 0.0195);
+    rollerTop.rotation.x = -Math.PI / 2; rollerTop.position.set(0.054, 0.00525, 0.0175); mv.add(rollerTop);
+    this._mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 0.0007, 20), screw, mv, 0.054, 0.00555, 0.0175);
 
-    /* 右端挡板（两颗螺钉）与深度杆 */
+    /* 右端挡板（两颗螺钉）与测深杆（挂在游标框上，随读数从挡板伸出 = 读数） */
     this._mesh(new THREE.BoxGeometry(0.008, 0.0052, 0.016), steel, g, 0.166, 0.0026, 0);
     for (const sz of [-0.0045, 0.0045]) this._screw(g, 0.166, sz, 0.0052, 0.0020, screw);
-    this._mesh(new THREE.BoxGeometry(0.034, 0.003, 0.003), steel, g, 0.187, 0.0025, 0);
+    this.caliperRodLen = 0.060;                // 杆长 60 mm，读数 0 时整根藏进尺身、端面与挡板齐平
+    this.caliperRodEnd = 0.170;                // 挡板外端面 x
+    this.caliperRod = this._mesh(
+      new THREE.BoxGeometry(this.caliperRodLen, 0.0028, 0.0045), steel, g,
+      this.caliperRodEnd - this.caliperRodLen / 2, 0.0022, -0.0015,
+    );
 
     /* 被测工件：夹在固定/活动外量爪的测量面之间（x = 0.012 → 0.012 + L） */
     this.caliperBlock = this._mesh(
@@ -639,11 +659,11 @@ export class LengthBench {
     /* 右臂内侧主轴导套 */
     this._cylX(g, 0.0042, 0.0042, 0.0038, darkSteel, 0.014, AXIS_Y, AXIS_Z);
 
-    /* 被测工件：夹在测砧端面 x=0 与螺杆端面 x=pos 之间 */
+    /* 被测试件：夹在测砧端面 x=0 与螺杆端面 x=pos 之间（0~10 mm），★ 与螺杆同轴（y = AXIS_Y） */
     this.microBlock = this._mesh(
-      new THREE.BoxGeometry(1, 0.008, 0.008),
+      new THREE.BoxGeometry(1, 0.007, 0.007),
       new THREE.MeshStandardMaterial({ color: 0xc2a26a, roughness: 0.34, metalness: 0.85 }),
-      g, 0.004, 0.004, AXIS_Z,
+      g, 0.004, AXIS_Y, AXIS_Z,
     );
 
     /* 测微螺杆：随读数沿 +x 平移，端面 x = 读数 */
@@ -695,29 +715,36 @@ export class LengthBench {
     this.rulerGroup.visible = kind === 'ruler';
     this.caliperGroup.visible = kind === 'caliper';
     this.microGroup.visible = kind === 'micro';
+    // ★ 每台仪器各自记住自己的读数位置（切页签时不能拿上一台的位置）
+    if (this.posMap) this.state.pos = this.posMap[kind];
     this.setPos(kind, this.state.pos);
   }
 
   /** 设置当前仪器的量值（mm），联动全部可动部件 */
   setPos(kind, mm) {
+    if (!this.posMap) this.posMap = { ruler: 37.4, caliper: 12.34, micro: 5.000 };
+    this.posMap[kind] = mm;
     this.state.pos = mm;
     if (kind === 'ruler') {
-      const L = mm / 1000;
-      this.rulerBlock.scale.x = Math.max(0.02, L) / 0.05;
+      const L = Math.max(0.03, mm / 1000);
+      this.rulerBlock.scale.x = L;
       this.rulerBlock.position.x = L / 2;
       this.rulerEdge.position.x = L;
     } else if (kind === 'caliper') {
       const p = caliperParts(mm);
       const L = p.value / 1000;
       this.caliperMove.position.x = L;
-      // 固定量爪测量面在 x=0.012，活动量爪测量面在 x=0.012+L
+      // 固定量爪测量面在 x=0.012，活动量爪测量面在 x=0.012+L（内、外量爪同一位移）
       this.caliperBlock.scale.x = Math.max(0.002, L);
       this.caliperBlock.position.x = 0.012 + L / 2;
+      // 测深杆随游标框平移：右端伸出挡板外端面的长度 = 读数 L
+      this.caliperRod.position.x = this.caliperRodEnd + L - this.caliperRodLen / 2;
     } else {
       const p = microParts(mm);
       const x = p.value / 1000;
       this.microSpindle.position.x = x;
-      this.microBlock.scale.x = Math.max(0.002, x);
+      this.microBlock.visible = x > 0.0004;
+      this.microBlock.scale.x = Math.max(0.0004, x);
       this.microBlock.position.x = x / 2;
       // 微分筒与螺杆一体：沿轴平移（露出的套筒刻度变长）+ 绕轴转动（每格 2π/50）
       this.microDrum.position.x = 0.0355 + x;
@@ -729,14 +756,24 @@ export class LengthBench {
   setView(name) {
     const k = this.state.kind;
     const O = ORIGIN[k];
+    // 米尺：薄板长度可变（30~150 mm），特写/俯视按当前板长取景，水平方向刚好容纳 0 ~ L
+    const tanH = Math.tan((this.camera.fov * Math.PI) / 360);
+    const halfW = Math.max(0.2, tanH * (this.camera.aspect || 1));
+    const Lr = Math.min(0.15, Math.max(0.03, (k === 'ruler' ? this.state.pos : 37.4) / 1000));
+    const rCx = Lr / 2;
+    const dTop = Math.max(0.15, (Lr + 0.055) / (2 * halfW * 0.96));
+    const dClo = Math.max(0.16, (Lr + 0.055) / (2 * halfW));
     // 各仪器的特写机位与俯视机位（俯视取仪器平面中心）
     const CLOSE = {
-      ruler: { p: [O[0] + 0.05, 0.30, O[2] + 0.32], t: [O[0] + 0.10, 0.012, O[2]] },
+      ruler: {
+        p: [O[0] + rCx, 0.008 + 0.62 * dClo, O[2] + 0.76 * dClo],
+        t: [O[0] + rCx, 0.006, O[2]],
+      },
       caliper: { p: [O[0] + 0.075, 0.225, O[2] + 0.245], t: [O[0] + 0.072, 0.006, O[2] + 0.024] },
       micro: { p: [O[0] + 0.031, 0.155, O[2] + 0.165], t: [O[0] + 0.034, 0.007, O[2] + 0.026] },
     };
     const TOP = {
-      ruler: { p: [O[0] + 0.10, 0.42, O[2] + 0.001], t: [O[0] + 0.10, 0, O[2]] },
+      ruler: { p: [O[0] + rCx, dTop, O[2] + 0.0005], t: [O[0] + rCx, 0, O[2]] },
       caliper: { p: [O[0] + 0.082, 0.36, O[2] + 0.023], t: [O[0] + 0.082, 0, O[2] + 0.022] },
       micro: { p: [O[0] + 0.034, 0.26, O[2] + 0.023], t: [O[0] + 0.034, 0, O[2] + 0.022] },
     };

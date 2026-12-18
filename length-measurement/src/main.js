@@ -26,7 +26,7 @@ const COLOR = { ruler: 'cyan', caliper: 'amber', micro: 'violet' };
 // ═══════════════════════ 状态
 const state = {
   exp: 'ruler',
-  pos: { ruler: 37.4, caliper: 12.34, micro: 6.23 },
+  pos: { ruler: 37.4, caliper: 12.34, micro: 5.000 },   // 千分尺试件默认 5.000 mm（0~10 mm）
   idx: { ruler: 0, caliper: 0, micro: 0 },
   last: { ruler: null, caliper: null, micro: null },  // { text, result, truth, revealed }
 };

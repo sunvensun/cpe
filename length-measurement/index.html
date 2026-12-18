@@ -58,10 +58,10 @@
       <div class="exp-pane is-active" data-exp-pane="ruler">
         <section class="ctrl-group">
           <div class="group-title">① 调节量具</div>
-          <p class="note">拖动滑杆改变被测块长度，左端已对准零刻线。到右下角<b>放大读数窗</b>看刻线。</p>
+          <p class="note">拖动滑杆改变薄板长度（30~150 mm）。<b>薄板在下、米尺压在上方</b>，薄板左边缘已对准米尺零刻线。到右下角<b>放大读数窗</b>看薄板右端落在哪两根刻线之间。</p>
           <div class="ctrl">
-            <label><span class="ctrl-name">被测块长度</span><span class="ctrl-val"><b data-t="pos-val">37.4</b> <i>mm</i></span></label>
-            <input type="range" data-slider="posR" min="0" max="200" step="0.1" value="37.4" />
+            <label><span class="ctrl-name">薄板长度</span><span class="ctrl-val"><b data-t="pos-val">37.4</b> <i>mm</i></span></label>
+            <input type="range" data-slider="posR" min="30" max="150" step="0.1" value="37.4" />
           </div>
           <div class="btn-row" style="margin-top:6px">
             <button class="btn btn-ghost btn-step" data-action="next-specimen">换一个试件</button>
@@ -96,7 +96,7 @@
             <tr><td>分度值</td><td class="mono"><b>1</b> <i>mm</i></td></tr>
             <tr><td>估读位</td><td class="mono"><b>0.1</b> <i>mm</i></td></tr>
             <tr><td>仪器误差限</td><td class="mono"><b>±0.5</b> <i>mm</i></td></tr>
-            <tr><td>量程</td><td class="mono"><b>0 ~ 200</b> <i>mm</i></td></tr>
+            <tr><td>测量范围</td><td class="mono"><b>30 ~ 150</b> <i>mm</i></td></tr>
           </tbody></table>
         </section>
       </div>
@@ -105,7 +105,7 @@
       <div class="exp-pane" data-exp-pane="caliper">
         <section class="ctrl-group">
           <div class="group-title">① 调节量具</div>
-          <p class="note">拖动滑杆张开外量爪夹住工件；看放大窗中<b>游标哪一条刻线与主尺对齐</b>。</p>
+          <p class="note">拖动滑杆张开量爪：<b>下侧外量爪</b>夹工件外径，<b>上侧内量爪</b>测内径（刀口朝外），右端<b>测深杆</b>同步伸出。看放大窗中<b>游标哪一条刻线与主尺对齐</b>。</p>
           <div class="ctrl">
             <label><span class="ctrl-name">卡口开度</span><span class="ctrl-val"><b data-t="pos-val">12.34</b> <i>mm</i></span></label>
             <input type="range" data-slider="posC" min="10" max="50" step="0.02" value="12.34" />
@@ -152,10 +152,10 @@
       <div class="exp-pane" data-exp-pane="micro">
         <section class="ctrl-group">
           <div class="group-title">① 调节量具</div>
-          <p class="note">转动微分筒改变测微螺杆位置。看<b>套筒露出的整/半毫米线</b>与<b>基准线对齐的微分筒格号</b>。</p>
+          <p class="note">拖动滑杆（相当于转动微分筒）改变<b>试件长度</b>（0.000 ~ 10.000 mm）与测微螺杆位置。看<b>套筒露出的整/半毫米线</b>与<b>基准线对齐的微分筒格号</b>。</p>
           <div class="ctrl">
-            <label><span class="ctrl-name">测微螺杆位置</span><span class="ctrl-val"><b data-t="pos-val">6.23</b> <i>mm</i></span></label>
-            <input type="range" data-slider="posM" min="5" max="10" step="0.01" value="6.23" />
+            <label><span class="ctrl-name">试件长度</span><span class="ctrl-val"><b data-t="pos-val">5.000</b> <i>mm</i></span></label>
+            <input type="range" data-slider="posM" min="0" max="10" step="0.01" value="5.000" />
           </div>
           <div class="btn-row" style="margin-top:6px">
             <button class="btn btn-ghost btn-step" data-action="next-specimen">换一个试件</button>
@@ -191,6 +191,7 @@
             <tr><td>微分筒</td><td class="mono"><b>50</b> 格</td></tr>
             <tr><td>分度值</td><td class="mono"><b>0.01</b> <i>mm</i></td></tr>
             <tr><td>估读位</td><td class="mono"><b>0.001</b> <i>mm</i></td></tr>
+            <tr><td>试件范围</td><td class="mono"><b>0 ~ 10</b> <i>mm</i></td></tr>
           </tbody></table>
         </section>
       </div>
@@ -347,9 +348,9 @@
     <h2>长度测量 · 实验说明</h2>
     <p class="sub">学会读三种常用量具：米尺、游标卡尺、螺旋测微器（千分尺）</p>
     <ol>
-      <li><b>米尺</b><span>—— 分度值 <b>1 mm</b>，估读到 <b>0.1 mm</b>。滑块改变被测块长度，左端对准零刻线；在放大窗看右端落在哪两根刻线之间。</span></li>
-      <li><b>游标卡尺</b><span>—— 50 格游标跨 49 mm，分度值 <b>0.02 mm</b>，<b>不估读</b>。在放大窗找与主尺刻线对齐的那一条游标刻线，读数 = 主尺整毫米 + 格号 × 0.02 mm。</span></li>
-      <li><b>螺旋测微器</b><span>—— 螺距 0.5 mm / 微分筒 50 格，分度值 <b>0.01 mm</b>，估读到 <b>0.001 mm</b>。注意半毫米线是否露出，读数 = 套筒读数 + 格号 × 0.01 mm。</span></li>
+      <li><b>米尺</b><span>—— 分度值 <b>1 mm</b>，估读到 <b>0.1 mm</b>。滑块改变薄板长度（30~150 mm）：薄板在下、米尺压在上方，薄板左边缘对准零刻线；在放大窗看薄板右端落在哪两根刻线之间。</span></li>
+      <li><b>游标卡尺</b><span>—— 50 格游标跨 49 mm，分度值 <b>0.02 mm</b>，<b>不估读</b>。下侧外量爪测外径、上侧内量爪测内径（刀口朝外），测深杆随游标伸出同样长度。在放大窗找与主尺刻线对齐的那一条游标刻线，读数 = 主尺整毫米 + 格号 × 0.02 mm。</span></li>
+      <li><b>螺旋测微器</b><span>—— 螺距 0.5 mm / 微分筒 50 格，分度值 <b>0.01 mm</b>，估读到 <b>0.001 mm</b>。试件夹在测砧与螺杆之间（0.000~10.000 mm，默认 5.000 mm）。注意半毫米线是否露出，读数 = 套筒读数 + 格号 × 0.01 mm。</span></li>
     </ol>
     <div class="modal-foot">
       读数要按各仪器的<b>有效数字</b>书写；提交后显示解析与真值，可把读数记入右侧数据表，

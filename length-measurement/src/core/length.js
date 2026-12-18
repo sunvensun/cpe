@@ -20,7 +20,7 @@ export const INSTR = {
   ruler: {
     key: 'ruler', name: '米尺', least: 1, unit: 'mm',
     est: 1, tol: 0.1001,          // 读到 0.1 mm（估读一位）
-    min: 0, max: 200, step: 0.1,
+    min: 30, max: 150, step: 0.1, // 被测薄板长度范围 30 ~ 150 mm
     decimals: 1,
     specimens: [37.4, 52.8, 68.2, 91.6, 113.5, 126.9],
     errLim: 0.5,                 // 仪器误差限（mm）：分度值/2
@@ -37,10 +37,10 @@ export const INSTR = {
   micro: {
     key: 'micro', name: '螺旋测微器（千分尺）', least: 0.01, unit: 'mm',
     est: 1, tol: 0.0051,         // 估读到 0.001 mm
-    min: 5, max: 10, step: 0.01,
+    min: 0, max: 10, step: 0.01, // 试件长度 0.000 ~ 10.000 mm，默认试件 5.000 mm
     pitch: 0.5, drumDivs: 50,
     decimals: 3,
-    specimens: [6.23, 7.48, 5.86, 8.15, 9.37, 6.72],
+    specimens: [5.000, 6.23, 7.48, 2.86, 8.15, 9.37],
     errLim: 0.004,
   },
 };
