@@ -83,20 +83,20 @@ function caliperScaleTexture(totalMm, pxPerMm, height) {
   });
 }
 
-/** 游标：50 格 × 0.98 mm，刻线从靠量爪的下沿起，每 5 格标 0…9 */
+/** 游标：50 格 × 0.98 mm，刻线从靠主尺的上沿起，每 5 格标 0…9 */
 function vernierTexture() {
   const px = 20;
   return canvasTex(INSTR.caliper.vernierDivs * 0.98 * px, 150, (c, w, h) => {
     c.fillStyle = '#b9c5ce'; c.fillRect(0, 0, w, h);
     c.strokeStyle = '#16232b'; c.fillStyle = '#16232b';
-    c.textAlign = 'center'; c.textBaseline = 'bottom';
+    c.textAlign = 'center'; c.textBaseline = 'top';
     c.font = '600 20px "JetBrains Mono", Consolas, monospace';
     for (let i = 0; i <= 50; i++) {
       const x = i * 0.98 * px;
       const big = i % 5 === 0;
       c.lineWidth = big ? 2.4 : 1.4;
-      c.beginPath(); c.moveTo(x, h); c.lineTo(x, h - (big ? 62 : 40)); c.stroke();
-      if (big && i < 50) c.fillText(String(i / 5), x, h - 70);
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, big ? 62 : 40); c.stroke();
+      if (big && i < 50) c.fillText(String(i / 5), x, 70);
     }
   });
 }
@@ -109,13 +109,13 @@ function sleeveTexture() {
     c.strokeStyle = '#16232b'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(0, base); c.lineTo(w, base); c.stroke();
     c.fillStyle = '#16232b'; c.textAlign = 'center';
-    c.font = '600 34px "JetBrains Mono", Consolas, monospace';
+    c.font = '600 42px "JetBrains Mono", Consolas, monospace';
     const px = 48;   // 1 mm = 48 px（贴图覆盖 25 mm）
     for (let mm = 0; mm <= 25; mm++) {
       const x = mm * px;
-      c.lineWidth = 2.6;
-      c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - 62); c.stroke();
-      c.fillText(String(mm), x, base - 104);
+      c.lineWidth = mm % 5 === 0 ? 3.4 : 2.2;
+      c.beginPath(); c.moveTo(x, base); c.lineTo(x, base - (mm % 5 === 0 ? 74 : 54)); c.stroke();
+      if (mm % 5 === 0) c.fillText(String(mm), x, base - 118);
       if (mm < 25) {
         c.lineWidth = 2;
         c.beginPath(); c.moveTo(x + px / 2, base); c.lineTo(x + px / 2, base + 48); c.stroke();
@@ -157,6 +157,19 @@ function knurlTexture() {
       c.beginPath(); c.moveTo(i, h); c.lineTo(i + h, 0); c.stroke();
     }
     c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(0, 0, w, h * 0.5);
+  });
+}
+
+/** 千分尺铸钢尺架的细密麻点表面 */
+function castTexture() {
+  return canvasTex(256, 256, (c, w, h) => {
+    c.fillStyle = '#98a3ab'; c.fillRect(0, 0, w, h);
+    let seed = 20261218;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    for (let i = 0; i < 2600; i++) {
+      c.fillStyle = rnd() > 0.5 ? 'rgba(60,72,82,0.34)' : 'rgba(235,242,246,0.26)';
+      c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 1.6, 1 + rnd() * 1.6);
+    }
   });
 }
 
@@ -365,15 +378,15 @@ export class LengthBench {
     face.position.set(0.112, 0.0172, 0);
     g.add(face);
 
-    // 固定外量爪（下爪，白刃朝内）与内量爪（上爪，向左外张）
+    // 固定外量爪（+z 下爪，白刃朝内）与内量爪（−z 上爪，向左外张）
     this._plate([
       [-0.004, 0.010], [0.012, 0.010], [0.012, 0.076], [0.004, 0.086],
       [-0.012, 0.062], [-0.012, 0.030],
     ], 0.006, dark, g, 0.016);
     this._mesh(new THREE.BoxGeometry(0.006, 0.0055, 0.014), carbide, g, 0.009, 0.0132, 0.078);
     this._plate([
-      [-0.004, 0.010], [0.004, 0.010], [0.002, 0.050],
-      [-0.014, 0.064], [-0.018, 0.056], [-0.010, 0.042],
+      [-0.004, -0.010], [0.004, -0.010], [0.002, -0.050],
+      [-0.014, -0.064], [-0.018, -0.056], [-0.010, -0.042],
     ], 0.004, dark, g, 0.015);
 
     // 活动部分：外量爪 / 内量爪 / 包裹式游标框（随读数平移）
@@ -386,31 +399,45 @@ export class LengthBench {
     ], 0.006, dark, mv, 0.016);
     this._mesh(new THREE.BoxGeometry(0.006, 0.0055, 0.014), carbide, mv, 0.015, 0.0132, 0.078);
     this._plate([
-      [0.020, 0.010], [0.028, 0.010], [0.038, 0.042],
-      [0.046, 0.056], [0.042, 0.064], [0.026, 0.050],
+      [0.020, -0.010], [0.028, -0.010], [0.038, -0.042],
+      [0.046, -0.056], [0.042, -0.064], [0.026, -0.050],
     ], 0.004, dark, mv, 0.015);
 
-    // 游标框：顶板 + 两侧抱箍；游标零线在局部 x = 0.012
-    this._mesh(new THREE.BoxGeometry(0.064, 0.006, 0.036), steel, mv, 0.044, 0.020, 0);
-    this._mesh(new THREE.BoxGeometry(0.064, 0.007, 0.004), dark, mv, 0.044, 0.0135, 0.016);
-    this._mesh(new THREE.BoxGeometry(0.064, 0.007, 0.004), dark, mv, 0.044, 0.0135, -0.016);
+    // 游标框：上下两条横梁夹出窗口，主尺从窗口露出；游标零线在局部 x = 0.012
+    this._mesh(new THREE.BoxGeometry(0.064, 0.006, 0.012), steel, mv, 0.044, 0.020, -0.016);
+    this._mesh(new THREE.BoxGeometry(0.064, 0.006, 0.012), steel, mv, 0.044, 0.020, 0.016);
+    for (const sx of [0.012, 0.076]) {
+      this._mesh(new THREE.BoxGeometry(0.004, 0.006, 0.044), steel, mv, sx, 0.020, 0);
+    }
+    // 抱箍：从横梁外缘向下包住尺身
+    this._mesh(new THREE.BoxGeometry(0.064, 0.010, 0.004), dark, mv, 0.044, 0.012, -0.022);
+    this._mesh(new THREE.BoxGeometry(0.064, 0.010, 0.004), dark, mv, 0.044, 0.012, 0.022);
     const vern = new THREE.Mesh(
       new THREE.PlaneGeometry(INSTR.caliper.vernierSpan / 1000, 0.012),
       new THREE.MeshBasicMaterial({ map: vernierTexture() }),
     );
     vern.rotation.x = -Math.PI / 2;
-    vern.position.set(0.012 + INSTR.caliper.vernierSpan / 2000, 0.0232, 0.011);
+    vern.position.set(0.012 + INSTR.caliper.vernierSpan / 2000, 0.0232, 0.016);
     mv.add(vern);
-    // 四角紧固螺钉 + 顶部锁紧钮 + 近侧滚轮
-    for (const sx of [0.020, 0.068]) {
-      for (const sz of [-0.012, 0.012]) {
+    // 上下横梁各三颗螺钉 + 上横梁中部的滚花锁紧钮 + 近侧圆滚轮
+    for (const sx of [0.020, 0.044, 0.068]) {
+      for (const sz of [-0.016, 0.016]) {
         this._mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.0016, 16), screw, mv, sx, 0.0238, sz);
       }
     }
-    this._mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.009, 24), dark, mv, 0.052, 0.028, -0.010);
-    this._mesh(new THREE.CylinderGeometry(0.0076, 0.0076, 0.0028, 24), screw, mv, 0.052, 0.0335, -0.010);
-    const roller = this._mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 24), screw, mv, 0.060, 0.014, 0.021);
-    roller.rotation.x = Math.PI / 2;
+    this._mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.010, 20), dark, mv, 0.038, 0.028, -0.016);
+    const lockCap = this._mesh(
+      new THREE.CylinderGeometry(0.0078, 0.0078, 0.0045, 28),
+      new THREE.MeshStandardMaterial({ map: knurlTexture(), color: 0xffffff, roughness: 0.5, metalness: 0.6 }),
+      mv, 0.038, 0.035, -0.016,
+    );
+    lockCap.rotation.y = 0.2;
+    const roller = this._mesh(
+      new THREE.CylinderGeometry(0.008, 0.008, 0.005, 28),
+      new THREE.MeshStandardMaterial({ map: knurlTexture(), color: 0xffffff, roughness: 0.55, metalness: 0.6 }),
+      mv, 0.058, 0.022, 0.027,
+    );
+    this._mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 20), screw, mv, 0.058, 0.026, 0.027);
 
     // 工件：夹在两外量爪的测量面之间
     this.caliperBlock = this._mesh(
@@ -435,27 +462,32 @@ export class LengthBench {
     this.microGroup = g;
 
     const AXIS_Y = 0.024, AXIS_Z = 0.020;
-    const frame = new THREE.MeshStandardMaterial({ color: 0x5d6973, roughness: 0.62, metalness: 0.42 });
+    const frame = new THREE.MeshStandardMaterial({
+      map: castTexture(), color: 0xffffff, roughness: 0.62, metalness: 0.42,
+    });
     const steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.28, metalness: 0.88 });
     const dark = new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.42, metalness: 0.72 });
     const padMat = new THREE.MeshStandardMaterial({ color: 0x15191d, roughness: 0.88, metalness: 0.08 });
     const screw = new THREE.MeshStandardMaterial({ color: 0x6b7680, roughness: 0.35, metalness: 0.9 });
 
-    // C 形尺架（开口朝 −z，测砧与螺杆之间的缺口在里面）
+    // C 形尺架：用圆弧点串代替折线，外缘与内缘都更接近照片的铸造圆角
+    const arc = (rx, z0, rz, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
+      const t = -Math.PI / 2 + (Math.PI * i) / n;
+      return [rx * Math.sin(t), z0 + rz * Math.cos(t)];
+    });
+    const outer = arc(0.056, 0.058, 0.048);          // x=±0.056 时 z≈0.058，中心 z=0.106
+    const inner = arc(0.034, 0.050, 0.035).reverse(); // 中心 z=0.085
     this._plate([
-      [-0.056, 0.008], [-0.056, 0.062], [-0.050, 0.082], [-0.034, 0.098],
-      [-0.012, 0.106], [0.012, 0.106], [0.034, 0.098], [0.050, 0.082],
-      [0.056, 0.062], [0.056, 0.008], [0.034, 0.008], [0.034, 0.058],
-      [0.028, 0.072], [0.014, 0.082], [0, 0.085], [-0.014, 0.082],
-      [-0.028, 0.072], [-0.034, 0.058], [-0.034, 0.008],
+      [-0.056, 0.008], ...outer, [0.056, 0.008],
+      [0.034, 0.008], ...inner, [-0.034, 0.008],
     ], 0.018, frame, g, 0.034);
 
-    // 黑色绝热护板（嵌在下半尺架上）+ 两颗螺钉 + 丝印
+    // 黑色绝热护板（下半尺架）+ 两颗螺钉 + 丝印
     this._plate([
-      [-0.047, 0.040], [-0.044, 0.068], [-0.030, 0.088], [-0.012, 0.097],
-      [0.012, 0.097], [0.030, 0.088], [0.044, 0.068], [0.047, 0.040],
-      [0.032, 0.044], [0.028, 0.064], [0.016, 0.076], [0, 0.080],
-      [-0.016, 0.076], [-0.028, 0.064], [-0.032, 0.044],
+      [-0.048, 0.036], [-0.045, 0.066], [-0.030, 0.090], [-0.012, 0.102],
+      [0.012, 0.102], [0.030, 0.090], [0.045, 0.066], [0.048, 0.036],
+      [0.030, 0.040], [0.026, 0.060], [0.014, 0.074], [0, 0.078],
+      [-0.014, 0.074], [-0.026, 0.060], [-0.030, 0.040],
     ], 0.0016, padMat, g, 0.0346);
     for (const sx of [-0.030, 0.030]) {
       this._mesh(new THREE.CylinderGeometry(0.0042, 0.0042, 0.0016, 18), screw, g, sx, 0.0360, 0.066);
