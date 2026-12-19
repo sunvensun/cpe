@@ -5,8 +5,8 @@
  *   01 米尺        钢直尺（上，厚 1 mm，刻线贴边）+ 被测薄板（下），薄板左边缘对准零刻线
  *   02 游标卡尺    尺身 + 游标框（远梁厚 5.6 mm、近侧银梁压到 5.2 mm 与主尺刻度面齐平，两端开口的双梁，50 分度）；外量爪在 +z（俯视下侧）、
  *                  内量爪在 −z（俯视上侧）；合拢 0.00 时内量爪拼成尖叶、外量爪白刃拼成尖头；测深杆伸出 = 读数；
- *                  尺头/护板丝印「虚拟仿真」；锁紧钮再缩小装在框背面
- *   03 螺旋测微器  C 形尺架 + 测砧(#1) + 螺杆(#2) 同粗 Ø5.4、#1 短、套筒嵌进两臂 + 套筒 + 微分筒（50 格）；
+ *                  尺头/护板丝印「虚拟仿真」；锁紧钮缩短右移(39 mm)装框背面
+ *   03 螺旋测微器  C 形尺架 + 测砧(#1) + 螺杆(#2) 同粗 Ø5.4、#1 短、套筒嵌进两臂 + 套筒 + 微分筒（50 格，0 上方 5/10、下方 45/40）；
  *                  可读刻度面片用漫反射材质（不映环境高光带）；试件夹在测砧与螺杆之间（0~10 mm）
  *
  * ★ 精细读数靠「放大读数窗」（ui/gauges.js）；这里负责仪器外观与可动部件联动。
@@ -151,7 +151,7 @@ function sleeveScaleTexture() {
 
 /**
  * 微分筒斜切面刻度（整圈 50 格）：canvas x = 轴向（斜面宽 6 mm），canvas y = 圆周；
- * y = 0.5h 处是「朝正上方」的第 0 格，往下 y 增大 = 往观察者一侧（格号递增）。
+ * y = 0.5h 处是「朝正上方」的第 0 格；y 减小（往远侧）格号递增 → 0 上方 5、10…，y 增大（近观察者一侧）格号递减 → 下方 45、40…
  */
 function drumScaleTexture() {
   // 斜面斜宽 7.57 mm × 周长 53.4 mm ↔ 480×3400（≈64 px/mm 等比；原先横向仅 14 px/mm，数字被拉长）
@@ -163,8 +163,8 @@ function drumScaleTexture() {
     c.font = '700 176px "JetBrains Mono", Consolas, monospace';
     for (let i = 0; i < 50; i++) {
       const big = i % 5 === 0;
-      for (const dy of [0, -h]) {
-        const y = (0.5 + i / 50) * h + dy;
+      for (const dy of [0, h]) {
+        const y = (0.5 - i / 50) * h + dy;
         if (y < -80 || y > h + 80) continue;
         c.lineWidth = big ? 3.6 : 2.2;
         c.beginPath(); c.moveTo(8, y); c.lineTo(big ? 160 : 112, y); c.stroke();
@@ -593,21 +593,21 @@ export class LengthBench {
     vern.position.set(0.039, VT + 0.00002, 0.0103);
     mv.add(vern);
 
-    // 远侧深色梁上三颗十字槽螺钉
-    for (const sx of [0.0170, 0.0340, 0.0510]) this._screw(mv, sx, -0.0064, FT, 0.0019, screw);
+    // 远侧深色梁上三颗十字槽螺钉（中间一颗随锁紧钮右移到 39 mm）
+    for (const sx of [0.0170, 0.0390, 0.0510]) this._screw(mv, sx, -0.0064, FT, 0.0019, screw);
 
-    // ★ 滚花锁紧钮：装在游标框**背面（−z 侧）**，轴线沿 z 向后伸出（螺杆穿过远侧梁）；尺寸再缩小
-    const lockY = 0.0056, lockZ = -0.0086;
-    this._mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0070, 16), screw, mv, 0.0340, lockY, lockZ - 0.0025)
+    // ★ 滚花锁紧钮：装在游标框**背面（−z 侧）**，轴线沿 z 向后伸出（螺杆穿过远侧梁）；右移到 39 mm、长度再缩短
+    const lockY = 0.0056, lockZ = -0.0086, KX = 0.0390;
+    this._mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0042, 16), screw, mv, KX, lockY, lockZ - 0.0014)
       .rotation.x = Math.PI / 2;
-    this._mesh(new THREE.CylinderGeometry(0.0030, 0.0030, 0.0034, 36), knurl(1, 1), mv, 0.0340, lockY, lockZ - 0.0063)
+    this._mesh(new THREE.CylinderGeometry(0.0030, 0.0030, 0.0032, 36), knurl(1, 1), mv, KX, lockY, lockZ - 0.0040)
       .rotation.x = Math.PI / 2;
     // 钮外端面（朝 −z）与一字槽（细窄刻槽）
     const knobFace = new THREE.Mesh(new THREE.CircleGeometry(0.0030, 36), steel);
-    knobFace.rotation.y = Math.PI; knobFace.position.set(0.0340, lockY, lockZ - 0.00802); mv.add(knobFace);
+    knobFace.rotation.y = Math.PI; knobFace.position.set(KX, lockY, lockZ - 0.00562); mv.add(knobFace);
     this._mesh(new THREE.BoxGeometry(0.0042, 0.0004, 0.00020),
       new THREE.MeshStandardMaterial({ color: 0x232c34, roughness: 0.7, metalness: 0.3 }),
-      mv, 0.0340, lockY, lockZ - 0.00814).rotation.z = 0.5;
+      mv, KX, lockY, lockZ - 0.00574).rotation.z = 0.5;
     // 近侧右端拇指轮：★ 半圆形（上平下凸）——平边贴住近侧梁（z = 0.0148），弧边朝 +z 凸出 R 7.4 mm；
     // 圆柱侧壁只取 +z 半圆（thetaStart −π/2、跨 π，滚花网纹），顶面同样是半圆钢片
     const rollerY = 0.0026, rollerZ = 0.0148, rollerR = 0.0074;
@@ -800,8 +800,8 @@ export class LengthBench {
       this.microBlock.position.x = x / 2;
       // 微分筒与螺杆一体：沿轴平移（露出的套筒刻度变长）+ 绕轴转动（每格 2π/50）
       this.microDrum.position.x = 0.0355 + x;
-      // 套筒基准线在 a = 0.6 rad（套筒刻度面片中心，筒顶偏观察者）；a'(i) = θ + 2πi/50 → 令第 drum 格正对基准线
-      this.microDrum.rotation.x = 0.6 - (p.drum / INSTR.micro.drumDivs) * Math.PI * 2;
+      // 套筒基准线在 a = 0.6 rad（套筒刻度面片中心，筒顶偏观察者）；刻度 i 在 −2πi/50 → a'(i) = θ − 2πi/50，令第 drum 格正对基准线
+      this.microDrum.rotation.x = 0.6 + (p.drum / INSTR.micro.drumDivs) * Math.PI * 2;
     }
   }
 
