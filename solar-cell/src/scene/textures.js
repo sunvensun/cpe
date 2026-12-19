@@ -88,33 +88,42 @@ export function woodTexture() {
   return makeTex(cv, { repeat: [1.0, 1.0] });
 }
 
-// ═══════════════════════════════════════════ 光具座刻度尺（0~100 cm）
+// ═══════════════════════════════════════════ 光具座刻度尺（0~100 cm，毫米刻线）
 export function rulerTexture() {
   const [cv, c] = cv2(2048, 76);
   c.fillStyle = '#171b1f'; c.fillRect(0, 0, 2048, 76);
   const x0 = 26, x1 = 2022;
   c.strokeStyle = 'rgba(232,236,232,0.30)'; c.lineWidth = 1.5;
-  c.beginPath(); c.moveTo(x0, 70); c.lineTo(x1, 70); c.stroke();
-  for (let i = 0; i <= 100; i++) {
-    const x = x0 + (i / 100) * (x1 - x0);
-    const major = i % 10 === 0, mid = i % 5 === 0;
-    const len = major ? 30 : mid ? 21 : 12;
-    c.strokeStyle = major ? '#f4f2e8' : 'rgba(232,236,232,0.86)';
-    c.lineWidth = major ? 2.4 : 1.6;
-    c.beginPath(); c.moveTo(x, 70); c.lineTo(x, 70 - len); c.stroke();
+  c.beginPath(); c.moveTo(x0, 71); c.lineTo(x1, 71); c.stroke();
+  for (let mm = 0; mm <= 1000; mm++) {
+    const x = x0 + (mm / 1000) * (x1 - x0);
+    const major = mm % 10 === 0, mid = mm % 5 === 0;
+    const len = major ? 30 : mid ? 21 : 9;
+    c.strokeStyle = major ? '#f4f2e8' : mid ? 'rgba(232,236,232,0.80)' : 'rgba(232,236,232,0.40)';
+    c.lineWidth = major ? 2.2 : mid ? 1.6 : 1;
+    c.beginPath(); c.moveTo(x, 71); c.lineTo(x, 71 - len); c.stroke();
     if (major) {
+      const cm = mm / 10;
+      // 整十写全（0,10,20…100），其余厘米只写个位（1…9），与实物丝印一致
+      const label = cm % 10 === 0 ? String(cm) : String(cm % 10);
       c.fillStyle = '#f2f0e6';
-      c.font = `700 21px ${MONO}`;
+      c.font = `700 19px ${MONO}`;
       c.textAlign = 'center'; c.textBaseline = 'top';
-      const label = i === 100 ? '100' : String(i);
-      const lx = i === 0 ? x + 10 : i === 100 ? x - 16 : x;
-      c.fillText(label, lx, 4);
+      c.fillText(label, cm % 10 === 0 ? x : x + 1, 4);
     }
   }
-  c.fillStyle = 'rgba(235,238,230,0.75)';
-  c.font = `600 15px ${MONO}`;
-  c.textAlign = 'right'; c.textBaseline = 'top';
-  c.fillText('cm', 2046, 6);
+  return makeTex(cv);
+}
+
+// ═══════════════════════════════════════════ ZKY 椭圆标贴（光源底座前缘）
+export function zkyBadgeTexture() {
+  const [cv, c] = cv2(320, 88);
+  c.clearRect(0, 0, 320, 88);
+  roundRect(c, 6, 14, 308, 60, 30); c.fillStyle = '#1d2b45'; c.fill();
+  roundRect(c, 6, 14, 308, 60, 30); c.strokeStyle = 'rgba(240,244,246,0.92)'; c.lineWidth = 4; c.stroke();
+  c.fillStyle = '#f3f6f8'; c.textBaseline = 'middle'; c.textAlign = 'center';
+  c.font = `800 34px ${MONO}`; c.fillText('ZKY', 96, 46);
+  c.font = `700 26px ${FONT}`; c.fillText('世纪中科', 216, 46);
   return makeTex(cv);
 }
 
@@ -332,33 +341,46 @@ export function probeTexture() {
   return makeTex(cv);
 }
 
-// ═══════════════════════════════════════════ 遮光罩背面丝印
+// ═══════════════════════════════════════════ 遮光罩背面（哑光黑 + 竖排型号小字）
+// 画布 420×476 对应罩面 0.120(z) × 0.136(y)；罩面中心 y=0.232、输出插孔在 y=0.196、z=±0.020
 export function coverBackTexture() {
-  const [cv, c] = cv2(420, 440);
-  const g = c.createLinearGradient(0, 0, 420, 440);
-  g.addColorStop(0, '#262b30'); g.addColorStop(0.5, '#1e2327'); g.addColorStop(1, '#15191c');
-  c.fillStyle = g; c.fillRect(0, 0, 420, 440);
-  // 顶部 logo
-  roundRect(c, 28, 26, 104, 38, 19); c.strokeStyle = '#d9e0e2'; c.lineWidth = 2.5; c.stroke();
-  c.fillStyle = '#e7edf0'; c.font = `800 25px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('ZKY', 62, 46);
-  c.font = `600 14px ${FONT}`; c.fillText('世纪中科', 106, 46);
-  // 标题
-  c.fillStyle = '#e4ebee';
-  c.font = `700 36px ${MONO}`;
-  c.fillText('ZKY-SAC-I', 210, 128);
-  c.font = `700 34px ${FONT}`;
-  c.fillText('遮光罩', 210, 176);
-  // 点线
-  c.fillStyle = 'rgba(215,222,226,0.75)';
-  for (let x = 52; x < 370; x += 16) c.fillRect(x, 208, 9, 3);
-  // 底部署名
-  c.font = `600 25px ${FONT}`; c.fillStyle = '#dfe6e9';
-  c.fillText('-   电池输出   +', 210, 372);
-  c.font = `500 14px ${FONT}`; c.fillStyle = 'rgba(200,210,215,0.66)';
-  c.fillText('遮光测量时请罩紧，避免漏光', 210, 412);
-  // 螺丝孔
-  for (const [x, y] of [[24, 24], [396, 24], [24, 416], [396, 416]]) {
+  const [cv, c] = cv2(420, 476);
+  const g = c.createLinearGradient(0, 0, 420, 476);
+  g.addColorStop(0, '#22272b'); g.addColorStop(0.5, '#1b2024'); g.addColorStop(1, '#14181b');
+  c.fillStyle = g; c.fillRect(0, 0, 420, 476);
+  // 细皮纹颗粒
+  const R = rng(682);
+  for (let i = 0; i < 1400; i++) {
+    c.fillStyle = R() > 0.5 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.05)';
+    c.fillRect(R() * 420, R() * 476, 2, 2);
+  }
+  // 左上椭圆标（小、低对比）
+  c.strokeStyle = 'rgba(214,222,226,0.78)'; c.lineWidth = 2.2;
+  c.beginPath(); c.ellipse(74, 52, 50, 21, 0, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = 'rgba(214,222,226,0.78)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `700 17px ${FONT}`; c.fillText('ZKY 世纪中科', 74, 53);
+  // 右侧竖排型号字（自上而下，与实物一致）
+  c.save();
+  c.translate(383, 56);
+  c.rotate(Math.PI / 2);
+  c.fillStyle = 'rgba(226,232,234,0.82)';
+  c.font = `700 25px ${MONO}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.fillText('ZKY-682', 0, -8);
+  c.font = `700 27px ${FONT}`; c.fillText('遮光罩', 0, 20);
+  c.restore();
+  // 顶边细亮点线
+  c.fillStyle = 'rgba(220,228,232,0.35)';
+  for (let x = 34; x < 330; x += 18) c.fillRect(x, 92, 9, 2);
+  // 输出插孔极性标记（对应 z=-0.020 → x=140，z=+0.020 → x=280；y=0.196 → 画布 y≈364）
+  c.fillStyle = 'rgba(228,233,236,0.86)';
+  c.font = `800 30px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('+', 140, 322);
+  c.fillText('−', 280, 322);
+  c.font = `600 20px ${FONT}`;
+  c.fillStyle = 'rgba(214,222,226,0.72)';
+  c.fillText('电池输出', 210, 436);
+  // 四角小螺钉
+  for (const [x, y] of [[22, 22], [398, 22], [22, 454], [398, 454]]) {
     c.fillStyle = '#4a5359'; c.beginPath(); c.arc(x, y, 5, 0, 6.3); c.fill();
     c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x + 3, y); c.stroke();
   }
@@ -410,10 +432,12 @@ export function consolePanelTexture() {
 
   // ── 两个显示窗的暗色边框（数码屏本体是 3D 动态画布）
   for (const cy of [.058, -.022]) {
-    c.fillStyle = '#2e3d47';
-    roundRect(c, px(-.188), py(cy + .029), px(-.020) - px(-.188), py(cy - .029) - py(cy + .029), 8); c.fill();
-    c.fillStyle = '#070b0d';
-    roundRect(c, px(-.183), py(cy + .026), px(-.025) - px(-.183), py(cy - .026) - py(cy + .026), 3); c.fill();
+    c.fillStyle = '#9db3c0';
+    roundRect(c, px(-.188), py(cy + .029), px(-.020) - px(-.188), py(cy - .029) - py(cy + .029), 9); c.fill();
+    c.fillStyle = '#c3d2da';
+    roundRect(c, px(-.187), py(cy + .028), px(-.021) - px(-.187), py(cy - .028) - py(cy + .028), 7); c.fill();
+    c.fillStyle = '#070c0f';
+    roundRect(c, px(-.184), py(cy + .0265), px(-.024) - px(-.184), py(cy - .0265) - py(cy + .0265), 4); c.fill();
   }
   txt('电流表', -.104, .094, 6.2, { weight: 700 });
   txt('电压 / 光强表', -.104, .013, 6.2, { weight: 700 });
@@ -513,23 +537,23 @@ export function loadPanelTexture() {
   c.restore();
 
   // 左侧可变电阻符号（红色 + 端子、黑色 − 端子之间）
-  const sx = px(-.097);
+  const sx = px(-.096);
   c.strokeStyle = '#2a3640'; c.lineWidth = 2.6;
-  c.beginPath(); c.moveTo(sx, py(-.038)); c.lineTo(sx, py(-.024)); c.stroke();
-  c.strokeRect(sx - 12, py(-.024), 24, py(.006) - py(-.024));
-  c.beginPath(); c.moveTo(sx, py(.006)); c.lineTo(sx, py(.040)); c.stroke();
-  // 斜箭头
-  c.beginPath(); c.moveTo(sx - 20, py(.018)); c.lineTo(sx + 20, py(-.036)); c.stroke();
-  c.beginPath(); c.moveTo(sx + 20, py(-.036)); c.lineTo(sx + 10, py(-.034)); c.lineTo(sx + 16, py(-.026)); c.closePath();
+  c.beginPath(); c.moveTo(sx, py(-.026)); c.lineTo(sx, py(-.019)); c.stroke();
+  c.strokeRect(sx - 12, py(-.019), 24, py(0.001) - py(-.019));
+  c.beginPath(); c.moveTo(sx, py(.001)); c.lineTo(sx, py(.010)); c.stroke();
+  // 斜箭头（由左下指向右上）
+  c.beginPath(); c.moveTo(sx - 20, py(.010)); c.lineTo(sx + 21, py(-.026)); c.stroke();
+  c.beginPath(); c.moveTo(sx + 21, py(-.026)); c.lineTo(sx + 10, py(-.024)); c.lineTo(sx + 16, py(-.016)); c.closePath();
   c.fillStyle = '#2a3640'; c.fill();
-  txt('Ω', -.065, -.002, 6.6, { weight: 700, color: '#2a3640' });
+  txt('Ω', -.064, -.012, 6.4, { weight: 700, color: '#2a3640' });
 
   // 四个旋钮的刻度盘
   const knobs = [
-    { key: '1000', lx: -.030, lz: -.037, label: 'X1000' },
-    { key: '100', lx: .058, lz: -.037, label: 'X100' },
-    { key: '10', lx: -.030, lz: .038, label: 'X10' },
-    { key: '1', lx: .058, lz: .038, label: 'X1' },
+    { key: '1000', lx: -.024, lz: -.050, label: 'X1000' },
+    { key: '100', lx: .063, lz: -.050, label: 'X100' },
+    { key: '10', lx: -.024, lz: .020, label: 'X10' },
+    { key: '1', lx: .063, lz: .020, label: 'X1' },
   ];
   for (const k of knobs) {
     const cx = px(k.lx), cy = py(k.lz);

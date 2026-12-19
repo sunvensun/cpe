@@ -21,13 +21,14 @@ import { theme } from '../ui/theme.js';
 import {
   woodTexture, rulerTexture, railBrandTexture, reflectorTexture, glowTexture,
   cellTexture, probeTexture, coverBackTexture, consolePanelTexture, loadPanelTexture,
-  ventTexture, warningStickerTexture, sourcePlateTexture,
+  ventTexture, warningStickerTexture, zkyBadgeTexture,
   meterCells, drawMeter,
 } from './textures.js';
 
 const CARRIER_X0 = -0.50;
 const RAIL_TOP = 0.028;
 const BEAM_X = -0.500;
+const LAMP_Y = 0.215;           // 灯头/光束轴线高度（与试件中心 0.238 同高段）
 const CX = 0.74, CZ = -0.02, CW = 0.42, CH = 0.29, CD = 0.31;
 const PANEL_CY = CH / 2;
 const LX = 0.15, LZ = 0.335, LOAD_TOP = 0.072;
@@ -253,7 +254,7 @@ export class SolarBench {
     }
   }
 
-  // ═══════════════════════════════════════════ 卤钨灯光源
+  // ═══════════════════════════════════════════ 卤钨灯光源（投光灯 + U 形侧臂支架）
   _buildSource() {
     const g = new THREE.Group();
     this.scene.add(g);
@@ -261,97 +262,140 @@ export class SolarBench {
     const dark = this._std(0x24292e, 0.62, 0.25);
     const steel = this._std(0x9aa4ab, 0.34, 0.62);
 
-    // 底座（嵌在导轨左端上）
-    const base = this._box(0.128, 0.022, 0.112, black);
-    base.position.set(-0.535, RAIL_TOP + 0.011, 0);
+    // ── 底座平板（压在导轨左端）
+    const base = this._box(0.140, 0.022, 0.122, black);
+    base.position.set(-0.530, RAIL_TOP + 0.011, 0);
     this._edges(base, 0x05080a, 0.55);
     g.add(base);
-    // 白色椭圆标贴 + 两颗螺钉
-    const oval = new THREE.Mesh(new THREE.CircleGeometry(0.026, 36), this._std(0xe8e6df, 0.5, 0.05));
-    oval.scale.set(1, 0.56, 1);
-    oval.rotation.x = -Math.PI / 2;
-    oval.position.set(-0.512, RAIL_TOP + 0.0225, 0.030);
-    oval.receiveShadow = true;
-    g.add(oval);
-    for (const sx of [-0.545, -0.512]) {
-      const sc = this._cyl(0.0038, 0.0038, 0.002, steel, 'y', 16);
-      sc.position.set(sx, RAIL_TOP + 0.0228, sx < -0.53 ? -0.036 : 0.046);
+    // 白色圆盘 + 两颗盘头螺钉
+    const disc = this._cyl(0.024, 0.0255, 0.0035, this._std(0xe9e7e0, 0.55, 0.04), 'y', 40);
+    disc.position.set(-0.514, RAIL_TOP + 0.0238, 0.030);
+    g.add(disc);
+    for (const [sx, sz] of [[-0.528, 0.054], [-0.503, 0.006]]) {
+      const sc = this._cyl(0.0034, 0.0034, 0.0024, steel, 'y', 16);
+      sc.position.set(sx, RAIL_TOP + 0.023, sz);
+      sc.castShadow = false;
       g.add(sc);
     }
-    // 支架：斜撑 + 立柱
-    const support = this._box(0.028, 0.094, 0.050, black);
-    support.position.set(-0.548, RAIL_TOP + 0.022 + 0.047, 0);
-    g.add(support);
-    const gusset = this._box(0.060, 0.014, 0.086, dark);
-    gusset.position.set(-0.545, RAIL_TOP + 0.029, 0);
-    gusset.rotation.z = -0.10;
-    g.add(gusset);
-    // 支架铭牌（朝前 +z）
-    const plate = this._decal(sourcePlateTexture(), 0.040, 0.0245, -0.547, RAIL_TOP + 0.066, 0.0255, { opacity: 1 });
-    g.add(plate);
+    // 底座前缘 ZKY 椭圆标
+    const badge = this._decal(zkyBadgeTexture(), 0.050, 0.014, -0.486, RAIL_TOP + 0.0226, 0.050, { rx: -Math.PI / 2, opacity: 1 });
+    g.add(badge);
 
-    // 灯头外壳
-    const headY = 0.160;
-    const shell = this._box(0.054, 0.122, 0.110, black);
-    shell.position.set(-0.530, headY, 0);
+    // ── U 形支架：两条外侧立臂（从底座前倾到灯头两侧枢轴）+ 底部横板
+    const ARM_Z = 0.0665, LEAN = -0.15;
+    for (const az of [-ARM_Z, ARM_Z]) {
+      const arm = this._box(0.030, 0.212, 0.012, black);
+      arm.position.set(-0.5462, 0.150, az);
+      arm.rotation.z = LEAN;
+      this._edges(arm, 0x050708, 0.45);
+      g.add(arm);
+    }
+    const bridge = this._box(0.030, 0.042, 2 * ARM_Z, black);
+    bridge.position.set(-0.559, 0.072, 0);
+    bridge.rotation.z = LEAN;
+    g.add(bridge);
+    // 脚部固定螺栓
+    for (const sx of [-0.572, -0.536]) for (const sz of [-0.046, 0.046]) {
+      const bolt = this._cyl(0.0042, 0.0042, 0.005, steel, 'y', 6);
+      bolt.position.set(sx, RAIL_TOP + 0.0245, sz);
+      g.add(bolt);
+    }
+
+    // ── 灯头（投光灯）：外壳 + 散热筋 + 前框 + 压花反光碗 + 灯管瓷座
+    const headY = LAMP_Y;
+    const shell = this._box(0.060, 0.118, 0.112, black);
+    shell.position.set(-0.532, headY, 0);
     this._edges(shell, 0x050708, 0.55);
     g.add(shell);
-    // 左侧散热筋
-    for (let i = 0; i < 5; i++) {
-      const fin = this._box(0.005, 0.092, 0.007, dark);
-      fin.position.set(-0.560, headY, -0.040 + i * 0.020);
+    // 后盖（略收窄）
+    const rear = this._box(0.012, 0.098, 0.092, dark);
+    rear.position.set(-0.566, headY, 0);
+    g.add(rear);
+    // 两侧水平散热筋
+    for (const sz of [-0.0585, 0.0585]) {
+      for (let i = 0; i < 7; i++) {
+        const fin = this._box(0.044, 0.0045, 0.0045, dark);
+        fin.position.set(-0.538, headY - 0.045 + i * 0.015, sz);
+        fin.castShadow = false;
+        g.add(fin);
+      }
+    }
+    // 后盖竖向散热筋
+    for (let i = 0; i < 6; i++) {
+      const fin = this._box(0.007, 0.092, 0.005, dark);
+      fin.position.set(-0.570, headY, -0.040 + i * 0.016);
+      fin.castShadow = false;
       g.add(fin);
     }
-    // 顶部调角螺栓
-    const bolt = this._cyl(0.0055, 0.0055, 0.070, steel, 'z', 16);
-    bolt.position.set(-0.528, headY + 0.065, 0);
-    g.add(bolt);
-    for (const sz of [-0.037, 0.037]) {
-      const nut = this._cyl(0.008, 0.008, 0.006, steel, 'z', 18);
-      nut.position.set(-0.528, headY + 0.065, sz);
-      g.add(nut);
-    }
-    // 顶部高温警示贴
-    const warn = this._decal(warningStickerTexture(), 0.084, 0.021, -0.536, headY + 0.0615, 0.0, { rx: -Math.PI / 2, rz: Math.PI / 2, opacity: 1 });
-    // rx=-90 后平面局部 x→世界 x、局部 y→世界 -z；再绕局部 z 转 90° 会变成沿 z 长条。改用手动朝向：
-    warn.rotation.set(-Math.PI / 2, 0, 0);
-    warn.scale.set(1, 0.86, 1);
-    g.add(warn);
-
-    // 前框 + 反光碗
-    const fx = -0.5032;
-    for (const [dy, dz, w, h, d] of [
-      [0.056, 0, 0.010, 0.012, 0.116], [-0.056, 0, 0.010, 0.012, 0.116],
-      [0, 0.052, 0.010, 0.104, 0.012], [0, -0.052, 0.010, 0.104, 0.012],
+    // 前框（四边）
+    const frameMat = this._std(0x14181b, 0.48, 0.3);
+    for (const [dx, dy, dz, px, py, pz] of [
+      [0.014, 0.015, 0.121, -0.5005, headY + 0.0525, 0],
+      [0.014, 0.015, 0.121, -0.5005, headY - 0.0525, 0],
+      [0.014, 0.090, 0.015, -0.5005, headY, 0.053],
+      [0.014, 0.090, 0.015, -0.5005, headY, -0.053],
     ]) {
-      const rim = this._box(w, h, d, this._std(0x111417, 0.48, 0.3));
-      rim.position.set(fx, headY + dy, dz);
+      const rim = this._box(dx, dy, dz, frameMat);
+      rim.position.set(px, py, pz);
       g.add(rim);
     }
+    // 压花反光碗
     const reflTex = reflectorTexture(); reflTex.anisotropy = this.aniso;
     this.reflectorMat = new THREE.MeshBasicMaterial({ map: reflTex, color: 0x4a4a46, toneMapped: false });
-    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.098, 0.100), this.reflectorMat);
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.092, 0.087), this.reflectorMat);
     lens.rotation.y = Math.PI / 2;
-    lens.position.set(-0.5036, headY, 0);
+    lens.position.set(-0.4946, headY, 0);
     g.add(lens);
-    // 灯头外壳向右伸出的遮光沿（上/下）
-    for (const dy of [-1, 1]) {
-      const hood = this._box(0.030, 0.004, 0.112, this._std(0x15191c, 0.5, 0.32));
-      hood.position.set(-0.490, headY + dy * 0.058, 0);
-      g.add(hood);
+    // 立体灯管 + 白瓷灯座
+    this.lampTubeMat = new THREE.MeshStandardMaterial({
+      color: 0xe6e3d6, roughness: 0.4, metalness: 0.05, emissive: 0xffc57a, emissiveIntensity: 0,
+    });
+    const tube = this._cyl(0.0046, 0.0046, 0.052, this.lampTubeMat, 'z', 14);
+    tube.position.set(-0.4924, headY - 0.004, 0);
+    tube.castShadow = false;
+    g.add(tube);
+    const socket = this._box(0.007, 0.018, 0.028, this._std(0xe8e5da, 0.6, 0.02));
+    socket.position.set(-0.4928, headY + 0.020, 0);
+    socket.castShadow = false;
+    g.add(socket);
+
+    // 顶部调角枢轴（横穿两立臂与灯头两侧）+ 两侧滚花锁钮
+    const pivot = this._cyl(0.0052, 0.0052, 2 * ARM_Z + 0.024, steel, 'z', 16);
+    pivot.position.set(-0.5285, 0.252, 0);
+    g.add(pivot);
+    for (const sz of [-ARM_Z - 0.011, ARM_Z + 0.011]) {
+      const wash = this._cyl(0.0075, 0.0075, 0.003, steel, 'z', 20);
+      wash.position.set(-0.5285, 0.252, sz);
+      g.add(wash);
+      const knob = this._cyl(0.0098, 0.0104, 0.010, dark, 'z', 24);
+      knob.position.set(-0.5285, 0.252, sz + Math.sign(sz) * 0.0055);
+      g.add(knob);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        const rib = this._box(0.003, 0.003, 0.010, black);
+        rib.position.set(-0.5285 + Math.cos(a) * 0.0104, 0.252 + Math.sin(a) * 0.0104, sz + Math.sign(sz) * 0.0055);
+        rib.rotation.z = a + Math.PI / 2;
+        rib.castShadow = false;
+        g.add(rib);
+      }
     }
-    // 暖光晕（Sprite）
+
+    // 顶部高温警示贴（沿外壳顶面）
+    const warn = this._decal(warningStickerTexture(), 0.078, 0.020, -0.540, headY + 0.0596, 0.006, { rx: -Math.PI / 2, opacity: 1 });
+    warn.material.depthWrite = false;
+    g.add(warn);
+
+    // 暖光晕（Sprite）+ 灯头暖光点光源
     this.lampGlowMat = new THREE.SpriteMaterial({
       map: glowTexture(), transparent: true, opacity: 0, depthWrite: false,
       blending: THREE.AdditiveBlending, color: 0xffd08a, toneMapped: false,
     });
     const sprite = new THREE.Sprite(this.lampGlowMat);
     sprite.scale.set(0.30, 0.30, 1);
-    sprite.position.set(-0.492, headY, 0);
+    sprite.position.set(-0.489, headY, 0);
     g.add(sprite);
-    // 灯头暖光点光源（照亮支架、电池与导轨）
     this.lampLight = new THREE.PointLight(0xffc27a, 0, 1.6, 2);
-    this.lampLight.position.set(-0.445, headY + 0.005, 0);
+    this.lampLight.position.set(-0.445, headY, 0);
     g.add(this.lampLight);
   }
 
@@ -367,74 +411,85 @@ export class SolarBench {
     const chrome = this._std(0xb7c1c8, 0.25, 0.82);
     const silver = this._std(0xc7d0d6, 0.3, 0.72);
 
-    // 圆形底座
-    const base = this._cyl(0.044, 0.045, 0.011, black, 'y', 48);
+    // 圆形底座（φ100）
+    const base = this._cyl(0.050, 0.051, 0.011, black, 'y', 56);
     base.position.set(0, RAIL_TOP + 0.0055, 0);
     g.add(base);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0438, 0.0012, 8, 56), this._std(0x333a41, 0.4, 0.5));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0496, 0.0012, 8, 60), this._std(0x333a41, 0.4, 0.5));
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0, RAIL_TOP + 0.0112, 0);
     g.add(ring);
     // 前缘白色定位刻线
     const mark = this._box(0.0018, 0.0008, 0.008, this._std(0xe7e4da, 0.5, 0.1));
-    mark.position.set(0, RAIL_TOP + 0.0116, 0.040);
+    mark.position.set(0, RAIL_TOP + 0.0116, 0.0462);
     mark.castShadow = false;
     g.add(mark);
-    // 两只滚花锁钮
-    for (const sx of [-0.026, 0.026]) {
-      const knob = this._cyl(0.0105, 0.0115, 0.010, dark, 'y', 20);
-      knob.position.set(sx, RAIL_TOP + 0.011 + 0.005, 0.0285);
+    // 两只滚花锁钮（左右各一，略偏前）
+    for (const sx of [-0.0315, 0.0315]) {
+      const knob = this._cyl(0.0115, 0.0125, 0.012, dark, 'y', 24);
+      knob.position.set(sx, RAIL_TOP + 0.011 + 0.006, 0.010);
       g.add(knob);
-      const cap = this._cyl(0.0080, 0.0086, 0.0022, this._std(0x3a4148, 0.45, 0.45), 'y', 20);
-      cap.position.set(sx, RAIL_TOP + 0.022, 0.0285);
+      for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5;
+        const rib = this._box(0.0032, 0.012, 0.0032, black);
+        rib.position.set(sx + Math.cos(a) * 0.0122, RAIL_TOP + 0.011 + 0.006, 0.010 + Math.sin(a) * 0.0122);
+        rib.rotation.y = -a;
+        rib.castShadow = false;
+        g.add(rib);
+      }
+      const cap = this._cyl(0.0086, 0.0092, 0.0026, this._std(0x3a4148, 0.45, 0.45), 'y', 22);
+      cap.position.set(sx, RAIL_TOP + 0.011 + 0.012, 0.010);
       g.add(cap);
     }
-    // 立柱
-    const collar = this._cyl(0.0115, 0.0125, 0.006, dark, 'y', 24);
-    collar.position.set(0, RAIL_TOP + 0.014, 0);
+    // 立柱（上细下粗的镀铬台阶柱）
+    const collar = this._cyl(0.0135, 0.0145, 0.008, dark, 'y', 28);
+    collar.position.set(0, RAIL_TOP + 0.015, 0);
     g.add(collar);
-    const post = this._cyl(0.0072, 0.0072, 0.090, chrome, 'y', 24);
-    post.position.set(0, 0.087, 0);
+    const post = this._cyl(0.0076, 0.0112, 0.118, chrome, 'y', 28);
+    post.position.set(0, 0.107, 0);
     g.add(post);
-    const topCollar = this._cyl(0.0102, 0.0092, 0.009, dark, 'y', 24);
-    topCollar.position.set(0, 0.128, 0);
+    const topCollar = this._cyl(0.0104, 0.0096, 0.012, dark, 'y', 28);
+    topCollar.position.set(0, 0.161, 0);
     g.add(topCollar);
-    const neck = this._box(0.034, 0.012, 0.034, black);
-    neck.position.set(0, 0.135, 0);
-    g.add(neck);
 
-    // U 形试件架
-    const block = this._box(0.110, 0.054, 0.038, black);
-    block.position.set(0, 0.160, 0);
-    this._edges(block, 0x050708, 0.5);
-    g.add(block);
-    const back = this._box(0.014, 0.110, 0.120, black);
-    back.position.set(0.042, 0.238, 0);
-    g.add(back);
-    for (const sz of [-0.053, 0.053]) {
-      const arm = this._box(0.042, 0.106, 0.012, black);
-      arm.position.set(0.022, 0.237, sz);
-      this._edges(arm, 0x050708, 0.45);
-      g.add(arm);
-      // 夹持螺钉（外侧）
-      const scr = this._cyl(0.0034, 0.0034, 0.004, silver, 'z', 14);
-      scr.position.set(0.026, 0.213, sz + Math.sign(sz) * 0.007);
+    // 试件支座：颈部 + 下接线块 + 背板 + 两侧夹边 + 顶夹
+    const neck = this._box(0.024, 0.018, 0.030, black);
+    neck.position.set(0.010, 0.172, 0);
+    g.add(neck);
+    const termBlock = this._box(0.032, 0.032, 0.064, black);
+    termBlock.position.set(0.020, 0.160, 0);
+    this._edges(termBlock, 0x050708, 0.45);
+    g.add(termBlock);
+    const holder = this._box(0.036, 0.118, 0.070, black);
+    holder.position.set(0.044, 0.236, 0);
+    this._edges(holder, 0x050708, 0.45);
+    g.add(holder);
+    for (const sz of [-0.0515, 0.0515]) {
+      const sideRail = this._box(0.009, 0.100, 0.011, dark);
+      sideRail.position.set(0.021, 0.238, sz);
+      g.add(sideRail);
+      const scr = this._cyl(0.0030, 0.0030, 0.003, silver, 'x', 14);
+      scr.position.set(0.0622, 0.214, sz * 0.92);
       g.add(scr);
     }
-    // 底部小品牌签
+    const topClamp = this._box(0.011, 0.009, 0.108, dark);
+    topClamp.position.set(0.021, 0.2885, 0);
+    g.add(topClamp);
+
+    // 底部小品牌签（贴背板 +x 面）
     const tagCv = document.createElement('canvas'); tagCv.width = 256; tagCv.height = 48;
     const tc = tagCv.getContext('2d');
     tc.fillStyle = 'rgba(235,240,242,0.92)'; tc.font = '700 26px ui-monospace, Consolas, monospace';
     tc.textAlign = 'center'; tc.textBaseline = 'middle'; tc.fillText('ZKY-182', 128, 24);
     const tagTex = new THREE.CanvasTexture(tagCv); tagTex.colorSpace = THREE.SRGBColorSpace;
-    const tag = this._decal(tagTex, 0.036, 0.0072, -0.030, 0.178, 0.0195, { opacity: 0.95 });
+    const tag = this._decal(tagTex, 0.044, 0.0088, 0.0623, 0.262, 0, { ry: Math.PI / 2, opacity: 0.9 });
     g.add(tag);
 
     // 外露接线柱（不罩遮光罩时用）：黑在左、红在右，朝 +z
     this.exposedTerms = new THREE.Group();
     g.add(this.exposedTerms);
-    this._addTermZ(this.exposedTerms, -0.020, 0.160, 0.019, 0x181a1c);
-    this._addTermZ(this.exposedTerms, 0.020, 0.160, 0.019, 0xb3261e);
+    this._addTermZ(this.exposedTerms, -0.020, 0.160, 0.032, 0x181a1c);
+    this._addTermZ(this.exposedTerms, 0.020, 0.160, 0.032, 0xb3261e);
 
     // ── 电池板单元
     this.cellUnit = new THREE.Group();
@@ -498,11 +553,11 @@ export class SolarBench {
     this.coverGroup = new THREE.Group();
     this.coverGroup.visible = false;
     g.add(this.coverGroup);
-    const hood = this._box(0.074, 0.132, 0.126, this._std(0x1c2125, 0.52, 0.3));
-    hood.position.set(0.022, 0.228, 0);
+    const hood = this._box(0.060, 0.136, 0.120, this._std(0x1c2125, 0.52, 0.3));
+    hood.position.set(0.040, 0.232, 0);
     this._edges(hood, 0x050708, 0.55);
     this.coverGroup.add(hood);
-    const cb = this._decal(coverBackTexture(), 0.126, 0.132, 0.0595, 0.228, 0, { ry: Math.PI / 2, opacity: 1 });
+    const cb = this._decal(coverBackTexture(), 0.120, 0.136, 0.0702, 0.232, 0, { ry: Math.PI / 2, opacity: 1 });
     this.coverGroup.add(cb);
     // 遮光罩背面电池输出插孔（+x 面朝外）：红在 +z 侧（电池 + 端）、黑在 −z 侧
     this._addCoverJack(-0.020, 0xb3261e);
@@ -526,15 +581,15 @@ export class SolarBench {
 
   _addCoverJack(z, color) {
     const collar = this._cyl(0.0074, 0.0074, 0.008, this._std(color, 0.45, 0.2), 'x', 24);
-    collar.position.set(0.063, 0.184, z);
+    collar.position.set(0.074, 0.196, z);
     this.coverGroup.add(collar);
     const hole = new THREE.Mesh(new THREE.CircleGeometry(0.0032, 18), new THREE.MeshBasicMaterial({ color: 0x050607 }));
     hole.rotation.y = Math.PI / 2;
-    hole.position.set(0.0672, 0.184, z);
+    hole.position.set(0.0784, 0.196, z);
     this.coverGroup.add(hole);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0062, 0.0009, 8, 22), this._std(0xd9e0e4, 0.3, 0.65));
     ring.rotation.y = Math.PI / 2;
-    ring.position.set(0.0673, 0.184, z);
+    ring.position.set(0.0785, 0.196, z);
     this.coverGroup.add(ring);
   }
 
@@ -666,6 +721,14 @@ export class SolarBench {
       body.rotation.x = Math.PI / 2; body.position.z = len / 2;
       body.castShadow = true; body.receiveShadow = true;
       grp.add(body);
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        const rib = this._box(r * 0.24, r * 0.24, len * 0.84, knobGray);
+        rib.position.set(Math.cos(a) * r * 0.98, Math.sin(a) * r * 0.98, len / 2);
+        rib.rotation.z = a;
+        rib.castShadow = false;
+        grp.add(rib);
+      }
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.80, r * 0.80, 0.0024, 28), knobCap);
       cap.rotation.x = Math.PI / 2; cap.position.z = len + 0.0010;
       grp.add(cap);
@@ -750,7 +813,7 @@ export class SolarBench {
       red: this._std(0xb3261e, 0.42, 0.2),
       black: this._std(0x17191b, 0.45, 0.2),
     };
-    const jackSpec = [['red', -0.092, -0.028], ['black', -0.092, 0.028]];
+    const jackSpec = [['red', -0.096, -0.034], ['black', -0.096, 0.018]];
     this.loadJacks = {};
     for (const [col, lx, lz] of jackSpec) {
       const collar = this._cyl(0.0080, 0.0080, 0.009, jackMat[col], 'y', 26);
@@ -772,7 +835,7 @@ export class SolarBench {
     const knobTop = this._std(0x929aa0, 0.34, 0.48);
     const ptrMat = this._std(0x171b1f, 0.5, 0.2);
     this.loadKnobs = {};
-    const defs = [['1000', -0.030, -0.037], ['100', 0.058, -0.037], ['10', -0.030, 0.038], ['1', 0.058, 0.038]];
+    const defs = [['1000', -0.024, -0.050], ['100', 0.063, -0.050], ['10', -0.024, 0.020], ['1', 0.063, 0.020]];
     for (const [key, lx, lz] of defs) {
       const grp = new THREE.Group();
       grp.position.set(lx, LOAD_TOP, lz);
@@ -780,6 +843,15 @@ export class SolarBench {
       body.position.y = 0.0095;
       body.castShadow = true; body.receiveShadow = true;
       grp.add(body);
+      // 滚花竖筋
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        const rib = this._box(0.0042, 0.015, 0.0052, knobSide);
+        rib.position.set(Math.cos(a) * 0.0188, 0.0090, Math.sin(a) * 0.0188);
+        rib.rotation.y = -a;
+        rib.castShadow = false;
+        grp.add(rib);
+      }
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0152, 0.0160, 0.003, 28), knobTop);
       cap.position.y = 0.0200;
       cap.castShadow = true;
@@ -806,7 +878,7 @@ export class SolarBench {
     });
     this.beam = new THREE.Mesh(geo, this.beamMat);
     this.beam.rotation.z = -Math.PI / 2;
-    this.beam.position.set(-0.25, 0.158, 0);
+    this.beam.position.set(-0.25, LAMP_Y, 0);
     this.beam.renderOrder = 3;
     this.scene.add(this.beam);
   }
@@ -831,9 +903,9 @@ export class SolarBench {
   _termWorld(which, cover) {
     const cx = this.carrier.position.x;
     if (cover) {
-      return which === 'red' ? V3(cx + 0.0672, 0.184, -0.020) : V3(cx + 0.0672, 0.184, 0.020);
+      return which === 'red' ? V3(cx + 0.0784, 0.196, -0.020) : V3(cx + 0.0784, 0.196, 0.020);
     }
-    return which === 'red' ? V3(cx + 0.020, 0.160, 0.0308) : V3(cx - 0.020, 0.160, 0.0308);
+    return which === 'red' ? V3(cx + 0.020, 0.160, 0.0430) : V3(cx - 0.020, 0.160, 0.0430);
   }
 
   _buildCables(mode) {
@@ -1002,10 +1074,11 @@ export class SolarBench {
       this.reflectorMat.color.setRGB(c, c * 0.98, c * 0.92);
     }
     if (this.lampGlowMat) this.lampGlowMat.opacity = 0.92 * glow;
+    if (this.lampTubeMat) this.lampTubeMat.emissiveIntensity = 2.4 * glow;
 
     // 光束长度跟着滑动支架走
     const len = Math.max(0.06, nx - BEAM_X - 0.004);
-    this.beam.position.set(BEAM_X + len / 2, 0.158, 0);
+    this.beam.position.set(BEAM_X + len / 2, LAMP_Y, 0);
     this.beam.scale.set(1, len, 1);
     this._paintBeam();
     if (this.cellFaceMat) this.cellFaceMat.emissiveIntensity = 0.18 + 0.55 * glow;
