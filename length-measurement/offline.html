@@ -57847,7 +57847,7 @@ var __m_scene_bench = (function () {
  *   01 米尺        钢直尺（上，厚 1 mm，刻线贴边）+ 被测薄板（下），薄板左边缘对准零刻线
  *   02 游标卡尺    尺身 + 游标框（远梁厚 5.6 mm、近侧银梁压到 5.2 mm 与主尺刻度面齐平，两端开口的双梁，50 分度）；外量爪在 +z（俯视下侧）、
  *                  内量爪在 −z（俯视上侧）；合拢 0.00 时内量爪拼成尖叶、外量爪白刃拼成尖头；测深杆伸出 = 读数；
- *                  尺头/护板丝印「虚拟仿真」；三颗梁上螺钉均布(17/34/51)；锁紧钮缩短右移(39)嵌入远梁顶面
+ *                  尺头/护板丝印「虚拟仿真」；三颗梁上螺钉均布(17/34/51)；锁紧钮右移(39)下沉嵌梁、杆露1.2帽全露
  *   03 螺旋测微器  C 形尺架 + 测砧(#1) + 螺杆(#2) 同粗 Ø5.4、#1 短、套筒嵌进两臂 + 套筒 + 微分筒（50 格，0 上方 5/10、下方 45/40，深墨刻线）；
  *                  可读刻度面片用漫反射材质（不映环境高光带）；试件夹在测砧与螺杆之间（0~10 mm）
  *
@@ -58438,19 +58438,19 @@ class LengthBench {
     // 远侧深色梁上三颗十字槽螺钉（均匀分布 17 / 34 / 51 mm；中间一颗已移回原处）
     for (const sx of [0.0170, 0.0340, 0.0510]) this._screw(mv, sx, -0.0064, FT, 0.0019, screw);
 
-    // ★ 滚花锁紧钮：嵌在远侧深色梁内（x = 39 mm，梁中面 z = −0.0064），帽与杆的截面全落在梁宽
-    //   z −0.0086 ~ −0.0042 之内；轴线降到 y = 0.0040 → 帽顶高出梁顶面仅 1.4 mm，底部沉入梁体（不再悬在梁外沿）
-    const lockY = 0.0040, lockZ = -0.0064, KX = 0.0390;
+    // ★ 滚花锁紧钮：轴线下沉到 y = 0.0040（嵌在远侧深色梁厚度内，x = 39 mm）；杆的大部分仍插在梁里，
+    //   只从梁背面（z = −0.0086）露出 1.2 mm；滚花帽（Ø6.0 × 3.2）整段露在梁外、紧贴杆端（z −0.0130 ~ −0.0098）
+    const lockY = 0.0040, lockZ = -0.0077, KX = 0.0390;   // lockZ = 螺杆中心
     this._mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0042, 16), screw, mv, KX, lockY, lockZ)
       .rotation.x = Math.PI / 2;
-    this._mesh(new THREE.CylinderGeometry(0.0030, 0.0030, 0.0032, 36), knurl(1, 1), mv, KX, lockY, lockZ)
+    this._mesh(new THREE.CylinderGeometry(0.0030, 0.0030, 0.0032, 36), knurl(1, 1), mv, KX, lockY, lockZ - 0.0037)
       .rotation.x = Math.PI / 2;
-    // 钮端面（朝 −z，埋在梁宽之内）与一字槽（细窄刻槽）
+    // 帽外端面（朝 −z，整段外露）与一字槽（细窄刻槽）
     const knobFace = new THREE.Mesh(new THREE.CircleGeometry(0.0030, 36), steel);
-    knobFace.rotation.y = Math.PI; knobFace.position.set(KX, lockY, lockZ - 0.00162); mv.add(knobFace);
+    knobFace.rotation.y = Math.PI; knobFace.position.set(KX, lockY, lockZ - 0.00532); mv.add(knobFace);
     this._mesh(new THREE.BoxGeometry(0.0042, 0.0004, 0.00020),
       new THREE.MeshStandardMaterial({ color: 0x232c34, roughness: 0.7, metalness: 0.3 }),
-      mv, KX, lockY, lockZ - 0.00174).rotation.z = 0.5;
+      mv, KX, lockY, lockZ - 0.00544).rotation.z = 0.5;
     // 近侧右端拇指轮：★ 半圆形（上平下凸）——平边贴住近侧梁（z = 0.0148），弧边朝 +z 凸出 R 7.4 mm；
     // 圆柱侧壁只取 +z 半圆（thetaStart −π/2、跨 π，滚花网纹），顶面同样是半圆钢片
     const rollerY = 0.0026, rollerZ = 0.0148, rollerR = 0.0074;
