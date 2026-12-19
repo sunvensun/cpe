@@ -1,6 +1,6 @@
 # 大学物理虚拟仿真实验
 
-**26 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
+**27 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
@@ -26,6 +26,8 @@
 | ![复摆的研究](docs/shot-fubai.png) | |
 | **长度测量** | |
 | ![长度测量](docs/shot-length.png) | |
+| **太阳能电池特性实验** | |
+| ![太阳能电池特性实验](docs/shot-solar-cell.png) | |
 
 ---
 
@@ -61,6 +63,7 @@
 | [`photoelectric/`](photoelectric/) | 光电效应法测量普朗克常量 | 五条汞灯谱线（365~577 nm）+ 滤光片；找 I–U 曲线拐点定截止电压，U<sub>S</sub>–ν 直线斜率求 h；三条伏安特性曲线 |
 | [`millikan/`](millikan/) | 密立根油滴实验 | MOD-9G 油滴盒 + 显微镜 + 分划板监视器；平衡电压 + 匀速下落时间 → q；q/e 取整逆向验证基本电荷 e |
 | [`polarization/`](polarization/) | 偏振光的研究 | 马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振 |
+| [`solar-cell/`](solar-cell/) | 太阳能电池特性实验 | ZKY-SAC-I 实验台：卤钨灯 + 光具座（15~50 cm，平方反比）+ 单晶硅 / 多晶硅 / 非晶硅三块组件（4 结串联）+ 实验主机（电流表 2 / 200 mA、电压表 2 / 20 V、光强表 200 / 2000 W/m²，量程与测量转换可切）+ 可变负载箱（四位拨盘 0~9999 Ω）；01 暗伏安（50 Ω 保护电阻，正向 0~3.0 V × 11 点 + 反向 −1~−7 V × 7 点，记录电池端电压，拟合 R<sub>sh</sub> ≈ 30 kΩ）；02 光强关系（8 个距离的 P、V<sub>oc</sub>、I<sub>sc</sub>，I<sub>sc</sub>–P 斜率 0.09502 mA/(W·m²)、R² = 0.99999，V<sub>oc</sub>–ln P 斜率 0.1451 V ≈ a）；03 输出特性（32 个负载点，单晶硅 P<sub>max</sub> 36.84 mW、V<sub>mp</sub> 1.919 V、I<sub>mp</sub> 19.2 mA、R<sub>mp</sub> 100 Ω、FF 0.725、η 6.37 %）；04 三种组件对比（多晶硅 5.17 %、非晶硅 3.85 %） |
 | [`sound-speed/`](sound-speed/) | 声速的测量 | 驻波法（共振干涉）与相位法，双踪示波器配合 |
 | [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` |
 | [`string-vibration/`](string-vibration/) | 弦音振动的研究 | 弦长、张力、线密度如何决定驻波与音高（可听） |
@@ -94,7 +97,7 @@ node build-offline.mjs      # 生成 offline.html（内联全部 JS/CSS）
 
 ## 四、部署
 
-仓库根目录就是一个实验索引页（`index.html`），26 个实验是它的子目录，
+仓库根目录就是一个实验索引页（`index.html`），27 个实验是它的子目录，
 所以**把整个仓库传到服务器上任意子目录就能用** —— 本站就是这么部署的：
 
 ```
@@ -124,7 +127,7 @@ cpe/
 │   ├── serve.mjs                 零依赖静态服务器
 │   ├── build-offline.mjs         生成 offline.html
 │   └── README.md                 该实验的物理模型、参数、实现要点
-├── lcd/  michelson/  ...         其余 24 个实验，结构相同
+├── lcd/  michelson/  ...         其余 25 个实验，结构相同
 ├── docs/                         仓库预览图
 ├── LICENSE                       MIT
 └── README.md

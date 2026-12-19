@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>太阳能电池特性实验 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Ccircle cx='16' cy='13' r='4.2' fill='%23ffd166'/%3E%3Cg stroke='%23ffd166' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M16 4.2v2.2M16 19.6v2.2M7.2 13h2.2M22.6 13h2.2M9.8 6.8l1.6 1.6M20.6 17.6l1.6 1.6M22.2 6.8l-1.6 1.6M11.4 17.6l-1.6 1.6'/%3E%3C/g%3E%3Cpath d='M6 25h20M9 21.6h14v7H9z' fill='none' stroke='%2335d6ff' stroke-width='1.3'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <circle cx="16" cy="12" r="4" fill="currentColor" opacity="0.9"/>
+        <g stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.75">
+          <path d="M16 3.5v2M16 18.5v2M6.5 12h2M23.5 12h2M9.5 5.5l1.4 1.4M21.1 17.1l1.4 1.4M22.5 5.5l-1.4 1.4M10.9 17.1l-1.4 1.4"/>
+        </g>
+        <rect x="7" y="23" width="18" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M13 23v6M19 23v6" stroke="currentColor" stroke-width="1.1" opacity="0.6"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>太阳能电池特性实验</h1>
+      <p>Solar Cell Characteristics · 暗伏安 · 光强响应 · 输出特性与效率 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="dark"><span class="num">01</span>暗伏安特性</button>
+    <button class="exp-btn" data-exp="light"><span class="num">02</span>光强关系</button>
+    <button class="exp-btn" data-exp="out"><span class="num">03</span>输出特性</button>
+    <button class="exp-btn" data-exp="result"><span class="num">04</span>结果分析</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>暗伏安特性</span>
+      <span class="panel-tag">ZKY-SAC-I</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ───────── 共享：装置状态 ───────── -->
+      <section class="ctrl-group">
+        <div class="group-title">装置状态</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-action="lamp">打开光源</button>
+          <button class="btn btn-ghost" data-action="cover">取下遮光罩</button>
+        </div>
+        <div class="seg-meter cell-bar" data-seg="cell" role="radiogroup" aria-label="电池板">
+          <button type="button" class="seg is-on" data-cell="mono" role="radio" aria-checked="true">单晶硅</button>
+          <button type="button" class="seg" data-cell="poly" role="radio" aria-checked="false">多晶硅</button>
+          <button type="button" class="seg" data-cell="amorph" role="radio" aria-checked="false">非晶硅</button>
+        </div>
+        <div class="ctrl">
+          <label><span class="ctrl-name">滑动支架距离 d<span class="ctrl-name em" title="光具座上支架的位置读数">光具座读数</span></span><span class="ctrl-val"><b data-val="dist">30</b> cm</span></label>
+          <input type="range" data-slider="dist" min="15" max="50" step="1" value="30" />
+        </div>
+        <div class="judge" data-judge="lamp">光源关闭 · 还没预热</div>
+      </section>
+
+      <!-- ───────── 共享：负载箱 ───────── -->
+      <section class="ctrl-group">
+        <div class="group-title gt-row"><span>可变负载箱</span><span class="load-read">R = <b data-t="load-R">50</b> Ω</span></div>
+        <div class="load-dial" data-load-dial>
+          <div class="ld-col">
+            <div class="ld-trip">
+              <button type="button" class="ld-btn" data-load-step="1000" data-step="-1" aria-label="千位减">▼</button>
+              <b data-load-show="1000">0</b>
+              <button type="button" class="ld-btn" data-load-step="1000" data-step="1" aria-label="千位加">▲</button>
+            </div>
+            <span class="ld-lab">×1000</span>
+          </div>
+          <div class="ld-col">
+            <div class="ld-trip">
+              <button type="button" class="ld-btn" data-load-step="100" data-step="-1" aria-label="百位减">▼</button>
+              <b data-load-show="100">0</b>
+              <button type="button" class="ld-btn" data-load-step="100" data-step="1" aria-label="百位加">▲</button>
+            </div>
+            <span class="ld-lab">×100</span>
+          </div>
+          <div class="ld-col">
+            <div class="ld-trip">
+              <button type="button" class="ld-btn" data-load-step="10" data-step="-1" aria-label="十位减">▼</button>
+              <b data-load-show="10">5</b>
+              <button type="button" class="ld-btn" data-load-step="10" data-step="1" aria-label="十位加">▲</button>
+            </div>
+            <span class="ld-lab">×10</span>
+          </div>
+          <div class="ld-col">
+            <div class="ld-trip">
+              <button type="button" class="ld-btn" data-load-step="1" data-step="-1" aria-label="个位减">▼</button>
+              <b data-load-show="1">0</b>
+              <button type="button" class="ld-btn" data-load-step="1" data-step="1" aria-label="个位加">▲</button>
+            </div>
+            <span class="ld-lab">×1</span>
+          </div>
+        </div>
+        <div class="judge" data-judge="load">50 Ω ✓ 作保护电阻</div>
+      </section>
+
+      <!-- ───────── 共享：仪表量程 / 测量转换 ───────── -->
+      <section class="ctrl-group">
+        <div class="group-title">仪表量程与测量转换</div>
+        <div class="inst-grid">
+          <div class="inst-item">
+            <span class="inst-lab">电流表</span>
+            <div class="seg-meter two-bar" data-seg="rangeI">
+              <button type="button" class="seg" data-rangei="2">2 mA</button>
+              <button type="button" class="seg is-on" data-rangei="200">200 mA</button>
+            </div>
+          </div>
+          <div class="inst-item">
+            <span class="inst-lab">电压表</span>
+            <div class="seg-meter two-bar" data-seg="rangeV">
+              <button type="button" class="seg" data-rangev="2">2 V</button>
+              <button type="button" class="seg is-on" data-rangev="20">20 V</button>
+            </div>
+          </div>
+          <div class="inst-item">
+            <span class="inst-lab">光强表</span>
+            <div class="seg-meter two-bar" data-seg="lightRange">
+              <button type="button" class="seg" data-lightrange="200">200</button>
+              <button type="button" class="seg is-on" data-lightrange="2000">2000</button>
+            </div>
+          </div>
+          <div class="inst-item">
+            <span class="inst-lab">测量转换</span>
+            <div class="seg-meter two-bar" data-seg="conv">
+              <button type="button" class="seg is-on" data-conv="voltage">电压</button>
+              <button type="button" class="seg" data-conv="light">光强</button>
+            </div>
+          </div>
+        </div>
+        <p class="mnote">表头显示 <b>oL</b> 就是超量程：换大档再读。电流表 2 mA 档 0.001 mA / 200 mA 档 0.1 mA；电压表 2 V 档 0.001 V / 20 V 档 0.01 V。</p>
+      </section>
+
+      <!-- ───────── 01 暗伏安特性 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="dark">
+        <section class="ctrl-group">
+          <div class="group-title">暗态测量</div>
+          <div class="seg-meter dir-bar" data-seg="dir" role="radiogroup" aria-label="电压源接法">
+            <button type="button" class="seg is-on" data-dir="fwd" role="radio" aria-checked="true">正向接法</button>
+            <button type="button" class="seg" data-dir="rev" role="radio" aria-checked="false">反向接法</button>
+          </div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">电压源输出 U<sub>s</sub><span class="ctrl-name em">经 50 Ω 接电池</span></span><span class="ctrl-val"><b data-val="sourceV">0.00</b> V</span></label>
+            <input type="range" data-slider="sourceV" min="0" max="8" step="0.01" value="0" />
+          </div>
+          <p class="note">
+            暗态：<b>关灯 + 遮光罩</b>，负载箱置 <b>50 Ω</b> 保护。电压表读的是<b>电池两端</b> V —— 保护电阻上分掉 I·50 Ω，所以 V 比 U<sub>s</sub> 小。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="dark-read">读 数</button>
+            <button class="btn btn-ghost" data-action="dark-scan" title="正向 0→3.0 V 共 11 点、反向 −1→−7 V 共 7 点，自动换档一次测完">自动测完</button>
+            <button class="btn btn-ghost" data-action="dark-clear">清空本组</button>
+          </div>
+          <div class="judge" data-judge="dark-gate">…</div>
+          <div class="judge" data-judge="dark-prog">…</div>
+        </section>
+      </div>
+
+      <!-- ───────── 02 光强与开路电压 / 短路电流 ───────── -->
+      <div class="exp-pane" data-exp-pane="light">
+        <section class="ctrl-group">
+          <div class="group-title">测量对象（自动换接线）</div>
+          <div class="seg-meter mode-bar" data-seg="lmode" role="radiogroup" aria-label="测量对象">
+            <button type="button" class="seg is-on" data-lmode="P" role="radio" aria-checked="true">光强 P</button>
+            <button type="button" class="seg" data-lmode="voc" role="radio" aria-checked="false">开路电压</button>
+            <button type="button" class="seg" data-lmode="isc" role="radio" aria-checked="false">短路电流</button>
+          </div>
+          <div class="judge" data-judge="light-hint">…</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="light-read">读 数</button>
+            <button class="btn btn-ghost" data-action="light-scan" title="从 15 cm 到 50 cm 逐点测完 8 个距离（自动换安装物与量程）">自动测完</button>
+            <button class="btn btn-ghost" data-action="light-clear">清空本组</button>
+          </div>
+          <div class="judge" data-judge="light-gate">…</div>
+          <div class="judge" data-judge="light-prog">…</div>
+        </section>
+        <section class="ctrl-group">
+          <div class="group-title">接线提示</div>
+          <p class="note">
+            测 <b>P</b>：支架装<b>光探头</b>，「测量转换」切<b>光强</b>；测 <span class="nw">V<sub>oc</sub></span> / <span class="nw">I<sub>sc</sub></span>：支架换<b>电池板</b>。
+            <span class="nw">V<sub>oc</sub></span> 用 20 V 档（4 结串联，2 V 档放不下）；<span class="nw">I<sub>sc</sub></span> 用 200 mA 档。
+          </p>
+        </section>
+      </div>
+
+      <!-- ───────── 03 输出特性 ───────── -->
+      <div class="exp-pane" data-exp-pane="out">
+        <section class="ctrl-group">
+          <div class="group-title">输出特性测量</div>
+          <p class="note" style="margin-top:0">
+            同一距离、同一光强下改变<b>负载箱 R</b>（上面四个旋钮，或直接点三维装置上的旋钮），每换一个 R 读一次 V、I。换距离后本组作废，要清空重测。
+          </p>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="out-read">读 数</button>
+            <button class="btn btn-ghost" data-action="out-scan" title="R 从 0 Ω 到 9999 Ω 共 32 个负载点，自动换档扫完">自动扫完</button>
+            <button class="btn btn-ghost" data-action="out-clear">清空本组</button>
+          </div>
+          <div class="judge" data-judge="out-gate">…</div>
+          <div class="judge" data-judge="out-prog">…</div>
+        </section>
+      </div>
+
+      <!-- ───────── 04 结果分析 ───────── -->
+      <div class="exp-pane" data-exp-pane="result">
+        <section class="ctrl-group">
+          <div class="group-title">三种电池组件对比</div>
+          <div class="scroll-table">
+            <table class="dtable compact cmp-table">
+              <thead><tr><th>组件</th><th>P<sub>max</sub>/mW</th><th>FF</th><th>η</th></tr></thead>
+              <tbody data-rows="cmp"></tbody>
+            </table>
+          </div>
+          <div class="judge" data-judge="res-gate">…</div>
+          <p class="mnote" data-t="res-note">…</p>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="clearall">清空全部数据</button>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 暗伏安特性</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="rail">光具座</button>
+      <button class="chip" data-view="console">主机</button>
+      <button class="chip" data-view="load">负载箱</button>
+    </div>
+
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>表头读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>光源</td><td class="mono"><b data-t="rd-lamp">关</b></td></tr>
+            <tr><td>距离 / 试件</td><td class="mono"><b data-t="rd-dev">30 cm · 电池板</b></td></tr>
+            <tr data-rdrow="us"><td>电压源 U<sub>s</sub></td><td class="mono"><b data-t="rd-us">0.00</b> <i>V</i></td></tr>
+            <tr data-rdrow="load"><td>负载 R</td><td class="mono"><b data-t="rd-R">50</b> <i>Ω</i></td></tr>
+            <tr><td>电流表 I</td><td class="mono"><b data-t="rd-I">0.000</b> <i data-t="rd-I-r">mA · 200 档</i></td></tr>
+            <tr><td><span data-t="rd-bot-k">电压表 V</span></td><td class="mono"><b data-t="rd-bot">0.00</b> <i data-t="rd-bot-r">V · 20 档</i></td></tr>
+            <tr><td>读数状态</td><td class="mono"><b data-t="rd-st">—</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <!-- ══════════ 数据 ══════════ -->
+      <div class="tab-pane is-active" data-pane="data">
+
+        <!-- 01 -->
+        <div class="exp-pane is-active" data-exp-pane="dark">
+          <section class="card">
+            <h3>当前读数 <span class="badge" data-t="cur-dir">正向</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>电压源输出 U<sub>s</sub></td><td class="mono"><b data-t="cur-us">0.00</b> V</td></tr>
+                <tr><td>电池端电压 V</td><td class="mono"><b data-t="cur-v">0.00</b> V</td></tr>
+                <tr><td>暗电流 I</td><td class="mono"><b data-t="cur-i">0.000</b> mA</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              改变 U<sub>s</sub> 时看这里与三维主机表头。电压表 / 电流表超量程会显示 <b>oL</b>，此时不能读数。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>表 1 暗伏安数据 <span class="badge" data-t="dark-badge">0 / 18</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact dark-table">
+                <thead><tr><th>#</th><th>接法</th><th>U<sub>s</sub>/V</th><th>V/V</th><th>I/mA</th></tr></thead>
+                <tbody data-rows="dark"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              记录的是<b>表头读数</b>（已量化）：正向至少 9 点（0 → 3.0 V）、反向至少 5 点（−1 → −7 V）。
+              同一 U<sub>s</sub> 重读会覆盖原点。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>暗态意味着什么</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>正向</td><td>PN 结正向导通：电压超过约 1.5 V 后电流按指数上升，串联电阻 R<sub>s</sub> 把大电流段限制成近似直线</td></tr>
+                <tr><td>反向</td><td>只有很小的反向漏电，随 |V| 近似线性增大 → 斜率的倒数给出并联电阻 R<sub>sh</sub></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              暗态方程就是单二极管模型令光电流 I<sub>ph</sub> = 0：
+              I = I₀·[exp((V − I·R<sub>s</sub>)/a) − 1] + (V − I·R<sub>s</sub>)/R<sub>sh</sub>（这里取电流从 P 端流入为正的画法）。
+              正向读数时 a = n·N<sub>s</sub>·kT/q，4 结串联的 N<sub>s</sub> = 4。
+            </p>
+          </section>
+        </div>
+
+        <!-- 02 -->
+        <div class="exp-pane" data-exp-pane="light">
+          <section class="card">
+            <h3>当前读数 <span class="badge" data-t="cur-mode">光强 P</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>光强表 P</td><td class="mono"><b data-t="cur-p">—</b> W/m²</td></tr>
+                <tr><td>电压表 V</td><td class="mono"><b data-t="cur-v">—</b> V</td></tr>
+                <tr><td>电流表 I</td><td class="mono"><b data-t="cur-i">—</b> mA</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              下面两个表头只有<b>当前测量转换选中的那一路</b>才有读数，另一路显示"—"。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>表 2 光强与 V<sub>oc</sub> / I<sub>sc</sub> <span class="badge" data-t="light-badge">0 / 24</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact light-table">
+                <thead><tr><th>d/cm</th><th>P/(W·m⁻²)</th><th>V<sub>oc</sub>/V</th><th>I<sub>sc</sub>/mA</th><th>I<sub>sc</sub>/P</th></tr></thead>
+                <tbody data-rows="light"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              当前电池板：<b data-t="light-cell">单晶硅</b>。光强 P 由光探头测（三种电池共用同一组 P）。
+              I<sub>sc</sub>/P 的单位是 mA/(W·m⁻²)，它应当是一个<b>常数</b>。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>拟合（当前电池板）</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>I<sub>sc</sub>–P 斜率</td><td class="mono"><b data-t="fit-isc">—</b> mA/(W·m⁻²)</td></tr>
+                <tr><td>线性相关系数 R²</td><td class="mono"><b data-t="fit-isc-r2">—</b></td></tr>
+                <tr><td>V<sub>oc</sub>–ln P 斜率</td><td class="mono"><b data-t="fit-voc">—</b> V</td></tr>
+                <tr><td>线性相关系数 R²</td><td class="mono"><b data-t="fit-voc-r2">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote" data-t="fit-note">
+              测出至少 2 个同时有 P 与 I<sub>sc</sub> 的 距离后自动拟合。
+            </p>
+          </section>
+        </div>
+
+        <!-- 03 -->
+        <div class="exp-pane" data-exp-pane="out">
+          <section class="card">
+            <h3>当前读数 <span class="badge" data-t="out-cond">d=30 cm</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>负载电阻 R</td><td class="mono"><b data-t="cur-R">50</b> Ω</td></tr>
+                <tr><td>电压表 V</td><td class="mono"><b data-t="cur-v">—</b> V</td></tr>
+                <tr><td>电流表 I</td><td class="mono"><b data-t="cur-i">—</b> mA</td></tr>
+                <tr><td>输出功率 P = V·I</td><td class="mono"><b data-t="cur-pw">—</b> mW</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <h3>表 3 输出特性 <span class="badge" data-t="out-badge">0 / 32</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact out-table">
+                <thead><tr><th>R/Ω</th><th>V/V</th><th>I/mA</th><th>P/mW</th></tr></thead>
+                <tbody data-rows="out"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              当前电池板：<b data-t="out-cell">单晶硅</b>。行底色最亮的一行是 P 最大的点（最大功率点）。
+              数据不足（少于 2 点）时不分析。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>结果 <span class="badge amber" data-t="out-ffbadge">FF —</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>开路电压 V<sub>oc</sub></td><td class="mono"><b data-t="res-voc">—</b> V</td></tr>
+                <tr><td>短路电流 I<sub>sc</sub></td><td class="mono"><b data-t="res-isc">—</b> mA</td></tr>
+                <tr><td>最大功率 P<sub>max</sub></td><td class="mono"><b data-t="res-pmax">—</b> mW</td></tr>
+                <tr><td>工作点 V<sub>mp</sub> / I<sub>mp</sub></td><td class="mono"><b data-t="res-vmp">—</b> V / <b data-t="res-imp">—</b> mA</td></tr>
+                <tr><td>最佳负载 R<sub>mp</sub> = V<sub>mp</sub>/I<sub>mp</sub></td><td class="mono"><b data-t="res-rmp">—</b> Ω</td></tr>
+                <tr class="emph"><td>填充因子 FF</td><td class="mono"><b data-t="res-ff">—</b></td></tr>
+                <tr class="emph"><td>转换效率 η</td><td class="mono"><b data-t="res-eta">—</b> %</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote" data-t="out-ff-note">FF = P<sub>max</sub>/(V<sub>oc</sub>·I<sub>sc</sub>)。要同时测到短路点（R = 0）和开路附近（R = 9999 Ω）才计算 FF。</p>
+            <p class="mnote" data-t="out-eta-note">η = P<sub>max</sub>/(P·S)×100 %，S = 50 mm × 50 mm = 2.5×10⁻³ m²。</p>
+          </section>
+        </div>
+
+        <!-- 04 -->
+        <div class="exp-pane" data-exp-pane="result">
+          <section class="card">
+            <h3>三种电池组件对比</h3>
+            <table class="dtable compact cmp-detail-table">
+              <thead><tr><th>组件</th><th>V<sub>oc</sub>/V</th><th>I<sub>sc</sub>/mA</th><th>P<sub>max</sub>/mW</th><th>FF</th><th>η/%</th></tr></thead>
+              <tbody data-rows="cmp-detail"></tbody>
+            </table>
+            <p class="mnote" data-t="cmp-cond">每种电池都在 03 里测同一光强下的输出特性后填入；未测的显示"—"。</p>
+          </section>
+
+          <section class="card">
+            <h3>各电池板完整结果</h3>
+            <div class="cmp-cells" data-cmp-detail></div>
+          </section>
+
+          <section class="card">
+            <h3>完成情况</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>01 暗伏安（任意一种）</td><td class="mono"><b data-t="sum-dark">—</b></td></tr>
+                <tr><td>02 光强关系（任意一种）</td><td class="mono"><b data-t="sum-light">—</b></td></tr>
+                <tr><td>03 输出特性（完整）</td><td class="mono"><b data-t="sum-out">—</b></td></tr>
+                <tr><td>04 三种电池对比</td><td class="mono"><b data-t="sum-cmp">—</b></td></tr>
+              </tbody>
+            </table>
+            <p class="mnote" data-t="res-note">…</p>
+          </section>
+        </div>
+
+      </div>
+
+      <!-- ══════════ 曲线 ══════════ -->
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3><span data-chart-title>暗伏安特性</span></h3>
+          <div class="chip-row chart-picks" data-chart-picks></div>
+          <div class="chart-legend" data-chart-legend hidden></div>
+          <div class="chart-box" data-chart-main><canvas data-chart="main"></canvas></div>
+          <div class="chart-box" data-chart-bars hidden><canvas data-chart="bars"></canvas></div>
+          <p class="mnote" data-chart-note>还没有数据。</p>
+        </section>
+        <section class="card prose">
+          <h3>怎么读这张图</h3>
+          <p data-chart-howto>先在 01 里把暗态数据测出来。</p>
+        </section>
+      </div>
+
+      <!-- ══════════ 原理 ══════════ -->
+      <div class="tab-pane" data-pane="theory">
+        <section class="card prose">
+          <h3>光生伏特效应</h3>
+          <p>
+            太阳能电池是一个大面积的 <b>PN 结</b>。光子在耗尽区附近激发出电子—空穴对，内建电场把电子推向 N 区、空穴推向 P 区，
+            于是 P 端电位高、N 端电位低。接上负载，电流就从 P 端流出、经负载回到 N 端 —— 这就是<b>光生伏特效应</b>。
+          </p>
+          <p>
+            本实验的电池板由 <b>4 片电池串联</b>（所以开路电压约 2.5 V），有效感光面积
+            <b>S = 50 mm × 50 mm = 2.5×10⁻³ m²</b>。单晶硅、多晶硅、非晶硅三种组件的材料与结构不同，
+            在相同光强下输出的电流、电压和效率也不同。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>单二极管模型</h3>
+          <p>
+            光照下的电池可以看成「恒流源 I<sub>ph</sub> + 一个二极管 + 串联电阻 R<sub>s</sub> + 并联电阻 R<sub>sh</sub>」：
+          </p>
+          <p class="inline-eq">I = I<sub>ph</sub> − I₀·[exp((V + I·R<sub>s</sub>)/a) − 1] − (V + I·R<sub>s</sub>)/R<sub>sh</sub></p>
+          <p>
+            其中 a = n·N<sub>s</sub>·kT/q（N<sub>s</sub> = 4 结串联；q 为电子电荷，k 为玻尔兹曼常数，T 为绝对温度），
+            <b>光生电流 I<sub>ph</sub> 与光强 P 成正比</b>：I<sub>ph</sub> = I<sub>ph,1000</sub>·P/1000。
+          </p>
+          <p>
+            <b>暗态（P = 0）</b>时 I<sub>ph</sub> = 0，上式退化成普通的 PN 结伏安特性：正向电压超过约 1.5 V 后电流按指数上升，
+            大电流段受 R<sub>s</sub> 限制而变缓；反向只有极小的漏电流，大小由 R<sub>sh</sub> 决定。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>光照下的三个特征量</h3>
+          <ul>
+            <li><b>短路电流 I<sub>sc</sub></b>（V = 0）：I<sub>sc</sub> ≈ I<sub>ph</sub> ∝ P，所以 <b>I<sub>sc</sub>–P 是过原点的直线</b>，斜率就是组件的响应度（mA per W/m²）。</li>
+            <li><b>开路电压 V<sub>oc</sub></b>（I = 0）：V<sub>oc</sub> = a·ln(I<sub>ph</sub>/I₀ + 1)，所以 <b>V<sub>oc</sub> 随光强对数上升</b>，而且对 ln P 的斜率正好是 a。</li>
+            <li><b>输出特性 I–V</b>：在 0 &lt; V &lt; V<sub>oc</sub> 之间有一个「膝点」，膝点处输出功率最大（最大功率点 V<sub>mp</sub>、I<sub>mp</sub>）。</li>
+          </ul>
+          <p class="inline-eq">P = V·I，P<sub>max</sub> = V<sub>mp</sub>·I<sub>mp</sub></p>
+          <p class="inline-eq">FF = P<sub>max</sub>/(V<sub>oc</sub>·I<sub>sc</sub>)，η = P<sub>max</sub>/(P·S) × 100 %</p>
+          <p>
+            <b>填充因子 FF</b> 衡量 I–V 曲线有多「方」：R<sub>s</sub> 越小、R<sub>sh</sub> 越大，FF 越接近 1。
+            <b>转换效率 η</b> 是最大输出电功率与入射光功率（P·S）之比。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>光强的平方反比</h3>
+          <p>
+            点光源向外辐射时，单位面积收到的功率与距离平方成反比。装置里灯丝并不正好在出光面上，
+            等效上有一个零点后移 d₀（约 6 cm）：<b>P(d) = C/(d + d₀)²</b>。把支架从 15 cm 移到 50 cm，
+            光强从约 680 W/m² 降到约 96 W/m²（约 7 倍），而 V<sub>oc</sub> 只降了约 0.3 V —— 这正是对数关系的直观体现。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>三种组件的差别</h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td><b>单晶硅</b></td><td>深蓝黑绒面、细栅线密；结晶完整、缺陷少，光生电流与效率最高，成本也最高。</td></tr>
+              <tr><td><b>多晶硅</b></td><td>蓝紫色晶粒拼块；晶界复合使暗电流与串联电阻略大，效率居中。</td></tr>
+              <tr><td><b>非晶硅</b></td><td>暗红褐色条带薄膜；带隙较宽，弱光下 V<sub>oc</sub> 略高，但光谱响应窄、光生电流最小，效率最低、成本也最低。</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card prose">
+          <h3>思考题</h3>
+          <p>1. 暗态测正向特性时，为什么电压表读数总比电压源输出小？在电流很大时差多少？</p>
+          <p>2. 反向漏电曲线是一条近似直线，它的斜率与 R<sub>sh</sub> 是什么关系？</p>
+          <p>3. 为什么 I<sub>sc</sub> 与光强成正比，而 V<sub>oc</sub> 只随光强的对数增大？</p>
+          <p>4. 既然光强越大效率越高，为什么还要研究最大功率点？把负载固定为 50 Ω 会怎样？</p>
+          <p>5. 同一光强下三种电池的 η 为什么不同？各自由 V<sub>oc</sub>、I<sub>sc</sub>、FF 中哪一项主导？</p>
+          <p>6. 如果把 4 结串联的组件换成 1 结电池，V<sub>oc</sub> 与 V<sub>oc</sub>–ln P 的斜率会怎样变？</p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>1. 光源是 100 W 卤钨灯，升温后光强才稳定；实验前先预热（本演示约 3 s），不要直视灯口、不要触碰灯罩。</p>
+          <p>2. 测暗伏安特性必须先<b>关闭光源并装上遮光罩</b>；环境光漏进去会让暗电流明显偏大。</p>
+          <p>3. 暗态测量时，可变负载箱必须置 <b>50 Ω</b> 作保护电阻，不能置 0 Ω。</p>
+          <p>4. 注意电压表 / 电流表量程：表头出现 <b>oL</b> 说明超量程，换大量程后再读数。</p>
+          <p>5. 光探头与电池板共用一个滑动支架，更换时要卡到位、正对光源；电池板感光面保持清洁、不要划伤。</p>
+          <p>6. 实验结束后关闭光源电源，取下遮光罩前等灯冷却。</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<!-- 开屏说明 -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card">
+    <div class="help-eyebrow">实验 · 太阳能电池的特性</div>
+    <h2>太阳能电池特性实验 · 实验说明</h2>
+    <p class="sub">用 ZKY-SAC-I 太阳能电池特性实验仪，从暗伏安曲线到光照下的输出特性，测出三种电池的 FF 与转换效率</p>
+    <ol class="help-steps">
+      <li><b>暗伏安特性</b><span>—— 关灯、装上遮光罩、负载箱置 50 Ω 作保护电阻。电压源经 50 Ω 接电池，
+        正向 0 → 3.0 V（≥ 9 点）、反向 −1 → −7 V（≥ 5 点）读 V 和 I。正向看指数导通，反向看漏电。</span></li>
+      <li><b>光强关系</b><span>—— 打开光源预热，装光探头测 15~50 cm 共 8 个距离的光强 P（验证平方反比）；
+        再换三种电池板，分别测 V<sub>oc</sub> 与 I<sub>sc</sub>：I<sub>sc</sub> ∝ P，V<sub>oc</sub> ∝ ln P。</span></li>
+      <li><b>输出特性</b><span>—— 固定距离与光强，改变负载箱 R（0 → 9999 Ω）读 V、I，
+        作 I–V 与 P–V 曲线，找最大功率点，算 FF = P<sub>max</sub>/(V<sub>oc</sub>·I<sub>sc</sub>) 与 η = P<sub>max</sub>/(P·S)。</span></li>
+      <li><b>结果分析</b><span>—— 把单晶硅、多晶硅、非晶硅三种组件的 P<sub>max</sub>、FF、η 放在一起比较，
+        看看效率差异主要来自哪里。</span></li>
+    </ol>
+    <p class="help-tip">
+      操作要领：装置状态（光源、遮光罩、电池板、距离）在最上面；负载箱的四个旋钮和仪表量程 / 测量转换在下面，
+      <b>也可以直接点三维仪器上的按钮和旋钮</b>。表头读数在左下浮窗和右栏「当前读数」里同步显示。
+    </p>
+    <div class="help-foot">
+      <span>模型：单二极管（4 结串联、50×50 mm²）· 实测带量化与噪声 · 电流表 2 mA/200 mA · 电压表 2 V/20 V · 光强表 200/2000 W·m⁻²</span>
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
