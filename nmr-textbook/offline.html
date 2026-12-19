@@ -1668,7 +1668,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               </tbody>
             </table>
             <p class="note" style="margin-top:8px">
-              ΔB = B′/10 来自讲义 (7-12)：两峰间隔的判读误差约 10 %，再由正弦扫场换算成场误差。
+              ΔB = B′/10 的依据：两峰间隔的判读误差约 10 %，再由正弦扫场换算成场误差。
               它衡量的是"读数能写到哪一位"，不是 B₀ 与真值的差别（后者看 B′ 实测与刻度值）。
               误差只保留一位有效数字。
             </p>
@@ -1721,7 +1721,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             能级差对应一个确定的频率。射频场频率等于它时发生共振：
           </p>
           <div class="formula">
-            <span class="f-name">(1)</span>
             <span class="f-eq">hν = g·μ<sub>N</sub>·B<br>→ ν[MHz] = 7.6225914·g·B[T]</span>
           </div>
           <p>
@@ -1742,7 +1741,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             通 50 Hz 市电，磁场按
           </p>
           <div class="formula">
-            <span class="f-name">(2)</span>
             <span class="f-eq">B(t) = B₀ + B′·sin(2πft)，f = 50 Hz</span>
           </div>
           <p>
@@ -1753,7 +1751,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             设失谐 δ = B_res − B₀，共振发生在 sin(2πft) = δ/B′ 的时刻，于是两峰间隔：
           </p>
           <div class="formula">
-            <span class="f-name">(3)</span>
             <span class="f-eq">Δt = 10 ms − (1/πf)·arcsin(δ/B′)</span>
           </div>
           <p>
@@ -1803,7 +1800,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             两峰 10.0 ms 均匀时，频率计读数就是 B₀ 对应的共振频率，于是
           </p>
           <div class="formula">
-            <span class="f-name">(4)</span>
             <span class="f-eq">B₀ = ν<sub>H</sub> / 42.576</span>
           </div>
           <p>
@@ -1812,11 +1808,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             （此时 B_res = B₀+B′）读 ν₁，再往下并到<b>谷底</b>（B_res = B₀−B′）读 ν₂：
           </p>
           <div class="formula">
-            <span class="f-name">(5)</span>
             <span class="f-eq">B′ = (ν₁ − ν₂)/(2γ)，ΔB ≈ (ν₁ − ν₂)/(20γ) = B′/10</span>
           </div>
           <p>
-            1/20 是讲义 (7-12) 的结论：共振信号排列均匀程度的判断误差不超过 10 %，
+            1/20 是讲义的结论：共振信号排列均匀程度的判断误差不超过 10 %，
             正弦扫场再折成 80 %，合起来取两峰差值 1/20 作为 B 的估计误差。
             <b>误差只保留一位有效数字</b>，测量值补齐到同一位，写成 B = 测量值 ± 估计误差。
           </p>
@@ -1829,17 +1824,15 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="card prose">
           <h3>测 ¹⁹F 的 g 因子</h3>
           <p>
-            换样品后重复同样的步骤读到 ν<sub>F</sub>，由 (1) 式反解：
+            换样品后重复同样的步骤读到 ν<sub>F</sub>，由共振条件式反解：
           </p>
           <div class="formula">
-            <span class="f-name">(6)</span>
             <span class="f-eq">g = ν<sub>F</sub>/(7.6225914·B₀)</span>
           </div>
           <p>
-            相对误差按讲义 (7-13) 合成：
+            相对误差按误差合成公式：
           </p>
           <div class="formula">
-            <span class="f-name">(7)</span>
             <span class="f-eq">Δg/g = √[(Δν/ν<sub>F</sub>)² + (ΔB/B₀)²]</span>
           </div>
           <p>
@@ -58618,7 +58611,7 @@ var __m_core_nmr = (function () {
  *
  * 与"连续波 + 自旋回波"版的区别（那一版是拓展版，物理内核不同）：
  *   ① 扫场是 **50 Hz 正弦**（市电经变压器），不是三角波 —— 讲义里 10 ms / 20 ms
- *      两个判据、以及 (7-11)(7-12) 的误差估计全都建立在正弦上；
+ *      两个判据、以及相应的误差估计全都建立在正弦上；
  *   ② 显示是 **Y-T**（示波器 2 ms/div、触发 EXT），一屏 20 ms 里看到 **两个共振峰**，
  *      不是 X-Y 吸收线；
  *   ③ 仪器上**没有直流偏置线圈**，能动的只有"频率"和"扫场幅度"；
@@ -58641,7 +58634,7 @@ var __m_core_nmr = (function () {
 /* ═══════════════════════════════════════════ 常数 */
 
 const CONST = {
-  MUN_H: 7.6225914,       // μ_N/h，MHz/T —— 讲义 (7-9) 给的就是这个值
+  MUN_H: 7.6225914,       // μ_N/h，MHz/T —— 讲义给的就是这个值
   MUN: 5.0507837e-27,     // 核磁子 J/T
   H: 6.62607015e-34,
 };
@@ -58665,7 +58658,7 @@ const NUC = {
   },
 };
 
-/** 由 γ 反算 g（讲义 7-9 式：g = ν/(7.6225914·B)） */
+/** 由 γ 反算 g：g = ν/(7.6225914·B) */
 function gOf(gamma) {
   return gamma / CONST.MUN_H;
 }
@@ -58984,27 +58977,27 @@ function tuneHint(t, s) {
 
 /* ═══════════════════════════════════════════ 02 / 03 的换算 */
 
-/** 由 ν_H 求磁场（讲义 7-7）：B = ν/42.576 */
+/** 由 ν_H 求磁场：B = ν/42.576 */
 function fieldFromNu(nu, gamma = NUC.H.gamma) {
   return nu / gamma;
 }
 
-/** 扫场幅度（讲义 7-11）：B′ = (ν₁ − ν₂)/(2γ) */
+/** 扫场幅度：B′ = (ν₁ − ν₂)/(2γ) */
 function sweepFromPeaks(nu1, nu2, gamma = NUC.H.gamma) {
   return Math.abs(nu1 - nu2) / (2 * gamma);
 }
 
-/** 磁场估计误差（讲义 7-12）：ΔB = (ν₁ − ν₂)/(20γ) = B′/10 */
+/** 磁场估计误差：ΔB = (ν₁ − ν₂)/(20γ) = B′/10 */
 function fieldError(nu1, nu2, gamma = NUC.H.gamma) {
   return Math.abs(nu1 - nu2) / (20 * gamma);
 }
 
-/** 由 ν_F、B 求 g（讲义 7-9） */
+/** 由 ν_F、B 求 g */
 function gFromNu(nu, B) {
   return nu / (CONST.MUN_H * B);
 }
 
-/** g 的相对误差（讲义 7-13）：Δg/g = √[(Δν/ν)² + (ΔB/B)²] */
+/** g 的相对误差：Δg/g = √[(Δν/ν)² + (ΔB/B)²] */
 function gRelError(nu, dNu, B, dB) {
   return Math.sqrt(Math.pow(dNu / nu, 2) + Math.pow(dB / B, 2));
 }

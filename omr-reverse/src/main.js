@@ -94,7 +94,7 @@ function cellOf(iso, dir, table = 1) {
   return { peak, trough, I: rs[0]?.I ?? null };
 }
 
-/** 表 1：正反场求和 → g_F（教材 6-1、6-2） */
+/** 表 1：正反场求和 → g_F */
 function analysisG(isoKey) {
   const iso = O.ISO.find((i) => i.key === isoKey);
   const pos = cellOf(isoKey, 1, 1);
@@ -113,7 +113,7 @@ function analysisG(isoKey) {
   };
 }
 
-/** 表 2：扫场与水平场一起翻 → 地磁水平分量（教材 6-3），再与垂直分量合成 */
+/** 表 2：扫场与水平场一起翻 → 地磁水平分量，再与垂直分量合成 */
 function analysisEarth() {
   const isoKey = state.iso;
   const iso = O.ISO.find((i) => i.key === isoKey);

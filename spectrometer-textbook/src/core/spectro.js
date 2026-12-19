@@ -254,7 +254,7 @@ export function fmtDMS(theta) {
 
 /**
  * 平行光法（反射法）：A = (|θa − θa′| + |θb − θb′|) / 4
- * 教材 3-34：两个游标各测两反射像，取平均消偏心；单游标的两像夹角是 2A。
+ * 两个游标各测两反射像，取平均消偏心；单游标的两像夹角是 2A。
  */
 export function apexFromReflection4(a1, b1, a2, b2) {
   const dA = Math.abs(deltaDeg(a2, a1));

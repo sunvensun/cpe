@@ -7,14 +7,14 @@
  *     L   = 0.60 m            摆杆总长（质心在中点，到两端各 0.30 m）
  *     I_G / m = L²/12         绕质心轴的回转半径平方（细杆的经典结果）
  *     I / m   = I_G/m + h²    平行轴定理
- *     T = 2π·√( I/(m·g·h) ) = 2π·√( (L²/12 + h²)/(g·h) )     式 (3-6)(3-7)
+ *     T = 2π·√( I/(m·g·h) ) = 2π·√( (L²/12 + h²)/(g·h) )
  *   其中 h 是**悬点 O 到重心 G 的距离**（取绝对值）。
  *
- *   ★ 共轭性：T(h) = T(h′) 的两个根满足 h + h′ = 等值单摆长 L_等（式 3-12）。
- *     等值单摆长   L_等 = R_G²/h + h   （式 3-10）
+ *   ★ 共轭性：T(h) = T(h′) 的两个根满足 h + h′ = 等值单摆长 L_等。
+ *     等值单摆长   L_等 = R_G²/h + h   
  *     最小周期出现在 h = R_G 处，T_min = 2π√(2R_G/g)（T–h 曲线的最低点）。
  *
- *   ★ 用拟合直线求 g（式 3-13/3-14）：
+ *   ★ 用拟合直线求 g：
  *       T²·h = (4π²/g)·(h² + R_G²)
  *     以 x = h²、y = T²·h 作直线，拟合得斜率 A、截距 B：
  *       g = 4π²/A        R_G = √(B/A)
@@ -226,7 +226,7 @@ export function linfit(pts) {
 }
 
 /**
- * ★ 式 (3-13)(3-14)：用拟合直线求 g 与 R_G
+ * ★ 用拟合直线求 g 与 R_G
  *   x = h², y = T²·h → y = (4π²/g)·x + (4π²·R_G²/g)
  *   斜率 A = 4π²/g  →  g = 4π²/A
  *   截距 B = 4π²·R_G²/g → R_G = √(B/A)
@@ -253,7 +253,7 @@ export function fitT2h(data) {
 export function gByConjugate(T, g = INSTR.g) {
   const c = conjugateForT(T, g);
   if (!c) return null;
-  // ★ 等值单摆长 L = h₁ + h₂（式 3-12）—— 在 T–h 图上就是水平线 MN 与
+  // ★ 等值单摆长 L = h₁ + h₂ —— 在 T–h 图上就是水平线 MN 与
   //   「左枝外根 a(−h₂)」与「右枝内根 c(+h₁)」的间距 |h_c − h_a| = h₁ + h₂
   const L = c.h1 + c.h2;
   return { L, g: (TAU * TAU * L) / (T * T), h1: c.h1, h2: c.h2 };

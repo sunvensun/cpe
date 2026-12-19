@@ -500,16 +500,16 @@ export function sweepCompare(s, o = {}) {
   return { diff, same: diff < 0.02, up, down };
 }
 
-/* ═══════════════════════════════════════════ 正反场配对法（教材 6-1 ~ 6-3） */
+/* ═══════════════════════════════════════════ 正反场配对法 */
 
 /**
- * 教材 (6-1)(6-2)：由正反场两频率求 g_F
+ * 由正反场两频率求 g_F
  *   g_F = (ν₊ + ν₋) / (2·B_H·μ_B/h)
  */
 export const gFFromPair = (fPlus, fMinus, BH) => (fPlus + fMinus) / (2 * BH * CONST.MUB_H);
 
 /**
- * 教材 (6-3)：由正反场两频率求地磁水平分量
+ * 由正反场两频率求地磁水平分量
  *   B_e = (ν₊ − ν₋) / (2·k)，k = g_F·μ_B/h
  */
 export const earthHFromPair = (fPlus, fMinus, gF) => Math.abs(fPlus - fMinus) / (2 * gF * CONST.MUB_H);

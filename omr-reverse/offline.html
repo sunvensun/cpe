@@ -1793,7 +1793,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <tbody>
                 <tr><td>ν₁（正向，表 2）</td><td class="mono"><b data-t="m-nu1">—</b> <i>MHz</i></td></tr>
                 <tr><td>ν₂（负向，表 2）</td><td class="mono"><b data-t="m-nu2">—</b> <i>MHz</i></td></tr>
-                <tr><td>地磁水平 B<sub>h</sub>（6-3）</td><td class="mono"><b data-t="m-bearth">—</b> <i>mG</i></td></tr>
+                <tr><td>地磁水平 B<sub>h</sub></td><td class="mono"><b data-t="m-bearth">—</b> <i>mG</i></td></tr>
                 <tr><td>地磁垂直 B<sub>v</sub> = I<sub>V</sub>×5.88</td><td class="mono"><b data-t="m-bv">—</b> <i>mG</i></td></tr>
                 <tr><td>合成 B = √(B<sub>h</sub>²+B<sub>v</sub>²)</td><td class="mono"><b data-t="m-btot">—</b> <i>mG</i></td></tr>
                 <tr><td>磁倾角</td><td class="mono"><b data-t="m-incl">—</b> <i>°</i></td></tr>
@@ -1820,22 +1820,21 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         </section>
 
         <section class="card prose">
-          <h3>共振条件 (6-1)</h3>
+          <h3>共振条件</h3>
           <p>
             轴向磁场让子能级等间距分裂，间隔 g<sub>F</sub>μ<sub>B</sub>B。射频频率对上时
             发生 ΔM<sub>F</sub> = ±1 跃迁，极化被打散、吸收回升 —— 光电流出现凹陷。
           </p>
           <div class="formula-list">
             <div class="formula hl">
-              <span class="f-name">(6-1)</span>
               <span class="f-eq">hν = g<sub>F</sub>·μ<sub>B</sub>·B</span>
             </div>
             <div class="formula">
-              <span class="f-name">(6-2) 表 1</span>
+              <span class="f-name">表 1</span>
               <span class="f-eq">g<sub>F</sub> = (ν₊+ν₋) / (2B<sub>H</sub>·μ<sub>B</sub>/h)</span>
             </div>
             <div class="formula">
-              <span class="f-name">(6-3) 表 2</span>
+              <span class="f-name">表 2</span>
               <span class="f-eq">B<sub>h</sub> = h·ν<sub>e</sub> / (g<sub>F</sub>μ<sub>B</sub>)，ν<sub>e</sub> = |ν₁−ν₂|/2</span>
             </div>
           </div>
@@ -58372,16 +58371,16 @@ function sweepCompare(s, o = {}) {
   return { diff, same: diff < 0.02, up, down };
 }
 
-/* ═══════════════════════════════════════════ 正反场配对法（教材 6-1 ~ 6-3） */
+/* ═══════════════════════════════════════════ 正反场配对法 */
 
 /**
- * 教材 (6-1)(6-2)：由正反场两频率求 g_F
+ * 由正反场两频率求 g_F
  *   g_F = (ν₊ + ν₋) / (2·B_H·μ_B/h)
  */
 const gFFromPair = (fPlus, fMinus, BH) => (fPlus + fMinus) / (2 * BH * CONST.MUB_H);
 
 /**
- * 教材 (6-3)：由正反场两频率求地磁水平分量
+ * 由正反场两频率求地磁水平分量
  *   B_e = (ν₊ − ν₋) / (2·k)，k = g_F·μ_B/h
  */
 const earthHFromPair = (fPlus, fMinus, gF) => Math.abs(fPlus - fMinus) / (2 * gF * CONST.MUB_H);
@@ -60854,7 +60853,7 @@ function cellOf(iso, dir, table = 1) {
   return { peak, trough, I: rs[0]?.I ?? null };
 }
 
-/** 表 1：正反场求和 → g_F（教材 6-1、6-2） */
+/** 表 1：正反场求和 → g_F */
 function analysisG(isoKey) {
   const iso = O.ISO.find((i) => i.key === isoKey);
   const pos = cellOf(isoKey, 1, 1);
@@ -60873,7 +60872,7 @@ function analysisG(isoKey) {
   };
 }
 
-/** 表 2：扫场与水平场一起翻 → 地磁水平分量（教材 6-3），再与垂直分量合成 */
+/** 表 2：扫场与水平场一起翻 → 地磁水平分量，再与垂直分量合成 */
 function analysisEarth() {
   const isoKey = state.iso;
   const iso = O.ISO.find((i) => i.key === isoKey);

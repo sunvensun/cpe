@@ -5,7 +5,7 @@
  *
  * 与"连续波 + 自旋回波"版的区别（那一版是拓展版，物理内核不同）：
  *   ① 扫场是 **50 Hz 正弦**（市电经变压器），不是三角波 —— 讲义里 10 ms / 20 ms
- *      两个判据、以及 (7-11)(7-12) 的误差估计全都建立在正弦上；
+ *      两个判据、以及相应的误差估计全都建立在正弦上；
  *   ② 显示是 **Y-T**（示波器 2 ms/div、触发 EXT），一屏 20 ms 里看到 **两个共振峰**，
  *      不是 X-Y 吸收线；
  *   ③ 仪器上**没有直流偏置线圈**，能动的只有"频率"和"扫场幅度"；
@@ -28,7 +28,7 @@
 /* ═══════════════════════════════════════════ 常数 */
 
 export const CONST = {
-  MUN_H: 7.6225914,       // μ_N/h，MHz/T —— 讲义 (7-9) 给的就是这个值
+  MUN_H: 7.6225914,       // μ_N/h，MHz/T —— 讲义给的就是这个值
   MUN: 5.0507837e-27,     // 核磁子 J/T
   H: 6.62607015e-34,
 };
@@ -52,7 +52,7 @@ export const NUC = {
   },
 };
 
-/** 由 γ 反算 g（讲义 7-9 式：g = ν/(7.6225914·B)） */
+/** 由 γ 反算 g：g = ν/(7.6225914·B) */
 export function gOf(gamma) {
   return gamma / CONST.MUN_H;
 }
@@ -371,27 +371,27 @@ export function tuneHint(t, s) {
 
 /* ═══════════════════════════════════════════ 02 / 03 的换算 */
 
-/** 由 ν_H 求磁场（讲义 7-7）：B = ν/42.576 */
+/** 由 ν_H 求磁场：B = ν/42.576 */
 export function fieldFromNu(nu, gamma = NUC.H.gamma) {
   return nu / gamma;
 }
 
-/** 扫场幅度（讲义 7-11）：B′ = (ν₁ − ν₂)/(2γ) */
+/** 扫场幅度：B′ = (ν₁ − ν₂)/(2γ) */
 export function sweepFromPeaks(nu1, nu2, gamma = NUC.H.gamma) {
   return Math.abs(nu1 - nu2) / (2 * gamma);
 }
 
-/** 磁场估计误差（讲义 7-12）：ΔB = (ν₁ − ν₂)/(20γ) = B′/10 */
+/** 磁场估计误差：ΔB = (ν₁ − ν₂)/(20γ) = B′/10 */
 export function fieldError(nu1, nu2, gamma = NUC.H.gamma) {
   return Math.abs(nu1 - nu2) / (20 * gamma);
 }
 
-/** 由 ν_F、B 求 g（讲义 7-9） */
+/** 由 ν_F、B 求 g */
 export function gFromNu(nu, B) {
   return nu / (CONST.MUN_H * B);
 }
 
-/** g 的相对误差（讲义 7-13）：Δg/g = √[(Δν/ν)² + (ΔB/B)²] */
+/** g 的相对误差：Δg/g = √[(Δν/ν)² + (ΔB/B)²] */
 export function gRelError(nu, dNu, B, dB) {
   return Math.sqrt(Math.pow(dNu / nu, 2) + Math.pow(dB / B, 2));
 }

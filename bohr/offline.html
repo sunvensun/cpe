@@ -1484,7 +1484,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <tr><td>刻度盘量程</td><td class="mono"><b>±140</b> <i>°</i></td></tr>
             </tbody>
           </table>
-          <p class="mnote">β 由 β = (1/nT)·ln(A₀/Aₙ) 算出（式 4-49）；T 由 10 个周期的总时间除 10 得到。</p>
+          <p class="mnote">β 由 β = (1/nT)·ln(A₀/Aₙ) 算出；T 由 10 个周期的总时间除 10 得到。</p>
         </section>
       </div>
 
@@ -1776,7 +1776,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </p>
         </section>
         <section class="card">
-          <h3>阻尼振动的解（式 4-47 ~ 4-49）</h3>
+          <h3>阻尼振动的解</h3>
           <p class="mnote" style="line-height:1.8">
             <b>θ = A₀·e<sup>−βt</sup>·cos(ωt)</b>，<b>ω = √(ω₀² − β²)</b>。<br>
             振幅按指数衰减。测出初始振幅 A₀ 和第 n 个周期的 Aₙ，<br>
@@ -1784,7 +1784,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           </p>
         </section>
         <section class="card">
-          <h3>受迫振动（式 4-52、4-53）</h3>
+          <h3>受迫振动</h3>
           <p class="mnote" style="line-height:1.8">
             加简谐力矩 M<sub>ext</sub> = M₀cos ωt 后，稳态解为<br>
             <b>A = h / √[(ω₀²−ω²)² + 4β²ω²]</b>，<br>
@@ -59487,13 +59487,13 @@ var __m_core_bohr = (function () {
  *
  * 纯函数、不碰 DOM，可用 node 单测。
  *
- * 教材模型（式 4-44 ~ 4-53）：
+ * 教材模型：
  *   阻尼/自由振动   θ'' + 2βθ' + ω0²θ = 0        →  θ = A0 e^{−βt} cos(ωt)
- *                    β = (1/nT)·ln(A0/An)          （4-49）
+ *                    β = (1/nT)·ln(A0/An)
  *                    T = 2π/ω = 2π/√(ω0²−β²)       —— ★ 有阻尼时周期比 T0 略长
  *   受迫振动        θ'' + 2βθ' + ω0²θ = h cos(ωt)
- *                    A = h / √[(ω0²−ω²)² + 4β²ω²]           （4-52）
- *                    tanφ = 2βω / (ω0²−ω²)                 （4-53）
+ *                    A = h / √[(ω0²−ω²)² + 4β²ω²]
+ *                    tanφ = 2βω / (ω0²−ω²)
  *                    h = ω0²·θ0（θ0 = 外力矩对应的"静角幅度"）
  *   共振频率        ω_res = √(ω0² − 2β²)，A_max = h/(2β√(ω0²−β²))
  *
@@ -59561,10 +59561,10 @@ function currentOf(beta) {
 
 // ═══════════════════════════════════════ 自由 / 阻尼振动
 /**
- * 阻尼振动的角位置（解析解，式 4-47）
+ * 阻尼振动的角位置（解析解）
  *   θ(t) = A0·exp(−βt)·cos(ω_d t)，ω_d = √(ω0²−β²)
  *   ★ 用**解析解**而不是数值积分：数值积分在长时段上会累积误差，
- *     而解析解保证"10 个周期后振幅正好是 A0·e^{−β·10T}"，与式 4-49 自洽。
+ *     而解析解保证"10 个周期后振幅正好是 A0·e^{−β·10T}"，与振幅衰减公式自洽。
  */
 function thetaDamped(t, A0, beta) {
   const w = omega0();
@@ -59599,7 +59599,7 @@ function measureDamped({ A0deg, current = 0, n = INSTR.nCycles }) {
 
 // ═══════════════════════════════════════ 受迫振动
 /**
- * 稳态幅频 / 相频（式 4-52、4-53）
+ * 稳态幅频 / 相频
  * @param w    驱动圆频率（rad/s）
  * @param beta 阻尼系数（s⁻¹）
  * @returns { A, Adeg, phiRad, phiDeg }  A 为角振幅（rad）
