@@ -175,26 +175,11 @@ export function reflectorTexture() {
   c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 2;
   c.beginPath(); c.moveTo(60, 52); c.lineTo(120, 160); c.stroke();
   c.beginPath(); c.moveTo(452, 52); c.lineTo(392, 160); c.stroke();
-  // 中央横置卤钨灯管 + 瓷座
+  // 碗心暖光（不画灯管/瓷座：模型里外露的灯管与灯座已去掉，贴图也不留残影）
   const bg = c.createRadialGradient(256, 250, 2, 256, 250, 150);
   bg.addColorStop(0, 'rgba(255,255,245,1)'); bg.addColorStop(0.3, 'rgba(255,238,180,0.9)');
   bg.addColorStop(0.65, 'rgba(255,205,110,0.35)'); bg.addColorStop(1, 'rgba(255,190,90,0)');
   c.fillStyle = bg; c.fillRect(70, 90, 372, 320);
-  roundRect(c, 186, 226, 140, 46, 20); c.fillStyle = '#fff7dc'; c.fill();
-  const tg = c.createLinearGradient(0, 226, 0, 272);
-  tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.55, '#fff0b4'); tg.addColorStop(1, '#e7a63f');
-  roundRect(c, 186, 226, 140, 46, 20); c.fillStyle = tg; c.fill();
-  for (const sx of [168, 334]) {
-    roundRect(c, sx, 218, 30, 62, 5); c.fillStyle = '#d7d2c6'; c.fill();
-    c.fillStyle = '#8d918f'; c.fillRect(sx + 4, 224, 22, 6);
-    c.fillStyle = '#6d7474'; c.fillRect(sx + 8, 236, 14, 4);
-  }
-  // 灯管两端电极亮斑
-  for (const sx of [191, 321]) {
-    const eg = c.createRadialGradient(sx, 249, 1, sx, 249, 22);
-    eg.addColorStop(0, 'rgba(255,255,255,0.95)'); eg.addColorStop(1, 'rgba(255,230,150,0)');
-    c.fillStyle = eg; c.beginPath(); c.arc(sx, 249, 22, 0, Math.PI * 2); c.fill();
-  }
   // 外框
   c.strokeStyle = '#14181a'; c.lineWidth = 26; c.strokeRect(9, 9, 494, 494);
   c.strokeStyle = '#3d4548'; c.lineWidth = 4; c.strokeRect(20, 20, 472, 472);

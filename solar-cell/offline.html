@@ -58301,26 +58301,11 @@ function reflectorTexture() {
   c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 2;
   c.beginPath(); c.moveTo(60, 52); c.lineTo(120, 160); c.stroke();
   c.beginPath(); c.moveTo(452, 52); c.lineTo(392, 160); c.stroke();
-  // 中央横置卤钨灯管 + 瓷座
+  // 碗心暖光（不画灯管/瓷座：模型里外露的灯管与灯座已去掉，贴图也不留残影）
   const bg = c.createRadialGradient(256, 250, 2, 256, 250, 150);
   bg.addColorStop(0, 'rgba(255,255,245,1)'); bg.addColorStop(0.3, 'rgba(255,238,180,0.9)');
   bg.addColorStop(0.65, 'rgba(255,205,110,0.35)'); bg.addColorStop(1, 'rgba(255,190,90,0)');
   c.fillStyle = bg; c.fillRect(70, 90, 372, 320);
-  roundRect(c, 186, 226, 140, 46, 20); c.fillStyle = '#fff7dc'; c.fill();
-  const tg = c.createLinearGradient(0, 226, 0, 272);
-  tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.55, '#fff0b4'); tg.addColorStop(1, '#e7a63f');
-  roundRect(c, 186, 226, 140, 46, 20); c.fillStyle = tg; c.fill();
-  for (const sx of [168, 334]) {
-    roundRect(c, sx, 218, 30, 62, 5); c.fillStyle = '#d7d2c6'; c.fill();
-    c.fillStyle = '#8d918f'; c.fillRect(sx + 4, 224, 22, 6);
-    c.fillStyle = '#6d7474'; c.fillRect(sx + 8, 236, 14, 4);
-  }
-  // 灯管两端电极亮斑
-  for (const sx of [191, 321]) {
-    const eg = c.createRadialGradient(sx, 249, 1, sx, 249, 22);
-    eg.addColorStop(0, 'rgba(255,255,255,0.95)'); eg.addColorStop(1, 'rgba(255,230,150,0)');
-    c.fillStyle = eg; c.beginPath(); c.arc(sx, 249, 22, 0, Math.PI * 2); c.fill();
-  }
   // 外框
   c.strokeStyle = '#14181a'; c.lineWidth = 26; c.strokeRect(9, 9, 494, 494);
   c.strokeStyle = '#3d4548'; c.lineWidth = 4; c.strokeRect(20, 20, 472, 472);
@@ -58952,7 +58937,6 @@ class SolarBench {
     this._buildConsole();
     this._buildLoad();
     this._buildBeam();
-    this._buildStaticCables();
     this._bindPick();
 
     this.resize();
@@ -59155,16 +59139,6 @@ class SolarBench {
     base.position.set(-0.530, RAIL_TOP + 0.011, 0);
     this._edges(base, 0x05080a, 0.55);
     g.add(base);
-    // 白色圆盘 + 两颗盘头螺钉
-    const disc = this._cyl(0.024, 0.0255, 0.0035, this._std(0xe9e7e0, 0.55, 0.04), 'y', 40);
-    disc.position.set(-0.514, RAIL_TOP + 0.0238, 0.030);
-    g.add(disc);
-    for (const [sx, sz] of [[-0.528, 0.054], [-0.503, 0.006]]) {
-      const sc = this._cyl(0.0034, 0.0034, 0.0024, steel, 'y', 16);
-      sc.position.set(sx, RAIL_TOP + 0.023, sz);
-      sc.castShadow = false;
-      g.add(sc);
-    }
     // 底座前缘 ZKY 椭圆标
     const badge = this._decal(zkyBadgeTexture(), 0.050, 0.014, -0.486, RAIL_TOP + 0.0226, 0.050, { rx: -Math.PI / 2, opacity: 1 });
     g.add(badge);
@@ -59182,12 +59156,6 @@ class SolarBench {
     bridge.position.set(-0.559, 0.072, 0);
     bridge.rotation.z = LEAN;
     g.add(bridge);
-    // 脚部固定螺栓
-    for (const sx of [-0.572, -0.536]) for (const sz of [-0.046, 0.046]) {
-      const bolt = this._cyl(0.0042, 0.0042, 0.005, steel, 'y', 6);
-      bolt.position.set(sx, RAIL_TOP + 0.0245, sz);
-      g.add(bolt);
-    }
 
     // ── 灯头（投光灯）：外壳 + 散热筋 + 前框 + 压花反光碗 + 灯管瓷座
     const headY = LAMP_Y;
@@ -59234,42 +59202,9 @@ class SolarBench {
     lens.rotation.y = Math.PI / 2;
     lens.position.set(-0.4946, headY, 0);
     g.add(lens);
-    // 立体灯管 + 白瓷灯座
-    this.lampTubeMat = new THREE.MeshStandardMaterial({
-      color: 0xe6e3d6, roughness: 0.4, metalness: 0.05, emissive: 0xffc57a, emissiveIntensity: 0,
-    });
-    const tube = this._cyl(0.0046, 0.0046, 0.052, this.lampTubeMat, 'z', 14);
-    tube.position.set(-0.4924, headY - 0.004, 0);
-    tube.castShadow = false;
-    g.add(tube);
-    const socket = this._box(0.007, 0.018, 0.028, this._std(0xe8e5da, 0.6, 0.02));
-    socket.position.set(-0.4928, headY + 0.020, 0);
-    socket.castShadow = false;
-    g.add(socket);
 
-    // 顶部调角枢轴（横穿两立臂与灯头两侧）+ 两侧滚花锁钮
-    const pivot = this._cyl(0.0052, 0.0052, 2 * ARM_Z + 0.024, steel, 'z', 16);
-    pivot.position.set(-0.5285, 0.252, 0);
-    g.add(pivot);
-    for (const sz of [-ARM_Z - 0.011, ARM_Z + 0.011]) {
-      const wash = this._cyl(0.0075, 0.0075, 0.003, steel, 'z', 20);
-      wash.position.set(-0.5285, 0.252, sz);
-      g.add(wash);
-      const knob = this._cyl(0.0098, 0.0104, 0.010, dark, 'z', 24);
-      knob.position.set(-0.5285, 0.252, sz + Math.sign(sz) * 0.0055);
-      g.add(knob);
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        const rib = this._box(0.003, 0.003, 0.010, black);
-        rib.position.set(-0.5285 + Math.cos(a) * 0.0104, 0.252 + Math.sin(a) * 0.0104, sz + Math.sign(sz) * 0.0055);
-        rib.rotation.z = a + Math.PI / 2;
-        rib.castShadow = false;
-        g.add(rib);
-      }
-    }
-
-    // 顶部高温警示贴（沿外壳顶面）
-    const warn = this._decal(warningStickerTexture(), 0.078, 0.020, -0.540, headY + 0.0596, 0.006, { rx: -Math.PI / 2, opacity: 1 });
+    // 顶部高温警示贴（沿外壳顶面，绕法线水平转 90° → 长边沿 z，居中贴在壳顶）
+    const warn = this._decal(warningStickerTexture(), 0.078, 0.020, -0.532, headY + 0.0596, 0, { rx: -Math.PI / 2, rz: Math.PI / 2, opacity: 1 });
     warn.material.depthWrite = false;
     g.add(warn);
 
@@ -59447,9 +59382,9 @@ class SolarBench {
     this.coverGroup.add(hood);
     const cb = this._decal(coverBackTexture(), 0.120, 0.136, 0.0702, 0.232, 0, { ry: Math.PI / 2, opacity: 1 });
     this.coverGroup.add(cb);
-    // 遮光罩背面电池输出插孔（+x 面朝外）：红在 +z 侧（电池 + 端）、黑在 −z 侧
-    this._addCoverJack(-0.020, 0xb3261e);
-    this._addCoverJack(0.020, 0x181a1c);
+    // 遮光罩背面电池输出插孔（+x 面朝外）：丝印「+」在 z=+0.020 → 红插孔在 +z 侧、「−」在 −z 侧
+    this._addCoverJack(0.020, 0xb3261e);
+    this._addCoverJack(-0.020, 0x181a1c);
 
     // 底色显示当前电池种类
     this._cellShown = null;
@@ -59779,9 +59714,21 @@ class SolarBench {
   }
 
   // ═══════════════════════════════════════════ 动态接线（按子实验改接）
-  _addCable(group, pts, color) {
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.35);
-    const geo = new THREE.TubeGeometry(curve, 46, 0.0023, 6, false);
+  _addCable(group, pts, color, r = 0.0023) {
+    // 先按 centripetal 样条平滑，再密集采样并把中线夹在桌面以上
+    // （CatmullRom 在高低落差大的控制点间会冲沟，直接建管会沉进桌面）
+    const REST = 0.0068;
+    const base = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+    const n = Math.max(40, Math.min(120, Math.round(base.getLength() / 0.012)));
+    const samples = base.getSpacedPoints(n).map((p) => new THREE.Vector3(p.x, Math.max(p.y, REST), p.z));
+    samples[0].copy(pts[0]);
+    samples[samples.length - 1].copy(pts[pts.length - 1]);
+    const curve = new THREE.CatmullRomCurve3(samples, false, 'centripetal', 0.5);
+    const geo = new THREE.TubeGeometry(curve, Math.max(72, n), r, 7, false);
+    // 顶点兜底：管底不低于桌面
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) if (pos.getY(i) < r + 0.0009) pos.setY(i, r + 0.0009);
+    geo.computeVertexNormals();
     const mat = color === 'red' ? this.cableRed : this.cableBlack;
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = true; m.receiveShadow = true;
@@ -59791,7 +59738,7 @@ class SolarBench {
   _termWorld(which, cover) {
     const cx = this.carrier.position.x;
     if (cover) {
-      return which === 'red' ? V3(cx + 0.0784, 0.196, -0.020) : V3(cx + 0.0784, 0.196, 0.020);
+      return which === 'red' ? V3(cx + 0.0784, 0.196, 0.020) : V3(cx + 0.0784, 0.196, -0.020);
     }
     return which === 'red' ? V3(cx + 0.020, 0.160, 0.0430) : V3(cx - 0.020, 0.160, 0.0430);
   }
@@ -59813,106 +59760,163 @@ class SolarBench {
     const J = this.jacksW;
     const LJ = this.loadJacks;
     const T = (which) => this._termWorld(which, cover);
+    const REST = 0.0068;
 
-    // 控制台插孔 → 负载箱旋钮柱（前端出线，下垂到台面，再上翻进接线柱）
-    const c2load = (a, b, off = 0) => {
-      const A = a.clone().add(V3(0, 0, 0.028));
-      const A2 = V3(a.x, Math.max(0.017, a.y - 0.035), a.z + 0.075);
-      const t1 = V3(a.x + (b.x - a.x) * 0.24 + off, 0.011, Math.max(a.z + 0.10, 0.215) + off * 0.6);
-      const t2 = V3((a.x + b.x) / 2 + off, 0.007, 0.262 + off);
-      const t3 = V3(b.x + 0.030 + off, 0.008, b.z + 0.040);
-      const B1 = V3(b.x + off * 0.4, 0.046, b.z + 0.022);
-      const B = b.clone().add(V3(0, 0.028, 0));
-      return [a, A, A2, t1, t2, t3, B1, B, b];
+    // 控制台前面板插孔（轴线 +z）：直出 22 mm → 在主机前方下垂 → 落到主机前的落线带 z=apron
+    // （主机箱体占 x .53~.95、z<.135，线必须先在 z≥.17 处走过主机投影后再并到车道上）
+    const consoleOut = (a, lane, dx = 0, apron = 0.18) => {
+      const x1 = a.x + dx;
+      const az = Math.max(lane, apron);
+      const y2 = Math.max(0.024, a.y - Math.min(0.022, Math.max(0.004, a.y - 0.026)));
+      const yMid = Math.max(0.024, a.y - 0.085);
+      return [
+        a.clone(),
+        V3(a.x, a.y, a.z + 0.022),
+        V3(x1, y2, a.z + 0.044),
+        V3(x1, yMid, Math.max(a.z + 0.048, az + 0.030)),
+        V3(x1, 0.016, az + 0.010),
+        V3(x1, REST, az),
+      ];
     };
-    // 控制台插孔 → 试件接线柱（+z 面）/ 遮光罩插孔（+x 面）
-    const c2term = (a, b, dir, off = 0) => {
-      const A = a.clone().add(V3(0, 0, 0.028));
-      const A2 = V3(a.x, Math.max(0.017, a.y - 0.036), a.z + 0.078);
-      if (dir === 'x') {
-        const t1 = V3(Math.max(a.x - 0.08, b.x + 0.22) + off, 0.008, 0.172 + off * 0.4);
-        const t2 = V3(b.x + 0.155 + off, 0.008, 0.112 + off * 0.3);
-        const t3 = V3(b.x + 0.106, 0.152, b.z + 0.006);
-        const B = b.clone().add(V3(0.028, 0, 0));
-        return [a, A, A2, t1, t2, t3, B, b];
-      }
-      const t1 = V3(a.x + (b.x - a.x) * 0.30 + off, 0.008, 0.155 + off * 0.5);
-      const t2 = V3(b.x + 0.105 + off * 0.5, 0.008, 0.106);
-      const t3 = V3(b.x + 0.022 + off * 0.4, 0.112, 0.086);
-      const t4 = V3(b.x + off * 0.2, 0.168, 0.070);
-      const B = b.clone().add(V3(0, 0, 0.026));
-      return [a, A, A2, t1, t2, t3, t4, B, b];
+    // 在桌面落线带 az 上先向左走出主机投影（x < .50），再平滑并到目标车道 lane
+    const toLane = (pts, lane) => {
+      const p = pts[pts.length - 1];
+      const az = p.z;
+      if (Math.abs(az - lane) < 0.004) return;
+      const x0 = p.x;
+      const xt1 = Math.min(x0 - 0.05, 0.500);
+      const xt2 = xt1 - 0.090;
+      pts.push(V3((x0 + xt1) / 2, REST, az));
+      pts.push(V3(xt1, REST, az));
+      pts.push(V3((xt1 + xt2) / 2, REST, (az + lane) / 2));
+      pts.push(V3(xt2, REST, lane));
     };
-    // 负载箱接线柱 → 试件接线柱
-    const load2term = (a, b, off = 0) => {
-      const A = a.clone().add(V3(0, 0.028, 0));
-      const A1 = V3(a.x, 0.050, a.z + 0.022);
-      const t0 = V3(a.x + 0.012 + off, 0.030, a.z + 0.052);
-      const t1 = V3((a.x + b.x) / 2 + off, 0.007, 0.198 + off * 0.4);
-      const t2 = V3(b.x + 0.040 + off * 0.3, 0.008, 0.118);
-      const t3 = V3(b.x + off * 0.3, 0.150, 0.076);
-      const B = b.clone().add(V3(0, 0, 0.026));
-      return [a, A, A1, t0, t1, t2, t3, B, b];
+    // 车道 → 试件接线柱（+z 面朝外，轴 +z）
+    const termTail = (t, lane, xBias = 0) => [
+      V3(t.x + xBias, 0.044, Math.max(0.088, lane - 0.008)),
+      V3(t.x + xBias * 0.5, 0.122, Math.max(0.082, lane * 0.55)),
+      V3(t.x, t.y, t.z + 0.036),
+      t.clone(),
+    ];
+    // 车道 → 遮光罩背面插孔（+x 面朝外，轴 +x）
+    const coverTail = (t, lane, xBias = 0) => {
+      const f = (k) => lane + (t.z - lane) * k;
+      return [
+        V3(t.x + 0.082 + xBias, 0.044, f(0.14)),
+        V3(t.x + 0.070 + xBias * 0.6, 0.098, f(0.40)),
+        V3(t.x + 0.050, 0.158, f(0.72)),
+        V3(t.x + 0.028, t.y, t.z),
+        t.clone(),
+      ];
     };
-    // 控制台面板同一列上下两插孔之间（电流表 − → 电压源 −）
-    const c2c = (a, b, off = 0) => {
-      const A = a.clone().add(V3(0, 0, 0.028));
-      const A1 = V3(a.x + 0.028 + off, a.y - 0.018, a.z + 0.052);
-      const t1 = V3(Math.max(a.x, b.x) + 0.085 + off, 0.010, 0.226 + off);
-      const t2 = V3(b.x + 0.075 + off, 0.010, 0.232 + off);
-      const B1 = V3(b.x + 0.018, b.y + 0.004, b.z + 0.060);
-      const B = b.clone().add(V3(0, 0, 0.028));
-      return [a, A, A1, t1, t2, B1, B, b];
+    const laneEndX = (t, xBias = 0) => (cover ? t.x + 0.080 + xBias : t.x + xBias);
+    // 沿桌面车道补控制点（每次最多 0.24 m，保证长线贴着桌面走）
+    const laneRun = (pts, xEnd, lane) => {
+      const x0 = pts[pts.length - 1].x;
+      const d = xEnd - x0;
+      if (Math.abs(d) < 0.004) return;
+      const n = Math.max(1, Math.min(5, Math.round(Math.abs(d) / 0.24)));
+      for (let i = 1; i <= n; i++) pts.push(V3(x0 + d * (i / n), REST, lane));
+    };
+    // 控制台插孔 → 试件 / 遮光罩接线柱
+    const c2term = (a, which, lane, { dx = 0, xBias = 0, apron = 0.18 } = {}) => {
+      const t = T(which);
+      const pts = consoleOut(a, lane, dx, apron);
+      toLane(pts, lane);
+      laneRun(pts, laneEndX(t, xBias), lane);
+      for (const p of (cover ? coverTail(t, lane, xBias) : termTail(t, lane, xBias))) pts.push(p);
+      return pts;
+    };
+    // 负载箱插孔在箱顶左侧（轴 +y）：从箱后沿桌面绕到箱背，翻过背缘后竖直插入
+    const toLoadTail = (b, xShift = 0) => {
+      const xc = b.x + xShift;
+      return [
+        V3(xc, 0.030, 0.222),
+        V3(xc, 0.088, 0.236),
+        V3(xc, 0.106, 0.264),
+        V3((xc + b.x) / 2, 0.112, (0.264 + b.z) / 2),
+        V3(b.x, 0.114, b.z),
+        b.clone(),
+      ];
+    };
+    const fromLoadHead = (b, lane, xShift = 0) => {
+      const xc = b.x + xShift;
+      return [
+        b.clone(),
+        V3(b.x, 0.114, b.z),
+        V3((xc + b.x) / 2, 0.112, (0.264 + b.z) / 2),
+        V3(xc, 0.106, 0.264),
+        V3(xc, 0.088, 0.236),
+        V3(xc, 0.030, 0.222),
+        V3(xc, REST, lane),
+      ];
+    };
+    // 控制台插孔 → 负载箱插孔
+    const c2load = (a, which, lane, dx = 0, xShift = 0) => {
+      const b = LJ[which];
+      const pts = consoleOut(a, lane, dx, lane);
+      toLane(pts, lane);
+      laneRun(pts, b.x + xShift, lane);
+      for (const p of toLoadTail(b, xShift)) pts.push(p);
+      return pts;
+    };
+    // 负载箱插孔 → 试件 / 遮光罩接线柱
+    const load2term = (which, toWhich, lane, xShift = 0, xBias = 0) => {
+      const b = LJ[which];
+      const t = T(toWhich);
+      const pts = fromLoadHead(b, lane, xShift);
+      laneRun(pts, laneEndX(t, xBias), lane);
+      for (const p of (cover ? coverTail(t, lane, xBias) : termTail(t, lane, xBias))) pts.push(p);
+      return pts;
+    };
+    // 控制台同列上下两插孔之间（电流表黑 → 电压源黑）：从面板右侧绕一个小 C 形回到桌面
+    const c2c = (a, b, bulge = 0.042) => {
+      const xR = a.x + bulge;
+      return [
+        a.clone(),
+        V3(a.x, a.y, a.z + 0.024),
+        V3(a.x + 0.016, a.y - 0.014, a.z + 0.046),
+        V3(xR, a.y - 0.058, a.z + 0.064),
+        V3(xR + 0.004, 0.092, a.z + 0.070),
+        V3(xR + 0.004, 0.032, a.z + 0.068),
+        V3(xR - 0.008, REST, a.z + 0.052),
+        V3(b.x + 0.014, 0.016, a.z + 0.040),
+        V3(b.x, b.y, b.z + 0.028),
+        b.clone(),
+      ];
     };
 
     const add = (pts, color) => this._addCable(G, pts, color);
 
     if (mode === 'dark') {
-      // 电压源+ → 50Ω 负载箱 → 遮光罩电池+；电池− → 电流表 → 电压源−；电压表并接电池
-      add(c2load(J.source.red, LJ.red, -0.006), 'red');
-      add(load2term(LJ.black, T('red'), 0.008), 'red');
-      add(c2term(J.current.red, T('black'), 'x', 0.000), 'black');
-      add(c2c(J.current.black, J.source.black, 0.000), 'black');
-      add(c2term(J.voltage.red, T('red'), 'x', -0.008), 'red');
-      add(c2term(J.voltage.black, T('black'), 'x', 0.008), 'black');
+      // 电压源 + → 负载箱红；负载箱黑 → 电池 +（遮光罩红插孔）；电池 − → 电流表红；
+      // 电流表黑 → 电压源 −；电压表红/黑并接电池 +/−
+      add(c2load(J.source.red, 'red', 0.218, -0.034, -0.020), 'red');
+      add(load2term('black', 'red', 0.180, 0.026, 0.004), 'red');
+      add(c2term(J.current.red, 'black', 0.130, { dx: 0.010, xBias: 0.004, apron: 0.180 }), 'black');
+      add(c2c(J.current.black, J.source.black), 'black');
+      add(c2term(J.voltage.red, 'red', 0.150, { dx: -0.016, xBias: -0.004, apron: 0.200 }), 'red');
+      add(c2term(J.voltage.black, 'black', 0.110, { dx: -0.030, xBias: -0.004, apron: 0.160 }), 'black');
     } else if (mode === 'probe') {
-      add(c2term(J.light.red, T('red'), 'z', -0.008), 'red');
-      add(c2term(J.light.black, T('black'), 'z', 0.008), 'black');
+      // 光探头 → 光强输入
+      add(c2term(J.light.red, 'red', 0.104, { dx: -0.016, xBias: -0.004, apron: 0.160 }), 'red');
+      add(c2term(J.light.black, 'black', 0.128, { dx: -0.030, xBias: 0.004, apron: 0.180 }), 'black');
     } else if (mode === 'voc') {
-      add(c2term(J.voltage.red, T('red'), 'z', -0.008), 'red');
-      add(c2term(J.voltage.black, T('black'), 'z', 0.008), 'black');
+      // 开路电压：电压表直接并接电池两端
+      add(c2term(J.voltage.red, 'red', 0.104, { dx: -0.016, xBias: -0.004, apron: 0.160 }), 'red');
+      add(c2term(J.voltage.black, 'black', 0.128, { dx: -0.030, xBias: 0.004, apron: 0.180 }), 'black');
     } else if (mode === 'isc') {
-      add(c2term(J.current.red, T('red'), 'z', -0.008), 'red');
-      add(c2term(J.current.black, T('black'), 'z', 0.008), 'black');
+      // 短路电流：电流表直接并在电池两端
+      add(c2term(J.current.red, 'red', 0.104, { dx: -0.016, xBias: -0.004, apron: 0.160 }), 'red');
+      add(c2term(J.current.black, 'black', 0.128, { dx: -0.030, xBias: 0.004, apron: 0.180 }), 'black');
     } else if (mode === 'load') {
-      // 电池+ → 负载 → 电流表 → 电池−；电压表并接电池
-      add(load2term(LJ.red, T('red'), -0.010), 'red');
-      add(c2load(J.current.red, LJ.black, 0.010), 'black');
-      add(c2term(J.current.black, T('black'), 'z', 0.010), 'black');
-      add(c2term(J.voltage.red, T('red'), 'z', -0.012), 'red');
-      add(c2term(J.voltage.black, T('black'), 'z', 0.014), 'black');
+      // 电池 + → 负载箱红；负载箱黑 → 电流表红；电流表黑 → 电池 −；电压表并接电池 +/−
+      add(c2load(J.current.red, 'black', 0.218, -0.034, 0.026), 'black');
+      add(load2term('red', 'red', 0.160, -0.020, 0.004), 'red');
+      add(c2term(J.current.black, 'black', 0.140, { dx: -0.008, xBias: 0.004, apron: 0.200 }), 'black');
+      add(c2term(J.voltage.red, 'red', 0.100, { dx: -0.016, xBias: -0.004, apron: 0.160 }), 'red');
+      add(c2term(J.voltage.black, 'black', 0.120, { dx: -0.030, xBias: -0.004, apron: 0.180 }), 'black');
     }
-  }
-
-  _buildStaticCables() {
-    const mat = this._std(0x16181b, 0.82, 0.02);
-    const mk = (pts, r = 0.0028) => {
-      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
-      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 50, r, 7, false), mat);
-      m.castShadow = true;
-      this.scene.add(m);
-    };
-    // 主机电源线（机箱背后）与光源电源线（支架背后）
-    mk([
-      V3(CX + 0.06, 0.075, CZ - CD / 2), V3(CX + 0.10, 0.014, -0.205),
-      V3(0.55, 0.007, -0.225), V3(0.15, 0.007, -0.222), V3(-0.25, 0.007, -0.215),
-      V3(-0.52, 0.007, -0.205), V3(-0.67, 0.006, -0.195), V3(-0.76, -0.03, -0.19),
-    ], 0.0032);
-    mk([
-      V3(-0.550, 0.062, -0.032), V3(-0.552, 0.012, -0.082),
-      V3(-0.470, 0.007, -0.150), V3(-0.330, 0.007, -0.195),
-      V3(-0.200, 0.007, -0.214), V3(-0.050, 0.007, -0.220),
-    ], 0.0026);
   }
 
   // ═══════════════════════════════════════════ 数码屏
@@ -59962,7 +59966,6 @@ class SolarBench {
       this.reflectorMat.color.setRGB(c, c * 0.98, c * 0.92);
     }
     if (this.lampGlowMat) this.lampGlowMat.opacity = 0.92 * glow;
-    if (this.lampTubeMat) this.lampTubeMat.emissiveIntensity = 2.4 * glow;
 
     // 光束长度跟着滑动支架走
     const len = Math.max(0.06, nx - BEAM_X - 0.004);
