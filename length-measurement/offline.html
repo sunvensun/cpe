@@ -57845,9 +57845,9 @@ var __m_scene_bench = (function () {
  *
  * 桌面上并排放三台量具，同一时刻只显示当前选中的一台：
  *   01 米尺        钢直尺（上，厚 1 mm，刻线贴边）+ 被测薄板（下），薄板左边缘对准零刻线
- *   02 游标卡尺    尺身 + 游标框（厚 5.6 mm，两端开口的上下双梁，50 分度）；外量爪在 +z（俯视下侧）、
+ *   02 游标卡尺    尺身 + 游标框（远梁厚 5.6 mm、近侧银梁压到 5.2 mm 与主尺刻度面齐平，两端开口的双梁，50 分度）；外量爪在 +z（俯视下侧）、
  *                  内量爪在 −z（俯视上侧）；合拢 0.00 时内量爪拼成尖叶、外量爪白刃拼成尖头；测深杆伸出 = 读数；
- *                  尺头/护板丝印「虚拟仿真」；锁紧钮缩小装在框背面
+ *                  尺头/护板丝印「虚拟仿真」；锁紧钮再缩小装在框背面
  *   03 螺旋测微器  C 形尺架 + 测砧(#1) + 螺杆(#2) 同粗 Ø5.4、#1 短、套筒嵌进两臂 + 套筒 + 微分筒（50 格）；
  *                  可读刻度面片用漫反射材质（不映环境高光带）；试件夹在测砧与螺杆之间（0~10 mm）
  *
@@ -58393,6 +58393,8 @@ class LengthBench {
     // 固定内量爪（尺头远侧边外，右半片）：测量面 = 左边界（朝 −x），在 x = seamX；刀叶向右展开
     // 游标框减薄到 5.6 mm（略高于 5 mm 主尺），内量爪同步下移 1.6 mm
     const FT = 0.0056;
+    // 近侧银梁（贴游标的一侧）压低到 5.2 mm：顶面与 5 mm 主尺刻度面基本齐平，读数时不再凸出一截
+    const VT = 0.0052;
     this._wedgePlate([...seamC, ...rightC.slice(0, NI).reverse()], 0.0044, jawMat, g, 0.0068, thinIn(1));
     // 活动内量爪（左半片，叠在固定爪上 1.4 mm，俯视在前）：测量面 = 右边界（朝 +x），在 local x = seamX
     this._wedgePlate([...seamC, ...leftC.slice(0, NI).reverse()], 0.0040, jawMat, mv, 0.0082, thinIn(-1));
@@ -58422,7 +58424,7 @@ class LengthBench {
     //   近侧梁 = 银框（z 0.0068 ~ 0.0148，宽 8.0 mm：远缘与主尺刻线基线 z=0.0068 齐平、留边 0），
     //   顶面贴 50 格游标（z 0.0068 ~ 0.0138）：游标刻线顶端与主尺刻线基线重合 → 两排刻线间隙 0.0 mm
     this._extrudeShape(leftRound(0.0126, 0.0645, -0.0086, -0.0042, 0.0015), FT, darkBar, mv, FT);
-    this._extrudeShape(leftRound(0.0126, 0.0645, 0.0068, 0.0148, 0.0018), FT, frameMat, mv, FT);
+    this._extrudeShape(leftRound(0.0126, 0.0645, 0.0068, 0.0148, 0.0018), VT, frameMat, mv, VT);
 
     // 游标刻线（近侧梁上表面；0 刻线在贴图左端 0.5 mm 处 → local x = 0.0145，与主尺零线对齐）
     const vern = new THREE.Mesh(
@@ -58430,24 +58432,24 @@ class LengthBench {
       new THREE.MeshBasicMaterial({ map: vernierTexture() }),
     );
     vern.rotation.x = -Math.PI / 2;
-    vern.position.set(0.039, FT + 0.00002, 0.0103);
+    vern.position.set(0.039, VT + 0.00002, 0.0103);
     mv.add(vern);
 
     // 远侧深色梁上三颗十字槽螺钉
     for (const sx of [0.0170, 0.0340, 0.0510]) this._screw(mv, sx, -0.0064, FT, 0.0019, screw);
 
-    // ★ 滚花锁紧钮：装在游标框**背面（−z 侧）**，轴线沿 z 向后伸出（螺杆穿过远侧梁）；尺寸整体缩小
+    // ★ 滚花锁紧钮：装在游标框**背面（−z 侧）**，轴线沿 z 向后伸出（螺杆穿过远侧梁）；尺寸再缩小
     const lockY = 0.0056, lockZ = -0.0086;
-    this._mesh(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0082, 16), screw, mv, 0.0340, lockY, lockZ - 0.0022)
+    this._mesh(new THREE.CylinderGeometry(0.0011, 0.0011, 0.0070, 16), screw, mv, 0.0340, lockY, lockZ - 0.0025)
       .rotation.x = Math.PI / 2;
-    this._mesh(new THREE.CylinderGeometry(0.0040, 0.0040, 0.0044, 36), knurl(1, 1), mv, 0.0340, lockY, lockZ - 0.0076)
+    this._mesh(new THREE.CylinderGeometry(0.0030, 0.0030, 0.0034, 36), knurl(1, 1), mv, 0.0340, lockY, lockZ - 0.0063)
       .rotation.x = Math.PI / 2;
     // 钮外端面（朝 −z）与一字槽（细窄刻槽）
-    const knobFace = new THREE.Mesh(new THREE.CircleGeometry(0.0040, 36), steel);
-    knobFace.rotation.y = Math.PI; knobFace.position.set(0.0340, lockY, lockZ - 0.00992); mv.add(knobFace);
-    this._mesh(new THREE.BoxGeometry(0.0058, 0.0005, 0.00024),
+    const knobFace = new THREE.Mesh(new THREE.CircleGeometry(0.0030, 36), steel);
+    knobFace.rotation.y = Math.PI; knobFace.position.set(0.0340, lockY, lockZ - 0.00802); mv.add(knobFace);
+    this._mesh(new THREE.BoxGeometry(0.0042, 0.0004, 0.00020),
       new THREE.MeshStandardMaterial({ color: 0x232c34, roughness: 0.7, metalness: 0.3 }),
-      mv, 0.0340, lockY, lockZ - 0.01006).rotation.z = 0.5;
+      mv, 0.0340, lockY, lockZ - 0.00814).rotation.z = 0.5;
     // 近侧右端拇指轮：★ 半圆形（上平下凸）——平边贴住近侧梁（z = 0.0148），弧边朝 +z 凸出 R 7.4 mm；
     // 圆柱侧壁只取 +z 半圆（thetaStart −π/2、跨 π，滚花网纹），顶面同样是半圆钢片
     const rollerY = 0.0026, rollerZ = 0.0148, rollerR = 0.0074;
