@@ -115,34 +115,6 @@ export function rulerTexture() {
   return makeTex(cv);
 }
 
-// ═══════════════════════════════════════════ ZKY 椭圆标贴（光源底座前缘）
-export function zkyBadgeTexture() {
-  const [cv, c] = cv2(320, 88);
-  c.clearRect(0, 0, 320, 88);
-  roundRect(c, 6, 14, 308, 60, 30); c.fillStyle = '#1d2b45'; c.fill();
-  roundRect(c, 6, 14, 308, 60, 30); c.strokeStyle = 'rgba(240,244,246,0.92)'; c.lineWidth = 4; c.stroke();
-  c.fillStyle = '#f3f6f8'; c.textBaseline = 'middle'; c.textAlign = 'center';
-  c.font = `800 34px ${MONO}`; c.fillText('ZKY', 96, 46);
-  c.font = `700 26px ${FONT}`; c.fillText('世纪中科', 216, 46);
-  return makeTex(cv);
-}
-
-// ═══════════════════════════════════════════ 导轨品牌丝印
-export function railBrandTexture() {
-  const [cv, c] = cv2(768, 72);
-  c.clearRect(0, 0, 768, 72);
-  c.fillStyle = 'rgba(233,238,235,0.9)';
-  c.font = `700 28px ${FONT}`;
-  c.textAlign = 'left'; c.textBaseline = 'middle';
-  c.fillText('ZKY 世纪中科', 10, 34);
-  c.font = `500 23px ${FONT}`;
-  c.fillStyle = 'rgba(220,228,226,0.82)';
-  c.fillText('太阳能电池特性实验仪导轨', 238, 35);
-  c.strokeStyle = 'rgba(230,235,232,0.35)'; c.lineWidth = 2;
-  c.beginPath(); c.moveTo(10, 60); c.lineTo(752, 60); c.stroke();
-  return makeTex(cv);
-}
-
 // ═══════════════════════════════════════════ 卤钨灯反光碗
 export function reflectorTexture() {
   const [cv, c] = cv2(512, 512);
@@ -305,9 +277,9 @@ export function probeTexture() {
   // 丝印
   c.fillStyle = 'rgba(240,248,244,0.96)';
   c.font = `700 34px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('光探头', 128, 42);
-  c.font = `600 13px ${MONO}`; c.fillStyle = 'rgba(225,240,232,0.8)';
-  c.fillText('ZKY-SAC-I · TS-201', 128, 69);
+  c.fillText('光探头', 128, 46);
+  c.font = `600 14px ${FONT}`; c.fillStyle = 'rgba(225,240,232,0.72)';
+  c.fillText('光强传感器', 128, 76);
   // 感光窗
   roundRect(c, 58, 92, 140, 128, 8);
   c.fillStyle = '#0d1a17'; c.fill();
@@ -326,8 +298,9 @@ export function probeTexture() {
   return makeTex(cv);
 }
 
-// ═══════════════════════════════════════════ 遮光罩背面（哑光黑 + 竖排型号小字）
-// 画布 420×476 对应罩面 0.120(z) × 0.136(y)；罩面中心 y=0.232、输出插孔在 y=0.196、z=±0.020
+// ═══════════════════════════════════════════ 遮光罩背面（哑光黑 + 电池输出标记）
+// 画布 420×476 对应罩面 0.120(z) × 0.160(y)；罩面中心 y=0.220（y 0.140~0.300）
+// 电池输出接线柱固定在电池板背后下方（y=0.160、z=±0.020）：从背后看黑在左(z=+0.020 → 画布 x=140)、红在右(z=-0.020 → 画布 x=280)
 export function coverBackTexture() {
   const [cv, c] = cv2(420, 476);
   const g = c.createLinearGradient(0, 0, 420, 476);
@@ -339,31 +312,25 @@ export function coverBackTexture() {
     c.fillStyle = R() > 0.5 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.05)';
     c.fillRect(R() * 420, R() * 476, 2, 2);
   }
-  // 左上椭圆标（小、低对比）
-  c.strokeStyle = 'rgba(214,222,226,0.78)'; c.lineWidth = 2.2;
-  c.beginPath(); c.ellipse(74, 52, 50, 21, 0, 0, Math.PI * 2); c.stroke();
-  c.fillStyle = 'rgba(214,222,226,0.78)'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `700 17px ${FONT}`; c.fillText('ZKY 世纪中科', 74, 53);
-  // 右侧竖排型号字（自上而下，与实物一致）
+  // 顶部细亮装饰线
+  c.fillStyle = 'rgba(220,228,232,0.30)';
+  for (let x = 60; x < 360; x += 18) c.fillRect(x, 70, 9, 2);
+  // 右侧竖排「遮光罩」（自上而下）
   c.save();
-  c.translate(383, 56);
+  c.translate(383, 78);
   c.rotate(Math.PI / 2);
-  c.fillStyle = 'rgba(226,232,234,0.82)';
-  c.font = `700 25px ${MONO}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-  c.fillText('ZKY-682', 0, -8);
-  c.font = `700 27px ${FONT}`; c.fillText('遮光罩', 0, 20);
+  c.fillStyle = 'rgba(226,232,234,0.70)';
+  c.font = `700 27px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.fillText('遮光罩', 0, 0);
   c.restore();
-  // 顶边细亮点线
-  c.fillStyle = 'rgba(220,228,232,0.35)';
-  for (let x = 34; x < 330; x += 18) c.fillRect(x, 92, 9, 2);
-  // 输出插孔极性标记（对应 z=-0.020 → x=140，z=+0.020 → x=280；y=0.196 → 画布 y≈364）
-  c.fillStyle = 'rgba(228,233,236,0.86)';
+  // 输出插孔极性标记：'+' 在红柱（画布 x=280）上方，'−' 在黑柱（x=140）上方；立柱 y=0.160 → 画布 y≈416
+  c.fillStyle = 'rgba(228,233,236,0.88)';
   c.font = `800 30px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('+', 140, 322);
-  c.fillText('−', 280, 322);
-  c.font = `600 20px ${FONT}`;
-  c.fillStyle = 'rgba(214,222,226,0.72)';
-  c.fillText('电池输出', 210, 436);
+  c.fillText('+', 280, 354);
+  c.fillText('−', 140, 354);
+  c.font = `600 22px ${FONT}`;
+  c.fillStyle = 'rgba(214,222,226,0.78)';
+  c.fillText('电池输出', 210, 312);
   // 四角小螺钉
   for (const [x, y] of [[22, 22], [398, 22], [22, 454], [398, 454]]) {
     c.fillStyle = '#4a5359'; c.beginPath(); c.arc(x, y, 5, 0, 6.3); c.fill();
@@ -398,18 +365,8 @@ export function consolePanelTexture() {
     c.restore();
   };
 
-  // ── 顶部：品牌 + 型号
-  // ZKY 椭圆标
-  const ex = px(-.166), ey = py(.120);
-  c.save();
-  c.strokeStyle = '#24323d'; c.lineWidth = 2.6;
-  c.beginPath(); c.ellipse(ex, ey, 42, 20, 0, 0, Math.PI * 2); c.stroke();
-  c.fillStyle = '#b3261e'; c.font = `800 ${fs(7.6)}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('ZKY', ex - 16, ey - 2);
-  c.fillStyle = '#1c2a34'; c.font = `700 ${fs(3.6)}px ${FONT}`;
-  c.fillText('世纪中科', ex + 14, ey + 6);
-  c.restore();
-  txt('ZKY-SAC-I  太阳能电池特性实验仪', .040, .121, 10.2, { weight: 800, color: '#1c2b37', align: 'center' });
+  // ── 顶部：仪器名称（无品牌 / 型号）
+  txt('太阳能电池特性实验仪', .030, .121, 10.2, { weight: 800, color: '#1c2b37', align: 'center' });
   // 标题下划线：橙色点块 + 蓝线
   c.fillStyle = '#e0882b';
   for (let i = 0; i < 8; i++) c.fillRect(px(-.120) + i * 17, py(.108) - 3, 10, 7);
@@ -482,7 +439,7 @@ export function consolePanelTexture() {
   txt('电压源输出', .120, -.076, 4.7, { weight: 700 });
   txt('+', .100, -.087, 6.2, { weight: 700 });
   txt('−', .138, -.087, 6.2, { weight: 700 });
-  txt('成都世纪中科仪器有限公司', .118, -.129, 4.0, { weight: 600, color: '#34424c' });
+  txt('0~8 V 连续可调', .118, -.129, 4.0, { weight: 600, color: '#34424c' });
 
   return makeTex(cv);
 }
@@ -505,16 +462,8 @@ export function loadPanelTexture() {
     c.fillText(s, px(lx), py(lz));
     c.restore();
   };
-  // 左上品牌
-  const bx = px(-.103), by = py(-.064);
-  c.strokeStyle = '#26323c'; c.lineWidth = 2.4;
-  c.beginPath(); c.ellipse(bx, by, 33, 15, 0, 0, 6.3); c.stroke();
-  c.fillStyle = '#b3261e'; c.font = `800 ${fs(7.2)}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('ZKY', bx - 11, by - 1);
-  c.fillStyle = '#1c2a34'; c.font = `700 ${fs(3.4)}px ${FONT}`; c.fillText('世纪中科', bx + 13, by + 1);
-
   // 左下标题
-  txt('ZKY-SAC-I-S4  可变负载', -.064, .074, 8.6, { weight: 800, color: '#1d2a38' });
+  txt('可变负载箱  0~9.999 kΩ', -.064, .074, 8.0, { weight: 800, color: '#1d2a38' });
   c.save();
   c.fillStyle = '#de7d20';
   for (let i = 0; i < 7; i++) c.fillRect(px(-.117) + i * 12, py(.083), 7, 5);
@@ -592,21 +541,6 @@ export function warningStickerTexture() {
   c.fillText('光源高温  请勿触摸', 256, 48);
   c.font = `700 22px ${MONO}`; c.fillStyle = '#8a1b15';
   c.fillText('CAUTION · HOT SURFACE', 256, 94);
-  return makeTex(cv);
-}
-
-export function sourcePlateTexture() {
-  const [cv, c] = cv2(360, 220);
-  c.fillStyle = '#e7e5db'; c.fillRect(0, 0, 360, 220);
-  c.strokeStyle = '#7c868a'; c.lineWidth = 6; c.strokeRect(3, 3, 354, 214);
-  c.fillStyle = '#28343d'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `700 30px ${FONT}`; c.fillText('光源组件', 180, 38);
-  c.font = `600 23px ${FONT}`; c.fillText('TS-D01', 180, 80);
-  c.font = `500 19px ${FONT}`; c.fillStyle = '#46535c';
-  c.fillText('额定功率 100 W', 180, 120);
-  c.fillText('上海世纪中科仪器有限公司', 180, 162);
-  c.font = `500 16px ${MONO}`; c.fillStyle = '#66747c';
-  c.fillText('AC 220 V  50 Hz', 180, 196);
   return makeTex(cv);
 }
 
