@@ -58825,7 +58825,7 @@ var __m_scene_bench = (function () {
  *       - 电池板：单晶硅 / 多晶硅 / 非晶硅（绿色 PCB，正面朝光源），红黑接线柱装在电池板背面下方
  *       - 光探头：绿色 PCB「光探头」，接线柱同样装在探头背面
  *       - 遮光罩：黑色罩壳，背面丝印「电池输出」与极性标记；装上后罩背同一位置露出电池接线柱
- *   · 实验主机：蓝紫机箱 + 白色前面板（电流表 / 电压光强表两组数码屏）+ 四个接线对
+ *   · 实验主机：蓝紫机箱 + 白色前面板（电流表 / 电压光强表两组数码屏）+ 四个接线对（靠台面右侧，左移留边）
  *   · 可变负载箱：白色面板、四个十进制旋钮（X1000/X100/X10/X1）+ 红黑接线柱
  *   · 动态接线：随子实验（暗伏安 / 光强 / 开路 / 短路 / 输出）自动改接，端点落在插孔上
  *
@@ -58845,7 +58845,7 @@ const CARRIER_X0 = -0.50;
 const RAIL_TOP = 0.028;
 const BEAM_X = -0.500;
 const LAMP_Y = 0.215;           // 灯头/光束轴线高度（与试件中心 0.238 同高段）
-const CX = 0.74, CZ = -0.02, CW = 0.42, CH = 0.29, CD = 0.31;
+const CX = 0.66, CZ = -0.02, CW = 0.42, CH = 0.29, CD = 0.31;
 const PANEL_CY = CH / 2;
 const LX = 0.15, LZ = 0.335, LOAD_TOP = 0.072;
 const D2R = Math.PI / 180;
@@ -59009,21 +59009,21 @@ class SolarBench {
     const wood = woodTexture();
     wood.anisotropy = this.aniso;
     const topMat = new THREE.MeshStandardMaterial({ map: wood, color: 0xffffff, roughness: 0.66, metalness: 0.02 });
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.04, 0.74), topMat);
-    top.position.set(0.10, -0.020, 0.12);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.04, 0.74), topMat);
+    top.position.set(0.07, -0.020, 0.12);
     top.receiveShadow = true; top.castShadow = true;
     this.scene.add(top);
     // 台面封边 / 桌裙
     const edgeMat = this._std(0x5a3517, 0.72, 0.04);
-    const skirt = this._box(1.744, 0.040, 0.020, edgeMat);
-    skirt.position.set(0.10, -0.060, 0.486);
+    const skirt = this._box(1.684, 0.040, 0.020, edgeMat);
+    skirt.position.set(0.07, -0.060, 0.486);
     this.scene.add(skirt);
     const skirtL = this._box(0.020, 0.040, 0.74, edgeMat);
     skirtL.position.set(-0.766, -0.060, 0.12);
     this.scene.add(skirtL);
     // 桌脚（深处，仅作空间感）
     const legMat = this._std(0x17191c, 0.8, 0.1);
-    for (const [dx, dz] of [[-0.72, -0.20], [0.92, -0.20], [-0.72, 0.42], [0.92, 0.42]]) {
+    for (const [dx, dz] of [[-0.72, -0.20], [0.86, -0.20], [-0.72, 0.42], [0.86, 0.42]]) {
       const leg = this._box(0.055, 0.70, 0.055, legMat);
       leg.position.set(dx, -0.40, dz);
       this.scene.add(leg);
@@ -59712,7 +59712,7 @@ class SolarBench {
     const REST = 0.0068;
 
     // 控制台前面板插孔（轴线 +z）：直出 22 mm → 在主机前方下垂 → 落到主机前的落线带 z=apron
-    // （主机箱体占 x .53~.95、z<.135，线必须先在 z≥.17 处走过主机投影后再并到车道上）
+    // （主机箱体占 x .45~.87、z<.135，线必须先在 z≥.17 处走过主机投影后再并到车道上）
     const consoleOut = (a, lane, dx = 0, apron = 0.18) => {
       const x1 = a.x + dx;
       const az = Math.max(lane, apron);
@@ -59727,13 +59727,13 @@ class SolarBench {
         V3(x1, REST, az),
       ];
     };
-    // 在桌面落线带 az 上先向左走出主机投影（x < .50），再平滑并到目标车道 lane
+    // 在桌面落线带 az 上先向左走出主机投影（x < 主机左缘 −30 mm），再平滑并到目标车道 lane
     const toLane = (pts, lane) => {
       const p = pts[pts.length - 1];
       const az = p.z;
       if (Math.abs(az - lane) < 0.004) return;
       const x0 = p.x;
-      const xt1 = Math.min(x0 - 0.05, 0.500);
+      const xt1 = Math.min(x0 - 0.05, CX - CW / 2 - 0.030);
       const xt2 = xt1 - 0.090;
       pts.push(V3((x0 + xt1) / 2, REST, az));
       pts.push(V3(xt1, REST, az));
@@ -59984,7 +59984,7 @@ class SolarBench {
     const V = {
       iso: { p: [0.62, 0.94, 2.12], t: [0.08, 0.10, 0.02] },
       rail: { p: [Math.max(cx - 0.28, -0.43), 0.32, 0.55], t: [cx + 0.015, 0.150, 0.02] },
-      console: { p: [0.84, 0.315, 0.78], t: [0.728, 0.146, 0.105] },
+      console: { p: [0.76, 0.315, 0.78], t: [0.648, 0.146, 0.105] },
       load: { p: [0.33, 0.355, 0.715], t: [0.158, 0.068, 0.328] },
     }[name];
     if (!V) return;
