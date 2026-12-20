@@ -5,27 +5,33 @@
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
 
-| **塞曼效应 · 测微目镜法** | **液晶电光效应** |
+| **塞曼效应 · 测微目镜法** | **塞曼效应 · 法布里–珀罗** |
 |:---:|:---:|
-| ![塞曼效应 · 测微目镜法](docs/shot-zeeman.png) | ![液晶电光效应](docs/shot-lcd.png) |
-| **牛顿环 · 等厚干涉** | **亥姆霍兹线圈磁场的测量** |
-| ![牛顿环 · 等厚干涉](docs/shot-newton.png) | ![亥姆霍兹线圈磁场的测量](docs/shot-helmholtz.png) |
-| **夫兰克—赫兹实验** | **分光仪的调整及三棱镜顶角的测量** |
-| ![夫兰克—赫兹实验](docs/shot-fh.png) | ![分光仪的调整及三棱镜顶角的测量](docs/shot-spec.png) |
-| **金属钨的逸出功** | **扭摆法测转动惯量** |
-| ![金属钨的逸出功](docs/shot-workfunc.png) | ![扭摆法测转动惯量](docs/shot-torsion.png) |
-| **光电效应法测普朗克常量** | **密立根油滴实验** |
-| ![光电效应法测普朗克常量](docs/shot-photoelectric.png) | ![密立根油滴实验](docs/shot-millikan.png) |
+| ![塞曼效应 · 测微目镜法](docs/shot-zeeman-textbook.png) | ![塞曼效应 · 法布里–珀罗](docs/shot-zeeman.png) |
+| **核磁共振 · 连续波与自旋回波** | **核磁共振 · 扫场法** |
+| ![核磁共振 · 连续波与自旋回波](docs/shot-nmr.png) | ![核磁共振 · 扫场法](docs/shot-nmr-textbook.png) |
+| **光磁共振 · 光抽运** | **光磁共振 · 正反场法** |
+| ![光磁共振 · 光抽运](docs/shot-omr.png) | ![光磁共振 · 正反场法](docs/shot-omr-reverse.png) |
+| **液晶电光效应** | **偏振光的研究** |
+| ![液晶电光效应](docs/shot-lcd.png) | ![偏振光的研究](docs/shot-polarization.png) |
+| **迈克尔逊干涉仪** | **牛顿环 · 等厚干涉** |
+| ![迈克尔逊干涉仪](docs/shot-michelson.png) | ![牛顿环 · 等厚干涉](docs/shot-newton.png) |
+| **分光仪的调整及三棱镜顶角的测量** | **弦音振动的研究** |
+| ![分光仪的调整及三棱镜顶角的测量](docs/shot-spec.png) | ![弦音振动的研究](docs/shot-string-vibration.png) |
+| **声速的测量** | **夫兰克—赫兹实验** |
+| ![声速的测量](docs/shot-sound-speed.png) | ![夫兰克—赫兹实验](docs/shot-fh.png) |
+| **光电效应法测普朗克常量** | **金属钨的逸出功** |
+| ![光电效应法测普朗克常量](docs/shot-photoelectric.png) | ![金属钨的逸出功](docs/shot-workfunc.png) |
+| **密立根油滴实验** | **亥姆霍兹线圈磁场的测量** |
+| ![密立根油滴实验](docs/shot-millikan.png) | ![亥姆霍兹线圈磁场的测量](docs/shot-helmholtz.png) |
 | **拉伸法测金属丝的杨氏模量** | **用冷却法测金属的比热容** |
 | ![拉伸法测金属丝的杨氏模量](docs/shot-youngs.png) | ![用冷却法测金属的比热容](docs/shot-specific-heat.png) |
-| **波尔共振的研究** | **电表的改装与校准** |
-| ![波尔共振的研究](docs/shot-bohr.png) | ![电表的改装与校准](docs/shot-meter.png) |
-| **迈克尔逊干涉仪** | **液体表面张力系数的测量** |
-| ![迈克尔逊干涉仪](docs/shot-michelson.png) | ![液体表面张力系数的测量](docs/shot-surface-tension.png) |
-| **复摆的研究** | |
-| ![复摆的研究](docs/shot-fubai.png) | |
-| **长度测量** | |
-| ![长度测量](docs/shot-length.png) | |
+| **波尔共振的研究** | **扭摆法测转动惯量** |
+| ![波尔共振的研究](docs/shot-bohr.png) | ![扭摆法测转动惯量](docs/shot-torsion.png) |
+| **复摆的研究** | **液体表面张力系数的测量** |
+| ![复摆的研究](docs/shot-fubai.png) | ![液体表面张力系数的测量](docs/shot-surface-tension.png) |
+| **电表的改装与校准** | **长度测量** |
+| ![电表的改装与校准](docs/shot-meter.png) | ![长度测量](docs/shot-length.png) |
 | **太阳能电池特性实验** | |
 | ![太阳能电池特性实验](docs/shot-solar-cell.png) | |
 
