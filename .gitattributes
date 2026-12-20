@@ -1,5 +1,5 @@
-# 统一行尾：仓库内存 LF，Windows 检出按需转换
-* text=auto
+# 统一行尾：仓库与工作区一律 LF（Windows 上也不转 CRLF，避免 GitHub Desktop 报 EOL 警告）
+* text=auto eol=lf
 
 # 二进制
 *.png binary
