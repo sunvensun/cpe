@@ -113,7 +113,8 @@ export function rulerTexture() {
       const cm = mm / 10;
       const label = cm < 10 ? '' : (cm % 10 === 0 ? String(cm) : String(cm % 10));
       if (label) {
-        c.fillStyle = '#f2f0e6';
+        // 整十厘米（10/20/30/40/50）标橙色，其余厘米标米白
+        c.fillStyle = cm % 10 === 0 ? '#f59a3a' : '#f2f0e6';
         c.font = `700 34px ${MONO}`;
         c.textAlign = 'center'; c.textBaseline = 'top';
         c.fillText(label, cm === 10 ? x - 6 : x, 64);

@@ -24,6 +24,7 @@ export class MiniChart {
       xMin: 0, xMax: 1, yMin: 0, yMax: 1,
       autoScale: true,
       xZero: false,
+      xRange: null,
       xTickFormat: (v) => v.toFixed(2),
       yTickFormat: (v) => v.toFixed(2),
     }, opts);
@@ -126,9 +127,15 @@ export class MiniChart {
     const yMin = Math.min(...ys), yMax = Math.max(...ys);
     const xPad = (xMax - xMin) * 0.08 || 1;
     const yPad = (yMax - yMin) * 0.14 || 1;
-    // ★ xZero：物理量从 0 起（电压/角度），留白只给右端，否则坐标轴会多出一截负轴
-    this.opts.xMin = this.opts.xZero ? 0 : xMin - xPad;
-    this.opts.xMax = xMax + xPad;
+    // ★ xRange：给定则横轴钉死在 [a, b]（如暗伏安合并曲线 −7~+3 V），不随数据留白
+    if (this.opts.xRange) {
+      this.opts.xMin = this.opts.xRange[0];
+      this.opts.xMax = this.opts.xRange[1];
+    } else {
+      // ★ xZero：物理量从 0 起（电压/角度），留白只给右端，否则坐标轴会多出一截负轴
+      this.opts.xMin = this.opts.xZero ? 0 : xMin - xPad;
+      this.opts.xMax = xMax + xPad;
+    }
     // ★ yMin 不能一律夹到 0：lg(I/T²) 这类负数数据会被拉成"0 到 −11"的空图
     this.opts.yMin = yMin >= 0 ? Math.max(0, yMin - yPad) : yMin - yPad;
     this.opts.yMax = yMax + yPad;

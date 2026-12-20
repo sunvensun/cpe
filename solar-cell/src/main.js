@@ -37,7 +37,7 @@ const state = {
   // 02 测量对象
   lmode: 'P',
   // 曲线子图选择
-  pick: { dark: 'fwd', light: 'Pd', out: 'iv' },
+  pick: { dark: 'all', light: 'Pd', out: 'iv' },
 };
 
 /** 记录表：全部存「表头读数」（已含噪声与量化） */
@@ -520,7 +520,7 @@ function renderResults() {
 
 // ═══════════════════════════════════════════ 曲线
 const PICKS = {
-  dark: [['fwd', '正向 I–V'], ['rev', '反向漏电']],
+  dark: [['all', '合并 I–V'], ['fwd', '正向 I–V'], ['rev', '反向漏电']],
   light: [['Pd', '光强–距离'], ['IscP', 'Isc–P'], ['VocP', 'Voc–P']],
   out: [['iv', 'I–V'], ['pv', 'P–V']],
   result: [],
@@ -590,15 +590,33 @@ function renderChart() {
   }
 
   const cell = state.cell, cd = CELLS[cell], col = cd.color;
+  chart.opts.xRange = null;   // 只有 01 合并曲线钉横轴，切走的子图恢复自动域
 
   // ── 01 暗伏安
   if (state.exp === 'dark') {
-    const pick = state.pick.dark === 'rev' ? 'rev' : 'fwd';
-    const pts = rec.dark[cell].filter((p) => p.dir === pick).map((p) => ({ x: p.V, y: p.I }));
+    const pick = state.pick.dark === 'rev' ? 'rev' : state.pick.dark === 'fwd' ? 'fwd' : 'all';
+    const dlist = rec.dark[cell];
+    const pts = (pick === 'all' ? dlist : dlist.filter((p) => p.dir === pick))
+      .slice().sort((p, q) => p.V - q.V)
+      .map((p) => ({ x: p.V, y: p.I }));
     setLegend([]);
     chart.opts.color = col;
     chart.opts.xLabel = 'V / V'; chart.opts.yLabel = 'I / mA';
     chart.opts.xZero = pick === 'fwd';
+    chart.opts.xRange = pick === 'all' ? [-7, 3] : null;
+    if (pick === 'all') {
+      if (title) title.textContent = `暗伏安特性 I–V（${cd.name}，暗态）`;
+      chart.opts.xTickFormat = (v) => v.toFixed(1);
+      chart.opts.yTickFormat = (v) => v.toFixed(0);
+      drawChart(pts);
+      const nf = dlist.filter((p) => p.dir === 'fwd').length;
+      const nr = dlist.filter((p) => p.dir === 'rev').length;
+      if (note) note.innerHTML = pts.length
+        ? `合并曲线：反向 −7 ~ 0 V（${nr} 点）与正向 0 ~ +3 V（${nf} 点）按电压接成一条 I–V，横轴固定 −7 ~ +3 V。反向漏电只有零点几 mA 紧贴 0 轴，正向过约 1.5 V 后指数上升 —— 这就是二极管的单向导电。`
+        : '还没有暗态数据：01 里关灯、装遮光罩、负载箱置 50 Ω，正向 / 反向读数或自动测完。';
+      if (howto) howto.innerHTML = '合并图纵轴是<b>线性电流（mA）</b>，反向漏电被压在 0 轴附近；点上方「正向 I–V」「反向漏电」可分别放大看两段（反向漏电 2 mA 档、纵轴放到 0 ~ −0.3 mA 量级）。';
+      return;
+    }
     if (pick === 'fwd') {
       if (title) title.textContent = `正向暗电流 I–V（${cd.name}，暗态）`;
       chart.opts.xTickFormat = (v) => v.toFixed(1);

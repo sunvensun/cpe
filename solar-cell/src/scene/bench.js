@@ -359,34 +359,35 @@ export class SolarBench {
     const chrome = this._std(0xb7c1c8, 0.25, 0.82);
     const silver = this._std(0xc7d0d6, 0.3, 0.72);
 
-    // 圆形底座（φ100）
-    const base = this._cyl(0.050, 0.051, 0.011, black, 'y', 56);
+    // 圆形底座（φ60，按实拍缩小；底座前缘只压住刻线的起始一小段，刻度与数字全部露在前方）
+    const base = this._cyl(0.0292, 0.0300, 0.011, black, 'y', 48);
     base.position.set(0, RAIL_TOP + 0.0055, 0);
     g.add(base);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0496, 0.0012, 8, 60), this._std(0x333a41, 0.4, 0.5));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0294, 0.0011, 8, 56), this._std(0x333a41, 0.4, 0.5));
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0, RAIL_TOP + 0.0112, 0);
     g.add(ring);
-    // 前缘白色定位刻线
-    const mark = this._box(0.0018, 0.0008, 0.008, this._std(0xe7e4da, 0.5, 0.1));
-    mark.position.set(0, RAIL_TOP + 0.0116, 0.0462);
+    // 前缘白色定位刻线：沿半径指向尺面刻线起始处（刻线 z 0.0249~0.0374，数字在 0.0396 之后），
+    // 前端与底座前缘齐平（z≈0.0295），正好落在刻度尺上方读数
+    const mark = this._box(0.0018, 0.0008, 0.0082, this._std(0xe7e4da, 0.5, 0.1));
+    mark.position.set(0, RAIL_TOP + 0.0111, 0.0254);
     mark.castShadow = false;
     g.add(mark);
-    // 两只滚花锁钮（左右各一，略偏前）
-    for (const sx of [-0.0315, 0.0315]) {
-      const knob = this._cyl(0.0115, 0.0125, 0.012, dark, 'y', 24);
-      knob.position.set(sx, RAIL_TOP + 0.011 + 0.006, 0.010);
+    // 两只滚花锁钮（左右各一，略偏前；随底座缩小）
+    for (const sx of [-0.0205, 0.0205]) {
+      const knob = this._cyl(0.0060, 0.0068, 0.0105, dark, 'y', 22);
+      knob.position.set(sx, RAIL_TOP + 0.011 + 0.00525, 0.0095);
       g.add(knob);
-      for (let i = 0; i < 10; i++) {
-        const a = i * Math.PI / 5;
-        const rib = this._box(0.0032, 0.012, 0.0032, black);
-        rib.position.set(sx + Math.cos(a) * 0.0122, RAIL_TOP + 0.011 + 0.006, 0.010 + Math.sin(a) * 0.0122);
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        const rib = this._box(0.0018, 0.0105, 0.0018, black);
+        rib.position.set(sx + Math.cos(a) * 0.0066, RAIL_TOP + 0.011 + 0.00525, 0.0095 + Math.sin(a) * 0.0066);
         rib.rotation.y = -a;
         rib.castShadow = false;
         g.add(rib);
       }
-      const cap = this._cyl(0.0086, 0.0092, 0.0026, this._std(0x3a4148, 0.45, 0.45), 'y', 22);
-      cap.position.set(sx, RAIL_TOP + 0.011 + 0.012, 0.010);
+      const cap = this._cyl(0.0046, 0.0049, 0.0022, this._std(0x3a4148, 0.45, 0.45), 'y', 20);
+      cap.position.set(sx, RAIL_TOP + 0.011 + 0.0105 + 0.0010, 0.0095);
       g.add(cap);
     }
     // 立柱（上细下粗的镀铬台阶柱）

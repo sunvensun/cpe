@@ -58238,7 +58238,8 @@ function rulerTexture() {
       const cm = mm / 10;
       const label = cm < 10 ? '' : (cm % 10 === 0 ? String(cm) : String(cm % 10));
       if (label) {
-        c.fillStyle = '#f2f0e6';
+        // 整十厘米（10/20/30/40/50）标橙色，其余厘米标米白
+        c.fillStyle = cm % 10 === 0 ? '#f59a3a' : '#f2f0e6';
         c.font = `700 34px ${MONO}`;
         c.textAlign = 'center'; c.textBaseline = 'top';
         c.fillText(label, cm === 10 ? x - 6 : x, 64);
@@ -59174,34 +59175,35 @@ class SolarBench {
     const chrome = this._std(0xb7c1c8, 0.25, 0.82);
     const silver = this._std(0xc7d0d6, 0.3, 0.72);
 
-    // 圆形底座（φ100）
-    const base = this._cyl(0.050, 0.051, 0.011, black, 'y', 56);
+    // 圆形底座（φ60，按实拍缩小；底座前缘只压住刻线的起始一小段，刻度与数字全部露在前方）
+    const base = this._cyl(0.0292, 0.0300, 0.011, black, 'y', 48);
     base.position.set(0, RAIL_TOP + 0.0055, 0);
     g.add(base);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0496, 0.0012, 8, 60), this._std(0x333a41, 0.4, 0.5));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0294, 0.0011, 8, 56), this._std(0x333a41, 0.4, 0.5));
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0, RAIL_TOP + 0.0112, 0);
     g.add(ring);
-    // 前缘白色定位刻线
-    const mark = this._box(0.0018, 0.0008, 0.008, this._std(0xe7e4da, 0.5, 0.1));
-    mark.position.set(0, RAIL_TOP + 0.0116, 0.0462);
+    // 前缘白色定位刻线：沿半径指向尺面刻线起始处（刻线 z 0.0249~0.0374，数字在 0.0396 之后），
+    // 前端与底座前缘齐平（z≈0.0295），正好落在刻度尺上方读数
+    const mark = this._box(0.0018, 0.0008, 0.0082, this._std(0xe7e4da, 0.5, 0.1));
+    mark.position.set(0, RAIL_TOP + 0.0111, 0.0254);
     mark.castShadow = false;
     g.add(mark);
-    // 两只滚花锁钮（左右各一，略偏前）
-    for (const sx of [-0.0315, 0.0315]) {
-      const knob = this._cyl(0.0115, 0.0125, 0.012, dark, 'y', 24);
-      knob.position.set(sx, RAIL_TOP + 0.011 + 0.006, 0.010);
+    // 两只滚花锁钮（左右各一，略偏前；随底座缩小）
+    for (const sx of [-0.0205, 0.0205]) {
+      const knob = this._cyl(0.0060, 0.0068, 0.0105, dark, 'y', 22);
+      knob.position.set(sx, RAIL_TOP + 0.011 + 0.00525, 0.0095);
       g.add(knob);
-      for (let i = 0; i < 10; i++) {
-        const a = i * Math.PI / 5;
-        const rib = this._box(0.0032, 0.012, 0.0032, black);
-        rib.position.set(sx + Math.cos(a) * 0.0122, RAIL_TOP + 0.011 + 0.006, 0.010 + Math.sin(a) * 0.0122);
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        const rib = this._box(0.0018, 0.0105, 0.0018, black);
+        rib.position.set(sx + Math.cos(a) * 0.0066, RAIL_TOP + 0.011 + 0.00525, 0.0095 + Math.sin(a) * 0.0066);
         rib.rotation.y = -a;
         rib.castShadow = false;
         g.add(rib);
       }
-      const cap = this._cyl(0.0086, 0.0092, 0.0026, this._std(0x3a4148, 0.45, 0.45), 'y', 22);
-      cap.position.set(sx, RAIL_TOP + 0.011 + 0.012, 0.010);
+      const cap = this._cyl(0.0046, 0.0049, 0.0022, this._std(0x3a4148, 0.45, 0.45), 'y', 20);
+      cap.position.set(sx, RAIL_TOP + 0.011 + 0.0105 + 0.0010, 0.0095);
       g.add(cap);
     }
     // 立柱（上细下粗的镀铬台阶柱）
@@ -60068,6 +60070,7 @@ class MiniChart {
       xMin: 0, xMax: 1, yMin: 0, yMax: 1,
       autoScale: true,
       xZero: false,
+      xRange: null,
       xTickFormat: (v) => v.toFixed(2),
       yTickFormat: (v) => v.toFixed(2),
     }, opts);
@@ -60170,9 +60173,15 @@ class MiniChart {
     const yMin = Math.min(...ys), yMax = Math.max(...ys);
     const xPad = (xMax - xMin) * 0.08 || 1;
     const yPad = (yMax - yMin) * 0.14 || 1;
-    // ★ xZero：物理量从 0 起（电压/角度），留白只给右端，否则坐标轴会多出一截负轴
-    this.opts.xMin = this.opts.xZero ? 0 : xMin - xPad;
-    this.opts.xMax = xMax + xPad;
+    // ★ xRange：给定则横轴钉死在 [a, b]（如暗伏安合并曲线 −7~+3 V），不随数据留白
+    if (this.opts.xRange) {
+      this.opts.xMin = this.opts.xRange[0];
+      this.opts.xMax = this.opts.xRange[1];
+    } else {
+      // ★ xZero：物理量从 0 起（电压/角度），留白只给右端，否则坐标轴会多出一截负轴
+      this.opts.xMin = this.opts.xZero ? 0 : xMin - xPad;
+      this.opts.xMax = xMax + xPad;
+    }
     // ★ yMin 不能一律夹到 0：lg(I/T²) 这类负数数据会被拉成"0 到 −11"的空图
     this.opts.yMin = yMin >= 0 ? Math.max(0, yMin - yPad) : yMin - yPad;
     this.opts.yMax = yMax + yPad;
@@ -60465,7 +60474,7 @@ const state = {
   // 02 测量对象
   lmode: 'P',
   // 曲线子图选择
-  pick: { dark: 'fwd', light: 'Pd', out: 'iv' },
+  pick: { dark: 'all', light: 'Pd', out: 'iv' },
 };
 
 /** 记录表：全部存「表头读数」（已含噪声与量化） */
@@ -60948,7 +60957,7 @@ function renderResults() {
 
 // ═══════════════════════════════════════════ 曲线
 const PICKS = {
-  dark: [['fwd', '正向 I–V'], ['rev', '反向漏电']],
+  dark: [['all', '合并 I–V'], ['fwd', '正向 I–V'], ['rev', '反向漏电']],
   light: [['Pd', '光强–距离'], ['IscP', 'Isc–P'], ['VocP', 'Voc–P']],
   out: [['iv', 'I–V'], ['pv', 'P–V']],
   result: [],
@@ -61018,15 +61027,33 @@ function renderChart() {
   }
 
   const cell = state.cell, cd = CELLS[cell], col = cd.color;
+  chart.opts.xRange = null;   // 只有 01 合并曲线钉横轴，切走的子图恢复自动域
 
   // ── 01 暗伏安
   if (state.exp === 'dark') {
-    const pick = state.pick.dark === 'rev' ? 'rev' : 'fwd';
-    const pts = rec.dark[cell].filter((p) => p.dir === pick).map((p) => ({ x: p.V, y: p.I }));
+    const pick = state.pick.dark === 'rev' ? 'rev' : state.pick.dark === 'fwd' ? 'fwd' : 'all';
+    const dlist = rec.dark[cell];
+    const pts = (pick === 'all' ? dlist : dlist.filter((p) => p.dir === pick))
+      .slice().sort((p, q) => p.V - q.V)
+      .map((p) => ({ x: p.V, y: p.I }));
     setLegend([]);
     chart.opts.color = col;
     chart.opts.xLabel = 'V / V'; chart.opts.yLabel = 'I / mA';
     chart.opts.xZero = pick === 'fwd';
+    chart.opts.xRange = pick === 'all' ? [-7, 3] : null;
+    if (pick === 'all') {
+      if (title) title.textContent = `暗伏安特性 I–V（${cd.name}，暗态）`;
+      chart.opts.xTickFormat = (v) => v.toFixed(1);
+      chart.opts.yTickFormat = (v) => v.toFixed(0);
+      drawChart(pts);
+      const nf = dlist.filter((p) => p.dir === 'fwd').length;
+      const nr = dlist.filter((p) => p.dir === 'rev').length;
+      if (note) note.innerHTML = pts.length
+        ? `合并曲线：反向 −7 ~ 0 V（${nr} 点）与正向 0 ~ +3 V（${nf} 点）按电压接成一条 I–V，横轴固定 −7 ~ +3 V。反向漏电只有零点几 mA 紧贴 0 轴，正向过约 1.5 V 后指数上升 —— 这就是二极管的单向导电。`
+        : '还没有暗态数据：01 里关灯、装遮光罩、负载箱置 50 Ω，正向 / 反向读数或自动测完。';
+      if (howto) howto.innerHTML = '合并图纵轴是<b>线性电流（mA）</b>，反向漏电被压在 0 轴附近；点上方「正向 I–V」「反向漏电」可分别放大看两段（反向漏电 2 mA 档、纵轴放到 0 ~ −0.3 mA 量级）。';
+      return;
+    }
     if (pick === 'fwd') {
       if (title) title.textContent = `正向暗电流 I–V（${cd.name}，暗态）`;
       chart.opts.xTickFormat = (v) => v.toFixed(1);
