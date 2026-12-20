@@ -240,7 +240,9 @@ function draw() {
 
 function drawScope() {
   const cv = $('[data-scan]');
-  if (!cv) return;
+  // ★ 折叠后 canvas 隐藏（clientWidth = 0）：别按默认 300×178 去画一张隐藏的图；
+  //   展开时由折叠按钮里重新 draw()，那时 clientWidth 已恢复。
+  if (!cv || !cv.clientWidth) return;
   const d = derived;
   const w = cv.clientWidth || 300, h = cv.clientHeight || 178;
   const ctx = cv.getContext('2d');
@@ -267,6 +269,8 @@ function drawScope() {
 function drawSpec() {
   const cv = $('[data-spec]');
   if (!cv) return;
+  // ★ 折叠后 canvas 隐藏：不画（否则退回默认 260×108）；标题栏读数照常更新
+  const visible = cv.clientWidth > 0;
   const w = cv.clientWidth || 260, h = cv.clientHeight || 108;
   const ctx = cv.getContext('2d');
   const d = derived;
@@ -281,7 +285,7 @@ function drawSpec() {
       ys.push(Math.min(100, cmp.up.skew * 100));
     }
     const k = clamp(Math.round((state.compH + 0.05) / 0.0025), 0, xs.length - 1);
-    paintMetric(ctx, w, h, {
+    if (visible) paintMetric(ctx, w, h, {
       xs, ys, mode: 'line', xLabel: 'I_H / A', yLabel: '间距偏差 %',
       marker: { x: state.compH, y: ys[k] },
       note: '两凹陷间距偏差',
@@ -291,7 +295,7 @@ function drawSpec() {
     // 03 有数据后：f–B 拟合图（散点 + 直线 + 当前点）
     const rs = rows.filter((r) => r.iso === state.iso);
     const fit = fitOf(state.iso);
-    paintMetric(ctx, w, h, {
+    if (visible) paintMetric(ctx, w, h, {
       xs: rs.map((r) => r.B), ys: rs.map((r) => r.f),
       mode: 'scatter', xLabel: 'B / G', yLabel: 'f / MHz',
       line: fit.ok ? { slope: fit.slope, intercept: fit.intercept } : null,
@@ -301,7 +305,7 @@ function drawSpec() {
     if (badge) badge.textContent = fit.ok ? `g_F = ${fit.gF.toFixed(3)}` : '—';
   } else {
     const sp = d.sp;
-    paintSpectrum(ctx, w, h, {
+    if (visible) paintSpectrum(ctx, w, h, {
       f: sp.f, depth: sp.depth, peaks: sp.peaks,
       fMin: O.INSTR.rfMin, fMax: O.INSTR.rfMax,
       dMax: Math.max(0.3, ...sp.depth),
@@ -492,6 +496,17 @@ function boot() {
 
   // 机位
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => bench.setView(b.dataset.view)));
+
+  // 浮窗折叠（示波器 / 扫频谱窗标题栏的 ▾ 按钮）：
+  //   canvas 折叠后 display:none，展开后必须重画一次，否则画布还是折叠期间的空尺寸。
+  $$('[data-fold]').forEach((b) => b.addEventListener('click', () => {
+    const name = b.dataset.fold;
+    const el = $(`[data-inset="${name}"]`);
+    const on = !el?.classList.contains('is-folded');
+    el?.classList.toggle('is-folded', on);
+    $$(`[data-fold="${name}"]`).forEach((x) => { x.textContent = on ? '▸' : '▾'; });
+    draw();
+  }));
 
   // 扫频 / 寻峰 / 记录 —— ★ 这三个动作在 02、03 两个操作台里各有一套按钮，
   //   只绑第一个的话，03 里的「自动寻峰」「记录一组」按下去毫无反应。
