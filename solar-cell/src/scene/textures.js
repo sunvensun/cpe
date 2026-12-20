@@ -88,28 +88,36 @@ export function woodTexture() {
   return makeTex(cv, { repeat: [1.0, 1.0] });
 }
 
-// ═══════════════════════════════════════════ 光具座刻度尺（0~100 cm，毫米刻线）
+// ═══════════════════════════════════════════ 光具座刻度尺（0~55 cm，毫米刻线；10 cm 起标注）
+// 画布宽度 2048 px、每米 3680 px、两端各留 12 px → 0 刻线正好落在画布左起 12 px 处；
+// 标注规则与实拍一致：10 cm 之前只有刻线不标数字；10、20…50 写全，其余厘米只写个位（到 55 止）
+export const RULER = { W: 2048, H: 120, PPM: 3680, PAD: 12, SPAN: 0.55 };
 export function rulerTexture() {
-  const [cv, c] = cv2(2048, 76);
-  c.fillStyle = '#171b1f'; c.fillRect(0, 0, 2048, 76);
-  const x0 = 26, x1 = 2022;
-  c.strokeStyle = 'rgba(232,236,232,0.30)'; c.lineWidth = 1.5;
-  c.beginPath(); c.moveTo(x0, 71); c.lineTo(x1, 71); c.stroke();
-  for (let mm = 0; mm <= 1000; mm++) {
-    const x = x0 + (mm / 1000) * (x1 - x0);
+  const { W, H, PAD, SPAN } = RULER;
+  const [cv, c] = cv2(W, H);
+  c.fillStyle = '#171b1f'; c.fillRect(0, 0, W, H);
+  const x0 = PAD, x1 = W - PAD;
+  const cmMax = Math.round(SPAN * 100);
+  // 顶边细亮线 + 刻线自上而下（与实拍背尺朝向一致）
+  const top = 10;
+  c.strokeStyle = 'rgba(232,236,232,0.34)'; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(x0, top); c.lineTo(x1, top); c.stroke();
+  for (let mm = 0; mm <= cmMax * 10; mm++) {
+    const x = x0 + (mm / (cmMax * 10)) * (x1 - x0);
     const major = mm % 10 === 0, mid = mm % 5 === 0;
-    const len = major ? 30 : mid ? 21 : 9;
-    c.strokeStyle = major ? '#f4f2e8' : mid ? 'rgba(232,236,232,0.80)' : 'rgba(232,236,232,0.40)';
-    c.lineWidth = major ? 2.2 : mid ? 1.6 : 1;
-    c.beginPath(); c.moveTo(x, 71); c.lineTo(x, 71 - len); c.stroke();
+    const len = major ? 46 : mid ? 28 : 15;
+    c.strokeStyle = major ? '#f4f2e8' : mid ? 'rgba(232,236,232,0.82)' : 'rgba(232,236,232,0.46)';
+    c.lineWidth = major ? 2.4 : mid ? 1.7 : 1.15;
+    c.beginPath(); c.moveTo(x, top); c.lineTo(x, top + len); c.stroke();
     if (major) {
       const cm = mm / 10;
-      // 整十写全（0,10,20…100），其余厘米只写个位（1…9），与实物丝印一致
-      const label = cm % 10 === 0 ? String(cm) : String(cm % 10);
-      c.fillStyle = '#f2f0e6';
-      c.font = `700 19px ${MONO}`;
-      c.textAlign = 'center'; c.textBaseline = 'top';
-      c.fillText(label, cm % 10 === 0 ? x : x + 1, 4);
+      const label = cm < 10 ? '' : (cm % 10 === 0 ? String(cm) : String(cm % 10));
+      if (label) {
+        c.fillStyle = '#f2f0e6';
+        c.font = `700 34px ${MONO}`;
+        c.textAlign = 'center'; c.textBaseline = 'top';
+        c.fillText(label, cm === 10 ? x - 6 : x, 64);
+      }
     }
   }
   return makeTex(cv);
@@ -300,7 +308,8 @@ export function probeTexture() {
 
 // ═══════════════════════════════════════════ 遮光罩背面（哑光黑 + 电池输出标记）
 // 画布 420×476 对应罩面 0.120(z) × 0.160(y)；罩面中心 y=0.220（y 0.140~0.300）
-// 电池输出接线柱固定在电池板背后下方（y=0.160、z=±0.020）：从背后看黑在左(z=+0.020 → 画布 x=140)、红在右(z=-0.020 → 画布 x=280)
+// 电池输出接线柱装在电池板背面下方（y=0.208、z=±0.020），罩上后从罩背同一位置露出：
+// 从背后看黑在左(z=+0.020 → 画布 x=140)、红在右(z=-0.020 → 画布 x=280)
 export function coverBackTexture() {
   const [cv, c] = cv2(420, 476);
   const g = c.createLinearGradient(0, 0, 420, 476);
@@ -323,14 +332,14 @@ export function coverBackTexture() {
   c.font = `700 27px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
   c.fillText('遮光罩', 0, 0);
   c.restore();
-  // 输出插孔极性标记：'+' 在红柱（画布 x=280）上方，'−' 在黑柱（x=140）上方；立柱 y=0.160 → 画布 y≈416
+  // 输出插孔极性标记：'+' 在红柱（画布 x=280）上方，'−' 在黑柱（x=140）上方；立柱 y=0.208 → 画布 y≈274
   c.fillStyle = 'rgba(228,233,236,0.88)';
   c.font = `800 30px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('+', 280, 354);
-  c.fillText('−', 140, 354);
+  c.fillText('+', 280, 202);
+  c.fillText('−', 140, 202);
   c.font = `600 22px ${FONT}`;
   c.fillStyle = 'rgba(214,222,226,0.78)';
-  c.fillText('电池输出', 210, 312);
+  c.fillText('电池输出', 210, 162);
   // 四角小螺钉
   for (const [x, y] of [[22, 22], [398, 22], [22, 454], [398, 454]]) {
     c.fillStyle = '#4a5359'; c.beginPath(); c.arc(x, y, 5, 0, 6.3); c.fill();

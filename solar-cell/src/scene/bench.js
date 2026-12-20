@@ -2,11 +2,11 @@
  * 太阳能电池特性实验 —— 三维装置（按实拍仪器复刻，不带品牌/型号丝印）
  *
  *   · 木质实验台
- *   · 光具座：黑色导轨 + 0~100 cm 刻度尺（0 刻线对齐光源出光面）
+ *   · 光具座：黑色导轨 + 0~55 cm 刻度尺（10 cm 起标注；0 刻线对齐光源出光面）
  *   · 100 W 卤钨灯：黑色投光灯外壳、压花反光碗、暖光与光束
- *   · 滑动支架：圆形底座（两只滚花锁钮）+ 镀铬立柱 + U 形试件架
- *       - 电池板：单晶硅 / 多晶硅 / 非晶硅（绿色 PCB，正面朝光源），输出接线柱固定在电池板背后
- *       - 光探头：绿色 PCB「光探头」
+ *   · 滑动支架：圆形底座（两只滚花锁钮）+ 镀铬立柱 + 开口夹槽（底托 + 左右夹块）
+ *       - 电池板：单晶硅 / 多晶硅 / 非晶硅（绿色 PCB，正面朝光源），红黑接线柱装在电池板背面下方
+ *       - 光探头：绿色 PCB「光探头」，接线柱同样装在探头背面
  *       - 遮光罩：黑色罩壳，背面丝印「电池输出」与极性标记；装上后罩背同一位置露出电池接线柱
  *   · 实验主机：蓝紫机箱 + 白色前面板（电流表 / 电压光强表两组数码屏）+ 四个接线对
  *   · 可变负载箱：白色面板、四个十进制旋钮（X1000/X100/X10/X1）+ 红黑接线柱
@@ -20,7 +20,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clamp } from '../core/solar.js';
 import { theme } from '../ui/theme.js';
 import {
-  woodTexture, rulerTexture, reflectorTexture, glowTexture,
+  woodTexture, rulerTexture, RULER, reflectorTexture, glowTexture,
   cellTexture, probeTexture, coverBackTexture, consolePanelTexture, loadPanelTexture,
   ventTexture, warningStickerTexture,
   meterCells, drawMeter,
@@ -220,30 +220,34 @@ export class SolarBench {
     const g = new THREE.Group();
     this.scene.add(g);
     const black = this._std(0x181c20, 0.56, 0.32);
-    const len = 1.06, cx = -0.025;
+    // 导轨缩短：左端 -0.555（光源底座下），右端 +0.095（55 cm 刻线后留 4.5 cm 余量）
+    const len = 0.650, cx = -0.230;
     const body = this._box(len, RAIL_TOP, 0.118, black);
     body.position.set(cx, RAIL_TOP / 2, 0);
     this._edges(body, 0x05080a, 0.6);
     g.add(body);
-    // 中央滑槽
-    const groove = this._box(0.985, 0.003, 0.020, this._std(0x05070a, 0.9, 0.15));
-    groove.position.set(-0.020, RAIL_TOP + 0.0006, 0);
+    // 中央滑槽（随导轨缩短）
+    const groove = this._box(0.590, 0.003, 0.020, this._std(0x05070a, 0.9, 0.15));
+    groove.position.set(-0.225, RAIL_TOP + 0.0006, 0);
     groove.castShadow = false;
     g.add(groove);
     // 滑槽两侧的细亮边（铝合金导轨唇）
     for (const sz of [-0.013, 0.013]) {
-      const lip = this._box(0.985, 0.002, 0.002, this._std(0x4a545c, 0.4, 0.55));
-      lip.position.set(-0.020, RAIL_TOP + 0.0015, sz);
+      const lip = this._box(0.590, 0.002, 0.002, this._std(0x4a545c, 0.4, 0.55));
+      lip.position.set(-0.225, RAIL_TOP + 0.0015, sz);
       lip.castShadow = false;
       g.add(lip);
     }
-    // 刻度尺（0 刻线在 x=-0.50，与光源出光面齐）
+    // 刻度尺（0~55 cm）：0 刻线在 x=-0.50（画布左起 PAD/ppm），与光源出光面齐；
+    // 尺面中心 x = -0.50 + (W/2 - PAD)/ppm = -0.225，宽 W/ppm、高 H/ppm
     const rt = rulerTexture(); rt.anisotropy = this.aniso;
-    const ruler = this._decal(rt, 1.0, 0.037, 0, RAIL_TOP + 0.0009, 0.0385, { rx: -Math.PI / 2, opacity: 1 });
+    const rw = RULER.W / RULER.PPM, rh = RULER.H / RULER.PPM;
+    const rx = BEAM_X + (RULER.W / 2 - RULER.PAD) / RULER.PPM;
+    const ruler = this._decal(rt, rw, rh, rx, RAIL_TOP + 0.0009, 0.0385, { rx: -Math.PI / 2, opacity: 1 });
     ruler.material.depthWrite = false;
     g.add(ruler);
     // 导轨脚垫
-    for (const fx of [-0.50, -0.03, 0.45]) for (const fz of [-0.042, 0.042]) {
+    for (const fx of [-0.50, -0.225, 0.050]) for (const fz of [-0.042, 0.042]) {
       const foot = this._cyl(0.010, 0.012, 0.007, this._std(0x0c0f12, 0.9, 0), 'y', 16);
       foot.position.set(fx, -0.001, fz);
       g.add(foot);
@@ -396,44 +400,32 @@ export class SolarBench {
     topCollar.position.set(0, 0.161, 0);
     g.add(topCollar);
 
-    // 试件支座：颈部 + 下接线块 + 背板 + 两侧夹边 + 顶夹
-    const neck = this._box(0.024, 0.018, 0.030, black);
-    neck.position.set(0.010, 0.172, 0);
+    // 试件夹槽（实拍：底托 + 左右两块带螺钉的夹块，开口向上；电池板 / 光探头插在槽里）
+    const neck = this._box(0.020, 0.028, 0.032, black);
+    neck.position.set(0.011, 0.168, 0);
     g.add(neck);
-    const termBlock = this._box(0.032, 0.032, 0.064, black);
-    termBlock.position.set(0.020, 0.160, 0);
-    this._edges(termBlock, 0x050708, 0.45);
-    g.add(termBlock);
-    // 背板（紧贴电池板背面，x 0.022~0.027；背面印电池板铭牌，从背后可见）
-    const holder = this._box(0.005, 0.092, 0.092, black);
-    holder.position.set(0.0245, 0.238, 0);
-    this._edges(holder, 0x050708, 0.45);
-    g.add(holder);
-    for (const sz of [-0.0515, 0.0515]) {
-      const sideRail = this._box(0.009, 0.100, 0.011, dark);
-      sideRail.position.set(0.021, 0.238, sz);
-      g.add(sideRail);
-      const scr = this._cyl(0.0030, 0.0030, 0.003, silver, 'x', 14);
-      scr.position.set(0.0622, 0.214, sz * 0.92);
-      g.add(scr);
+    const tray = this._box(0.030, 0.015, 0.124, black);       // 底托 y 0.176~0.191
+    tray.position.set(0.019, 0.1835, 0);
+    this._edges(tray, 0x050708, 0.45);
+    g.add(tray);
+    for (const sz of [-0.0545, 0.0545]) {                      // 左右夹块（z 0.048~0.061）
+      const clampBlk = this._box(0.030, 0.090, 0.013, black);  // x 0.004~0.034, y 0.191~0.281
+      clampBlk.position.set(0.019, 0.236, sz);
+      this._edges(clampBlk, 0x050708, 0.45);
+      g.add(clampBlk);
+      for (const sy of [0.213, 0.259]) {
+        const scr = this._cyl(0.0032, 0.0032, 0.003, silver, 'x', 14);
+        scr.position.set(0.0342, sy, sz);
+        g.add(scr);
+      }
     }
-    const topClamp = this._box(0.011, 0.009, 0.108, dark);
-    topClamp.position.set(0.021, 0.2885, 0);
-    g.add(topClamp);
+    const plateMat = this._std(0x171b1f, 0.55, 0.28);
 
-    // 电池输出接线柱：固定在电池板背后下方（下接线块 +x 面，x0=0.036，y=0.160），
-    // 装 / 不装遮光罩都在同一位置（遮光罩罩住时从罩背同一处露出）。
-    // 站在背后看：黑在左（z=+0.020）、红在右（z=-0.020）
-    this.terms = new THREE.Group();
-    g.add(this.terms);
-    this._addBackTerm(this.terms, 0.020, 0.160, 0.036, 0x181a1c);   // 黑
-    this._addBackTerm(this.terms, -0.020, 0.160, 0.036, 0xb3261e);  // 红
-
-    // ── 电池板单元
+    // ── 电池板单元：绿色 PCB + 黑色背盖（铭牌）+ 背盖下方红黑接线柱（装在电池板上，不在夹槽上）
     this.cellUnit = new THREE.Group();
     g.add(this.cellUnit);
     const pcbMat = this._std(0x1d7c56, 0.58, 0.10);
-    const pcb = this._box(0.004, 0.092, 0.092, pcbMat);
+    const pcb = this._box(0.004, 0.094, 0.094, pcbMat);
     pcb.position.set(0.020, 0.238, 0);
     this.cellUnit.add(pcb);
     this.cellTex = {
@@ -455,31 +447,42 @@ export class SolarBench {
       pin.castShadow = false;
       this.cellUnit.add(pin);
     }
-    // 背面铭牌（朝 +x，默认视角可见）
-    const backCv = document.createElement('canvas'); backCv.width = 420; backCv.height = 360;
+    // 黑色背盖（x 0.022~0.028，比 PCB 小一圈露出绿色板边）+ 背面铭牌
+    const backPlate = this._box(0.006, 0.088, 0.088, plateMat);
+    backPlate.position.set(0.025, 0.238, 0);
+    this.cellUnit.add(backPlate);
+    // 背面铭牌（0.084×0.084，贴背盖后面 x=0.0284；文字只占上半部，下方留给接线柱）
+    const backCv = document.createElement('canvas'); backCv.width = 420; backCv.height = 420;
     const bc = backCv.getContext('2d');
-    bc.fillStyle = '#17232a'; bc.fillRect(0, 0, 420, 360);
-    bc.strokeStyle = 'rgba(210,225,232,0.30)'; bc.lineWidth = 3; bc.strokeRect(14, 14, 392, 332);
+    bc.fillStyle = '#17232a'; bc.fillRect(0, 0, 420, 420);
+    bc.strokeStyle = 'rgba(210,225,232,0.30)'; bc.lineWidth = 3; bc.strokeRect(14, 14, 392, 392);
     bc.fillStyle = '#e9f0f2'; bc.textAlign = 'center'; bc.textBaseline = 'middle';
-    bc.font = '700 40px "Microsoft YaHei", sans-serif'; bc.fillText('太阳能电池板', 210, 86);
-    bc.fillStyle = '#f0c05a'; bc.fillRect(70, 124, 280, 4);
-    bc.fillStyle = '#d7e3e8'; bc.font = '500 26px "Microsoft YaHei", sans-serif';
-    bc.fillText('多晶硅 · 单晶硅 · 非晶硅', 210, 172);
-    bc.font = '500 22px "Microsoft YaHei", sans-serif'; bc.fillStyle = '#b9c8cf';
-    bc.fillText('有效感光面积 50 mm × 50 mm', 210, 226);
-    bc.fillText('4 结串联', 210, 268);
+    bc.font = '700 42px "Microsoft YaHei", sans-serif'; bc.fillText('太阳能电池板', 210, 58);
+    bc.fillStyle = '#f0c05a'; bc.fillRect(62, 92, 296, 4);
+    bc.textAlign = 'left'; bc.font = '500 26px "Microsoft YaHei", sans-serif'; bc.fillStyle = '#d7e3e8';
+    ['多晶硅太阳能电池板', '单晶硅太阳能电池板', '非晶硅太阳能电池板'].forEach((s, i) => {
+      const sy = 136 + i * 44;
+      bc.beginPath(); bc.arc(72, sy, 7, 0, Math.PI * 2); bc.fillStyle = '#d7e3e8'; bc.fill();
+      bc.fillText(s, 92, sy + 1);
+    });
+    bc.textAlign = 'center'; bc.font = '500 21px "Microsoft YaHei", sans-serif'; bc.fillStyle = '#b9c8cf';
+    bc.fillText('有效感光面积 50×50 mm · 4 结串联', 210, 266);
     const backTex = new THREE.CanvasTexture(backCv); backTex.colorSpace = THREE.SRGBColorSpace;
     this.cellBackMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.58, metalness: 0.12 });
-    const cellBack = new THREE.Mesh(new THREE.PlaneGeometry(0.090, 0.090), this.cellBackMat);
+    const cellBack = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.084), this.cellBackMat);
     cellBack.rotation.y = Math.PI / 2;
-    cellBack.position.set(0.0274, 0.238, 0);
+    cellBack.position.set(0.0284, 0.238, 0);
     this.cellUnit.add(cellBack);
+    // 电池输出接线柱：直接装在电池板背盖下方（y=0.208、z=±0.020；x0=0.0284，端面 x=0.0446）
+    // 站在背后看：黑在左（z=+0.020）、红在右（z=-0.020）
+    this._addBackTerm(this.cellUnit, 0.020, 0.208, 0.0284, 0x181a1c);   // 黑
+    this._addBackTerm(this.cellUnit, -0.020, 0.208, 0.0284, 0xb3261e);  // 红
 
-    // ── 光探头单元
+    // ── 光探头单元：绿色 PCB + 黑色背盖（标签）+ 同样装在背盖下方的接线柱
     this.probeUnit = new THREE.Group();
     this.probeUnit.visible = false;
     g.add(this.probeUnit);
-    const pcb2 = this._box(0.004, 0.092, 0.092, pcbMat);
+    const pcb2 = this._box(0.004, 0.094, 0.094, pcbMat);
     pcb2.position.set(0.020, 0.238, 0);
     this.probeUnit.add(pcb2);
     this.probeFaceMat = new THREE.MeshStandardMaterial({ map: probeTexture(), roughness: 0.52, metalness: 0.12 });
@@ -487,25 +490,45 @@ export class SolarBench {
     pFace.rotation.y = -Math.PI / 2;
     pFace.position.set(0.0176, 0.238, 0);
     this.probeUnit.add(pFace);
+    const pBackPlate = this._box(0.006, 0.088, 0.088, plateMat);
+    pBackPlate.position.set(0.025, 0.238, 0);
+    this.probeUnit.add(pBackPlate);
+    const pCv = document.createElement('canvas'); pCv.width = 420; pCv.height = 420;
+    const pc = pCv.getContext('2d');
+    pc.fillStyle = '#17232a'; pc.fillRect(0, 0, 420, 420);
+    pc.strokeStyle = 'rgba(210,225,232,0.30)'; pc.lineWidth = 3; pc.strokeRect(14, 14, 392, 392);
+    pc.fillStyle = '#e9f0f2'; pc.textAlign = 'center'; pc.textBaseline = 'middle';
+    pc.font = '700 46px "Microsoft YaHei", sans-serif'; pc.fillText('光探头', 210, 136);
+    pc.fillStyle = '#f0c05a'; pc.fillRect(120, 176, 180, 4);
+    pc.fillStyle = '#d7e3e8'; pc.font = '500 28px "Microsoft YaHei", sans-serif';
+    pc.fillText('光强传感器', 210, 220);
+    const pBackTex = new THREE.CanvasTexture(pCv); pBackTex.colorSpace = THREE.SRGBColorSpace;
+    const pBackMat = new THREE.MeshStandardMaterial({ map: pBackTex, roughness: 0.58, metalness: 0.12 });
+    const pBack = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.084), pBackMat);
+    pBack.rotation.y = Math.PI / 2;
+    pBack.position.set(0.0284, 0.238, 0);
+    this.probeUnit.add(pBack);
+    this._addBackTerm(this.probeUnit, 0.020, 0.208, 0.0284, 0x181a1c);   // 黑（背后看左）
+    this._addBackTerm(this.probeUnit, -0.020, 0.208, 0.0284, 0xb3261e);  // 红（背后看右）
 
-    // ── 遮光罩：罩壳（x 0.010~0.040、y 0.140~0.300，包住电池板与下接线块）；
-    //    电池接线柱固定在下接线块背后（x0=0.036，端面 0.0522），罩上后从罩背同一位置露出
+    // ── 遮光罩：罩壳（x 0.006~0.032、y 0.140~0.300，罩住整块试件与夹槽）；
+    //    电池板接线柱装在其背盖上（x0=0.0284，端面 0.0446），罩上后从罩背同一位置露出
     this.coverGroup = new THREE.Group();
     this.coverGroup.visible = false;
     g.add(this.coverGroup);
-    const hood = this._box(0.030, 0.160, 0.120, this._std(0x1c2125, 0.52, 0.3));
-    hood.position.set(0.025, 0.220, 0);
+    const hood = this._box(0.026, 0.160, 0.128, this._std(0x1c2125, 0.52, 0.3));
+    hood.position.set(0.019, 0.220, 0);
     this._edges(hood, 0x050708, 0.55);
     this.coverGroup.add(hood);
-    const cb = this._decal(coverBackTexture(), 0.120, 0.160, 0.0402, 0.220, 0, { ry: Math.PI / 2, opacity: 1 });
+    const cb = this._decal(coverBackTexture(), 0.120, 0.160, 0.0322, 0.220, 0, { ry: Math.PI / 2, opacity: 1 });
     this.coverGroup.add(cb);
 
     // 底色显示当前电池种类
     this._cellShown = null;
   }
 
-  // 电池输出接线柱（轴 +x，从支架背板 x0 向后伸出，端面 x = x0 + 0.0162）
-  // 遮光罩罩上时罩背在 x=0.066，柱身从罩背露出 → 装/不装遮光罩接线位置完全一致
+  // 电池输出接线柱（轴 +x，从电池板/光探头背盖 x0 向后伸出，端面 x = x0 + 0.0162）
+  // 装在试件背面（y=0.208、z=±0.020）：不罩时直接可见，罩上后柱身从罩背同一位置露出
   _addBackTerm(parent, z, y, x0, color) {
     const plate = this._cyl(0.0098, 0.0098, 0.0030, this._std(0x14171a, 0.55, 0.3), 'x', 24);
     plate.position.set(x0 + 0.0015, y, z);
@@ -848,10 +871,11 @@ export class SolarBench {
     group.add(m);
   }
 
-  // 电池输出接线柱世界坐标（电池板背后下方，装/不装遮光罩都一样）：红在 z=-0.020（背后看右侧）、黑在 z=+0.020
+  // 电池输出接线柱世界坐标（装在电池板/光探头背盖下方，x0=0.0284、端面 0.0446；装/不装遮光罩都一样）
+  // 背后看黑在左（z=+0.020）、红在右（z=-0.020）
   _termWorld(which) {
     const cx = this.carrier.position.x;
-    return which === 'red' ? V3(cx + 0.0522, 0.160, -0.020) : V3(cx + 0.0522, 0.160, 0.020);
+    return which === 'red' ? V3(cx + 0.0446, 0.208, -0.020) : V3(cx + 0.0446, 0.208, 0.020);
   }
 
   _buildCables(mode) {
@@ -901,32 +925,31 @@ export class SolarBench {
       pts.push(V3((xt1 + xt2) / 2, REST, (az + lane) / 2));
       pts.push(V3(xt2, REST, lane));
     };
-    // 车道 → 电池背后接线柱（+x 面朝外，轴 +x；遮光罩装/不装同一位置）：
-    // 先沿车道到接线柱后方，再在后方竖直升高、同时横移到目标 z，最后沿 -x 插进柱端
-    // （红 xBias<0、黑 xBias>0 使两根线的竖直升段前后错开 8 mm，避免在柱后交叉）
-    // 升段 x 位置跟着车道走（车道越靠后升得越靠后）；红柱在 z=-0.020（更靠后）、黑柱在 z=+0.020，
-    // 所以红线先在更靠后的 x 处完成 z 横移再直线插柱，黑线靠前横移 —— 两根线在柱后不交叉
-    const backX = (t, lane, xBias = 0) => t.x + 0.030 + clamp((lane - 0.10) * 0.90, -0.012, 0.120) + xBias;
+    // 车道 → 试件背后接线柱（装在电池板/光探头背盖上，轴 +x；遮光罩装/不装同一位置）：
+    // 先沿车道到试件后方，再在夹槽后方竖直升高、同时把 z 从车道横移到目标柱位，最后沿 −x 插进柱端
+    // 红线柱在 z=-0.020（更靠后）且升段 x 更大，黑线升段靠前 —— 两根线在柱后不交叉
+    const backX = (t, xBias = 0) => t.x + (t.z < 0 ? 0.090 : 0.062) + xBias;
     const backTail = (t, lane, xBias = 0) => {
       const f = (k) => lane + (t.z - lane) * k;
-      const xEnd = t.x + (t.z < 0 ? 0.040 : 0.026) + xBias;
-      const xr = Math.max(backX(t, lane, xBias), xEnd + 0.004);
+      const xr = Math.max(backX(t, xBias), t.x + 0.056);
       return [
-        V3(xr, 0.044, lane),
-        V3(xr, 0.104, f(0.34)),
-        V3(xEnd + 0.006, 0.150, f(0.86)),
-        V3(xEnd, 0.166, t.z),
-        V3(t.x + 0.014, t.y - 0.005, t.z),
+        V3(xr, 0.040, lane),
+        V3(xr + 0.003, 0.100, f(0.42)),
+        V3(xr, 0.170, f(0.88)),
+        V3(xr - 0.004, t.y + 0.003, t.z),
+        V3(t.x + 0.024, t.y, t.z),
+        V3(t.x + 0.008, t.y, t.z),
         t.clone(),
       ];
     };
-    const laneEndX = (t, lane, xBias = 0) => Math.max(backX(t, lane, xBias), t.x + (t.z < 0 ? 0.040 : 0.026) + xBias + 0.004);
+    const laneEndX = (t, xBias = 0) => Math.max(backX(t, xBias), t.x + 0.056);
     // 沿桌面车道补控制点（每次最多 0.24 m，保证长线贴着桌面走）
     const laneRun = (pts, xEnd, lane) => {
       const x0 = pts[pts.length - 1].x;
       const d = xEnd - x0;
       if (Math.abs(d) < 0.004) return;
-      const n = Math.max(1, Math.min(5, Math.round(Math.abs(d) / 0.24)));
+      // 每段 ≤ 0.14 m：紧接拐点也马上回到直线车道，避免 CatmullRom 在长直段上因入口斜率继续外鼓
+      const n = Math.max(1, Math.min(8, Math.ceil(Math.abs(d) / 0.14)));
       for (let i = 1; i <= n; i++) pts.push(V3(x0 + d * (i / n), REST, lane));
     };
     // 控制台插孔 → 电池背后接线柱
@@ -934,7 +957,7 @@ export class SolarBench {
       const t = T(which);
       const pts = consoleOut(a, lane, dx, apron);
       toLane(pts, lane);
-      laneRun(pts, laneEndX(t, lane, xBias), lane);
+      laneRun(pts, laneEndX(t, xBias), lane);
       for (const p of backTail(t, lane, xBias)) pts.push(p);
       return pts;
     };
@@ -976,7 +999,7 @@ export class SolarBench {
       const b = LJ[which];
       const t = T(toWhich);
       const pts = fromLoadHead(b, lane, xShift);
-      laneRun(pts, laneEndX(t, lane, xBias), lane);
+      laneRun(pts, laneEndX(t, xBias), lane);
       for (const p of backTail(t, lane, xBias)) pts.push(p);
       return pts;
     };
