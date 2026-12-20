@@ -220,21 +220,21 @@ export class SolarBench {
     const g = new THREE.Group();
     this.scene.add(g);
     const black = this._std(0x181c20, 0.56, 0.32);
-    // 导轨缩短：左端 -0.555（光源底座下），右端 +0.095（55 cm 刻线后留 4.5 cm 余量）
-    const len = 0.650, cx = -0.230;
+    // 导轨：左端 -0.555（光源底座下），右端 +0.155（55 cm 刻线后留 10.5 cm 余量，刻度范围不变）
+    const len = 0.710, cx = -0.200;
     const body = this._box(len, RAIL_TOP, 0.118, black);
     body.position.set(cx, RAIL_TOP / 2, 0);
     this._edges(body, 0x05080a, 0.6);
     g.add(body);
-    // 中央滑槽（随导轨缩短）
-    const groove = this._box(0.590, 0.003, 0.020, this._std(0x05070a, 0.9, 0.15));
-    groove.position.set(-0.225, RAIL_TOP + 0.0006, 0);
+    // 中央滑槽（随导轨长度，两端各让 3 cm）
+    const groove = this._box(0.650, 0.003, 0.020, this._std(0x05070a, 0.9, 0.15));
+    groove.position.set(-0.200, RAIL_TOP + 0.0006, 0);
     groove.castShadow = false;
     g.add(groove);
     // 滑槽两侧的细亮边（铝合金导轨唇）
     for (const sz of [-0.013, 0.013]) {
-      const lip = this._box(0.590, 0.002, 0.002, this._std(0x4a545c, 0.4, 0.55));
-      lip.position.set(-0.225, RAIL_TOP + 0.0015, sz);
+      const lip = this._box(0.650, 0.002, 0.002, this._std(0x4a545c, 0.4, 0.55));
+      lip.position.set(-0.200, RAIL_TOP + 0.0015, sz);
       lip.castShadow = false;
       g.add(lip);
     }
@@ -247,7 +247,7 @@ export class SolarBench {
     ruler.material.depthWrite = false;
     g.add(ruler);
     // 导轨脚垫
-    for (const fx of [-0.50, -0.225, 0.050]) for (const fz of [-0.042, 0.042]) {
+    for (const fx of [-0.50, -0.200, 0.115]) for (const fz of [-0.042, 0.042]) {
       const foot = this._cyl(0.010, 0.012, 0.007, this._std(0x0c0f12, 0.9, 0), 'y', 16);
       foot.position.set(fx, -0.001, fz);
       g.add(foot);
