@@ -83,7 +83,8 @@
 
 | 方式 | 适用场景 | 怎么做 |
 |---|---|---|
-| **双击 `offline.html`** | 发给学生、断网机房、U 盘分发 | 打开任意实验目录，双击 `offline.html` |
+| **双击 `index-offline.html`** | 一次分发整套实验（断网机房、U 盘） | 双击仓库根目录的 `index-offline.html`，卡片直接指向各实验的 `offline.html` |
+| **双击单个 `offline.html`** | 只发某一个实验 | 打开任意实验目录，双击 `offline.html` |
 | **本地服务器** | 开发调试（改完源码立刻可见） | `cd zeeman-textbook && node serve.mjs 5219`，浏览器开 `http://127.0.0.1:5219` |
 | **任意静态服务器** | 部署到自己的站点 | 整个目录上传，访问 `http://你的站点/zeeman-textbook/` |
 
@@ -130,6 +131,8 @@ cpe/
 │   ├── build-offline.mjs         生成 offline.html
 │   └── README.md                 该实验的物理模型、参数、实现要点
 ├── lcd/  michelson/  ...         其余 25 个实验，结构相同
+├── index.html                    在线版索引（链到各实验 index.html，走 http）
+├── index-offline.html            离线版索引（链到各实验 offline.html，可 file:// 双击）
 ├── docs/                         仓库预览图
 ├── LICENSE                       MIT
 └── README.md

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>大学物理虚拟仿真实验 · 离线单文件版 · 27 个可交互实验</title>
+<meta name="description" content="27 个大学物理虚拟仿真实验的离线单文件入口：直接打开各实验的 offline.html，无需服务器、无需联网。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M5 24C9 24 9 8 14 8s5 16 9 16' fill='none' stroke='%2353ffc4' stroke-width='1.8'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #070c11;
+    --panel: #0e161d;
+    --panel-2: #131e26;
+    --line: #1e2c36;
+    --line-soft: #17232c;
+    --txt-0: #eaf4fa;
+    --txt-1: #b9cbd6;
+    --txt-2: #7b8f9c;
+    --cyan: #35d6ff;
+    --mint: #53ffc4;
+    --amber: #ffd166;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(ellipse 70% 50% at 50% -8%, #12222e 0%, transparent 62%),
+      var(--bg);
+    color: var(--txt-1);
+    font: 14px/1.7 -apple-system, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 0 20px 64px;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  header { padding: 56px 0 30px; }
+  .kicker {
+    font: 600 11px/1 var(--mono); letter-spacing: 2.4px; text-transform: uppercase;
+    color: var(--cyan); opacity: .9;
+  }
+  h1 {
+    margin: 14px 0 10px; font-size: clamp(26px, 4.2vw, 40px); line-height: 1.25;
+    color: var(--txt-0); font-weight: 700; letter-spacing: .5px;
+  }
+  .lead { margin: 0; max-width: 62ch; color: var(--txt-1); font-size: 15px; }
+  .lead b { color: var(--txt-0); font-weight: 600; }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip {
+    font: 500 11px/1 var(--mono); letter-spacing: .6px;
+    padding: 7px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--txt-1);
+  }
+  .chip.on { border-color: rgba(83,255,196,.4); color: var(--mint); }
+
+  .grid {
+    display: grid; gap: 14px; margin-top: 34px;
+    grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+  }
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: 8px;
+    padding: 18px 18px 16px; border-radius: 12px;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line);
+    transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    min-height: 148px;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(53,214,255,.45);
+    box-shadow: 0 14px 36px rgba(0,0,0,.55), 0 0 0 1px rgba(53,214,255,.18) inset;
+  }
+  .card .no {
+    font: 600 11px/1 var(--mono); letter-spacing: 1.6px; color: var(--txt-2);
+  }
+  .card h2 {
+    margin: 0; font-size: 15.5px; line-height: 1.4; color: var(--txt-0); font-weight: 600;
+  }
+  .card p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--txt-2); }
+  .card .foot {
+    margin-top: auto; padding-top: 10px; display: flex; align-items: center; gap: 8px;
+    font: 500 10.5px/1 var(--mono); color: var(--txt-2);
+  }
+  .tag {
+    padding: 4px 7px; border-radius: 4px; border: 1px solid var(--line-soft);
+    background: rgba(255,255,255,.02); letter-spacing: .4px;
+  }
+  .tag.book { border-color: rgba(255,209,102,.34); color: var(--amber); }
+  .card .go {
+    margin-left: auto; font-size: 15px; line-height: 1;
+    color: var(--cyan); opacity: .62; transition: opacity .16s, transform .16s;
+  }
+  .card:hover .go { opacity: 1; transform: translateX(3px); }
+
+  footer {
+    margin-top: 46px; padding-top: 22px; border-top: 1px solid var(--line-soft);
+    display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: baseline;
+    font-size: 12.5px; color: var(--txt-2);
+  }
+  footer a { color: var(--cyan); border-bottom: 1px solid rgba(53,214,255,.28); }
+  footer code { font: 12px var(--mono); color: var(--txt-1); }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f2f7fa; --panel: #ffffff; --panel-2: #fbfdff;
+      --line: #d5e2ea; --line-soft: #e4edf3;
+      --txt-0: #0f2027; --txt-1: #2c4451; --txt-2: #5d7787;
+      --cyan: #0a7fa3; --mint: #0c8a62; --amber: #a5691f;
+    }
+    body {
+      background: radial-gradient(ellipse 70% 50% at 50% -8%, #ffffff 0%, transparent 60%), var(--bg);
+    }
+    .card { box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 4px 16px rgba(31,72,96,.06); }
+    .card:hover { box-shadow: 0 14px 30px rgba(31,72,96,.14); }
+    .tag { background: rgba(10,127,163,.05); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">College Physics · Virtual Lab · Offline</div>
+    <h1>大学物理虚拟仿真实验</h1>
+    <p class="lead">
+      27 个能在浏览器里<b>做完</b>的大学物理实验，这里是<b>离线单文件版</b>：每个卡片直接打开对应实验的 <b>offline.html</b>（HTML、CSS、JS 与三维资源全部内联在一个文件里），双击即可运行，不依赖服务器和网络。
+    </p>
+    <div class="meta">
+      <span class="chip on">27 个实验</span>
+      <span class="chip">离线单文件 · offline.html</span>
+      <span class="chip">无需服务器 · 无需联网</span>
+      <span class="chip">MIT</span>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <a class="card" href="./franck-hertz/offline.html">
+      <span class="no">1</span>
+      <h2>夫兰克—赫兹实验</h2>
+      <p>氩管 I–U 曲线 6 个峰谷，逐差法测第一激发电位 13.1 V；改灯丝与拒斥电压看峰高、谷深。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./helmholtz/offline.html">
+      <span class="no">2</span>
+      <h2>亥姆霍兹线圈磁场的测量</h2>
+      <p>霍尔探头逐点测绘轴线与径向磁场，验证叠加原理与匀强区。</p>
+      <span class="foot"><span class="tag">电磁</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./lcd/offline.html">
+      <span class="no">3</span>
+      <h2>液晶电光效应综合实验</h2>
+      <p>T–V 曲线、阈值与关断电压、视角特性、10×10 点阵显示。</p>
+      <span class="foot"><span class="tag">光学</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./meter/offline.html">
+      <span class="no">4</span>
+      <h2>电表的改装与校准</h2>
+      <p>替代法测表头内阻；改装成电流表、电压表、欧姆表并逐点校准。</p>
+      <span class="foot"><span class="tag">电学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./michelson/offline.html">
+      <span class="no">5</span>
+      <h2>迈克尔逊干涉仪</h2>
+      <p>调出等倾圆环，数环测波长差，观察白光彩色条纹。</p>
+      <span class="foot"><span class="tag">光学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./newton-rings/offline.html">
+      <span class="no">6</span>
+      <h2>牛顿环 · 等厚干涉</h2>
+      <p>读数显微镜压左右切线测环径，D² = 4λRk + b 求曲率半径。</p>
+      <span class="foot"><span class="tag">光学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./nmr/offline.html">
+      <span class="no">7</span>
+      <h2>核磁共振 · 连续波与自旋回波</h2>
+      <p>扫频找共振；场不均匀主导线宽，必须靠回波测 T₂*。</p>
+      <span class="foot"><span class="tag">近代</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./nmr-textbook/offline.html">
+      <span class="no">8</span>
+      <h2>核磁共振 · 扫场法</h2>
+      <p>50 Hz 正弦扫场，Y-T 双峰判据，测扫场幅度与线宽。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./omr/offline.html">
+      <span class="no">9</span>
+      <h2>光磁共振 · 光抽运</h2>
+      <p>地磁补偿、磁共振信号，扫电流拟合 g 因子。</p>
+      <span class="foot"><span class="tag">近代</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./omr-reverse/offline.html">
+      <span class="no">10</span>
+      <h2>光磁共振 · 正反场法</h2>
+      <p>三角波扫场，87/85 双峰，两张表分别求 g_F 与水平场。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./photoelectric/offline.html">
+      <span class="no">11</span>
+      <h2>光电效应法测普朗克常量</h2>
+      <p>汞灯五条谱线 + 滤光片；找 I–U 曲线的拐点定截止电压，U_S–ν 直线斜率求 h。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./millikan/offline.html">
+      <span class="no">12</span>
+      <h2>密立根油滴实验</h2>
+      <p>三维仪器：左侧薄显示器显示 CCD 暗场视野（分划板 + 油滴），右侧台座上集成喷雾器、显微镜、油滴盒与一排按钮；平衡油滴测 U 与 t，q/e 取整验证基本电荷 e。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./polarization/offline.html">
+      <span class="no">13</span>
+      <h2>偏振光的研究</h2>
+      <p>马吕斯定律、布儒斯特角测折射率、椭圆偏振与圆偏振。</p>
+      <span class="foot"><span class="tag">光学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./sound-speed/offline.html">
+      <span class="no">14</span>
+      <h2>声速的测量</h2>
+      <p>驻波法（共振干涉）与相位法，双踪示波器配合读数。</p>
+      <span class="foot"><span class="tag">声学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./spectrometer-textbook/offline.html">
+      <span class="no">15</span>
+      <h2>分光仪的调整及三棱镜顶角的测量</h2>
+      <p>双游标四读数；平行光法与自准法；结果写成 A = Ā ± σ。</p>
+      <span class="foot"><span class="tag">光学</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./string-vibration/offline.html">
+      <span class="no">16</span>
+      <h2>弦音振动的研究</h2>
+      <p>弦长、张力、线密度如何决定驻波与音高（可听）。</p>
+      <span class="foot"><span class="tag">声学</span><span class="go">→</span></span>
+    </a>
+
+
+
+    <a class="card" href="./surface-tension/offline.html">
+      <span class="no">17</span>
+      <h2>液体表面张力系数的测量</h2>
+      <p>拉脱法，吊环是薄壁圆筒，F = αL。</p>
+      <span class="foot"><span class="tag">力学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./torsion-pendulum/offline.html">
+      <span class="no">18</span>
+      <h2>扭摆法测转动惯量</h2>
+      <p>涡卷弹簧的扭转振动；标定 K 后测圆盘、圆柱、圆筒、球的转动惯量，两滑块验证平行轴定理。</p>
+      <span class="foot"><span class="tag">力学</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./work-function/offline.html">
+      <span class="no">19</span>
+      <h2>金属钨的逸出功</h2>
+      <p>理想二极管里加热钨丝，测 5 个温度 × 6 个阳极电压的发射电流；里查逊直线求逸出功 4.54 eV。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./zeeman/offline.html">
+      <span class="no">20</span>
+      <h2>塞曼效应 · 法布里–珀罗</h2>
+      <p>9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比。</p>
+      <span class="foot"><span class="tag">近代</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./zeeman-textbook/offline.html">
+      <span class="no">21</span>
+      <h2>塞曼效应 · 测微目镜法</h2>
+      <p>永磁铁 1.042 T；压左右切线，21 圈 42 个读数；自动演算。</p>
+      <span class="foot"><span class="tag">近代</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./youngs-modulus/offline.html">
+      <span class="no">22</span>
+      <h2>拉伸法测金属丝的杨氏模量</h2>
+      <p>光杠杆把 0.17 mm 的微小伸长放大成 5.8 mm 的标尺位移；俯仰调到 +0.0 mm 才解锁调焦手轮，加/减力各 8 点，逐差法处理数据，E ≈ 202 GPa。</p>
+      <span class="foot"><span class="tag">力学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./specific-heat/offline.html">
+      <span class="no">23</span>
+      <h2>用冷却法测金属的比热容</h2>
+      <p>加热仪（手轮升降）+ 防风筒 + 铜-康铜热电偶（冷端 0 ℃ 冰水）+ 数字测试仪；样品台上默认只有一根热电偶针，放入同体积铜/铁/铝样品后加热（目标温度 120~140 ℃ 可调），测热电势 4.20→4.00 mV 的 Δt，实测铁 458、铝 968 J/(kg·K)。</p>
+      <span class="foot"><span class="tag">热学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./bohr/offline.html">
+      <span class="no">24</span>
+      <h2>波尔共振的研究</h2>
+      <p>φ300 摆轮 + 蜗卷弹簧 + 阻尼线圈 + 偏心轮驱动；自由振动测 β₀、阻尼作 β–I 抛物线、扫频作幅频/相频、拍频看双峰。</p>
+      <span class="foot"><span class="tag">振动与波</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./fubai/offline.html">
+      <span class="no">25</span>
+      <h2>复摆的研究</h2>
+      <p>带孔摆杆挂在三角形刀口上，改变悬点 h 测周期 T：T–h 曲线、T²h–h² 直线拟合求 g 与 R<sub>G</sub>、共轭性求 g。</p>
+      <span class="foot"><span class="tag">振动与波</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./length-measurement/offline.html">
+      <span class="no">26</span>
+      <h2>长度测量</h2>
+      <p>米尺（1 mm）、游标卡尺（0.02 mm）、螺旋测微器（0.01 mm）：放大刻线窗练读数，判题同时看有效数字。</p>
+      <span class="foot"><span class="tag">力学</span><span class="go">→</span></span>
+    </a>
+
+    <a class="card" href="./solar-cell/offline.html">
+      <span class="no">27</span>
+      <h2>太阳能电池特性实验</h2>
+      <p>暗伏安特性、光强关系（P–d、I<sub>sc</sub>–P、V<sub>oc</sub>–ln P）、输出特性（I–V / P–V）；单晶硅 / 多晶硅 / 非晶硅三种组件的 FF 与 η 对比。</p>
+      <span class="foot"><span class="tag">光学</span><span class="tag book">匹配自用教材</span><span class="go">→</span></span>
+    </a>
+
+  </main>
+
+  <footer>
+    <span>源码与说明：<a href="https://github.com/sunvensun/cpe">GitHub · sunvensun/cpe</a></span>
+    <span>在线版入口：<a href="./index.html">index.html</a></span>
+    <span>离线版由 <code>node build-offline.mjs</code> 生成</span>
+    <span>许可：MIT</span>
+  </footer>
+
+</div>
+</body>
+</html>
