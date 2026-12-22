@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>多普勒效应的研究与应用 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Cpath d='M6 16h20' stroke='%2335d6ff' stroke-width='1.3' opacity='.55'/%3E%3Cpath d='M10 10c3 3.6 3 8.4 0 12M15 7c4.6 5.2 4.6 12.8 0 18M21 10c3 3.6 3 8.4 0 12' fill='none' stroke='%2353ffc4' stroke-width='1.8'/%3E%3Ccircle cx='28' cy='16' r='2' fill='%23ffd166'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <path d="M6 16h20" stroke="currentColor" stroke-width="1.3" opacity="0.5"/>
+        <path d="M10 10c3 3.6 3 8.4 0 12M15 7c4.6 5.2 4.6 12.8 0 18M21 10c3 3.6 3 8.4 0 12" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <circle cx="28" cy="16" r="2" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>多普勒效应的研究与应用</h1>
+      <p>Reflected Ultrasonic Doppler · 测声速 · 超声测速 · 速度曲线 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn is-active" data-exp="speed"><span class="num">01</span>测声速</button>
+    <button class="exp-btn" data-exp="speed2"><span class="num">02</span>超声测速</button>
+    <button class="exp-btn" data-exp="curve"><span class="num">03</span>速度曲线</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>测声速 · 电机与测量</span>
+      <span class="panel-tag">DPL-40</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ───────── 01 测声速 ───────── -->
+      <div class="exp-pane is-active" data-exp-pane="speed">
+        <section class="ctrl-group">
+          <div class="group-title">① 电机转速（20 % ~ 80 %）</div>
+          <div class="seg-meter pct-bar" data-seg="pct" role="radiogroup" aria-label="电机转速">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-pct="20">20</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-pct="30">30</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-pct="40">40</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-pct="50">50</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-pct="60">60</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-pct="70">70</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-pct="80">80</button>
+          </div>
+          <div class="judge" data-judge="pct">40 % · 名义速率 0.400 m/s</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 运动方向</div>
+          <div class="btn-row dir-row">
+            <button class="btn btn-toggle is-on" data-dir="1">靠近探头 →</button>
+            <button class="btn btn-toggle" data-dir="-1">← 远离探头</button>
+          </div>
+          <p class="note">探头固定在导轨右端。靠近 = 从左限位驶向右限位；远离 = 从右限位回到左限位。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 测量</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="run">开始测量</button>
+            <button class="btn btn-ghost" data-action="batch6">自动测本档 6 次</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="batchall">自动完成实验一</button>
+            <button class="btn btn-ghost" data-action="home">复位</button>
+          </div>
+          <div class="judge" data-judge="runstat">…</div>
+          <p class="note">每档 20 %~80 %、靠近 / 远离<b>各测 6 次</b>；频差由主机自动计数，速度由中间光电门给出。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">④ 环境温度</div>
+          <div class="ctrl">
+            <label><span class="ctrl-name">温度计读数</span><span class="ctrl-val"><b data-val="temp">22.0</b> ℃</span></label>
+            <input type="range" class="slider-amber" data-slider="temp" min="16" max="30" step="0.5" value="22" />
+          </div>
+          <div class="judge" data-judge="utheory">u理论 = 344.5 m/s</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="btn-row"><button class="btn btn-ghost" data-action="clearall">清空全部数据</button></div>
+        </section>
+      </div>
+
+      <!-- ───────── 02 超声测速 ───────── -->
+      <div class="exp-pane" data-exp-pane="speed2">
+        <section class="ctrl-group">
+          <div class="group-title">① 速度预设</div>
+          <div class="seg-meter preset-bar" data-seg="preset" role="radiogroup" aria-label="速度预设">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-preset="0">速度1·30%</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-preset="1">速度2·50%</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-preset="2">速度3·70%</button>
+          </div>
+          <p class="note">先由主机测出频差 Δf，再代入实验一测得的声速：<b>v = k·u</b>（靠近）或 <b>v = k′·u</b>（远离），与光电门速度比较。</p>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">② 运动方向</div>
+          <div class="btn-row dir-row">
+            <button class="btn btn-toggle is-on" data-dir="1">靠近探头 →</button>
+            <button class="btn btn-toggle" data-dir="-1">← 远离探头</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="group-title">③ 测量</div>
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="run">开始测量</button>
+            <button class="btn btn-ghost" data-action="batch6">自动测本档 6 次</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-ghost" data-action="home">复位</button>
+            <button class="btn btn-ghost" data-action="clear2">清空实验二</button>
+          </div>
+          <div class="judge" data-judge="runstat2">…</div>
+          <div class="judge" data-judge="uavail">…</div>
+        </section>
+      </div>
+
+      <!-- ───────── 03 速度曲线 ───────── -->
+      <div class="exp-pane" data-exp-pane="curve">
+        <section class="ctrl-group">
+          <div class="group-title">① 运动模式</div>
+          <div class="seg-meter mode-bar" data-seg="cmode" role="radiogroup" aria-label="运动模式">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-cmode="uniform">匀速运动</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-cmode="accel">匀加速运动</button>
+          </div>
+        </section>
+
+        <section class="ctrl-group" data-cgrp="uniform">
+          <div class="group-title">② 电机转速</div>
+          <div class="seg-meter pct-bar" data-seg="cpct" role="radiogroup" aria-label="匀速转速">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-cpct="20">20</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-cpct="30">30</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-cpct="40">40</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-cpct="50">50</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-cpct="60">60</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-cpct="70">70</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-cpct="80">80</button>
+          </div>
+          <div class="judge" data-judge="cuniform">…</div>
+        </section>
+
+        <section class="ctrl-group" data-cgrp="accel">
+          <div class="group-title">② 初速度（20 % ~ 50 %）</div>
+          <div class="seg-meter v0-bar" data-seg="v0" role="radiogroup" aria-label="初速度">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-v0="20">20</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-v0="30">30</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-v0="40">40</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-v0="50">50</button>
+          </div>
+          <div class="group-title" style="margin-top:6px">③ 加速度设定（≤ 5 %）</div>
+          <div class="seg-meter acc-bar" data-seg="acc" role="radiogroup" aria-label="加速度设定">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-acc="1">1</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-acc="2">2</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-acc="3">3</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-acc="4">4</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-acc="5">5</button>
+          </div>
+          <div class="judge" data-judge="caccel">…</div>
+        </section>
+
+        <section class="ctrl-group">
+          <div class="btn-row">
+            <button class="btn btn-primary" data-action="draw">开始绘制</button>
+            <button class="btn btn-ghost" data-action="stop">停止</button>
+            <button class="btn btn-ghost" data-action="home">复位</button>
+          </div>
+          <div class="judge" data-judge="cstat">…</div>
+          <p class="note">这一项只通过显示界面观察小车的匀速 / 匀加速过程，<b>不记录、不处理数据</b>。</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>实验 01 · 多普勒效应验证（测声速）</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="console">主机</button>
+      <button class="chip" data-view="rail">导轨</button>
+      <button class="chip" data-view="head">探头</button>
+    </div>
+
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>电机转速</td><td class="mono"><b data-t="rd-pct">40</b> <i>%</i></td></tr>
+            <tr><td>运动方向</td><td class="mono"><b data-t="rd-dir">靠近</b></td></tr>
+            <tr><td>小车位置</td><td class="mono"><b data-t="rd-x">0</b> <i>mm</i></td></tr>
+            <tr><td>频差 Δf</td><td class="mono"><b data-t="rd-df">—</b> <i>Hz</i></td></tr>
+            <tr><td>光电门速度</td><td class="mono"><b data-t="rd-v">—</b> <i>m/s</i></td></tr>
+            <tr><td>归一化频移</td><td class="mono"><b data-t="rd-k">—</b></td></tr>
+            <tr><td>u 理论</td><td class="mono"><b data-t="rd-u">344.5</b> <i>m/s</i></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <div class="tab-pane is-active" data-pane="data">
+
+        <!-- ── 01 测声速 ── -->
+        <div class="exp-pane is-active" data-exp-pane="speed">
+          <section class="card">
+            <h3>当前状态</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>转速 / 方向</td><td class="mono"><b data-t="st-set">40 % 靠近</b></td></tr>
+                <tr><td>本档已测（近 / 远）</td><td class="mono"><b data-t="st-cur">0 / 0</b></td></tr>
+                <tr><td>全实验进度</td><td class="mono"><b data-t="st-prog">0 / 84</b></td></tr>
+                <tr><td>环境温度 t</td><td class="mono"><b data-t="st-temp">22.0</b> ℃</td></tr>
+                <tr><td>u 理论</td><td class="mono"><b data-t="st-uth">344.5</b> m/s</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">每档转速 × 2 个方向 × 6 次 = 84 趟；一趟只记一组 (Δf, v)。</p>
+          </section>
+
+          <section class="card">
+            <h3>表 1 靠近 · 6 次平均 <span class="badge" data-t="t1-badge">0 / 7</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact five-table">
+                <thead><tr><th>转速</th><th>n</th><th>Δf̄ / Hz</th><th>v̄ / m·s⁻¹</th><th>k̄</th></tr></thead>
+                <tbody data-rows="t1n"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>表 1′ 远离 · 6 次平均 <span class="badge amber" data-t="t1f-badge">0 / 7</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact five-table">
+                <thead><tr><th>转速</th><th>n</th><th>Δf̄ / Hz</th><th>v̄ / m·s⁻¹</th><th>k′̄</th></tr></thead>
+                <tbody data-rows="t1f"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              k = Δf/(2f₀+Δf)（靠近），k′ = Δf/(2f₀−Δf)（远离），f₀ = 40 kHz。
+              所以 k &gt; k′：同样的速度，远离时频差小一点。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>拟合：斜率就是声速 u</h3>
+            <table class="dtable compact five-table fit-table">
+              <thead><tr><th>直线</th><th>u / m·s⁻¹</th><th>截距</th><th>R²</th><th>误差</th></tr></thead>
+              <tbody data-rows="fits"></tbody>
+            </table>
+            <p class="mnote" data-t="fit-note">以 k̄（k′̄）为横轴、v̄ 为纵轴作直线：v = k·u，斜率即声速 u；与同温度下的理论声速比较。</p>
+          </section>
+
+          <section class="card prose">
+            <h3>怎么算的</h3>
+            <p class="inline-eq">v = k·u（靠近）　v = k′·u（远离）</p>
+            <p>
+              v 与 k 成正比、比例系数就是声速 u（v = k·u）。以 <b>k 为横轴、v 为纵轴</b>作图，
+              得到过原点的直线，斜率即声速 u。测出 7 档转速的 k 与 v，拟合斜率即得 u；再用
+              <b>u = 331.45·√(1 + t/273.15)</b> 算出该温度下的理论值对比。
+            </p>
+          </section>
+        </div>
+
+        <!-- ── 02 超声测速 ── -->
+        <div class="exp-pane" data-exp-pane="speed2">
+          <section class="card">
+            <h3>采用声速 u <span class="badge" data-t="u2-badge">未测得</span></h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>实验一拟合 u</td><td class="mono"><b data-t="s2-u">—</b> m/s</td></tr>
+                <tr><td>u 理论（当前温度）</td><td class="mono"><b data-t="s2-uth">344.5</b> m/s</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              v = k·u（靠近）或 k′·u（远离）。u 取实验一两条拟合直线斜率的平均。
+            </p>
+          </section>
+
+          <section class="card">
+            <h3>表 2 超声测速 <span class="badge" data-t="t2-badge">0 / 6</span></h3>
+            <div class="scroll-table">
+              <table class="dtable compact six-table">
+                <thead><tr><th>预设</th><th>方向</th><th>Δf̄ / Hz</th><th>v = k·u</th><th>v门 / m·s⁻¹</th><th>误差</th></tr></thead>
+                <tbody data-rows="t2"></tbody>
+              </table>
+            </div>
+            <p class="mnote">
+              每行是 6 次平均：v = k̄·u 是用多普勒频差算出的速度，v门 是光电门参考值，误差 = |v − v门|/v门。
+            </p>
+          </section>
+
+          <section class="card prose">
+            <h3>只测频差，也能测速</h3>
+            <p>
+              雷达测速仪、多普勒声呐、超声"彩超"都是这个思路：发射频率已知、声速已知，
+              只要测出回波的频差，就能反推出目标的速度。这一部分故意<b>不用</b>光电门的速度，
+              只用频差和实验一的 u。
+            </p>
+          </section>
+        </div>
+
+        <!-- ── 03 速度曲线 ── -->
+        <div class="exp-pane" data-exp-pane="curve">
+          <section class="card">
+            <h3>最近一次绘制</h3>
+            <table class="dtable compact">
+              <tbody>
+                <tr><td>模式</td><td class="mono"><b data-t="c-mode">—</b></td></tr>
+                <tr><td>设定</td><td class="mono"><b data-t="c-set">—</b></td></tr>
+                <tr><td>行程时间</td><td class="mono"><b data-t="c-dur">—</b> s</td></tr>
+                <tr><td>末速度</td><td class="mono"><b data-t="c-vend">—</b> m/s</td></tr>
+                <tr><td>采样点</td><td class="mono"><b data-t="c-pts">0</b> 个</td></tr>
+              </tbody>
+            </table>
+            <p class="mnote">
+              匀速：v 恒定；匀加速：v = v₀ + a·t，a = 设定 % × 0.05 m/s²。
+              这一项只观察，不记数据、不参与拟合。
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3><span data-chart-title>k – v</span></h3>
+          <div class="chart-legend" data-chart-legend hidden></div>
+          <div class="chart-box"><canvas data-chart="main"></canvas></div>
+          <p class="mnote" data-chart-note>
+            还没有数据：先在 01 里测几趟，再回来看 k–v 图。
+          </p>
+        </section>
+        <section class="card prose">
+          <h3>怎么读这张图</h3>
+          <p data-chart-howto>
+            横轴 k、纵轴 v：斜率就是声速 u。
+          </p>
+        </section>
+      </div>
+
+      <div class="tab-pane" data-pane="theory">
+        <section class="card prose">
+          <h3>多普勒效应</h3>
+          <p>
+            波源和接收器之间有相对运动时，接收到的频率与波源发出的频率不同 —— 这就是多普勒效应。
+            声波、超声波、电磁波都有；交通测速雷达、多普勒声呐、医院"彩超"都是它的应用。
+          </p>
+          <p>
+            设声速 u、发射频率 f₀。波源不动、观察者以 v 迎着波运动时，接收频率为
+            f₀(u+v)/u；观察者不动、波源以 v 迎向观察者时，为 f₀·u/(u−v)。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>反射式：频移为什么翻倍</h3>
+          <p>
+            本仪器发射、接收换能器都固定在导轨右端，运动的是小车上的铝板。分两步看：
+          </p>
+          <p class="inline-eq">① 铝板作"运动接收器"：f₁ = f₀·(u+v)/u</p>
+          <p class="inline-eq">② 铝板作"运动声源"：f = f₁·u/(u−v)</p>
+          <p>
+            两式相乘，靠近时 f = f₀(u+v)/(u−v)，远离时把 v 换成 −v 得 f = f₀(u−v)/(u+v)。
+            于是频差
+          </p>
+          <p class="inline-eq">靠近：Δf = 2f₀v/(u−v)　远离：Δf = 2f₀v/(u+v)</p>
+          <p class="note">去程和回程各贡献一次多普勒频移，所以是"翻倍"的。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>仪器只显示标量 Δf：定义 k</h3>
+          <p>
+            仪器电路里 Δf 恒为正，分不清是靠近还是远离，于是按方向反解速度：
+          </p>
+          <p class="inline-eq">靠近：v = k·u，k = Δf/(2f₀+Δf)</p>
+          <p class="inline-eq">远离：v = k′·u，k′ = Δf/(2f₀−Δf)</p>
+          <p>
+            以 k（k′）为横轴、v 为纵轴作图，k–v 图、k′–v 图都应是过原点的直线，<b>斜率即声速 u</b>。
+            这就是实验一"用多普勒效应测声速"的依据；反过来，把实验一测得的 u 代回去，
+            用 k 求 v，就是实验二的"超声测速"。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>声速的理论值</h3>
+          <p class="inline-eq">u = 331.45·√(1 + t/273.15)　（m/s）</p>
+          <p>
+            331.45 m/s 是 0 ℃ 时空气中的声速，t 是环境温度（℃）。温度越高、声速越大：
+            每升高 1 ℃，声速约增加 0.6 m/s。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>光电门测速（参考值）</h3>
+          <p>
+            挡光片宽 1.2 cm，固定在小车上。它经过光电门时遮断红外光两次，
+            仪器记下两个上升沿的时差 Δt，<b>v = 0.012 / Δt</b>。
+          </p>
+          <p>
+            计时分辨率 1 µs：v = 0.2 m/s 时 Δt = 60 ms，相对误差不到 0.01 %，
+            所以光电门的速度可以当作参考值，用来检验多普勒测速。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>实验步骤</h3>
+          <p>1. 按「复位」，小车停到左限位；温度计读数记入环境温度。</p>
+          <p>2. 主菜单选「多普勒效应验证（声速测定）」→ 设电机转速 20 % → 方向选「靠近」→ 开始测量 → 确认「是」。小车驶向右限位，记录频差 Δf 与光电门速度 v。</p>
+          <p>3. 同一转速再选"远离"测 6 次、靠近测 6 次；转速每加 10 % 重复，直到 80 %。</p>
+          <p>4. 以 k（k′）为横轴、v 为纵轴作 k–v、k′–v 直线，取斜率求声速 u，与同温度的理论值比较。</p>
+          <p>5. 实验二：用实验一的 u 与测得的 Δf 算 v = k·u / k′·u，与光电门速度比较。</p>
+          <p>6. 实验三：主菜单选「绘制速度曲线」，观察匀速 / 匀加速的 v–t 曲线。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>思考题</h3>
+          <p>1. 若发射换能器固定在导轨上、接收换能器装在小车上运动，|Δf| 与 v 的关系是什么？与反射式差多少？</p>
+          <p>2. 本实验误差的主要来源有哪些？（提示：频差 1 Hz 计数、温度、挡光片宽度、速度起伏、铝板是否正对探头……）</p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>1. 电机转速只能在 20 %~80 % 之间设置，超出范围电机可能不转。</p>
+          <p>2. 匀加速的初速度取 20 %~50 %、加速度不超过 5 %。</p>
+          <p>3. 测量前确认小车在限位、铝板正对探头；不要用手或导线遮挡光路、光电门。</p>
+          <p>4. 环境温度要在实验过程中保持不变（声速随温度变化）。</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<!-- 开屏说明 -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card">
+    <div class="help-eyebrow">实验 · 多普勒效应</div>
+    <h2>多普勒效应的研究与应用 · 实验说明</h2>
+    <p class="sub">40 kHz 超声打到运动小车的铝板上反射回来，测回波的频差，验证多普勒效应并求声速</p>
+    <ol class="help-steps">
+      <li><b>测声速</b><span>—— 电机转速 20 %~80 % 每 10 % 一档，小车"靠近""远离"探头各测 6 次，
+        记 Δf 与光电门速度 v；作 k–v、k′–v 直线，斜率即声速 u，与 u = 331.45√(1+t/273.15) 比较。</span></li>
+      <li><b>超声测速</b><span>—— 用实验一的 u 和测得的 Δf 反求小车速度 v = k·u，与光电门速度对照。</span></li>
+      <li><b>速度曲线</b><span>—— 主界面选「绘制速度曲线」，只看匀速 / 匀加速的 v–t 曲线，不记数据。</span></li>
+    </ol>
+    <div class="help-foot">
+      <span>模型：f₀ = 40 kHz · 挡光片 1.2 cm · 行程 68 cm · 频差分辨 1 Hz · 温度 16~30 ℃</span>
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
