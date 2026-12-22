@@ -75,16 +75,7 @@
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">② 运动方向</div>
-          <div class="btn-row dir-row">
-            <button class="btn btn-toggle is-on" data-dir="1">靠近探头 →</button>
-            <button class="btn btn-toggle" data-dir="-1">← 远离探头</button>
-          </div>
-          <p class="note">探头固定在导轨右端。靠近 = 从左限位驶向右限位；远离 = 从右限位回到左限位。</p>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">③ 测量</div>
+          <div class="group-title">② 测量</div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="run">开始测量</button>
             <button class="btn btn-ghost" data-action="batch6">自动测本档 6 次</button>
@@ -94,11 +85,12 @@
             <button class="btn btn-ghost" data-action="home">复位</button>
           </div>
           <div class="judge" data-judge="runstat">…</div>
+          <p class="note">方向不用预先设：小车先<b>靠近</b>（左 → 右）；停在右限位后按 <b>OK</b> 变<b>远离</b>（右 → 左），再按 <b>OK</b> 又变<b>靠近</b>，循环往复；按<b>返回</b>回到设置改转速。</p>
           <p class="note">每档 20 %~80 %、靠近 / 远离<b>各测 6 次</b>；频差由主机自动计数，速度由中间光电门给出。</p>
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">④ 环境温度</div>
+          <div class="group-title">③ 环境温度</div>
           <div class="ctrl">
             <label><span class="ctrl-name">温度计读数</span><span class="ctrl-val"><b data-val="temp">22.0</b> ℃</span></label>
             <input type="range" class="slider-amber" data-slider="temp" min="16" max="30" step="0.5" value="22" />
@@ -124,15 +116,7 @@
         </section>
 
         <section class="ctrl-group">
-          <div class="group-title">② 运动方向</div>
-          <div class="btn-row dir-row">
-            <button class="btn btn-toggle is-on" data-dir="1">靠近探头 →</button>
-            <button class="btn btn-toggle" data-dir="-1">← 远离探头</button>
-          </div>
-        </section>
-
-        <section class="ctrl-group">
-          <div class="group-title">③ 测量</div>
+          <div class="group-title">② 测量</div>
           <div class="btn-row">
             <button class="btn btn-primary" data-action="run">开始测量</button>
             <button class="btn btn-ghost" data-action="batch6">自动测本档 6 次</button>
@@ -143,6 +127,7 @@
           </div>
           <div class="judge" data-judge="runstat2">…</div>
           <div class="judge" data-judge="uavail">…</div>
+          <p class="note">主机 LCD 默认先<b>靠近</b>（左 → 右），到限位后按 <b>OK</b> 换<b>远离</b>，再按 <b>OK</b> 又回<b>靠近</b>，循环测量；按<b>返回</b>回到设置。</p>
         </section>
       </div>
 
@@ -449,8 +434,8 @@
         <section class="card prose">
           <h3>实验步骤</h3>
           <p>1. 按「复位」，小车停到左限位；温度计读数记入环境温度。</p>
-          <p>2. 主菜单选「多普勒效应验证（声速测定）」→ 设电机转速 20 % → 方向选「靠近」→ 开始测量 → 确认「是」。小车驶向右限位，记录频差 Δf 与光电门速度 v。</p>
-          <p>3. 同一转速再选"远离"测 6 次、靠近测 6 次；转速每加 10 % 重复，直到 80 %。</p>
+          <p>2. 主菜单选「多普勒效应验证（声速测定）」→ 设电机转速 20 % → 选「开始测量」→ 确认「是」。小车先<b>靠近</b>（左 → 右），到右限位停下列出频差 Δf 与光电门速度 v。</p>
+          <p>3. 按 <b>OK</b>，小车掉头<b>远离</b>（右 → 左），到左限位停下列出读数；再按 <b>OK</b> 又<b>靠近</b>，如此循环，同一转速下靠近、远离各测 6 次。按<b>返回</b>回到参数设置，转速加 10 % 重新开始，直到 80 %。</p>
           <p>4. 以 k（k′）为横轴、v 为纵轴作 k–v、k′–v 直线，取斜率求声速 u，与同温度的理论值比较。</p>
           <p>5. 实验二：用实验一的 u 与测得的 Δf 算 v = k·u / k′·u，与光电门速度比较。</p>
           <p>6. 实验三：主菜单选「绘制速度曲线」，观察匀速 / 匀加速的 v–t 曲线。</p>
@@ -482,8 +467,8 @@
     <h2>多普勒效应的研究与应用 · 实验说明</h2>
     <p class="sub">40 kHz 超声打到运动小车的铝板上反射回来，测回波的频差，验证多普勒效应并求声速</p>
     <ol class="help-steps">
-      <li><b>测声速</b><span>—— 电机转速 20 %~80 % 每 10 % 一档，小车"靠近""远离"探头各测 6 次，
-        记 Δf 与光电门速度 v；作 k–v、k′–v 直线，斜率即声速 u，与 u = 331.45√(1+t/273.15) 比较。</span></li>
+      <li><b>测声速</b><span>—— 电机转速 20 %~80 % 每 10 % 一档。主机不设方向菜单：默认先"靠近"，到限位按 OK 换"远离"、再按 OK 又"靠近"，循环往复各测 6 次，
+        记 Δf 与光电门速度 v；按返回改转速。作 k–v、k′–v 直线，斜率即声速 u，与 u = 331.45√(1+t/273.15) 比较。</span></li>
       <li><b>超声测速</b><span>—— 用实验一的 u 和测得的 Δf 反求小车速度 v = k·u，与光电门速度对照。</span></li>
       <li><b>速度曲线</b><span>—— 主界面选「绘制速度曲线」，只看匀速 / 匀加速的 v–t 曲线，不记数据。</span></li>
     </ol>

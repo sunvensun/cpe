@@ -3,14 +3,16 @@
  *
  *   · 木质台面
  *   · 导轨组件：黑色型材梁 + 两根镀铬光轴 + 中央丝杠；两端橙色缓冲块
- *       - 左端：底座（带橡胶脚）+ 散热筋端块（黄铜轴承端盖）+ 竖直步进电机
- *               （下部光滑减速箱 / 中部抱箍带三角耳与长螺栓 / 上部带筋方身与两侧圆弧凸筋）
+ *       - 左端：长底座（带橡胶脚）+ 散热筋端块（黄铜轴承端盖）+ 卧式步进电机
+ *               （沿 −z 从端块背面伸出、躺在底座上：光滑减速箱 / 中部抱箍带三角耳与长螺栓 /
+ *                带散热筋的定子方身与四角圆弧凸筋 / 尾端盖）
  *       - 右端：黑色底座 + 垫台 + 超声发射 / 接收头（头体直接坐在垫台上，端面两个圆形换能器）
- *       - 三个槽型光电门（蓝色小板 + 黑色 U 型槽）：装在导轨另一侧（−z），左限位 / 中间测速 / 右限位
- *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板正对换能器）+ 挡光片（1.2 cm，伸向 −z 侧光电门）
+ *       - 三个槽型光电门（蓝色小板 + 黑色 U 型槽）：装在导轨另一侧（−z），左限位 / 中间测速 / 右限位；
+ *         每只门的细线绕到托板下面，就近插进导轨下面的小插座（不再拉到主机）
+ *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板 150 mm 高，正对换能器）+ 挡光片（1.2 cm，伸向 −z 侧光电门）
  *   · 主机：蓝灰机箱 + 奶白前面板（LCD 屏、蓝色按键：复位 / 十字 / 返回、
  *           四个 BNC：发射 / 接收 / 频率 / 参考）；面板丝印不含品牌与型号
- *   · 线缆：光电门 3 根细线、换能器 2 根同轴线，各走各的车道，绕过主机右后角插回背面接口板
+ *   · 线缆：换能器 2 根同轴线绕过主机右后角插到背面接口板（2 个 BNC）
  *
  * 坐标：台面 y = 0；导轨沿 x，位于 z = RAIL_Z；小车中心 x ∈ [INSTR.xL, INSTR.xR]。
  */
@@ -41,14 +43,12 @@ const BNC_Y = 0.053;
 const REFLECT_X = 0.0385;         // 反射板前表面相对小车中心的偏移（m）
 const HEAD_FACE_X = 0.461;        // 换能器端面（世界 x）
 
-// 主机背面接口板（世界坐标）：上排 2 个 BNC（两只换能器同轴），下排 3 个小圆插座（三个光电门）
+// 主机背面接口板（世界坐标）：只有上排 2 个 BNC（两只换能器的同轴线）；光电门细线就近插在导轨下面
 const BACK_Z = BOX.z - BOX.d / 2;                 // −0.290 机箱背面
 const BACK_OUT = BACK_Z - 0.004;                  // −0.294 接口板外表面
 const COAX_TIP = BACK_OUT - 0.016;                // BNC 插座口
-const GATE_TIP = BACK_OUT - 0.012;                // 小插座口
 const BACK_JACK = {
   coax: [{ x: 0.126, y: 0.178 }, { x: 0.074, y: 0.178 }],
-  gate: [{ x: 0.022, y: 0.132 }, { x: -0.030, y: 0.132 }, { x: -0.082, y: 0.132 }],
 };
 
 export class DopplerBench {
@@ -356,9 +356,11 @@ export class DopplerBench {
     this.screwHeads = screw;
   }
 
-  // ═══════════════════════════════════════════ 步进电机总成（左端，按实拍重做）
-  // 底座（带橡胶脚）→ 导轨左端端块（散热筋 + 黄铜轴承端盖）→
-  // 电机：下部光滑减速箱 + 中部抱箍（三角耳 + 长螺栓）+ 上部带筋方身（两侧圆弧凸筋）+ 顶盖
+  // ═══════════════════════════════════════════ 步进电机总成（左端，电机卧放在底座上）
+  // 长底座（6 只橡胶脚）→ 导轨左端端块（散热筋 + −x 端盖 + 黄铜轴承）→
+  // 卧式步进电机沿 −z 从端块背面伸出、躺在底板上（轴线 x = MCX，高 MY = 0.060 = 丝杠 / 轴承中心高）：
+  //   光滑减速箱（四角圆棱）→ 抱箍（±x 三角耳 + 竖直长螺栓经隔套压到底板）→
+  //   带散热筋的定子方身（四角圆弧凸筋 + 两端箍环）→ 尾端盖
   _buildMotor() {
     const g = new THREE.Group();
     g.position.set(0, 0, RAIL_Z);
@@ -372,18 +374,32 @@ export class DopplerBench {
     const metal = this._std(0xb9c3cb, 0.28, 0.92);
     const brass = this._std(0xb08a45, 0.30, 0.88);
 
-    const MCX = -0.594;          // 电机轴线 x
-    const MZ = -0.050;           // 电机轴线 z：偏在导轨端块后方（前方露出端块的黄铜轴承端盖）
-    const ribTex = ribbedTexture();
-    ribTex.repeat.set(1, 7);
-    ribTex.anisotropy = this.aniso;
-    const ribMat = new THREE.MeshStandardMaterial({
-      map: ribTex, color: 0xffffff, roughness: 0.58, metalness: 0.28,
-    });
+    const MCX = -0.5255;         // 电机轴线 x（与端块、丝杠同轴心）
+    const MY = 0.060;            // 电机轴线高（= 丝杠 / 黄铜轴承中心高）
+    const ribH = ribbedTexture();          // 横筋：端块四周、定子上下面、圆弧凸筋上的环纹
+    ribH.anisotropy = this.aniso;
+    const ribV = ribbedTexture(true);      // 竖筋：定子左右侧面沿轴向排列的环筋
+    ribV.anisotropy = this.aniso;
+    const ribHMat = new THREE.MeshStandardMaterial({ map: ribH, color: 0xffffff, roughness: 0.58, metalness: 0.28 });
+    const ribVMat = new THREE.MeshStandardMaterial({ map: ribV, color: 0xffffff, roughness: 0.58, metalness: 0.28 });
+    const endPlain = this._std(0x101214, 0.6, 0.26);
 
-    // ── 导轨左端端块：带散热筋的壳体 + 端盖 + 黄铜轴承 + 四角内六角螺钉
-    const endBlk = this._box(0.052, 0.058, 0.068, ribMat);
-    endBlk.position.set(-0.5255, 0.053, 0);           // x −0.5515 … −0.4995，贴住橙色缓冲块
+    // ── 长底座：前伸到导轨下方、后伸到电机尾端（x −0.660…−0.446，z −0.268…+0.094，顶面 y = 0.024）
+    const plate = this._box(0.214, 0.018, 0.362, black);
+    plate.position.set(-0.553, 0.015, -0.087);
+    this._edges(plate, 0x040607, 0.55);
+    g.add(plate);
+    for (const fx of [-0.630, -0.474]) {
+      for (const fz of [0.062, -0.104, -0.238]) {
+        const foot = this._cyl(0.0115, 0.0130, 0.006, rubber, 'y', 18);
+        foot.position.set(fx, 0.003, fz);
+        g.add(foot);
+      }
+    }
+
+    // ── 导轨左端端块（x −0.5515…−0.4995，z ±0.034，y 0.024…0.082）：散热筋壳体 + 端盖 + 黄铜轴承 + 四角内六角
+    const endBlk = this._box(0.052, 0.058, 0.068, ribHMat);
+    endBlk.position.set(MCX, 0.053, 0);               // 坐在底板上，贴住橙色缓冲块
     this._edges(endBlk, 0x040607, 0.5);
     g.add(endBlk);
     const endFace = this._box(0.006, 0.062, 0.074, dark);
@@ -409,85 +425,109 @@ export class DopplerBench {
       g.add(hex);
     }
 
-    // ── 电机下部：光滑减速箱（y 0.024 … 0.102）
-    const lower = this._box(0.072, 0.078, 0.064, black);
-    lower.position.set(MCX, 0.063, MZ);
-    this._edges(lower, 0x040607, 0.55);
-    g.add(lower);
-    // 下部前脸的竖向圆角棱（实拍中那条圆润的竖棱）
-    for (const sz of [0.0265, -0.0265]) {
-      const ribV = this._cyl(0.0048, 0.0048, 0.076, cast, 'y', 12);
-      ribV.position.set(MCX + 0.028, 0.063, MZ + sz);
-      g.add(ribV);
+    // ── 卧式步进电机：轴线沿 z，从端块背面（z = −0.034）向 −z 伸出，躺在底板上（轴线高 MY）
+    // 1) 光滑减速箱（z −0.034…−0.102）+ 四角圆棱
+    const gear0 = -0.034, gear1 = -0.102, gearLen = gear0 - gear1, gearMid = (gear0 + gear1) / 2;
+    const gear = this._box(0.064, 0.064, gearLen, black);
+    gear.position.set(MCX, MY, gearMid);
+    this._edges(gear, 0x040607, 0.55);
+    g.add(gear);
+    for (const sx of [1, -1]) {
+      for (const sy of [1, -1]) {
+        const flute = this._cyl(0.0046, 0.0046, gearLen - 0.004, cast, 'z', 12);
+        flute.position.set(MCX + sx * 0.0265, MY + sy * 0.0265, gearMid);
+        g.add(flute);
+      }
     }
 
-    // ── 中部抱箍（y 0.099 … 0.117）：箍环 + 两侧三角耳 + 竖直长螺栓
-    const collar = this._box(0.090, 0.018, 0.080, cast);
-    collar.position.set(MCX, 0.108, MZ);
+    // 2) 抱箍（z −0.104…−0.122）：方箍 + ±x 两侧三角耳 + 竖直长螺栓（经隔套压到底板）
+    const CLZ = -0.113;
+    const collar = this._box(0.088, 0.080, 0.018, cast);
+    collar.position.set(MCX, MY, CLZ);                // y 0.020…0.100，底面坐进底板
     this._edges(collar, 0x040607, 0.5);
     g.add(collar);
     const earShape = new THREE.Shape();
-    earShape.moveTo(0, 0);
-    earShape.lineTo(0.030, 0);
-    earShape.lineTo(0.006, 0.040);
+    earShape.moveTo(0, -0.026);
+    earShape.lineTo(0.036, -0.011);
+    earShape.lineTo(0.036, 0.007);
+    earShape.lineTo(0, 0.022);
     earShape.closePath();
     const earGeo = new THREE.ExtrudeGeometry(earShape, {
-      depth: 0.020, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 4,
+      depth: 0.016, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 4,
     });
-    earGeo.translate(0, 0, -0.010);
+    earGeo.translate(0, 0, -0.008);
     for (const s of [1, -1]) {
       const ear = new THREE.Mesh(earGeo, cast);
       ear.castShadow = true; ear.receiveShadow = true;
-      ear.position.set(MCX + s * 0.045, 0.101, MZ);
+      ear.position.set(MCX + s * 0.041, MY, CLZ);
       if (s < 0) ear.rotation.y = Math.PI;
       g.add(ear);
-      // 长螺栓：螺母头在耳板上方，螺杆一直垂到靠近底座
-      const bx = MCX + s * (0.045 + 0.020);
-      const bolt = this._cyl(0.0028, 0.0028, 0.088, metal, 'y', 12);
-      bolt.position.set(bx, 0.074, MZ);
+      // 长螺栓：螺母头在耳板上方，螺杆穿过隔套一直压到底板上
+      const bx = MCX + s * 0.068;
+      const bolt = this._cyl(0.0028, 0.0028, 0.052, metal, 'y', 12);
+      bolt.position.set(bx, 0.053, CLZ);              // y 0.027…0.079
       g.add(bolt);
-      const washer = this._cyl(0.0048, 0.0048, 0.0016, metal, 'y', 16);
-      washer.position.set(bx, 0.1194, MZ);
+      const sleeve = this._cyl(0.0048, 0.0048, 0.024, cast, 'y', 14);
+      sleeve.position.set(bx, 0.037, CLZ);            // y 0.025…0.049：隔套顶住耳板
+      g.add(sleeve);
+      const washer = this._cyl(0.0050, 0.0050, 0.0016, metal, 'y', 16);
+      washer.position.set(bx, 0.0686, CLZ);
       g.add(washer);
-      const head = this._cyl(0.0052, 0.0052, 0.0050, metal, 'y', 6);
-      head.position.set(bx, 0.1227, MZ);
+      const head = this._cyl(0.0050, 0.0050, 0.0050, metal, 'y', 6);
+      head.position.set(bx, 0.0720, CLZ);
       g.add(head);
     }
-    // 抱箍前后两颗小螺钉
-    for (const sz of [0.0406, -0.0406]) {
-      g.add(this._screw(MCX + 0.022, 0.108, MZ + sz, metal, 'z', 0.0024, 0.0026));
+    // 抱箍顶面两颗小螺钉
+    for (const sx of [0.030, -0.030]) {
+      g.add(this._screw(MCX + sx, MY + 0.0415, CLZ, metal, 'y', 0.0026, 0.0030));
     }
 
-    // ── 电机上部：带散热筋的方身（y 0.112 … 0.210）+ 两侧圆弧凸筋 + 顶盖
-    const y0 = 0.112, y1 = 0.210, hU = y1 - y0;
-    const core = this._box(0.056, hU, 0.058, ribMat);
-    core.position.set(MCX, (y0 + y1) / 2, MZ);
+    // 3) 带散热筋的定子方身（z −0.124…−0.212）：方芯 + 四角圆弧凸筋 + 两端箍环
+    const S0 = -0.124, S1 = -0.212, SL = S0 - S1, SM = (S0 + S1) / 2;
+    const core = new THREE.Mesh(
+      new THREE.BoxGeometry(0.052, 0.052, SL),
+      [ribVMat, ribVMat, ribHMat, ribHMat, endPlain, endPlain]
+    );
+    core.position.set(MCX, MY, SM);
+    core.castShadow = true; core.receiveShadow = true;
     this._edges(core, 0x050708, 0.3);
     g.add(core);
-    for (const s of [1, -1]) {
-      const lobe = this._cyl(0.0145, 0.0145, hU, ribMat, 'y', 24);
-      lobe.position.set(MCX + s * 0.028, (y0 + y1) / 2, MZ);
-      g.add(lobe);
-      for (const yy of [y0 + 0.0035, y1 - 0.0035]) {
-        const ring = this._cyl(0.0150, 0.0150, 0.0030, this._std(0x23272c, 0.42, 0.5), 'y', 24);
-        ring.position.set(MCX + s * 0.028, yy, MZ);
-        g.add(ring);
+    const ringMat = this._std(0x23272c, 0.42, 0.5);
+    for (const sx of [1, -1]) {
+      for (const sy of [1, -1]) {
+        const lobe = this._cyl(0.0130, 0.0130, SL, ribHMat, 'z', 24);
+        lobe.position.set(MCX + sx * 0.026, MY + sy * 0.026, SM);
+        g.add(lobe);
+        for (const zz of [S0 - 0.003, S1 + 0.003]) {
+          const ring = this._cyl(0.0135, 0.0135, 0.0030, ringMat, 'z', 24);
+          ring.position.set(MCX + sx * 0.026, MY + sy * 0.026, zz);
+          g.add(ring);
+        }
       }
     }
-    const cap = this._box(0.074, 0.008, 0.054, dark);
-    cap.position.set(MCX, y1 + 0.004, MZ);
+    // 4) 尾端盖：方盖 + 端板 + 四角小螺钉
+    const cap = this._box(0.070, 0.070, 0.008, dark);
+    cap.position.set(MCX, MY, -0.216);                // z −0.220…−0.212
     this._edges(cap, 0x040607, 0.5);
     g.add(cap);
-    const capTop = this._box(0.060, 0.0032, 0.040, cast);
-    capTop.position.set(MCX, y1 + 0.0096, MZ);
-    g.add(capTop);
+    const capEnd = this._box(0.054, 0.054, 0.004, cast);
+    capEnd.position.set(MCX, MY, -0.222);             // z −0.224…−0.220
+    g.add(capEnd);
+    for (const sx of [1, -1]) {
+      for (const sy of [1, -1]) {
+        const sc = this._cyl(0.0026, 0.0026, 0.003, metal, 'z', 10);
+        sc.position.set(MCX + sx * 0.027, MY + sy * 0.027, -0.2245);
+        g.add(sc);
+      }
+    }
 
-    // 电机状态灯（运行中亮琥珀；贴在抱箍前面 +z）
+    // 电机状态灯（运行中亮琥珀；装在抱箍顶面朝上）
     this.motorLed = new THREE.Mesh(
       new THREE.CircleGeometry(0.0022, 12),
       new THREE.MeshBasicMaterial({ color: 0x243038 })
     );
-    this.motorLed.position.set(MCX - 0.030, 0.108, MZ + 0.0405);
+    this.motorLed.rotation.x = -Math.PI / 2;
+    this.motorLed.position.set(MCX - 0.010, MY + 0.0406, CLZ);
     g.add(this.motorLed);
   }
 
@@ -536,15 +576,17 @@ export class DopplerBench {
     const base = this._box(0.090, 0.0032, 0.080, alu);
     base.position.set(-0.0075, 0.0988, 0);
     g.add(base);
-    const plate = this._box(0.003, 0.172, 0.080, alu);
-    plate.position.set(0.037, 0.1855, 0);       // x 0.0355~0.0385, y 0.0995~0.2715
+    const plateH = 0.150;                        // 反射板高 150 mm（由 172 mm 适当降低）
+    const plateY = 0.0995 + plateH / 2;          // 0.1745：底边仍坐在滑块顶面，y 0.0995~0.2495
+    const plate = this._box(0.003, plateH, 0.080, alu);
+    plate.position.set(0.037, plateY, 0);
     g.add(plate);
     // 竖板边缘的细亮棱
     const edgeLine = new THREE.Mesh(
-      new THREE.BoxGeometry(0.0034, 0.172, 0.0012),
+      new THREE.BoxGeometry(0.0034, plateH, 0.0012),
       aluEdge
     );
-    edgeLine.position.set(0.037, 0.1855, 0.0403);
+    edgeLine.position.set(0.037, plateY, 0.0403);
     g.add(edgeLine);
     // 安装板上的 4 颗内六角螺钉
     for (const sx of [-0.041, 0.023]) {
@@ -567,11 +609,13 @@ export class DopplerBench {
     g.add(flagRoot);
   }
 
-  // ═══════════════════════════════════════════ 三个槽型光电门（导轨 −z 侧）
+  // ═══════════════════════════════════════════ 三个槽型光电门（导轨 −z 侧；每只门的细线就近插在导轨下面）
   _buildGates() {
     const blue = this._std(0x1a62bd, 0.46, 0.16);
     const black = this._std(0x111417, 0.62, 0.18);
     const metal = this._std(0xb8c1c8, 0.32, 0.9);
+    const sockMetal = this._std(0x9aa4ac, 0.32, 0.88);
+    const plugMat = this._std(0x1b1f23, 0.5, 0.55);
     const defs = [
       { id: 'L', x: INSTR.gateLX },
       { id: 'M', x: INSTR.gateMidX },
@@ -612,6 +656,40 @@ export class DopplerBench {
       led.rotation.y = Math.PI;
       g.add(led);
       this.gateLeds[d.id] = led;
+
+      // 就近下线（不再拉去主机）：细线从 PCB 下沿穿出，越过立柱上方绕到托板外侧，再兜回托板
+      // 底面的小插座——方块 + 金属口 + 向上的小插头 + 锥形护套。局部坐标 x = 0.003（托板宽 ±0.008）。
+      const wire = [
+        [0.003, 0.0672, -0.0600],   // PCB 内侧（下沿略上），出来即越过立柱顶（0.064）
+        [0.003, 0.0680, -0.0670],
+        [0.003, 0.0660, -0.0745],   // 托板外缘之外
+        [0.003, 0.0570, -0.0800],
+        [0.003, 0.0460, -0.0822],
+        [0.003, 0.0350, -0.0818],
+        [0.003, 0.0245, -0.0802],
+        [0.003, 0.0140, -0.0772],
+        [0.003, 0.0066, -0.0700],   // 托板下面、贴着桌面兜回
+        [0.003, 0.0046, -0.0610],
+        [0.003, 0.0052, -0.0545],
+        [0.003, 0.0085, -0.0522],   // 进入护套尾端
+        [0.003, 0.0085, -0.0470],
+      ].map(([lx, ly, lz]) => [d.x + lx, ly, RAIL_Z + lz]);
+      this._tube(wire, 0.0017, 0x1a1d20, { rough: 0.72, seg: 96 });
+      // 托板底面的小插座：方座（顶面嵌进托板）+ 金属口
+      const sock = this._box(0.010, 0.0055, 0.012, black);
+      sock.position.set(0.003, 0.0222, -0.040);
+      g.add(sock);
+      const sockRing = this._cyl(0.0040, 0.0040, 0.0030, sockMetal, 'y', 16);
+      sockRing.position.set(0.003, 0.0182, -0.040);
+      g.add(sockRing);
+      // 插头（朝上插进金属口）+ 锥形护套（横着接住从 −z 兜回来的线）
+      const plug = this._cyl(0.0036, 0.0036, 0.010, plugMat, 'y', 14);
+      plug.position.set(0.003, 0.0130, -0.040);
+      g.add(plug);
+      const boot = this._cyl(0.0036, 0.0022, 0.012, plugMat, 'z', 12);
+      boot.position.set(0.003, 0.0085, -0.0465);
+      g.add(boot);
+
       d.group = g;
     }
     this.gates = defs;
@@ -813,12 +891,11 @@ export class DopplerBench {
       g.add(pin);
     }
 
-    // 背面接口板（深色）：上排 2 个 BNC（换能器）、下排 3 个小圆插座（光电门），线头都插在这里
-    const plateBack = this._box(0.272, 0.090, 0.004, this._std(0x23282d, 0.55, 0.35));
-    plateBack.position.set(0.018, 0.155 - BOX.y0, -BOX.d / 2 - 0.002);
+    // 背面接口板（深色）：只装上排 2 个 BNC，接两只换能器的同轴线（光电门细线就近插在导轨下面）
+    const plateBack = this._box(0.132, 0.058, 0.004, this._std(0x23282d, 0.55, 0.35));
+    plateBack.position.set(0.100, 0.168, -BOX.d / 2 - 0.002);   // 世界 y = 0.178，x 0.034…0.166
     this._edges(plateBack, 0x040607, 0.5);
     g.add(plateBack);
-    const backMetal = this._std(0x9aa4ac, 0.32, 0.88);
     for (const j of BACK_JACK.coax) {
       const ly = j.y - BOX.y0;
       const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.0092, 0.0092, 0.0032, 6), metal);
@@ -833,16 +910,6 @@ export class DopplerBench {
       collar.position.set(j.x, ly, -BOX.d / 2 - 0.004 - 0.014);
       g.add(collar);
     }
-    for (const j of BACK_JACK.gate) {
-      const ly = j.y - BOX.y0;
-      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.0058, 0.0058, 0.0026, 6), backMetal);
-      nut.rotation.x = Math.PI / 2;
-      nut.position.set(j.x, ly, -BOX.d / 2 - 0.004 - 0.0013);
-      g.add(nut);
-      const barrel = this._cyl(0.0038, 0.0038, 0.012, backMetal, 'z', 16);
-      barrel.position.set(j.x, ly, -BOX.d / 2 - 0.004 - 0.006);
-      g.add(barrel);
-    }
 
     // 机箱左右两侧的细长散热缝
     for (const sx of [-BOX.w / 2 - 0.0004, BOX.w / 2 + 0.0004]) {
@@ -854,7 +921,7 @@ export class DopplerBench {
     }
   }
 
-  // ═══════════════════════════════════════════ 线缆（全部插回主机背面接口板）
+  // ═══════════════════════════════════════════ 线缆（换能器 2 根同轴线插回主机背面；光电门细线在各门处就近插到导轨下面）
   _buildCables() {
     const cableBlack = 0x16191c;
     const cableMat = new THREE.MeshStandardMaterial({ color: cableBlack, roughness: 0.7, metalness: 0.05 });
@@ -965,72 +1032,6 @@ export class DopplerBench {
       [0.252, 0.0102, -0.050],
     ], 0.238, 0.172, BACK_JACK.coax[1], -0.350);
 
-    // ── 三个光电门的细线：从门背面（−z 侧）向下贴桌面，沿各自车道回主机右侧 → 背面小插座
-    const gateCable = (gx, laneZ, turn, sideX, yA, jack, laneBack) => {
-      const dir = gx > 0.20 ? -1 : 1;   // 右限位门在主机右侧，线直接向左回主机
-      const pts = [
-        [gx + 0.0086, 0.0635, RAIL_Z - 0.0618],   // 从 PCB 右下角出线（避开立柱与 U 槽）
-        [gx + 0.0090, 0.045, RAIL_Z - 0.0625],
-        [gx + 0.0092, 0.024, RAIL_Z - 0.0640],
-        [gx + 0.0125, 0.0090, RAIL_Z - 0.0675],
-        [gx + (dir > 0 ? 0.016 : 0.008), 0.0050, laneZ + 0.0030],
-        [gx + dir * 0.024, 0.0038, laneZ],
-        ...turn,
-        [sideX, 0.018, -0.046],
-        [sideX, 0.050, -0.105],
-        [sideX, 0.100, -0.152],
-        ...wrap(sideX, yA, laneBack),
-        ...intoJack(jack, yA, laneBack, GATE_TIP),
-      ];
-      const m = this._tube(pts, 0.0017, 0x1a1d20, { rough: 0.72, seg: 300 });
-      // 插头（小圆插头 + 锥形护套）
-      const plug = this._cyl(0.0044, 0.0044, 0.012, plugMat, 'z', 14);
-      plug.position.set(jack.x, jack.y, BACK_OUT - 0.007);
-      this.scene.add(plug);
-      const boot = this._cyl(0.0040, 0.0022, 0.016, plugMat, 'z', 12);
-      boot.position.set(jack.x, jack.y, BACK_OUT - 0.021);
-      this.scene.add(boot);
-      return m;
-    };
-    // 右限位门：出门后立即拐下（x≈0.23），贴桌面绕过主机前右角，再从 x = 0.196 爬升
-    gateCable(INSTR.gateRX, 0.050, [
-      [0.226, 0.0038, 0.036],
-      [0.229, 0.0038, 0.010],
-      [0.226, 0.0038, -0.016],
-      [0.212, 0.0038, -0.036],
-      [0.199, 0.0042, -0.046],
-      [0.196, 0.0090, -0.054],
-      [0.196, 0.0220, -0.078],
-      [0.196, 0.0520, -0.116],
-      [0.196, 0.0900, -0.148],
-      [0.196, 0.1040, -0.160],
-    ], 0.196, 0.148, BACK_JACK.gate[0], -0.310);
-    // 中间测速门：车道 0.066，在 x = 0.206 处拐下
-    gateCable(INSTR.gateMidX, 0.066, [
-      [0.178, 0.0038, 0.066],
-      [0.192, 0.0038, 0.062],
-      [0.202, 0.0038, 0.054],
-      [0.206, 0.0042, 0.036],
-      [0.206, 0.0052, 0.012],
-      [0.206, 0.0080, -0.010],
-      [0.206, 0.0160, -0.030],
-      [0.206, 0.0340, -0.072],
-      [0.206, 0.0700, -0.122],
-      [0.206, 0.1020, -0.154],
-    ], 0.206, 0.154, BACK_JACK.gate[1], -0.318);
-    // 左限位门：车道 0.082，在 x = 0.216 处拐下
-    gateCable(INSTR.gateLX, 0.082, [
-      [0.190, 0.0038, 0.082],
-      [0.204, 0.0038, 0.078],
-      [0.214, 0.0040, 0.068],
-      [0.217, 0.0046, 0.048],
-      [0.216, 0.0062, 0.024],
-      [0.216, 0.0090, 0.002],
-      [0.216, 0.0200, -0.030],
-      [0.216, 0.0450, -0.082],
-      [0.216, 0.0800, -0.130],
-      [0.216, 0.1060, -0.156],
-    ], 0.216, 0.160, BACK_JACK.gate[2], -0.326);
   }
 
   // ═══════════════════════════════════════════ LCD 屏绘制

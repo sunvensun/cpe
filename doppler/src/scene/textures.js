@@ -4,7 +4,7 @@
  *  · woodTexture()        木质实验台台面
  *  · panelTexture()       主机前面板丝印（标题、功能区边框、按键/BNC 标注，无品牌与型号）
  *  · transducerTexture()  超声换能器端面（金属网罩）
- *  · ribbedTexture()      电机外壳散热筋
+ *  · ribbedTexture()      电机外壳散热筋（vertical = true 时画竖向筋）
  *  · brushedTexture()     铝板拉丝
  */
 import * as THREE from 'three';
@@ -207,19 +207,22 @@ export function transducerTexture() {
   return makeTex(cv, { aniso: 4 });
 }
 
-// ═══════════════════════════════════════════ 电机散热筋（细密横向凸筋）
-export function ribbedTexture() {
+// ═══════════════════════════════════════════ 电机散热筋（细密凸筋）
+// vertical = false：横向筋（沿 u 方向延伸，v 方向重复）；true：竖向筋（沿 v 方向延伸，u 方向重复）
+export function ribbedTexture(vertical = false) {
   const S = 128;
   const [cv, c] = cv2(S, S);
   for (let i = 0; i < 8; i++) {
-    const y = i * 16;
-    const g = c.createLinearGradient(0, y, 0, y + 16);
+    const p = i * 16;
+    const g = vertical ? c.createLinearGradient(p, 0, p + 16, 0) : c.createLinearGradient(0, p, 0, p + 16);
     g.addColorStop(0.00, '#0c0e11');
     g.addColorStop(0.14, '#2c3137');
     g.addColorStop(0.44, '#21252a');
     g.addColorStop(0.84, '#15181b');
     g.addColorStop(1.00, '#090b0d');
-    c.fillStyle = g; c.fillRect(0, y, S, 16);
+    c.fillStyle = g;
+    if (vertical) c.fillRect(p, 0, 16, S);
+    else c.fillRect(0, p, S, 16);
   }
   return makeTex(cv, { repeat: [1, 1] });
 }

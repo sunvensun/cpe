@@ -4,6 +4,8 @@
  *
  * 教材：反射式多普勒超声综合实验仪（f0 = 40 kHz，小车带铝板反射，光电门参考测速）
  *   01 多普勒效应验证（测声速）：7 档转速 × 靠近 / 远离 × 6 次；
+ *        主机不设方向菜单：默认先靠近（左→右），停在限位后按 OK 换向（远离），再按 OK 又靠近，
+ *        循环往复测量，按返回才回到参数设置改转速；
  *        作 k–v、k′–v 直线，斜率即声速 u，与 u = 331.45·√(1+t/273.15) 比较
  *   02 超声测速：用实验一的 u 与测得的 Δf 反求 v = k·u，与光电门速度比较
  *   03 绘制速度曲线：匀速 / 匀加速（只观察，不记数据）
@@ -87,8 +89,8 @@ function stat2(preset, dir) {
     vCalc: a.length && Number.isFinite(u) ? avgOf(a, (r) => r.k * u) : NaN,
   };
 }
-const countAll1 = () => PCTS.reduce((s, p) => s + list1(p, 1).length + list1(p, -1).length, 0);
-const countAll2 = () => PRESETS.reduce((s, _, i) => s + list2(i, 1).length + list2(i, -1).length, 0);
+const countAll1 = () => PCTS.reduce((s, p) => s + Math.min(REP, list1(p, 1).length) + Math.min(REP, list1(p, -1).length), 0);
+const countAll2 = () => PRESETS.reduce((s, _, i) => s + Math.min(REP, list2(i, 1).length) + Math.min(REP, list2(i, -1).length), 0);
 
 /** 实验一的两条拟合直线（7 档均值）与采用的 u（两条斜率的平均） */
 function fits1() {
@@ -113,12 +115,11 @@ const isBusy = () => !!(state.run || state.queue.length || (state.curve && !stat
 // ═══════════════════════════════════════════ LCD 页面模型
 function setModel() {
   if (state.exp === 'speed') {
-    const n = list1(state.pct, 1).length, m = list1(state.pct, -1).length;
+    const n = Math.min(REP, list1(state.pct, 1).length), m = Math.min(REP, list1(state.pct, -1).length);
     return {
       title: '多普勒效应验证（测声速）', sub: '参数设置',
       rows: [
         { label: '电机转速', value: `${state.pct} %`, adjust: true },
-        { label: '运动方向', value: state.dir > 0 ? '靠近' : '远离', adjust: true },
         { label: '开始测量', value: '' },
       ],
       status: `本档 靠近 ${n}/6 · 远离 ${m}/6`,
@@ -128,12 +129,11 @@ function setModel() {
   if (state.exp === 'speed2') {
     const p = PRESETS[state.preset];
     const u = uExp1();
-    const n = list2(state.preset, 1).length, m = list2(state.preset, -1).length;
+    const n = Math.min(REP, list2(state.preset, 1).length), m = Math.min(REP, list2(state.preset, -1).length);
     return {
       title: '超声测速', sub: '速度选择',
       rows: [
         { label: '速度预设', value: `速度${state.preset + 1} · ${p.pct} %`, adjust: true },
-        { label: '运动方向', value: state.dir > 0 ? '靠近' : '远离', adjust: true },
         { label: '开始测量', value: '' },
       ],
       status: Number.isFinite(u) ? `u = ${u.toFixed(1)} m/s  ·  本档 ${n}/6 · ${m}/6` : '还没有声速 u：先完成实验一',
@@ -181,7 +181,7 @@ function resultScreen() {
     label: is2 ? `速度${L.preset + 1} · 第 ${n} 次` : `第 ${n} 次 · ${near ? '靠近' : '远离'}`,
     tag: `${s.pct} % · ${near ? '靠近' : '远离'}`,
     lines,
-    hint: 'OK 返回设置    复位 回左限位',
+    hint: `OK 继续（${near ? '远离' : '靠近'}）    返回 设置`,
   };
 }
 
@@ -191,7 +191,7 @@ function screenOf() {
   if (m === 'confirm') {
     return {
       type: 'set', title: EXP_META[state.exp].lcd,
-      sub: state.exp === 'curve' ? '确认后开始绘制速度曲线' : '确认后小车运行一趟',
+      sub: state.exp === 'curve' ? '确认后开始绘制速度曲线' : '确认后开始往复测量（先靠近）',
       focus: state.focus + 1,
       rows: [{ label: '是否开始？' }, { label: '是', value: '开始' }, { label: '否', value: '返回' }],
       hint: '↑↓ 选择   OK 确认   返回 取消',
@@ -203,7 +203,7 @@ function screenOf() {
       return {
         type: 'run', title: '定位中', line1: '小车驶向起始限位', line2: r.posText || '',
         progress: Math.round(r.progress * 50) / 50, phase: 'before',
-        waitText: '定位完成后再开始测量…', hint: '复位 可中止并回左限位',
+        waitText: '定位完成后再开始测量…', hint: '返回 中止回设置   复位 回主菜单',
       };
     }
     const q = Math.round(r.progress * 40) / 40;
@@ -213,7 +213,7 @@ function screenOf() {
       df: r.gateDone ? r.sample.df : null,
       v: r.gateDone ? r.sample.v : null,
       k: r.gateDone ? r.sample.k : null,
-      waitText: '小车经过中间光电门后给出读数…', hint: '复位 可中止并回左限位',
+      waitText: '小车经过中间光电门后给出读数…', hint: '返回 中止回设置   复位 回主菜单',
     };
   }
   if (m === 'result' && state.last) return resultScreen();
@@ -242,6 +242,7 @@ function openConfirm() {
     renderJudges();
     return;
   }
+  if (state.exp !== 'curve') state.dir = 1;   // 每次新的测量都从「靠近」开始
   state.mode = 'confirm';
   state.focus = 0;
   renderAll();
@@ -256,7 +257,7 @@ function confirmYes() {
     state.queue = [{ kind: 'speed', pct: state.pct, dir: state.dir, ts: 1 }];
   } else {
     if (!Number.isFinite(uExp1())) {
-      state.mode = 'set';
+      enterSet();
       flash('还没有声速 u：先在 01 完成实验一', 'off');
       renderAll();
       return;
@@ -278,6 +279,7 @@ function startNext(now) {
   }
   const pct = item.pct, dir = item.dir;
   const ts = item.ts || 1;
+  state.dir = dir;             // 当前这趟的方向（读数 / 状态栏跟着走）
   const startX = dir > 0 ? INSTR.xL : INSTR.xR;
   const endX = dir > 0 ? INSTR.xR : INSTR.xL;
   const sample = simulateRun({ pct, dir, temp: state.temp });
@@ -410,8 +412,7 @@ function stepCurve(now) {
 
 function stopCurve() {
   state.curve = null;
-  state.mode = 'set';
-  state.focus = 0;
+  enterSet();
   renderAll();
 }
 
@@ -436,6 +437,7 @@ function doReset() {
   state.mode = 'menu';
   state.menuSel = EXPS.indexOf(state.exp);
   state.focus = 0;
+  state.dir = 1;
   if (Math.abs(state.cartX - INSTR.xL) > 0.002) {
     state.home = { x0: state.cartX, t0: performance.now(), dur: 420, after: null };
   } else {
@@ -447,13 +449,33 @@ function doReset() {
 }
 
 // ═══════════════════════════════════════════ 按键（3D 面板 / LCD 菜单）
+/** 回到参数设置页：方向复位为默认「靠近」 */
+function enterSet() {
+  state.mode = 'set';
+  state.focus = 0;
+  state.dir = 1;
+  state.nextAt = 0;
+}
+
+/** 结果页按 OK：小车从停下的那个限位直接掉头，接着测下一趟（靠近 ⇄ 远离，循环往复） */
+function continueRun() {
+  const L = state.last;
+  if (state.exp === 'curve' || !L || isBusy()) return;
+  const dir = -(L.sample.dir || 1);
+  if (L.kind === 'speed2' && !Number.isFinite(uExp1())) { flash('还没有声速 u：先在 01 完成实验一', 'off'); return; }
+  state.queue = [L.kind === 'speed'
+    ? { kind: 'speed', pct: L.sample.pct, dir, ts: 1 }
+    : { kind: 'speed2', pct: PRESETS[L.preset].pct, preset: L.preset, dir, ts: 1 }];
+  state.batch = false;
+  startNext(performance.now());
+  renderAll();
+}
+
 function adjustRow(i, d) {
   if (state.exp === 'speed') {
     if (i === 0) state.pct = clamp(state.pct + d * 10, 20, 80);
-    else if (i === 1) state.dir = -state.dir;
   } else if (state.exp === 'speed2') {
     if (i === 0) state.preset = (state.preset + d + PRESETS.length) % PRESETS.length;
-    else if (i === 1) state.dir = -state.dir;
   } else {
     const uniform = state.cmode === 'uniform';
     if (i === 0) state.cmode = uniform ? 'accel' : 'uniform';
@@ -485,7 +507,7 @@ function handleKey(k) {
     else if (k === 'ok') {
       if (state.focus === rows.length - 1) { openConfirm(); return; }
       adjustRow(state.focus, 1);
-    } else if (k === 'back') { state.mode = 'menu'; state.menuSel = EXPS.indexOf(state.exp); state.focus = 0; }
+    } else if (k === 'back') { state.mode = 'menu'; state.menuSel = EXPS.indexOf(state.exp); state.focus = 0; state.dir = 1; }
     renderAll();
     return;
   }
@@ -493,22 +515,24 @@ function handleKey(k) {
     if (k === 'up' || k === 'down' || k === 'left' || k === 'right') state.focus = state.focus === 0 ? 1 : 0;
     else if (k === 'ok') {
       if (state.focus === 0) { confirmYes(); return; }
-      state.mode = 'set'; state.focus = 0;
-    } else if (k === 'back') { state.mode = 'set'; state.focus = 0; }
+      enterSet();
+    } else if (k === 'back') { enterSet(); }
     renderAll();
     return;
   }
   if (m === 'run') {
     if (k === 'back') {
+      // 中止这一趟：停在原地，回到参数设置（下一次开始会先自动定位回左限位）
       state.queue.length = 0; state.run = null; state.batch = false;
-      state.mode = 'set'; state.focus = 0; state.nextAt = 0;
-      state.home = { x0: state.cartX, t0: performance.now(), dur: 380, after: null };
+      enterSet();
       renderAll();
+      flash('已停止，回到参数设置：可改转速后重新开始');
     }
     return;
   }
   if (m === 'result') {
-    if (k === 'ok' || k === 'back') { state.mode = 'set'; state.focus = 0; renderAll(); }
+    if (k === 'ok') { continueRun(); return; }
+    if (k === 'back') { enterSet(); renderAll(); }
     return;
   }
   if (m === 'curve') {
@@ -523,14 +547,18 @@ function batch6() {
   if (isBusy()) { flash('小车正在运行：先等这一趟结束，或按「复位」', 'warn'); return; }
   const items = [];
   if (state.exp === 'speed') {
-    const have = list1(state.pct, state.dir).length;
-    for (let i = have; i < REP; i++) items.push({ kind: 'speed', pct: state.pct, dir: state.dir, ts: BATCH_TS });
-    if (!items.length) { flash(`本档 ${state.dir > 0 ? '靠近' : '远离'} 已测满 6 次`, 'ok'); return; }
+    for (const dir of [1, -1]) {
+      const have = list1(state.pct, dir).length;
+      for (let i = have; i < REP; i++) items.push({ kind: 'speed', pct: state.pct, dir, ts: BATCH_TS });
+    }
+    if (!items.length) { flash(`本档 ${state.pct} % 的靠近、远离各 6 次都已测满`, 'ok'); return; }
   } else if (state.exp === 'speed2') {
     if (!Number.isFinite(uExp1())) { flash('还没有声速 u：先在 01 完成实验一', 'off'); renderJudges(); return; }
-    const have = list2(state.preset, state.dir).length;
-    for (let i = have; i < REP; i++) items.push({ kind: 'speed2', pct: PRESETS[state.preset].pct, preset: state.preset, dir: state.dir, ts: BATCH_TS });
-    if (!items.length) { flash(`本档 ${state.dir > 0 ? '靠近' : '远离'} 已测满 6 次`, 'ok'); return; }
+    for (const dir of [1, -1]) {
+      const have = list2(state.preset, dir).length;
+      for (let i = have; i < REP; i++) items.push({ kind: 'speed2', pct: PRESETS[state.preset].pct, preset: state.preset, dir, ts: BATCH_TS });
+    }
+    if (!items.length) { flash(`速度${state.preset + 1} 的靠近、远离各 6 次都已测满`, 'ok'); return; }
   } else return;
   state.queue = items;
   state.batch = true;
@@ -560,7 +588,7 @@ function clearAll1() {
   if (isBusy()) { flash('小车正在运行：先等这一趟结束，或按「复位」', 'warn'); return; }
   rec.speed = {};
   state.last = state.last?.kind === 'speed' ? null : state.last;
-  if (state.exp === 'speed') { state.mode = 'set'; state.focus = 0; }
+  if (state.exp === 'speed') enterSet();
   renderAll();
   flash('已清空实验一的数据');
 }
@@ -568,7 +596,7 @@ function clearAll2() {
   if (isBusy()) { flash('小车正在运行：先等这一趟结束，或按「复位」', 'warn'); return; }
   rec.speed2 = {};
   state.last = state.last?.kind === 'speed2' ? null : state.last;
-  if (state.exp === 'speed2') { state.mode = 'set'; state.focus = 0; }
+  if (state.exp === 'speed2') enterSet();
   renderAll();
   flash('已清空实验二的数据');
 }
@@ -581,10 +609,6 @@ function renderControls() {
   $$('[data-pct]').forEach((b) => {
     const on = Number(b.dataset.pct) === state.pct;
     b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
-  });
-  $$('[data-dir]').forEach((b) => {
-    const on = Number(b.dataset.dir) === state.dir;
-    b.classList.toggle('is-on', on);
   });
   $$('[data-preset]').forEach((b) => {
     const on = Number(b.dataset.preset) === state.preset;
@@ -661,7 +685,7 @@ function renderReadout() {
 function renderTables() {
   // 01 当前状态卡
   setT('st-set', `${state.pct} % ${state.dir > 0 ? '靠近' : '远离'}`);
-  setT('st-cur', `${list1(state.pct, 1).length} / ${list1(state.pct, -1).length}`);
+  setT('st-cur', `${Math.min(REP, list1(state.pct, 1).length)} / ${Math.min(REP, list1(state.pct, -1).length)}`);
   setT('st-prog', `${countAll1()} / ${TOTAL1}`);
   setT('st-temp', state.temp.toFixed(1));
   setT('st-uth', uTh().toFixed(1));
@@ -675,6 +699,9 @@ function renderTables() {
   }).join('');
   const t1n = $('[data-rows="t1n"]'); if (t1n) t1n.innerHTML = mk(1);
   const t1f = $('[data-rows="t1f"]'); if (t1f) t1f.innerHTML = mk(-1);
+  setT('t1-badge', `${PCTS.filter((p) => list1(p, 1).length).length} / ${PCTS.length}`);
+  setT('t1f-badge', `${PCTS.filter((p) => list1(p, -1).length).length} / ${PCTS.length}`);
+  setT('t2-badge', `${PRESETS.reduce((s, _, i) => s + (list2(i, 1).length ? 1 : 0) + (list2(i, -1).length ? 1 : 0), 0)} / ${PRESETS.length * 2}`);
 
   const f = fits1();
   const ut = uTh();
@@ -744,9 +771,9 @@ function renderJudges() {
   judge('utheory', `u理论 = ${ut.toFixed(1)} m/s（t = ${state.temp.toFixed(1)} ℃）`);
 
   const b = isBusy() && state.batch ? ` · 自动测量还剩 ${state.queue.length + (state.run ? 1 : 0)} 趟` : '';
-  judge('runstat', `本档 靠近 ${list1(state.pct, 1).length}/6 · 远离 ${list1(state.pct, -1).length}/6 ｜ 全部 ${countAll1()}/${TOTAL1}${b}`,
+  judge('runstat', `本档 靠近 ${Math.min(REP, list1(state.pct, 1).length)}/6 · 远离 ${Math.min(REP, list1(state.pct, -1).length)}/6 ｜ 全部 ${countAll1()}/${TOTAL1}${b}`,
     countAll1() >= TOTAL1 ? 'ok' : '');
-  judge('runstat2', `本档 靠近 ${list2(state.preset, 1).length}/6 · 远离 ${list2(state.preset, -1).length}/6 ｜ 全部 ${countAll2()}/${TOTAL2}${b}`,
+  judge('runstat2', `本档 靠近 ${Math.min(REP, list2(state.preset, 1).length)}/6 · 远离 ${Math.min(REP, list2(state.preset, -1).length)}/6 ｜ 全部 ${countAll2()}/${TOTAL2}${b}`,
     countAll2() >= TOTAL2 ? 'ok' : '');
 
   const u = uExp1();
@@ -972,7 +999,7 @@ function gotoExp(name, { fromMenu = false } = {}) {
   if (ct) ct.textContent = meta.ctrl;
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = meta.title;
-  if (!state.run && !state.curve && !state.home) { state.mode = 'set'; state.focus = 0; }
+  if (!state.run && !state.curve && !state.home) { enterSet(); }
   if (!fromMenu) setView(meta.view);
   setTab(fromMenu ? 'data' : meta.tab);
   renderAll();
@@ -1031,11 +1058,6 @@ function bindControls() {
   $$('[data-pct]').forEach((b) => b.addEventListener('click', () => {
     if (isBusy()) { flash('小车正在运行：等这一趟结束再改转速', 'warn'); return; }
     state.pct = Number(b.dataset.pct);
-    renderAll();
-  }));
-  $$('[data-dir]').forEach((b) => b.addEventListener('click', () => {
-    if (isBusy()) { flash('小车正在运行：等这一趟结束再改方向', 'warn'); return; }
-    state.dir = Number(b.dataset.dir);
     renderAll();
   }));
   $$('[data-preset]').forEach((b) => b.addEventListener('click', () => {
@@ -1143,7 +1165,7 @@ window.__dpl = {
   get state() { return state; },
   get rec() { return rec; },
   get bench() { return bench; },
-  handleKey, gotoExp, setTab, setView, applyTheme, openConfirm, confirmYes,
+  handleKey, gotoExp, setTab, setView, applyTheme, openConfirm, confirmYes, continueRun, enterSet,
   batch6, batchAll, doReset, clearAll1, clearAll2, stopCurve,
   stat1, stat2, fits1, uExp1, uTh, setModel, screenOf,
   INSTR, simulateRun, vNomOf, uOfTemp, accelOf,
