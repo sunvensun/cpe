@@ -4,6 +4,8 @@
  *  · woodTexture()        木质实验台台面
  *  · panelTexture()       主机前面板丝印（标题、功能区边框、按键/BNC 标注，无品牌与型号）
  *  · transducerTexture()  超声换能器端面（金属网罩）
+ *  · ribbedTexture()      电机外壳散热筋
+ *  · brushedTexture()     铝板拉丝
  */
 import * as THREE from 'three';
 
@@ -203,6 +205,23 @@ export function transducerTexture() {
   c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 6;
   c.beginPath(); c.arc(mid, mid, 123, 0, Math.PI * 2); c.stroke();
   return makeTex(cv, { aniso: 4 });
+}
+
+// ═══════════════════════════════════════════ 电机散热筋（细密横向凸筋）
+export function ribbedTexture() {
+  const S = 128;
+  const [cv, c] = cv2(S, S);
+  for (let i = 0; i < 8; i++) {
+    const y = i * 16;
+    const g = c.createLinearGradient(0, y, 0, y + 16);
+    g.addColorStop(0.00, '#0c0e11');
+    g.addColorStop(0.14, '#2c3137');
+    g.addColorStop(0.44, '#21252a');
+    g.addColorStop(0.84, '#15181b');
+    g.addColorStop(1.00, '#090b0d');
+    c.fillStyle = g; c.fillRect(0, y, S, 16);
+  }
+  return makeTex(cv, { repeat: [1, 1] });
 }
 
 // ═══════════════════════════════════════════ 铝板拉丝贴图（竖向细纹）
