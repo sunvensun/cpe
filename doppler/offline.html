@@ -58001,11 +58001,11 @@ var __m_scene_bench = (function () {
  *   · 导轨组件：黑色型材梁 + 两根镀铬光轴 + 中央丝杠；两端橙色缓冲块
  *       - 左端：步进电机 + 减速箱 + 立式安装板（黑色）
  *       - 右端：黑色底座 + 立颈 + 超声发射 / 接收头（端面两个圆形换能器）
- *       - 三个槽型光电门（蓝色小板 + 黑色 U 型槽）：左限位 / 中间测速 / 右限位
- *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板正对换能器）+ 挡光片（1.2 cm）
+ *       - 三个槽型光电门（蓝色小板 + 黑色 U 型槽）：装在导轨另一侧（−z），左限位 / 中间测速 / 右限位
+ *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板正对换能器）+ 挡光片（1.2 cm，伸向 −z 侧光电门）
  *   · 主机：蓝灰机箱 + 奶白前面板（LCD 屏、蓝色按键：复位 / 十字 / 返回、
  *           四个 BNC：发射 / 接收 / 频率 / 参考）；面板丝印不含品牌与型号
- *   · 线缆：电机 2 根、光电门 3 根、换能器 2 根同轴线，各走各的车道，不穿模
+ *   · 线缆：光电门 3 根细线、换能器 2 根同轴线，各走各的车道，不穿模（电机不接线）
  *
  * 坐标：台面 y = 0；导轨沿 x，位于 z = RAIL_Z；小车中心 x ∈ [INSTR.xL, INSTR.xR]。
  */
@@ -58474,17 +58474,17 @@ class DopplerBench {
         g.add(hole);
       }
     }
-    // 挡光片（宽 12 mm，伸向近侧穿过光电门 U 型槽）
-    const flag = this._box(0.012, 0.012, 0.030, dark);
-    flag.position.set(0, 0.081, 0.043);
+    // 挡光片（宽 12 mm，伸向另一侧 −z 穿过光电门 U 型槽；10 mm 高留 1 mm 间隙）
+    const flag = this._box(0.012, 0.010, 0.030, dark);
+    flag.position.set(0, 0.0825, -0.043);
     g.add(flag);
     // 挡光片根部的小筋
     const flagRoot = this._box(0.014, 0.016, 0.010, dark);
-    flagRoot.position.set(0, 0.078, 0.026);
+    flagRoot.position.set(0, 0.078, -0.026);
     g.add(flagRoot);
   }
 
-  // ═══════════════════════════════════════════ 三个槽型光电门
+  // ═══════════════════════════════════════════ 三个槽型光电门（导轨 −z 侧）
   _buildGates() {
     const blue = this._std(0x1a62bd, 0.46, 0.16);
     const black = this._std(0x111417, 0.62, 0.18);
@@ -58498,31 +58498,35 @@ class DopplerBench {
       const g = new THREE.Group();
       g.position.set(d.x, 0, RAIL_Z);
       this.scene.add(g);
-      // 蓝色 PCB 竖板
-      const pcb = this._box(0.014, 0.037, 0.0032, blue);
-      pcb.position.set(0, 0.082, 0.032);
+      // L 形支架：从导轨梁下侧（低于小车底 0.053）伸出，绕到小车外壁（z = −0.040）之外
+      const shelf = this._box(0.016, 0.007, 0.046, black);
+      shelf.position.set(0, 0.028, -0.051);
+      g.add(shelf);
+      // 立柱在 PCB 背后（更外侧），高到 PCB 下沿即止，不挡蓝板也不挡挡光片
+      const post = this._box(0.012, 0.041, 0.007, black);
+      post.position.set(0, 0.0435, -0.066);
+      this._edges(post, 0x040607, 0.45);
+      g.add(post);
+      // 蓝色 PCB 竖板（贴立柱内侧；导轨另一侧 −z，位于小车外壁 0.040 之外）
+      const pcb = this._box(0.020, 0.046, 0.0030, blue);
+      pcb.position.set(0, 0.087, -0.0605);
       this._edges(pcb, 0x071018, 0.5);
       g.add(pcb);
-      // U 型槽背板 + 上下两臂（开口朝 +z）
-      const back = this._box(0.010, 0.026, 0.004, black);
-      back.position.set(0, 0.081, 0.0355);
-      g.add(back);
-      for (const ay of [0.0725, 0.0895]) {
-        const arm = this._box(0.010, 0.004, 0.024, black);
-        arm.position.set(0, ay, 0.046);
+      // U 型槽两臂：从 PCB 向小车侧伸出（y 间隙 0.0765~0.0885，挡光片从中间穿过）
+      for (const ay of [0.0735, 0.0915]) {
+        const arm = this._box(0.014, 0.006, 0.018, black);
+        arm.position.set(0, ay, -0.051);
         g.add(arm);
       }
-      // 固定座（连到导轨侧面）
-      const mount = this._box(0.018, 0.018, 0.016, black);
-      mount.position.set(0, 0.056, 0.0265);
-      g.add(mount);
-      g.add(this._screw(0, 0.058, 0.0348, metal, 'z', 0.0026, 0.0026));
-      // 状态灯
+      // 立柱固定螺钉（朝外侧 −z）
+      g.add(this._screw(0, 0.045, -0.0705, metal, 'z', 0.0024, 0.0026));
+      // 状态灯（朝外侧 −z）
       const led = new THREE.Mesh(
-        new THREE.CircleGeometry(0.0023, 12),
+        new THREE.CircleGeometry(0.0024, 12),
         new THREE.MeshBasicMaterial({ color: 0x2a4a42 })
       );
-      led.position.set(0, 0.094, 0.0338);
+      led.position.set(0, 0.100, -0.0622);
+      led.rotation.y = Math.PI;
       g.add(led);
       this.gateLeds[d.id] = led;
       d.group = g;
@@ -58765,16 +58769,16 @@ class DopplerBench {
     headCable(this.headBack[0], 0.242, 0.200, 0.206);
     headCable(this.headBack[1], 0.229, 0.196, 0.214);
 
-    // ── 三个光电门的细线：向下贴桌面 → 从导轨底下穿到后侧 → 沿各自车道回主机右侧
+    // ── 三个光电门的细线：从门背面（−z 侧）向下贴桌面，沿各自车道回主机右侧
     const gateCable = (gx, laneZ, sideX) => {
+      const dir = gx > 0.20 ? -1 : 1;   // 右限位门在主机右侧，线直接向左回主机
       const pts = [
-        [gx, 0.064, RAIL_Z + 0.036],
-        [gx + 0.006, 0.044, RAIL_Z + 0.044],
-        [gx + 0.012, 0.016, RAIL_Z + 0.054],
-        [gx + 0.016, 0.0040, RAIL_Z + 0.030],
-        [gx + 0.018, 0.0034, RAIL_Z - 0.006],
-        [gx + 0.016, 0.0034, laneZ],
-        [gx + 0.075, 0.0034, laneZ],
+        [gx + 0.0086, 0.0635, RAIL_Z - 0.0618],   // 从 PCB 右下角出线（避开立柱与 U 槽）
+        [gx + 0.0090, 0.045, RAIL_Z - 0.0625],
+        [gx + 0.0092, 0.024, RAIL_Z - 0.0640],
+        [gx + 0.0125, 0.0090, RAIL_Z - 0.0675],
+        [gx + (dir > 0 ? 0.016 : 0.008), 0.0044, laneZ + 0.0030],
+        [gx + dir * 0.020, 0.0034, laneZ],
         [0.190, 0.0034, laneZ],
         [sideX - 0.010, 0.0034, laneZ - 0.020],
         [sideX, 0.0060, -0.020],
@@ -58785,36 +58789,11 @@ class DopplerBench {
       const m = this._tube(pts, 0.0017, 0x1a1d20, { rough: 0.72, seg: 120 });
       return m;
     };
-    gateCable(INSTR.gateRX, 0.098, 0.198);
-    gateCable(INSTR.gateMidX, 0.107, 0.203);
-    gateCable(INSTR.gateLX, 0.116, 0.208);
+    gateCable(INSTR.gateRX, 0.062, 0.198);
+    gateCable(INSTR.gateMidX, 0.071, 0.203);
+    gateCable(INSTR.gateLX, 0.080, 0.208);
 
-    // ── 电机 2 根线：从电机尾部向左侧绕下桌面，沿台面后侧回主机左侧
-    const motorCable = (dy, dz, dx) => {
-      const pts = [
-        [-0.618, 0.140 + dy, RAIL_Z + dz],
-        [-0.646, 0.120 + dy, RAIL_Z + dz + 0.020],
-        [-0.690, 0.070 + dy, RAIL_Z + 0.050],
-        [-0.728, 0.018 + dy, RAIL_Z + 0.058],
-        [-0.742, 0.0046, 0.165],
-        [-0.736, 0.0044, 0.080],
-        [-0.716, 0.0044, 0.015],
-        [-0.672, 0.0044, -0.030],
-        [-0.560, 0.0044, -0.050],
-        [-0.380, 0.0044, -0.055],
-        [-0.240, 0.0044, -0.060],
-        [dx - 0.012, 0.0050, -0.090],
-        [dx, 0.045, -0.140],
-        [dx + 0.004, 0.110, -0.180],
-        [dx + 0.010, 0.155, -0.195],
-      ];
-      const m = this._tube(pts, 0.0026, cableBlack, { rough: 0.68 });
-      m.material = cableMat;
-      return m;
-    };
-    motorCable(0.012, -0.008, -0.190);
-    motorCable(0.000, 0.012, -0.198);
-
+    // 电机不接线（台面上不再有绕行的电机线）
     // 线头卡箍（主机背后看不见，略）
   }
 
