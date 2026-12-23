@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>单臂电桥测负温度系数热敏电阻的温度特性研究 · 虚拟仿真实验</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Crect x='11' y='13' width='10' height='6' rx='1' fill='none' stroke='%2335d6ff' stroke-width='1.6'/%3E%3Cpath d='M14 14.5l-2 3M19 6v6.5M19 20v6' stroke='%2353ffc4' stroke-width='1.6'/%3E%3Ccircle cx='19' cy='9' r='1.5' fill='%23ffd166'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/ui/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+        <rect x="9" y="12" width="14" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M13 20l6-8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M16 4.5v7.5M16 20v7" stroke="currentColor" stroke-width="1.4" opacity="0.65"/>
+        <circle cx="16" cy="25" r="2" fill="currentColor" opacity="0.85"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>单臂电桥测负温度系数热敏电阻的温度特性研究</h1>
+      <p>NTC Thermistor · QJ24 直流电阻电桥 · 恒温加热炉 · 虚拟仿真实验</p>
+    </div>
+  </div>
+
+  <nav class="exp-switch" data-exp-switch>
+    <button class="exp-btn" data-exp="prep"><span class="num">01</span>热学仪 · 控温</button>
+    <button class="exp-btn" data-exp="bridge"><span class="num">02</span>电桥 · 调平衡</button>
+    <button class="exp-btn is-active" data-exp="overview"><span class="num">03</span>总览与数据</button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="status-chip" data-status>
+      <span class="dot"></span>
+      <span data-status-text>系统就绪</span>
+    </div>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
+    <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═════════════════ 左栏：操作台 ═════════════════ -->
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span class="panel-title" data-ctrl-title>操作台 · 分步测量</span>
+      <span class="panel-tag">DHT-2 · QJ24</span>
+    </div>
+    <div class="panel-body">
+
+      <!-- ① 接线 -->
+      <section class="ctrl-group" data-grp="wire">
+        <div class="group-title"><span class="gstep">①</span>接线 · 热敏电阻 → Rx</div>
+        <div class="btn-row">
+          <button class="btn btn-toggle" data-wire="black">接黑线</button>
+          <button class="btn btn-toggle" data-wire="red">接红线</button>
+        </div>
+        <div class="judge" data-judge="wire">…</div>
+        <p class="note">加热炉顶测试架的<b>红、黑</b>两根引线分别接到电桥右下方的 <b>Rx</b> 红、黑接线柱；也可直接点三维面板上的接线柱。</p>
+      </section>
+
+      <!-- ② 控温 -->
+      <section class="ctrl-group" data-grp="heat">
+        <div class="group-title"><span class="gstep">②</span>控温 · 热学实验仪</div>
+        <div class="disp-strip">
+          <div class="disp-cell pv"><span>测量值 / ℃</span><b data-t="pv">22.0</b></div>
+          <div class="disp-cell sv" data-sv-cell><span>设定值 / ℃</span><b data-t="sv">30.0</b></div>
+          <div class="disp-cell cur"><span>加热电流 / A</span><b data-t="cur">0.000</b></div>
+        </div>
+        <div class="key-row">
+          <button class="btn" data-key="down" title="设定值减 5 ℃">▼ 降低</button>
+          <button class="btn" data-key="set" title="进入 / 确认设定">S 设定</button>
+          <button class="btn" data-key="up" title="设定值加 5 ℃">▲ 升高</button>
+        </div>
+        <div class="key-row">
+          <button class="btn btn-toggle is-amber" data-key="heat">加热开关：关</button>
+        </div>
+        <div class="judge" data-judge="heat">…</div>
+        <p class="note">按 <b>S</b> 进入设定（设定窗闪烁），<b>▲ / ▼</b> 每次改 5 ℃，再按 <b>S</b> 确认（8 s 不操作自动返回）。到温后加热电流自动断开为 <b>0.000 A</b>。</p>
+      </section>
+
+      <!-- ③ 电桥 -->
+      <section class="ctrl-group" data-grp="bridge">
+        <div class="group-title"><span class="gstep">③</span>电桥 · QJ24 直流电阻电桥</div>
+
+        <div class="ctrl">
+          <label><span class="ctrl-name">电源选择</span><span class="ctrl-val" data-t="v-power">断</span></label>
+          <div class="seg-meter" data-seg="power" role="radiogroup" aria-label="电源选择">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-power="0">断</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-power="1">3V</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-power="2">9V</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-power="3">15V</button>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <label><span class="ctrl-name">比例臂</span><span class="ctrl-val" data-t="v-ratio">×10</span></label>
+          <div class="seg-meter wrap" data-seg="ratio" role="radiogroup" aria-label="比例臂">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="0">×10⁻³</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="1">×10⁻²</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="2">×10⁻¹</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="3">×1</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-ratio="4">×10</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="5">×10²</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="6">×10³</button>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <label><span class="ctrl-name">比较臂（四位度盘）</span><span class="ctrl-val" data-t="v-n">1000</span></label>
+          <div class="dial-grid">
+            <div class="dial">
+              <span class="dial-tag">×1000</span>
+              <button type="button" class="dial-btn" data-dial="0" data-ddir="1" title="千位 +1">▲</button>
+              <b class="dial-val" data-t="d0">1</b>
+              <button type="button" class="dial-btn" data-dial="0" data-ddir="-1" title="千位 −1">▼</button>
+            </div>
+            <div class="dial">
+              <span class="dial-tag">×100</span>
+              <button type="button" class="dial-btn" data-dial="1" data-ddir="1" title="百位 +1">▲</button>
+              <b class="dial-val" data-t="d1">0</b>
+              <button type="button" class="dial-btn" data-dial="1" data-ddir="-1" title="百位 −1">▼</button>
+            </div>
+            <div class="dial">
+              <span class="dial-tag">×10</span>
+              <button type="button" class="dial-btn" data-dial="2" data-ddir="1" title="十位 +1">▲</button>
+              <b class="dial-val" data-t="d2">0</b>
+              <button type="button" class="dial-btn" data-dial="2" data-ddir="-1" title="十位 −1">▼</button>
+            </div>
+            <div class="dial">
+              <span class="dial-tag">×1</span>
+              <button type="button" class="dial-btn" data-dial="3" data-ddir="1" title="个位 +1">▲</button>
+              <b class="dial-val" data-t="d3">0</b>
+              <button type="button" class="dial-btn" data-dial="3" data-ddir="-1" title="个位 −1">▼</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" data-act="estimate" title="按当前温度估阻，选好比例并置比较臂">按温度估阻置位</button>
+          </div>
+        </div>
+
+        <div class="ctrl">
+          <label><span class="ctrl-name">检流计灵敏度</span><span class="ctrl-val" data-t="v-sens">×1</span></label>
+          <div class="seg-meter" data-seg="sens" role="radiogroup" aria-label="灵敏度">
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-sens="0">×1</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-sens="1">×2</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-sens="2">×4</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-sens="3">×8</button>
+          </div>
+        </div>
+
+        <div class="key-row">
+          <button class="btn btn-toggle" data-act="b" title="电桥 B 按钮（接通电源）">B 按钮</button>
+          <button class="btn btn-toggle" data-act="g" title="电桥 G 按钮（接通检流计）">G 按钮</button>
+          <button class="btn" data-act="zero" title="调零旋钮（顺时针点一下）">调零 ↻</button>
+        </div>
+        <div class="judge" data-judge="bridge">…</div>
+        <div class="judge" data-judge="null">…</div>
+        <p class="note">先按 <b>B</b> 后按 <b>G</b>，断开时先 <b>G</b> 后 <b>B</b>；先在 <b>×1</b> 档粗调，接近平衡后逐级升到 <b>×8</b> 再细调。</p>
+      </section>
+
+      <!-- ④ 记录与数据处理 -->
+      <section class="ctrl-group" data-grp="record">
+        <div class="group-title"><span class="gstep">④</span>记录与数据处理</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" data-act="record">记录读数</button>
+          <button class="btn" data-act="autopoint" title="自动完成当前设定点（演示 / 补测）">自动测本点</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" data-act="autobatch" title="自动补齐 16 个测点">自动完成 16 点</button>
+          <button class="btn" data-act="reset">复位</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" data-act="clear">清空数据</button>
+        </div>
+        <div class="judge" data-judge="rec">…</div>
+        <p class="note">从<b>室温</b>起，再到 <b>30.0 ~ 100.0 ℃</b> 每隔 5 ℃ 测一次，共 <b>16</b> 点。每次记录当前温度下的比较臂读数 <b>R<sub>x</sub> = 比例 × 比较臂</b>。</p>
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- ═════════════════ 3D 视口 ═════════════════ -->
+  <section class="stage-wrap">
+    <canvas id="stage"></canvas>
+
+    <div class="vp-tag tl" data-hud-tag>立体 · 热学实验仪 + 电阻电桥 + 加热炉</div>
+    <div class="view-chips" data-view-btns>
+      <button class="chip is-active" data-view="iso">立体</button>
+      <button class="chip" data-view="controller">热学仪</button>
+      <button class="chip" data-view="bridge">电桥</button>
+      <button class="chip" data-view="furnace">加热炉</button>
+    </div>
+
+    <div class="tp-inset" data-inset>
+      <div class="inset-head">
+        <span>实时读数</span>
+        <button class="inset-fold" data-fold>▾</button>
+      </div>
+      <div class="inset-body">
+        <table class="dtable compact">
+          <tbody>
+            <tr><td>测量温度 t</td><td class="mono"><b data-t="rd-pv">22.0</b> <i>℃</i></td></tr>
+            <tr><td>设定温度</td><td class="mono"><b data-t="rd-sv">30.0</b> <i>℃</i></td></tr>
+            <tr><td>加热电流</td><td class="mono"><b data-t="rd-cur">0.000</b> <i>A</i></td></tr>
+            <tr><td>温度状态</td><td class="mono"><b data-t="rd-state">室温</b></td></tr>
+            <tr><td>电桥读数</td><td class="mono"><b data-t="rd-R">—</b> <i>Ω</i></td></tr>
+            <tr><td>检流计偏转</td><td class="mono"><b data-t="rd-meter">0.00</b></td></tr>
+            <tr><td>记录进度</td><td class="mono"><b data-t="rd-prog">0 / 16</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="toast" data-toast></div>
+  </section>
+
+  <!-- ═════════════════ 右栏 ═════════════════ -->
+  <aside class="panel panel-right">
+    <div class="panel-tabs">
+      <button class="tab is-active" data-tab="data">数据</button>
+      <button class="tab" data-tab="curve">曲线</button>
+      <button class="tab" data-tab="theory">原理</button>
+    </div>
+    <div class="panel-body tab-host">
+
+      <!-- ─── 数据 ─── -->
+      <div class="tab-pane is-active" data-pane="data">
+
+        <section class="card">
+          <h3>当前测点 <span class="badge" data-t="cur-badge">室温</span></h3>
+          <table class="dtable compact">
+            <tbody>
+              <tr><td>温度计读数 t</td><td class="mono"><b data-t="cur-t">22.0</b> ℃</td></tr>
+              <tr><td>温度状态</td><td class="mono"><b data-t="cur-state">室温 · 稳定</b></td></tr>
+              <tr><td>电桥读数 R<sub>x</sub></td><td class="mono"><b data-t="cur-R">—</b> Ω</td></tr>
+              <tr><td>检流计偏转</td><td class="mono"><b data-t="cur-meter">0.00</b></td></tr>
+              <tr><td>记录进度</td><td class="mono"><b data-t="cur-prog">0 / 16</b></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h3>表 3-9 温度特性测量数据 <span class="badge" data-t="tbl-badge">0 / 16</span></h3>
+          <div class="scroll-table">
+            <table class="dtable tm-table">
+              <colgroup>
+                <col style="width:8%" /><col style="width:14%" /><col style="width:13%" />
+                <col style="width:15%" /><col style="width:13%" /><col style="width:22%" /><col style="width:15%" />
+              </colgroup>
+              <thead>
+                <tr><th>序号</th><th>设定/℃</th><th>实测 t/℃</th><th>T/K</th><th>10³/T</th><th>R<sub>T</sub>/Ω</th><th>ln R<sub>T</sub></th></tr>
+              </thead>
+              <tbody data-rows="tm"></tbody>
+            </table>
+          </div>
+          <p class="mnote">读数口径：R<sub>T</sub> = 比例臂 × 比较臂，T = t + 273.15 K。空白行为尚未测量。</p>
+        </section>
+
+        <section class="card">
+          <h3>拟合结果 <span class="badge" data-t="fit-badge">数据不足</span></h3>
+          <table class="dtable compact fit-table">
+            <tbody>
+              <tr><td>材料常数 B（拟合 / 理论）</td><td class="mono"><b data-t="fit-B">—</b> / 3950 K</td></tr>
+              <tr><td>常数 A（拟合 / 理论）</td><td class="mono"><b data-t="fit-A">—</b> / 0.0176 Ω</td></tr>
+              <tr><td>相关系数 R²</td><td class="mono"><b data-t="fit-r2">—</b></td></tr>
+              <tr><td>α(22 ℃)（拟合 / 理论）</td><td class="mono"><b data-t="fit-alpha">—</b> / −4.534 %/K</td></tr>
+            </tbody>
+          </table>
+          <div class="result-box" style="margin-top:10px">
+            <span class="rb-label">22 ℃ 时的电阻温度系数 α = (1/R)(dR/dT) = −B/T²</span>
+            <span class="rb-value"><span data-t="fit-alpha-big">—</span><small>%/K</small></span>
+            <span class="rb-sub" data-t="fit-alpha-sub">至少记录 3 个测点后给出拟合</span>
+          </div>
+          <p class="mnote">
+            ln R<sub>T</sub> = ln A + B·(1/T)：对 16 点作最小二乘直线拟合，斜率 × 1000 即 B，截距取指数得 A；
+            α 在 T = 22 + 273.15 = 295.15 K 处计算。负号表示 NTC 热敏电阻阻值随温度升高而减小。
+          </p>
+        </section>
+      </div>
+
+      <!-- ─── 曲线 ─── -->
+      <div class="tab-pane" data-pane="curve">
+        <section class="card">
+          <h3><span data-chart-title="rt">R<sub>T</sub> – t 特性曲线</span></h3>
+          <div class="chart-box tall"><canvas data-chart="rt"></canvas></div>
+          <p class="mnote" data-t="rt-note">还没有数据：记录测点后自动描点；虚线为 R<sub>T</sub> = A·e<sup>B/T</sup> 理论曲线。</p>
+        </section>
+        <section class="card">
+          <h3><span data-chart-title="lnr">ln R<sub>T</sub> – 10³/T 拟合直线</span></h3>
+          <div class="chart-box tall"><canvas data-chart="lnr"></canvas></div>
+          <p class="mnote" data-t="lnr-note">记录至少 3 个测点后自动作最小二乘直线，斜率 × 1000 即 B。</p>
+        </section>
+        <section class="card prose">
+          <h3>怎么读这两张图</h3>
+          <p>
+            上图以摄氏温度 t 为横轴、阻值 R<sub>T</sub> 为纵轴：NTC 热敏电阻阻值随温度升高按指数规律迅速减小，
+            温度越高曲线越平。下图把纵轴换成 ln R<sub>T</sub>、横轴换成 10³/T（K⁻¹）：指数关系被"拉直"成一条直线，
+            斜率就是材料常数 B，截距是 ln A。
+          </p>
+        </section>
+      </div>
+
+      <!-- ─── 原理 ─── -->
+      <div class="tab-pane" data-pane="theory">
+        <section class="card prose">
+          <h3>负温度系数（NTC）热敏电阻</h3>
+          <p>
+            热敏电阻是电阻值对温度敏感的半导体陶瓷元件。NTC 热敏电阻的阻值随温度升高而<b>迅速减小</b>，
+            在不太宽的温度范围内，阻值 R<sub>T</sub> 与绝对温度 T 满足指数关系：
+          </p>
+          <div class="eq-cols">
+            <div class="eq-row hl"><span class="eq-name">阻温关系</span><span>R<sub>T</sub> = A · e<sup>B/T</sup></span></div>
+            <div class="eq-row hl"><span class="eq-name">线性化</span><span>ln R<sub>T</sub> = ln A + B / T</span></div>
+            <div class="eq-row"><span class="eq-name">温度系数</span><span>α = (1/R<sub>T</sub>)·(dR<sub>T</sub>/dT) = −B / T²</span></div>
+          </div>
+          <p>
+            式中 T = t + 273.15 为热力学温度，A 为与材料及几何尺寸有关的常数，B 为材料常数（单位 K）。
+            α 为电阻温度系数，单位 K⁻¹（常用 %/K 表示），负号表示阻值随温度升高而下降。
+            只要测出 R<sub>T</sub>–T 数据，作 ln R<sub>T</sub> – 1/T 直线，即可由斜率和截距求出 B、A，进而算出给定温度下的 α。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>单臂电桥（惠斯通电桥）测电阻</h3>
+          <p>
+            电桥由四个桥臂 R₁、R₂、R<sub>x</sub>、R<sub>s</sub> 组成，对角线接电源与检流计。
+            QJ24 型直流电阻电桥把 R₁、R₂ 做成可调的比例臂，R<sub>s</sub> 做成四位十进制度盘（比较臂）。调节比较臂使检流计指零（电桥平衡）时：
+          </p>
+          <div class="eq-cols">
+            <div class="eq-row hl"><span class="eq-name">平衡条件</span><span>R<sub>x</sub> = (R₁/R₂) · R<sub>s</sub> = k · R<sub>s</sub></span></div>
+          </div>
+          <p>
+            本实验仪器的比例臂有 ×10⁻³、×10⁻²、×10⁻¹、×1、×10、×10²、×10³ 七档，比较臂为 ×1000、×100、×10、×1 四个度盘。
+            读数 R<sub>x</sub> = 比例 × 比较臂。为使读数有 4 位有效数字，应选比例臂让比较臂落在 <b>1000 ~ 9999</b> 之间。
+            例如室温 22 ℃ 时 R<sub>T</sub> ≈ 11.44 kΩ，比例取 ×10、比较臂 1144，读数 11440 Ω。
+          </p>
+          <p>
+            检流计灵敏度分 ×1、×2、×4、×8 档：灵敏度越低，同样的不平衡量引起指针偏转越小。
+            开始调平衡时用低灵敏度（×1），接近平衡后逐渐升高到 ×8 细调，既保护检流计又提高判断精度。
+            调零旋钮用于在未通电或电桥平衡时把检流计指针调到零位。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>恒温加热与控温</h3>
+          <p>
+            恒温加热炉内装有热敏电阻和测温热电偶。热学实验仪显示炉温测量值与设定值，加热电流 0.50 A。
+            按 S 进入设定、用 ▲▼ 改变设定温度（步进 5 ℃），到达设定温度后加热电流自动断开（显示 0.000 A），
+            温度在设定值附近保持稳定后即可测电阻。改变设定温度后炉温会重新加热，等稳定后再读数。
+          </p>
+        </section>
+
+        <section class="card prose">
+          <h3>实验步骤</h3>
+          <p>1. 用红、黑两根引线把加热炉上热敏电阻的两端接到电桥的 Rx 接线柱。</p>
+          <p>2. 不通电加热（炉温为室温），测室温下的 R<sub>T</sub>：按温度估阻选好比例臂、置比较臂，接通电源，先按 B 再按 G，调零后调比较臂使检流计指零，升高灵敏度复核后记录。</p>
+          <p>3. 按 S 设定 30.0 ℃，打开加热开关；到温（加热电流为 0.000 A）并稳定后，重复第 2 步测 R<sub>T</sub>。</p>
+          <p>4. 依次设定 35.0、40.0 … 100.0 ℃，每隔 5 ℃ 测一次，室温加 15 个温度点共 16 点（表 3-9）。</p>
+          <p>5. 作 R<sub>T</sub>–t 曲线；作 ln R<sub>T</sub>–10³/T 直线，由斜率求 B、截距求 A；由 α = −B/T² 求室温 22 ℃ 时的温度系数。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>注意事项</h3>
+          <p>1. 加热电流取 0.50 A；温度到达设定值后仪器自动断开加热电流（显示 0.000 A），属正常现象。</p>
+          <p>2. 设定温度时按 S 后设定值闪烁，8 s 不操作自动返回；用 ▲▼ 调值，不要长时间按着不放。</p>
+          <p>3. 测电阻时先按 B 再按 G；测完先断开 G 再断开 B；G 按钮应间歇使用（避免检流计线圈长时间通大电流）。</p>
+          <p>4. 每次读数前先确认检流计调零、灵敏度足够（×8），且读数有 4 位有效数字（比较臂 1000~9999）。</p>
+          <p>5. 温度未稳定、加热电流仍为 0.500 A 时不要读数；实验结束后先关闭加热开关，让炉温冷却（也可开风扇加速），回到室温后再拆线。</p>
+        </section>
+
+        <section class="card prose">
+          <h3>思考题</h3>
+          <p>1. 室温时若比例臂误选 ×1，比较臂会怎样？还能读出 4 位有效数字吗？该选哪一档？</p>
+          <p>2. 为什么在低灵敏度下找平衡、高灵敏度下复核读数？灵敏度 ×8 时指针仍在零位说明什么？</p>
+          <p>3. 由 ln R<sub>T</sub>–1/T 直线的斜率求 B 时，横轴为什么用 1/T 而不是 t？若误用 t 作横轴，图线会是什么形状？</p>
+          <p>4. NTC 热敏电阻的 α 是负的，且 |α| 随温度升高而减小（α = −B/T²），说明它在高温区测温灵敏度更高还是更低？</p>
+        </section>
+      </div>
+
+    </div>
+  </aside>
+</main>
+
+<!-- 开屏说明 -->
+<div class="help-overlay" data-help hidden>
+  <div class="help-card">
+    <div class="help-eyebrow">实验 · 单臂电桥 · NTC 热敏电阻</div>
+    <h2>单臂电桥测负温度系数热敏电阻的温度特性研究</h2>
+    <p class="sub">用 QJ24 直流电阻电桥测恒温加热炉中热敏电阻的阻值 R<sub>T</sub>：从室温到 100 ℃ 每 5 ℃ 测一点共 16 点，作 R<sub>T</sub>–t 曲线与 ln R<sub>T</sub>–1/T 直线，求材料常数 B、A 和室温温度系数 α。</p>
+    <ol class="help-steps">
+      <li><b>接线</b><span>把加热炉上热敏电阻的红、黑引线接到电桥 Rx 红、黑接线柱（点三维面板的接线柱或左栏按钮）。</span></li>
+      <li><b>控温</b><span>热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；打开加热开关。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
+      <li><b>电桥平衡</b><span>选电源与比例臂（读数 1000~9999 四位有效），按 B、按 G；调零，调比较臂使检流计指零；灵敏度由 ×1 逐级升到 ×8 复核，确认后记录读数。</span></li>
+      <li><b>数据处理</b><span>16 点测完后到「曲线」页看 R<sub>T</sub>–t 与 ln R<sub>T</sub>–10³/T 拟合，读出 B、A、R² 与 α(22 ℃)。</span></li>
+    </ol>
+    <div class="help-foot">
+      <span class="note" style="margin:0 14px 0 0;border:none;padding:0">R₂₅ = 10 kΩ · B = 3950 K · 室温 22.0 ℃ · 加热电流 0.50 A · 测点 室温 + 30.0…100.0 ℃（16 点）</span>
+      <button class="btn btn-primary" data-help-close>开始实验</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

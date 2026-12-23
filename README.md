@@ -1,6 +1,6 @@
 # 大学物理虚拟仿真实验
 
-**28 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
+**29 个能在浏览器里做完的大学物理实验。** three.js 实时三维、零构建、零后端，
 双击一个 HTML 文件就能跑，也可以直接部署成静态站点。
 
 > **在线版**：<https://aphysics.cn/cpe/> —— 首页是实验索引，点进去就能做
@@ -30,8 +30,8 @@
 | ![液体表面张力系数的测量](docs/shot-surface-tension.png) | ![电表的改装与校准](docs/shot-meter.png) |
 | **长度测量** | **太阳能电池特性实验** |
 | ![长度测量](docs/shot-length.png) | ![太阳能电池特性实验](docs/shot-solar-cell.png) |
-| **多普勒效应的研究与应用** | |
-| ![多普勒效应的研究与应用](docs/shot-doppler.png) | |
+| **多普勒效应的研究与应用** | **单臂电桥测负温度系数热敏电阻的温度特性研究** |
+| ![多普勒效应的研究与应用](docs/shot-doppler.png) | ![单臂电桥测负温度系数热敏电阻的温度特性研究](docs/shot-thermistor.png) |
 
 ---
 
@@ -73,6 +73,7 @@
 | [`spectrometer-textbook/`](spectrometer-textbook/) | 分光仪的调整及三棱镜顶角的测量 | 双游标四读数；平行光法 / 自准法；`A = Ā ± σ` |
 | [`string-vibration/`](string-vibration/) | 弦音振动的研究 | 弦长、张力、线密度如何决定驻波与音高（可听） |
 | [`surface-tension/`](surface-tension/) | 液体表面张力系数的测量 | 拉脱法，吊环薄壁圆筒，`F = αL` |
+| [`thermistor/`](thermistor/) | 单臂电桥测负温度系数热敏电阻的温度特性研究 | QJ24 直流电阻电桥 + DHT-2 热学实验仪（0.50 A 控温、到温自动断开 0.000 A）+ 恒温加热炉与测试架；室温 + 30.0…100.0 ℃ 每 5 ℃ 一点共 16 点：估阻置位、调零、×1→×8 调平衡（先 B 后 G、读数 4 位有效）读 R<sub>T</sub>；作 R<sub>T</sub>–t 曲线与 ln R<sub>T</sub>–10³/T 直线，拟合 B ≈ 3950 K、A ≈ 0.0176 Ω、R² = 1.000000，α(22 ℃) ≈ −4.535 %/K |
 | [`torsion-pendulum/`](torsion-pendulum/) | 扭摆法测转动惯量 | 涡卷弹簧扭摆，标定 K 后测圆盘/圆柱/圆筒/球的 I；两滑块 T²–x² 验证平行轴定理 |
 | [`work-function/`](work-function/) | 金属钨的逸出功 | 理想二极管热电子发射，5 个温度 × 6 个阳极电压；里查逊直线法求逸出功 4.54 eV |
 | [`zeeman/`](zeeman/) | 塞曼效应 · 法布里–珀罗 | 9 条谱线的分裂与偏振，自由光谱范围，测电子荷质比 |
@@ -103,7 +104,7 @@ node build-offline.mjs      # 生成 offline.html（内联全部 JS/CSS）
 
 ## 四、部署
 
-仓库根目录就是一个实验索引页（`index.html`），28 个实验是它的子目录，
+仓库根目录就是一个实验索引页（`index.html`），29 个实验是它的子目录，
 所以**把整个仓库传到服务器上任意子目录就能用** —— 本站就是这么部署的：
 
 ```
@@ -133,7 +134,7 @@ cpe/
 │   ├── serve.mjs                 零依赖静态服务器
 │   ├── build-offline.mjs         生成 offline.html
 │   └── README.md                 该实验的物理模型、参数、实现要点
-├── lcd/  michelson/  ...         其余 26 个实验，结构相同
+├── lcd/  michelson/  ...         其余 27 个实验，结构相同
 ├── index.html                    在线版索引（链到各实验 index.html，走 http）
 ├── index-offline.html            离线版索引（链到各实验 offline.html，可 file:// 双击）
 ├── docs/                         仓库预览图
