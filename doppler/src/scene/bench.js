@@ -9,7 +9,7 @@
  *       - 右端：黑色底座 + 垫台 + 超声发射 / 接收头（头体直接坐在垫台上，端面两个圆形换能器）
  *       - 三个槽型光电门（蓝色小板 + 黑色 U 型槽）：装在导轨另一侧（−z），左限位 / 中间测速 / 右限位；
  *         每只门的细线绕到托板下面，就近插进导轨下面的小插座（不再拉到主机）
- *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板 150 mm 高，正对换能器）+ 挡光片（1.2 cm，伸向 −z 侧光电门）
+ *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板 150 mm 高，正对换能器）+ 挡光片（宽 50 mm，伸向 −z 侧光电门）
  *   · 主机：蓝灰机箱 + 奶白前面板（LCD 屏、蓝色按键：复位 / 十字 / 返回、
  *           四个 BNC：发射 / 接收 / 频率 / 参考）；面板丝印不含品牌与型号
  *   · 线缆：换能器 2 根同轴线绕过主机右后角插到背面接口板（2 个 BNC）
@@ -599,8 +599,8 @@ export class DopplerBench {
         g.add(hole);
       }
     }
-    // 挡光片（宽 12 mm，伸向另一侧 −z 穿过光电门 U 型槽；10 mm 高留 1 mm 间隙）
-    const flag = this._box(0.012, 0.010, 0.030, dark);
+    // 挡光片（沿 x 宽 50 mm = INSTR.flagLen，伸向另一侧 −z 穿过光电门 U 型槽；10 mm 高留 1 mm 间隙）
+    const flag = this._box(INSTR.flagLen, 0.010, 0.030, dark);
     flag.position.set(0, 0.0825, -0.043);
     g.add(flag);
     // 挡光片根部的小筋
@@ -1332,7 +1332,7 @@ export class DopplerBench {
     // 光电门状态灯：挡光时亮琥珀
     if (this.gates) {
       for (const gate of this.gates) {
-        const blocked = Math.abs(st.cartX - gate.x) < 0.0068;
+        const blocked = Math.abs(st.cartX - gate.x) < INSTR.flagLen / 2;
         const led = this.gateLeds[gate.id];
         if (led) led.material.color.setHex(blocked ? 0xffb347 : 0x2a4a42);
       }

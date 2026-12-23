@@ -9,7 +9,7 @@
  *   仪器只显示标量频差 Δf（分不清正负），于是把速度写成：
  *     靠近：k  = Δf/(2f0 + Δf)  →  v = k·u
  *     远离：k′ = Δf/(2f0 − Δf)  →  v = k′·u
- *   光电门（参考）：挡光片宽 1.2 cm，计时器 1 µs，v_gate = 0.012 / Δt。
+ *   光电门（参考）：挡光片宽 5.0 cm，计时器 1 µs，v_gate = 0.050 / Δt。
  *
  *   实验一：7 档转速（20 %~80 %）× 靠近 / 远离 × 各 6 次；
  *           横轴 k（或 k′）、纵轴 v 作直线，斜率即声速 u；与
@@ -20,7 +20,7 @@
 
 export const INSTR = {
   f0: 40000,              // 发射频率 40 kHz
-  flagLen: 0.012,         // 挡光片宽度 1.2 cm
+  flagLen: 0.050,         // 挡光片沿运动方向的宽度 5.0 cm
   gateRes: 1e-6,          // 光电门计时分辨率 1 µs
   dfRes: 1,               // 频差计数分辨率 1 Hz
   reps: 6,                // 每组重复次数
@@ -71,7 +71,7 @@ export const accelOf = (accelPct) => accelPct * INSTR.aPerPct;
  * 一次真实测量（靠近 / 远离）。
  *   · 每次走一趟的电机速率有 ±0.45 % 的负载起伏（真实皮带 / 丝杠的重复性）
  *   · 频差计数器分辨 1 Hz，叠加 ±0.4 Hz 噪声后取整
- *   · 光电门 1 µs 计时 + 两沿各 ±3 µs 抖动，v_gate = 0.012 / Δt
+ *   · 光电门 1 µs 计时 + 两沿各 ±3 µs 抖动，v_gate = 0.050 / Δt
  * 返回 { v: 光电门速度, df: 频差 Hz, k: 归一化频移, vTrue: 真实行程均速 }
  */
 export function simulateRun({ pct, dir, temp }, rnd = Math.random) {

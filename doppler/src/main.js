@@ -325,7 +325,9 @@ function stepRun(now) {
   state.cartX = r.dir > 0 ? Math.min(r.x1, x) : Math.max(r.x1, x);
   r.progress = clamp(Math.abs(state.cartX - r.x0) / span, 0, 1);
   if (!r.gateDone) {
-    const passed = r.dir > 0 ? state.cartX >= INSTR.gateMidX : state.cartX <= INSTR.gateMidX;
+    // 挡光片后沿离开中间门才出读数（计时从挡光开始到挡光结束，Δt 跨越整片 50 mm）
+    const half = INSTR.flagLen / 2;
+    const passed = r.dir > 0 ? state.cartX >= INSTR.gateMidX + half : state.cartX <= INSTR.gateMidX - half;
     if (passed) r.gateDone = true;
   }
   if (r.progress >= 1) finishRun(now);
@@ -361,7 +363,11 @@ function startCurve() {
   state.queue.length = 0;
   state.run = null;
   if (Math.abs(state.cartX - INSTR.xL) > 0.002) {
-    state.home = { x0: state.cartX, t0: performance.now(), dur: 420, after: () => startCurveNow() };
+    // 回位结束仍停留在实验三的设置页才开画（中途切实验 / 按返回 / 复位都不再触发）
+    state.home = {
+      x0: state.cartX, t0: performance.now(), dur: 420,
+      after: () => { if (state.exp === 'curve' && state.mode === 'set') startCurveNow(); },
+    };
     state.mode = 'set';
     flash('先把小车送回左限位…');
     renderAll();
@@ -992,6 +998,7 @@ function gotoExp(name, { fromMenu = false } = {}) {
     return;
   }
   state.exp = name;
+  if (state.home) state.home.after = null;             // 回位途中切实验：取消挂起的开画 / 回设置
   $$('.exp-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === name));
   $$('[data-exp-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.expPane === name));
   const meta = EXP_META[name];
@@ -999,7 +1006,9 @@ function gotoExp(name, { fromMenu = false } = {}) {
   if (ct) ct.textContent = meta.ctrl;
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = meta.title;
-  if (!state.run && !state.curve && !state.home) { enterSet(); }
+  // 已画完的曲线只留作「最近一次绘制」，别让旧 curve 把 LCD 卡在曲线页
+  if (state.curve && state.curve.done) { state.lastCurve = state.curve; state.curve = null; }
+  if (!state.run && !state.curve) enterSet();
   if (!fromMenu) setView(meta.view);
   setTab(fromMenu ? 'data' : meta.tab);
   renderAll();

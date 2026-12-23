@@ -1319,7 +1319,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <span class="dot"></span>
       <span data-status-text>系统就绪</span>
     </div>
-    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
     <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
   </div>
 </header>
@@ -1544,7 +1544,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             </div>
             <p class="mnote">
               k = Δf/(2f₀+Δf)（靠近），k′ = Δf/(2f₀−Δf)（远离），f₀ = 40 kHz。
-              所以 k &gt; k′：同样的速度，远离时频差小一点。
+              同一速度下靠近的 Δf 比远离略大，但分母一加一减恰好抵消：理想情况下 k = k′ = v/u，
+              所以两条直线重合、斜率都是 u（频差按 1 Hz 取整后才有微小差别）。
             </p>
           </section>
 
@@ -1698,11 +1699,11 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="card prose">
           <h3>光电门测速（参考值）</h3>
           <p>
-            挡光片宽 1.2 cm，固定在小车上。它经过光电门时遮断红外光两次，
-            仪器记下两个上升沿的时差 Δt，<b>v = 0.012 / Δt</b>。
+            挡光片沿运动方向宽 5.0 cm，固定在小车上。它经过 U 型槽光电门时遮断红外光一次，
+            仪器记下挡光开始到结束的时差 Δt（下降沿到上升沿），<b>v = 0.050 / Δt</b>。
           </p>
           <p>
-            计时分辨率 1 µs：v = 0.2 m/s 时 Δt = 60 ms，相对误差不到 0.01 %，
+            计时分辨率 1 µs：v = 0.2 m/s 时 Δt = 250 ms，即使两沿各有 ±3 µs 抖动，相对误差也不到 0.003 %，
             所以光电门的速度可以当作参考值，用来检验多普勒测速。
           </p>
         </section>
@@ -1749,7 +1750,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       <li><b>速度曲线</b><span>—— 主界面选「绘制速度曲线」，只看匀速 / 匀加速的 v–t 曲线，不记数据。</span></li>
     </ol>
     <div class="help-foot">
-      <span>模型：f₀ = 40 kHz · 挡光片 1.2 cm · 行程 68 cm · 频差分辨 1 Hz · 温度 16~30 ℃</span>
+      <span>模型：f₀ = 40 kHz · 挡光片 5.0 cm · 行程 68 cm · 频差分辨 1 Hz · 温度 16~30 ℃</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>
@@ -57467,7 +57468,7 @@ var __m_core_doppler = (function () {
  *   仪器只显示标量频差 Δf（分不清正负），于是把速度写成：
  *     靠近：k  = Δf/(2f0 + Δf)  →  v = k·u
  *     远离：k′ = Δf/(2f0 − Δf)  →  v = k′·u
- *   光电门（参考）：挡光片宽 1.2 cm，计时器 1 µs，v_gate = 0.012 / Δt。
+ *   光电门（参考）：挡光片宽 5.0 cm，计时器 1 µs，v_gate = 0.050 / Δt。
  *
  *   实验一：7 档转速（20 %~80 %）× 靠近 / 远离 × 各 6 次；
  *           横轴 k（或 k′）、纵轴 v 作直线，斜率即声速 u；与
@@ -57478,7 +57479,7 @@ var __m_core_doppler = (function () {
 
 const INSTR = {
   f0: 40000,              // 发射频率 40 kHz
-  flagLen: 0.012,         // 挡光片宽度 1.2 cm
+  flagLen: 0.050,         // 挡光片沿运动方向的宽度 5.0 cm
   gateRes: 1e-6,          // 光电门计时分辨率 1 µs
   dfRes: 1,               // 频差计数分辨率 1 Hz
   reps: 6,                // 每组重复次数
@@ -57529,7 +57530,7 @@ const accelOf = (accelPct) => accelPct * INSTR.aPerPct;
  * 一次真实测量（靠近 / 远离）。
  *   · 每次走一趟的电机速率有 ±0.45 % 的负载起伏（真实皮带 / 丝杠的重复性）
  *   · 频差计数器分辨 1 Hz，叠加 ±0.4 Hz 噪声后取整
- *   · 光电门 1 µs 计时 + 两沿各 ±3 µs 抖动，v_gate = 0.012 / Δt
+ *   · 光电门 1 µs 计时 + 两沿各 ±3 µs 抖动，v_gate = 0.050 / Δt
  * 返回 { v: 光电门速度, df: 频差 Hz, k: 归一化频移, vTrue: 真实行程均速 }
  */
 function simulateRun({ pct, dir, temp }, rnd = Math.random) {
@@ -58012,7 +58013,7 @@ var __m_scene_bench = (function () {
  *       - 右端：黑色底座 + 垫台 + 超声发射 / 接收头（头体直接坐在垫台上，端面两个圆形换能器）
  *       - 三个槽型光电门（蓝色小板 + 黑色 U 型槽）：装在导轨另一侧（−z），左限位 / 中间测速 / 右限位；
  *         每只门的细线绕到托板下面，就近插进导轨下面的小插座（不再拉到主机）
- *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板 150 mm 高，正对换能器）+ 挡光片（1.2 cm，伸向 −z 侧光电门）
+ *   · 小车：黑色滑块 + 银色 L 形铝反射板（竖板 150 mm 高，正对换能器）+ 挡光片（宽 50 mm，伸向 −z 侧光电门）
  *   · 主机：蓝灰机箱 + 奶白前面板（LCD 屏、蓝色按键：复位 / 十字 / 返回、
  *           四个 BNC：发射 / 接收 / 频率 / 参考）；面板丝印不含品牌与型号
  *   · 线缆：换能器 2 根同轴线绕过主机右后角插到背面接口板（2 个 BNC）
@@ -58602,8 +58603,8 @@ class DopplerBench {
         g.add(hole);
       }
     }
-    // 挡光片（宽 12 mm，伸向另一侧 −z 穿过光电门 U 型槽；10 mm 高留 1 mm 间隙）
-    const flag = this._box(0.012, 0.010, 0.030, dark);
+    // 挡光片（沿 x 宽 50 mm = INSTR.flagLen，伸向另一侧 −z 穿过光电门 U 型槽；10 mm 高留 1 mm 间隙）
+    const flag = this._box(INSTR.flagLen, 0.010, 0.030, dark);
     flag.position.set(0, 0.0825, -0.043);
     g.add(flag);
     // 挡光片根部的小筋
@@ -59335,7 +59336,7 @@ class DopplerBench {
     // 光电门状态灯：挡光时亮琥珀
     if (this.gates) {
       for (const gate of this.gates) {
-        const blocked = Math.abs(st.cartX - gate.x) < 0.0068;
+        const blocked = Math.abs(st.cartX - gate.x) < INSTR.flagLen / 2;
         const led = this.gateLeds[gate.id];
         if (led) led.material.color.setHex(blocked ? 0xffb347 : 0x2a4a42);
       }
@@ -60121,7 +60122,9 @@ function stepRun(now) {
   state.cartX = r.dir > 0 ? Math.min(r.x1, x) : Math.max(r.x1, x);
   r.progress = clamp(Math.abs(state.cartX - r.x0) / span, 0, 1);
   if (!r.gateDone) {
-    const passed = r.dir > 0 ? state.cartX >= INSTR.gateMidX : state.cartX <= INSTR.gateMidX;
+    // 挡光片后沿离开中间门才出读数（计时从挡光开始到挡光结束，Δt 跨越整片 50 mm）
+    const half = INSTR.flagLen / 2;
+    const passed = r.dir > 0 ? state.cartX >= INSTR.gateMidX + half : state.cartX <= INSTR.gateMidX - half;
     if (passed) r.gateDone = true;
   }
   if (r.progress >= 1) finishRun(now);
@@ -60157,7 +60160,11 @@ function startCurve() {
   state.queue.length = 0;
   state.run = null;
   if (Math.abs(state.cartX - INSTR.xL) > 0.002) {
-    state.home = { x0: state.cartX, t0: performance.now(), dur: 420, after: () => startCurveNow() };
+    // 回位结束仍停留在实验三的设置页才开画（中途切实验 / 按返回 / 复位都不再触发）
+    state.home = {
+      x0: state.cartX, t0: performance.now(), dur: 420,
+      after: () => { if (state.exp === 'curve' && state.mode === 'set') startCurveNow(); },
+    };
     state.mode = 'set';
     flash('先把小车送回左限位…');
     renderAll();
@@ -60788,6 +60795,7 @@ function gotoExp(name, { fromMenu = false } = {}) {
     return;
   }
   state.exp = name;
+  if (state.home) state.home.after = null;             // 回位途中切实验：取消挂起的开画 / 回设置
   $$('.exp-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === name));
   $$('[data-exp-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.expPane === name));
   const meta = EXP_META[name];
@@ -60795,7 +60803,9 @@ function gotoExp(name, { fromMenu = false } = {}) {
   if (ct) ct.textContent = meta.ctrl;
   const tag = $('[data-hud-tag]');
   if (tag) tag.textContent = meta.title;
-  if (!state.run && !state.curve && !state.home) { enterSet(); }
+  // 已画完的曲线只留作「最近一次绘制」，别让旧 curve 把 LCD 卡在曲线页
+  if (state.curve && state.curve.done) { state.lastCurve = state.curve; state.curve = null; }
+  if (!state.run && !state.curve) enterSet();
   if (!fromMenu) setView(meta.view);
   setTab(fromMenu ? 'data' : meta.tab);
   renderAll();

@@ -43,7 +43,7 @@
       <span class="dot"></span>
       <span data-status-text>系统就绪</span>
     </div>
-    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">深色主题</button>
+    <button class="btn btn-ghost" data-toggle-theme title="切换深浅主题">浅色主题</button>
     <button class="btn btn-ghost" data-toggle-help title="实验说明">说明</button>
   </div>
 </header>
@@ -268,7 +268,8 @@
             </div>
             <p class="mnote">
               k = Δf/(2f₀+Δf)（靠近），k′ = Δf/(2f₀−Δf)（远离），f₀ = 40 kHz。
-              所以 k &gt; k′：同样的速度，远离时频差小一点。
+              同一速度下靠近的 Δf 比远离略大，但分母一加一减恰好抵消：理想情况下 k = k′ = v/u，
+              所以两条直线重合、斜率都是 u（频差按 1 Hz 取整后才有微小差别）。
             </p>
           </section>
 
@@ -422,11 +423,11 @@
         <section class="card prose">
           <h3>光电门测速（参考值）</h3>
           <p>
-            挡光片宽 1.2 cm，固定在小车上。它经过光电门时遮断红外光两次，
-            仪器记下两个上升沿的时差 Δt，<b>v = 0.012 / Δt</b>。
+            挡光片沿运动方向宽 5.0 cm，固定在小车上。它经过 U 型槽光电门时遮断红外光一次，
+            仪器记下挡光开始到结束的时差 Δt（下降沿到上升沿），<b>v = 0.050 / Δt</b>。
           </p>
           <p>
-            计时分辨率 1 µs：v = 0.2 m/s 时 Δt = 60 ms，相对误差不到 0.01 %，
+            计时分辨率 1 µs：v = 0.2 m/s 时 Δt = 250 ms，即使两沿各有 ±3 µs 抖动，相对误差也不到 0.003 %，
             所以光电门的速度可以当作参考值，用来检验多普勒测速。
           </p>
         </section>
@@ -473,7 +474,7 @@
       <li><b>速度曲线</b><span>—— 主界面选「绘制速度曲线」，只看匀速 / 匀加速的 v–t 曲线，不记数据。</span></li>
     </ol>
     <div class="help-foot">
-      <span>模型：f₀ = 40 kHz · 挡光片 1.2 cm · 行程 68 cm · 频差分辨 1 Hz · 温度 16~30 ℃</span>
+      <span>模型：f₀ = 40 kHz · 挡光片 5.0 cm · 行程 68 cm · 频差分辨 1 Hz · 温度 16~30 ℃</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>
