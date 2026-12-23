@@ -4,13 +4,13 @@
  *   · 木质台面
  *   · 左：热学实验仪 —— 奶白面板 + 双色四位显示（测量值绿 / 设置值红 / 加热电流红）、
  *         ▲▼S 三键、加热电流旋钮、开 / 关按钮；下排 热电偶 / 热敏电阻 接线柱 + 信号 / 风扇 / 加热电流 BNC
- *   · 右：直流电阻电桥 —— 圆角灰壳 + 奶白面板、检流计（表盘丝印 + 实体指针 + 玻璃）、
- *         比例旋钮、电源选择旋钮（断 / 3V / 9V / 15V）与电源指示灯、
- *         四级比较臂度盘（×1000 / ×100 / ×10 / ×1）、B / G 按钮、灵敏度 / 调零旋钮、Rx 接线柱
+ *   · 右：桌面卧式直流电阻电桥 —— 前低后高楔形灰壳，奶白面板在倾斜的顶面上（朝观察者倾斜约 13°）：
+ *         检流计（表盘丝印 + 实体指针 + 玻璃）、比例旋钮、电源选择旋钮（断 / 3V / 9V / 15V）与电源指示灯、
+ *         四级比较臂度盘（×1000 / ×100 / ×10 / ×1）、B / G 按钮、灵敏度 / 调零旋钮、右前 Rx 接线柱
  *   · 后：恒温电阻炉（DHT-2A 外形）—— 黑色底座 + 铭牌、抛光炉体、白色炉顶板、
  *         镀铬立柱 + 横臂 + 夹具悬着测温探头组件（三层杆、红黑绞线、顶帽与插头）
  *   · 线缆：加热炉探头粗黑线拱回热学仪背后；3 根 BNC 短线连热学仪与炉座右侧；
- *         热敏电阻 ⇄ Rx 两根测量线（红 / 黑，未接线时隐藏，可点击或按钮接上）
+ *         热敏电阻 ⇄ Rx 两根测量线（红 / 黑，默认接好；可点接线柱或左栏按钮取下重接）
  *
  * 坐标：台面 y = 0；x 向右，z 朝观察者。面板画布坐标 px / py 与实体按键位置一一对应。
  */
@@ -30,11 +30,12 @@ const DHT = {
   x: -0.445, z: 0.075, w: 0.42, h: 0.255, d: 0.30, foot: 0.015,
   pw: 0.398, ph: 0.2405, cy: 0.145, pz: 0.228, W: 1000, H: 604,
 };
-// ── 直流电阻电桥
+// ── 直流电阻电桥（桌面卧式：面板在朝观察者倾斜的顶面上）
 const QJ = {
-  x: 0.405, z: 0.135, w: 0.37, h: 0.22, d: 0.30, foot: 0.010,
-  pw: 0.350, ph: 0.205, cy: 0.119, pz: 0.288, W: 1000, H: 586,
+  x: 0.405, z: 0.135, w: 0.386, d: 0.318, foot: 0.006, hFront: 0.064, hBack: 0.136,
+  pw: 0.350, ph: 0.205, W: 1000, H: 586,
 };
+const QJ_TILT = Math.atan2(QJ.hBack - QJ.hFront, QJ.d);   // 顶面倾角 ≈ 12.8°
 // ── 加热炉与测试架
 const FUR = { x: 0.055, z: -0.190, baseX: 0.035, baseZ: -0.185, baseW: 0.25, baseD: 0.28, baseTop: 0.034, r: 0.082, topY: 0.200 };
 const PILLAR = { x: -0.060, z: -0.190, top: 0.352, armY: 0.325 };
@@ -71,7 +72,7 @@ export class ThermistorBench {
     this.qjBtns = {};
     this.knobs = {};
     this._rotTargets = {};
-    this._knobCenterWorld = [];
+    this._dialLocal = [];
     this.camAnim = null;
     this._press = null;
     this._dhtKey = '';
@@ -85,7 +86,7 @@ export class ThermistorBench {
     this.state = {
       dht: { pv: 22.0, sv: 30.0, current: 0.0, heatOn: false, editing: false },
       qj: { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 1 },
-      wires: { black: false, red: false },
+      wires: { black: true, red: true },
       pending: null,
     };
 
@@ -576,6 +577,7 @@ export class ThermistorBench {
       map: this.dhtTex, roughness: 0.52, metalness: 0.08,
     }));
     panel.receiveShadow = true;
+    panel.position.z = 0.0015;   // 浮在深色边框前 1.5 mm，避免与边框前表面共面闪烁
     g.add(panel);
 
     const greyBtn = this._std(0xd6d4cd, 0.5, 0.2);
@@ -800,31 +802,48 @@ export class ThermistorBench {
   }
 
   _buildQj() {
-    const spy = this._std(0x4a4f52, 0.72, 0.1);
     const rubber = this._std(0x121416, 0.86, 0.04);
-    const caseMat = this._std(0x707675, 0.58, 0.32);
-    const body = this._box(QJ.w, QJ.h, QJ.d, caseMat);
-    body.position.set(QJ.x, QJ.foot + QJ.h / 2, QJ.z);
+    const caseMat = this._std(0x6c7373, 0.56, 0.30);
+    const darkMat = this._std(0x1b1f21, 0.55, 0.25);
+    const steel = this._std(0xb9c2c9, 0.3, 0.9);
+    const { w, d, foot, hFront, hBack } = QJ;
+
+    // 桌面卧式机箱：前低后高的楔形截面（模板从 y=0 标高拉出 w 宽）
+    const shape = new THREE.Shape();
+    shape.moveTo(-d / 2, 0); shape.lineTo(d / 2, 0);
+    shape.lineTo(d / 2, hBack); shape.lineTo(-d / 2, hFront);
+    shape.closePath();
+    const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false, curveSegments: 1, steps: 1 });
+    bodyGeo.rotateY(Math.PI / 2);          // 挤出方向（局部 +z）→ 世界 +x，截面 x（= −worldZ）→ 前后
+    bodyGeo.translate(-w / 2, foot, 0);
+    const body = new THREE.Mesh(bodyGeo, caseMat);
+    body.position.set(QJ.x, 0, QJ.z);
+    body.castShadow = true; body.receiveShadow = true;
     this._edges(body, 0x15191b, 0.5);
     this.scene.add(body);
-    // 黑色橡胶边框
-    const gasket = this._box(QJ.w + 0.008, QJ.h + 0.008, 0.008, this._std(0x191c1d, 0.6, 0.15));
-    gasket.position.set(QJ.x, QJ.foot + QJ.h / 2, QJ.pz - 0.0045);
-    this.scene.add(gasket);
-    for (const [fx, fz] of [[-0.15, 0.11], [0.15, 0.11], [-0.15, -0.11], [0.15, -0.11]]) {
-      const foot = this._cyl(0.012, 0.013, QJ.foot, rubber, 'y', 20);
-      foot.position.set(QJ.x + fx, QJ.foot / 2, QJ.z + fz);
-      this.scene.add(foot);
+    // 垫脚
+    for (const [fx, fz] of [[-0.150, -0.108], [0.150, -0.108], [-0.150, 0.108], [0.150, 0.108]]) {
+      const ft = this._cyl(0.011, 0.012, foot, rubber, 'y', 20);
+      ft.position.set(QJ.x + fx, foot / 2, QJ.z + fz);
+      this.scene.add(ft);
     }
-    // 机箱侧面提手 / 锁扣（小细节）
+    // 前面拉手 / 侧面锁扣（小细节）
     for (const sx of [-1, 1]) {
-      const latch = this._box(0.010, 0.020, 0.060, this._std(0x9aa0a2, 0.36, 0.75));
-      latch.position.set(QJ.x + sx * (QJ.w / 2 + 0.002), QJ.foot + QJ.h * 0.55, QJ.z + 0.05);
+      const latch = this._box(0.050, 0.014, 0.006, this._std(0x9aa0a2, 0.36, 0.75));
+      latch.position.set(QJ.x + sx * 0.118, foot + hFront * 0.55, QJ.z + d / 2 + 0.0025);
       this.scene.add(latch);
+      const sideCap = this._box(0.004, 0.016, 0.050, darkMat);
+      sideCap.position.set(QJ.x + sx * (w / 2 + 0.0018), foot + 0.028, QJ.z - 0.02);
+      this.scene.add(sideCap);
     }
 
+    // 面板组：局部 xy 即面板平面（+y 朝后），局部 +z 为面板法线（朝上并偏向观察者）
+    const tilt = QJ_TILT;
+    const midY = foot + (hFront + hBack) / 2;
+    const lift = 0.0020;   // 面板平面高出楔形顶面 2 mm，避免共面闪烁
     const g = new THREE.Group();
-    g.position.set(QJ.x, QJ.cy, QJ.pz);
+    g.position.set(QJ.x, midY + Math.cos(tilt) * lift, QJ.z + Math.sin(tilt) * lift);
+    g.rotation.x = -Math.PI / 2 + tilt;
     this.scene.add(g);
     this.qjGroup = g;
 
@@ -837,6 +856,11 @@ export class ThermistorBench {
     this.qjTex = new THREE.CanvasTexture(this._qjCv);
     this.qjTex.colorSpace = THREE.SRGBColorSpace;
     this.qjTex.anisotropy = this.aniso;
+    // 深色边框背板（面板后 1 mm）
+    const rim = new THREE.Mesh(new THREE.PlaneGeometry(QJ.pw + 0.016, QJ.ph + 0.016), this._std(0x22272a, 0.52, 0.3));
+    rim.position.z = -0.0010;
+    rim.receiveShadow = true;
+    g.add(rim);
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(QJ.pw, QJ.ph), new THREE.MeshStandardMaterial({
       map: this.qjTex, roughness: 0.5, metalness: 0.08,
     }));
@@ -844,9 +868,8 @@ export class ThermistorBench {
     g.add(panel);
 
     // 面板四角螺钉
-    const steel = this._std(0xb9c2c9, 0.3, 0.9);
     for (const [sx, sy] of [[-0.166, -0.094], [0.166, -0.094], [-0.166, 0.094], [0.166, 0.094]]) {
-      g.add(this._screw(sx, sy, 0.0015, steel, 'z', 0.0034, 0.0022));
+      g.add(this._screw(sx, sy, 0.0012, steel, 'z', 0.0034, 0.0022));
     }
 
     // 检流计：表盘玻璃 + 指针
@@ -888,7 +911,7 @@ export class ThermistorBench {
     mk('power', QJ_PX.power[0], QJ_PX.power[1], 43, 0.013, { type: 'qj-power' }, POWER_ANG[0] * D2R - Math.PI / 2);
     QJ_PX.digits.forEach(([px, py], i) => {
       const [lx, ly] = this._qjXY(px, py);
-      this._knobCenterWorld[i] = new THREE.Vector3(QJ.x + lx, QJ.cy + ly, QJ.pz);
+      this._dialLocal[i] = new THREE.Vector2(lx, ly);
       mk(`d${i}`, px, py, 48, 0.011, { type: 'qj-digit', idx: i }, (DIAL_ANG0 + 30 * [1, 0, 0, 0][i]) * D2R - Math.PI / 2);
     });
     mk('sens', QJ_PX.sens[0], QJ_PX.sens[1], 39, 0.011, { type: 'qj-sens' }, SENS_ANG[1] * D2R - Math.PI / 2);
@@ -1210,9 +1233,13 @@ export class ThermistorBench {
       hole.position.z = 0.0170;
       g.add(hole);
     }
-    const tip = [DHT.x + lx, 0, 0]; // 占位，由调用方用世界坐标重算
-    this._invisiblePick(0.0125, pick, g, [0, 0, 0.0105]);
-    return tip;
+    // 插线锚点（世界坐标由调用方用 getWorldPosition 取）：螺母式在孔口，柱式在柱顶
+    const anchor = new THREE.Object3D();
+    anchor.position.set(0, 0, style === 'nut' ? 0.0112 : 0.0182);
+    g.add(anchor);
+    // 拾取圆片（悬在插孔上方 1~2 mm，俯视与正视都能点到）
+    this._invisiblePick(style === 'nut' ? 0.0140 : 0.0160, pick, g, [0, 0, style === 'nut' ? 0.0134 : 0.0206]);
+    return anchor;
   }
 
   _glyphTex(ch, { bg = '#d8d6cf', fg = '#2b2b28', size = 38, mono = false } = {}) {
@@ -1273,29 +1300,44 @@ export class ThermistorBench {
   }
 
   _buildMeasureWires() {
-    // 热敏电阻（黑 / 红）→ 电桥 Rx（左 / 右）。未接线时隐藏。
+    // 热学实验仪「热敏电阻」黑 / 红柱 → 电桥顶面 Rx 黑 / 红柱（默认接好；可点接线柱取下重接）
+    this.scene.updateMatrixWorld(true);
+    const wpt = (j) => j.tip.getWorldPosition(new THREE.Vector3()).toArray();
     const dhtL = this.dhtJacks['th-black'], dhtR = this.dhtJacks['th-red'];
     const rxL = this.qjRx['rx-black'], rxR = this.qjRx['rx-red'];
-    const start = (j) => [DHT.x + j.lx, DHT.cy + j.ly, DHT.pz + 0.012];
-    const end = (j) => [QJ.x + j.lx, QJ.cy + j.ly, QJ.pz + 0.018];
-    const mk = (color, a, b, lift) => {
+    const mk = (color, aArr, bArr, lane) => {
+      const a = new THREE.Vector3(...aArr), b = new THREE.Vector3(...bArr);
+      const zT = lane;                    // 两线在桌面走线带的前后错位（红在前、黑在后）
+      const yT = 0.0028;                  // 落在台面上（线半径 2 mm，微嵌入式接触）
+      const xr = b.x;                      // 沿电桥前侧上行的 x（正对 Rx 柱）
       const pts = [
-        a, [a[0] - 0.002, a[1] - 0.010, a[2] + 0.020], [a[0] - 0.003, 0.040, a[2] + 0.048],
-        [a[0] + 0.006, 0.011, a[2] + 0.076], [a[0] + 0.075, 0.0075, a[2] + 0.092],
-        [-0.345, 0.0072, 0.342], [-0.180, 0.0070, 0.373], [0.020, 0.0070, 0.392],
-        [0.230, 0.0072, 0.388], [0.405, 0.0076, 0.365], [0.500, 0.0090, 0.338],
-        [b[0] - 0.012, 0.018, b[2] + 0.045], [b[0], 0.035, b[2] + 0.028],
-        [b[0], b[1] - 0.010, b[2] + 0.010], b,
+        [a.x, a.y, a.z],
+        [a.x, a.y - 0.004, a.z + 0.018],
+        [a.x - 0.001, a.y - 0.030, a.z + 0.042],
+        [a.x + 0.002, 0.022, a.z + 0.068],
+        [a.x + 0.012, yT + 0.003, 0.306 + zT],
+        [a.x + 0.064, yT, 0.332 + zT],
+        [-0.260, yT, 0.352 + zT],
+        [-0.040, yT, 0.366 + zT],
+        [0.190, yT, 0.372 + zT],
+        [0.380, yT, 0.366 + zT],
+        [xr - 0.030, yT + 0.001, 0.340 + zT],
+        [xr - 0.004, 0.012, 0.326 + zT * 0.5],
+        [xr, 0.046, 0.314],
+        [xr, 0.082, 0.296],
+        [xr, 0.100, 0.268],
+        [xr, b.y + 0.026, b.z + 0.024],
+        [xr, b.y + 0.020, b.z + 0.008],
+        [xr, b.y + 0.004, b.z + 0.0005],
+        [xr, b.y, b.z],
       ];
-      return this._tube(pts, 0.0019, color, { rough: 0.5, metal: 0.05, seg: 160 });
+      return this._tube(pts, 0.0020, color, { rough: 0.5, metal: 0.05, seg: 190 });
     };
     this.measureWires = {
-      black: mk(0x16181a, start(dhtL), end(rxL)),
-      red: mk(0xa42626, start(dhtR), end(rxR)),
+      black: mk(0x16181a, wpt(dhtL), wpt(rxL), 0),
+      red: mk(0xa42626, wpt(dhtR), wpt(rxR), 0.011),
     };
-    this.measureWires.black.visible = false;
-    this.measureWires.red.visible = false;
-    // 悬空端的接头（未插线时也能看到接线柱；线端小插头画在 tube 起点）
+    this._applyDht();
   }
 
   // ═══════════════════════════════════════════ 交互拾取
@@ -1321,8 +1363,10 @@ export class ThermistorBench {
       if (!p) return;
       const ev = { ...p };
       if (p.type === 'qj-digit') {
-        const cw = this._knobCenterWorld[p.idx];
-        ev.dir = h.point.y >= cw.y ? 1 : -1;
+        // 面板是倾斜的顶面：转到面板局部坐标比较，局部 +y（朝面板后方）为上半 → +1
+        const cl = this._dialLocal[p.idx];
+        const lp = this.qjGroup.worldToLocal(h.point.clone());
+        ev.dir = lp.y >= cl.y ? 1 : -1;
       }
       if (p.type === 'dht-key') {
         const b = this.dhtBtns[p.key];
@@ -1419,7 +1463,7 @@ export class ThermistorBench {
       : name === 'controller'
         ? { p: [-0.445, 0.208, 0.912], t: [-0.445, 0.132, 0.228] }
         : name === 'bridge'
-          ? { p: [0.405, 0.180, 0.916], t: [0.405, 0.112, 0.288] }
+          ? { p: [0.405, 0.690, 0.690], t: [0.405, 0.100, 0.148] }
           : name === 'furnace'
             ? { p: [0.015, 0.620, 0.640], t: [0.000, 0.245, -0.190] }
             : null;

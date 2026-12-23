@@ -60,14 +60,14 @@
     <div class="panel-body">
 
       <!-- ① 接线 -->
-      <section class="ctrl-group" data-grp="wire">
+      <section class="ctrl-group is-done" data-grp="wire">
         <div class="group-title"><span class="gstep">①</span>接线 · 热敏电阻 → Rx</div>
         <div class="btn-row">
-          <button class="btn btn-toggle" data-wire="black">接黑线</button>
-          <button class="btn btn-toggle" data-wire="red">接红线</button>
+          <button class="btn btn-toggle is-on" data-wire="black" aria-pressed="true">已接黑线</button>
+          <button class="btn btn-toggle is-on" data-wire="red" aria-pressed="true">已接红线</button>
         </div>
         <div class="judge" data-judge="wire">…</div>
-        <p class="note">加热炉顶测试架的<b>红、黑</b>两根引线分别接到电桥右下方的 <b>Rx</b> 红、黑接线柱；也可直接点三维面板上的接线柱。</p>
+        <p class="note">热学实验仪下排<b>热敏电阻</b>黑、红接线柱与电桥顶面的 <b>Rx</b> 黑、红接线柱之间已用两根引线连好；点引线柱或上方按钮可取下 / 重新接上（未接全时检流计支路无电流，指针停在零位是假象）。</p>
       </section>
 
       <!-- ② 控温 -->
@@ -364,7 +364,7 @@
 
         <section class="card prose">
           <h3>实验步骤</h3>
-          <p>1. 用红、黑两根引线把加热炉上热敏电阻的两端接到电桥的 Rx 接线柱。</p>
+          <p>1. 热学实验仪下排「热敏电阻」的红、黑接线柱与电桥顶面右侧的 Rx 红、黑接线柱之间已用红、黑两根引线连好（取下后按同色接回）。</p>
           <p>2. 不通电加热（炉温为室温），测室温下的 R<sub>T</sub>：按温度估阻选好比例臂、置比较臂，接通电源，先按 B 再按 G，调零后调比较臂使检流计指零，升高灵敏度复核后记录。</p>
           <p>3. 按 S 设定 30.0 ℃，打开加热开关；到温（加热电流为 0.000 A）并稳定后，重复第 2 步测 R<sub>T</sub>。</p>
           <p>4. 依次设定 35.0、40.0 … 100.0 ℃，每隔 5 ℃ 测一次，室温加 15 个温度点共 16 点（表 3-9）。</p>
@@ -400,7 +400,7 @@
     <h2>单臂电桥测负温度系数热敏电阻的温度特性研究</h2>
     <p class="sub">用 QJ24 直流电阻电桥测恒温加热炉中热敏电阻的阻值 R<sub>T</sub>：从室温到 100 ℃ 每 5 ℃ 测一点共 16 点，作 R<sub>T</sub>–t 曲线与 ln R<sub>T</sub>–1/T 直线，求材料常数 B、A 和室温温度系数 α。</p>
     <ol class="help-steps">
-      <li><b>接线</b><span>把加热炉上热敏电阻的红、黑引线接到电桥 Rx 红、黑接线柱（点三维面板的接线柱或左栏按钮）。</span></li>
+      <li><b>接线</b><span>热学实验仪「热敏电阻」红、黑接线柱已用两根引线接到电桥顶面 Rx 红、黑接线柱（点三维接线柱或左栏按钮可取下 / 重接）。</span></li>
       <li><b>控温</b><span>热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；打开加热开关。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
       <li><b>电桥平衡</b><span>选电源与比例臂（读数 1000~9999 四位有效），按 B、按 G；调零，调比较臂使检流计指零；灵敏度由 ×1 逐级升到 ×8 复核，确认后记录读数。</span></li>
       <li><b>数据处理</b><span>16 点测完后到「曲线」页看 R<sub>T</sub>–t 与 ln R<sub>T</sub>–10³/T 拟合，读出 B、A、R² 与 α(22 ℃)。</span></li>

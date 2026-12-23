@@ -55,7 +55,7 @@ const state = {
   editAt: 0,
   theta: INSTR.ambient,
   relayOn: false,
-  wires: { black: false, red: false },
+  wires: { black: true, red: true },
   qj: { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 0 },
   timeScale: 1,
   _stRaw: false,
@@ -412,10 +412,10 @@ function resetAll() {
     theta: INSTR.ambient, relayOn: false,
     _stRaw: false, _stableSince: 0, _recSig: null, _rowSig: null, timeScale: 1,
   });
-  state.wires = { black: false, red: false };
+  state.wires = { black: true, red: true };
   state.qj = { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 0 };
   renderAll();
-  flash('已复位：引线取下、加热关闭、电桥回初始状态、数据清空', 'off', 2800);
+  flash('已复位：加热关闭、电桥回初始状态，引线保持接通、数据清空', 'off', 2800);
 }
 
 // ═══════════════════════════════════════════ 三维拾取
@@ -778,7 +778,7 @@ function setView(name) {
   const tag = $('[data-hud-tag]');
   if (tag) {
     tag.textContent = name === 'controller' ? '热学实验仪 DHT-2 · 设定温度 / 加热电流 / 接线柱'
-      : name === 'bridge' ? 'QJ24 直流电阻电桥 · 检流计 / 比例臂 / 比较臂'
+      : name === 'bridge' ? 'QJ24 直流电阻电桥 · 顶面面板（检流计 / 比例臂 / 比较臂 / Rx）'
         : name === 'furnace' ? '恒温加热炉 · 炉顶测试架与热敏电阻引线'
           : '立体 · 热学实验仪 + 电阻电桥 + 恒温加热炉';
   }
