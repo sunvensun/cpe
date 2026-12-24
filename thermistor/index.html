@@ -74,11 +74,15 @@
           <button class="btn" data-key="set" title="进入 / 确认设定">S 设定</button>
           <button class="btn" data-key="up" title="设定值加 5 ℃">▲ 升高</button>
         </div>
-        <div class="key-row">
-          <button class="btn btn-toggle is-amber" data-key="heat">加热开关：关</button>
+        <div class="ctrl">
+          <label><span class="ctrl-name">加热开关（左「开」· 右「关」）</span><span class="ctrl-val" data-t="v-heat">关</span></label>
+          <div class="seg-meter heat" data-seg="heat" role="radiogroup" aria-label="加热开关">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-heat="1">开</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-heat="0">关</button>
+          </div>
         </div>
         <div class="judge" data-judge="heat">…</div>
-        <p class="note">按 <b>S</b> 进入设定（设定窗闪烁），<b>▲ / ▼</b> 每次改 5 ℃，再按 <b>S</b> 确认（8 s 不操作自动返回）。到温后加热电流自动断开为 <b>0.000 A</b>。</p>
+        <p class="note">按 <b>S</b> 进入设定（设定值以明暗闪烁提示，数字始终显示），<b>▲ / ▼</b> 每次改 5 ℃，再按 <b>S</b> 确认（8 s 不操作自动返回）。加热开关是左右<b>拨动开关</b>：拨到左侧「开」、右侧「关」，默认关。到温后加热电流自动断开为 <b>0.000 A</b>。</p>
       </section>
 
       <!-- ② 电桥 -->
@@ -96,31 +100,31 @@
         </div>
 
         <div class="ctrl">
-          <label><span class="ctrl-name">比例臂</span><span class="ctrl-val" data-t="v-ratio">×10</span></label>
+          <label><span class="ctrl-name">比例臂</span><span class="ctrl-val" data-t="v-ratio">×1</span></label>
           <div class="seg-meter wrap" data-seg="ratio" role="radiogroup" aria-label="比例臂">
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="0">×10⁻³</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="1">×10⁻²</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="2">×10⁻¹</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="3">×1</button>
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-ratio="4">×10</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-ratio="3">×1</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="4">×10</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="5">×10²</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="6">×10³</button>
           </div>
         </div>
 
         <div class="ctrl">
-          <label><span class="ctrl-name">比较臂（四位度盘）</span><span class="ctrl-val" data-t="v-n">1000</span></label>
+          <label><span class="ctrl-name">比较臂（四位度盘）</span><span class="ctrl-val" data-t="v-n">3600</span></label>
           <div class="dial-grid">
             <div class="dial">
               <span class="dial-tag">×1000</span>
               <button type="button" class="dial-btn" data-dial="0" data-ddir="1" title="千位 +1">▲</button>
-              <b class="dial-val" data-t="d0">1</b>
+              <b class="dial-val" data-t="d0">3</b>
               <button type="button" class="dial-btn" data-dial="0" data-ddir="-1" title="千位 −1">▼</button>
             </div>
             <div class="dial">
               <span class="dial-tag">×100</span>
               <button type="button" class="dial-btn" data-dial="1" data-ddir="1" title="百位 +1">▲</button>
-              <b class="dial-val" data-t="d1">0</b>
+              <b class="dial-val" data-t="d1">6</b>
               <button type="button" class="dial-btn" data-dial="1" data-ddir="-1" title="百位 −1">▼</button>
             </div>
             <div class="dial">
@@ -263,10 +267,10 @@
           <h3>拟合结果 <span class="badge" data-t="fit-badge">数据不足</span></h3>
           <table class="dtable compact fit-table">
             <tbody>
-              <tr><td>材料常数 B（拟合 / 理论）</td><td class="mono"><b data-t="fit-B">—</b> / 3950 K</td></tr>
-              <tr><td>常数 A（拟合 / 理论）</td><td class="mono"><b data-t="fit-A">—</b> / 0.0176 Ω</td></tr>
+              <tr><td>材料常数 B（拟合 / 理论）</td><td class="mono"><b data-t="fit-B">—</b> / 4100 K</td></tr>
+              <tr><td>常数 A（拟合 / 理论）</td><td class="mono"><b data-t="fit-A">—</b> / 0.003412 Ω</td></tr>
               <tr><td>相关系数 R²</td><td class="mono"><b data-t="fit-r2">—</b></td></tr>
-              <tr><td>α(22 ℃)（拟合 / 理论）</td><td class="mono"><b data-t="fit-alpha">—</b> / −4.534 %/K</td></tr>
+              <tr><td>α(22 ℃)（拟合 / 理论）</td><td class="mono"><b data-t="fit-alpha">—</b> / −4.707 %/K</td></tr>
             </tbody>
           </table>
           <div class="result-box" style="margin-top:10px">
@@ -317,7 +321,8 @@
             <div class="eq-row"><span class="eq-name">温度系数</span><span>α = (1/R<sub>T</sub>)·(dR<sub>T</sub>/dT) = −B / T²</span></div>
           </div>
           <p>
-            式中 T = t + 273.15 为热力学温度，A 为与材料及几何尺寸有关的常数，B 为材料常数（单位 K）。
+            本实验所用热敏电阻 R₂₅ = 3.2 kΩ、B = 4100 K：20 ℃ 时约 4.0 kΩ，100 ℃ 时降到约 0.20 kΩ，阻值变化约 20 倍。
+            式中 T = t + 273.15 为热力学温度，A 为与材料及几何尺寸有关的常数（≈ 0.003412 Ω），B 为材料常数（单位 K）。
             α 为电阻温度系数，单位 K⁻¹（常用 %/K 表示），负号表示阻值随温度升高而下降。
             只要测出 R<sub>T</sub>–T 数据，作 ln R<sub>T</sub> – 1/T 直线，即可由斜率和截距求出 B、A，进而算出给定温度下的 α。
           </p>
@@ -335,7 +340,8 @@
           <p>
             本实验仪器的比例臂有 ×10⁻³、×10⁻²、×10⁻¹、×1、×10、×10²、×10³ 七档，比较臂为 ×1000、×100、×10、×1 四个度盘。
             读数 R<sub>x</sub> = 比例 × 比较臂。为使读数有 4 位有效数字，应选比例臂让比较臂落在 <b>1000 ~ 9999</b> 之间。
-            例如室温 22 ℃ 时 R<sub>T</sub> ≈ 11.44 kΩ，比例取 ×10、比较臂 1144，读数 11440 Ω。
+            例如室温 22 ℃ 时 R<sub>T</sub> ≈ 3.68 kΩ，比例取 ×1、比较臂 3680，读数 3680 Ω；
+            100 ℃ 时 R<sub>T</sub> ≈ 202 Ω，比例取 ×10⁻¹、比较臂 2017，读数 201.7 Ω。
           </p>
           <p>
             检流计灵敏度分 ×1、×2、×4、×8 档：灵敏度越低，同样的不平衡量引起指针偏转越小。
@@ -348,7 +354,8 @@
           <h3>恒温加热与控温</h3>
           <p>
             恒温加热炉内装有热敏电阻和测温热电偶。热学实验仪显示炉温测量值与设定值，加热电流 0.50 A。
-            按 S 进入设定、用 ▲▼ 改变设定温度（步进 5 ℃），到达设定温度后加热电流自动断开（显示 0.000 A），
+            加热开关是一只左右<b>拨动开关</b>：拨到左侧「开」接通加热，拨到右侧「关」断开（默认在右侧「关」）。
+            按 S 进入设定、用 ▲▼ 改变设定温度（步进 5 ℃，设定中设定值以明暗闪烁提示），到达设定温度后加热电流自动断开（显示 0.000 A），
             温度在设定值附近保持稳定后即可测电阻。改变设定温度后炉温会重新加热，等稳定后再读数。
           </p>
         </section>
@@ -356,7 +363,7 @@
         <section class="card prose">
           <h3>实验步骤</h3>
           <p>1. 热敏电阻与电桥顶面右侧 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下、按同色接回）。不通电加热（炉温为室温），测室温下的 R<sub>T</sub>：按温度估阻选好比例臂、置比较臂，接通电源，先按 B 再按 G，调零后调比较臂使检流计指零，升高灵敏度复核后记录。</p>
-          <p>2. 按 S 设定 30.0 ℃，打开加热开关；到温（加热电流为 0.000 A）并稳定后，重复第 1 步测 R<sub>T</sub>。</p>
+          <p>2. 按 S 设定 30.0 ℃，把加热开关拨到左侧「开」；到温（加热电流为 0.000 A）并稳定后，重复第 1 步测 R<sub>T</sub>。</p>
           <p>3. 依次设定 35.0、40.0 … 100.0 ℃，每隔 5 ℃ 测一次，室温加 15 个温度点共 16 点（表 3-9）。</p>
           <p>4. 作 R<sub>T</sub>–t 曲线；作 ln R<sub>T</sub>–10³/T 直线，由斜率求 B、截距求 A；由 α = −B/T² 求室温 22 ℃ 时的温度系数。</p>
         </section>
@@ -364,15 +371,15 @@
         <section class="card prose">
           <h3>注意事项</h3>
           <p>1. 加热电流取 0.50 A；温度到达设定值后仪器自动断开加热电流（显示 0.000 A），属正常现象。</p>
-          <p>2. 设定温度时按 S 后设定值闪烁，8 s 不操作自动返回；用 ▲▼ 调值，不要长时间按着不放。</p>
+          <p>2. 设定温度时按 S 后设定值明暗闪烁（数字仍可读），8 s 不操作自动返回；用 ▲▼ 调值，不要长时间按着不放。</p>
           <p>3. 测电阻时先按 B 再按 G；测完先断开 G 再断开 B；G 按钮应间歇使用（避免检流计线圈长时间通大电流）。</p>
           <p>4. 每次读数前先确认检流计调零、灵敏度足够（×8），且读数有 4 位有效数字（比较臂 1000~9999）。</p>
-          <p>5. 温度未稳定、加热电流仍为 0.500 A 时不要读数；实验结束后先关闭加热开关，让炉温冷却（也可开风扇加速），回到室温后再拆线。</p>
+          <p>5. 温度未稳定、加热电流仍为 0.500 A 时不要读数；实验结束后先把加热开关拨回右侧「关」，让炉温冷却（也可开风扇加速），回到室温后再拆线。</p>
         </section>
 
         <section class="card prose">
           <h3>思考题</h3>
-          <p>1. 室温时若比例臂误选 ×1，比较臂会怎样？还能读出 4 位有效数字吗？该选哪一档？</p>
+          <p>1. 高温（如 100 ℃、R<sub>T</sub> ≈ 202 Ω）时若比例臂误选 ×1，比较臂会怎样？还能读出 4 位有效数字吗？该选哪一档？</p>
           <p>2. 为什么在低灵敏度下找平衡、高灵敏度下复核读数？灵敏度 ×8 时指针仍在零位说明什么？</p>
           <p>3. 由 ln R<sub>T</sub>–1/T 直线的斜率求 B 时，横轴为什么用 1/T 而不是 t？若误用 t 作横轴，图线会是什么形状？</p>
           <p>4. NTC 热敏电阻的 α 是负的，且 |α| 随温度升高而减小（α = −B/T²），说明它在高温区测温灵敏度更高还是更低？</p>
@@ -390,12 +397,12 @@
     <h2>单臂电桥测负温度系数热敏电阻的温度特性研究</h2>
     <p class="sub">用 QJ24 直流电阻电桥测恒温加热炉中热敏电阻的阻值 R<sub>T</sub>：从室温到 100 ℃ 每 5 ℃ 测一点共 16 点，作 R<sub>T</sub>–t 曲线与 ln R<sub>T</sub>–1/T 直线，求材料常数 B、A 和室温温度系数 α。</p>
     <ol class="help-steps">
-      <li><b>控温</b><span>热敏电阻与电桥 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下 / 接回）。热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；打开加热开关。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
+      <li><b>控温</b><span>热敏电阻与电桥 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下 / 接回）。热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；把加热开关（左右拨动式，左开右关，默认关）拨到左侧「开」。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
       <li><b>电桥平衡</b><span>选电源与比例臂（读数 1000~9999 四位有效），按 B、按 G；调零，调比较臂使检流计指零；灵敏度由 ×1 逐级升到 ×8 复核，确认后记录读数。</span></li>
       <li><b>数据处理</b><span>16 点测完后到「曲线」页看 R<sub>T</sub>–t 与 ln R<sub>T</sub>–10³/T 拟合，读出 B、A、R² 与 α(22 ℃)。</span></li>
     </ol>
     <div class="help-foot">
-      <span class="note" style="margin:0 14px 0 0;border:none;padding:0">R₂₅ = 10 kΩ · B = 3950 K · 室温 22.0 ℃ · 加热电流 0.50 A · 测点 室温 + 30.0…100.0 ℃（16 点）</span>
+      <span class="note" style="margin:0 14px 0 0;border:none;padding:0">R₂₅ = 3.2 kΩ · B = 4100 K · 20 ℃ ≈ 4.0 kΩ、100 ℃ ≈ 0.20 kΩ · 室温 22.0 ℃ · 加热电流 0.50 A · 测点 室温 + 30.0…100.0 ℃（16 点）</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>

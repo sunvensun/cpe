@@ -1049,3 +1049,19 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .status-chip.is-ok .dot { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
 .status-chip.is-warn .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 .status-chip.is-off .dot { background: var(--txt-2); box-shadow: none; animation: none; }
+
+/* 加热开关：分段条琥珀色选中态（开 = 左、关 = 右） */
+.seg-meter.heat .seg.is-on {
+  border-color: rgba(255, 209, 102, 0.65); color: var(--amber);
+  background: rgba(255, 209, 102, 0.12);
+}
+[data-theme="light"] .seg-meter.heat .seg.is-on {
+  color: var(--amber); border-color: rgba(165, 105, 26, 0.6); background: rgba(165, 105, 26, 0.12);
+}
+/* 设定中：左栏设定值轻微呼吸闪烁（最低 0.5 不透明度，始终可读；三维数码窗同样改为明暗闪烁、不清空数字） */
+.disp-cell.is-editing b { animation: sv-breathe 0.9s ease-in-out infinite; }
+.disp-cell.is-editing { box-shadow: 0 0 0 1px rgba(255, 107, 138, 0.35); }
+@keyframes sv-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}

@@ -3,7 +3,7 @@
  *
  *   · 木质台面
  *   · 左：热学实验仪 —— 奶白面板 + 双色四位显示（测量值绿 / 设置值红 / 加热电流红）、
- *         ▲▼S 三键、加热电流旋钮、开 / 关按钮；下排 热电偶 / 热敏电阻 接线柱 + 信号 / 风扇 / 加热电流 BNC
+ *         ▲▼S 三键、加热电流旋钮、左右拨动的加热开关（左开 / 右关，默认关）；下排 热电偶 / 热敏电阻 接线柱 + 信号 / 风扇 / 加热电流 BNC
  *   · 右：桌面卧式直流电阻电桥 —— 前低后高楔形灰壳，奶白面板在倾斜的顶面上（朝观察者倾斜约 13°）：
  *         检流计（表盘丝印 + 实体指针 + 玻璃）、比例旋钮、电源选择旋钮（断 / 3V / 9V / 15V）与电源指示灯、
  *         四级比较臂度盘（×1000 / ×100 / ×10 / ×1）、B / G 按钮、灵敏度 / 调零旋钮、右前 Rx 接线柱
@@ -604,11 +604,11 @@ export class ThermistorBench {
     this.knobs.dhtKnob = hk;
     this._rotTargets.dhtKnob = -0.55;
 
-    // 开 / 关 按钮（白色，带自锁下沉）
+    // 加热电流开关：左右拨动开关（拨到左侧 = 开、右侧 = 关；默认停在右侧「关」）
     const [bx, by] = this._dhtXY(DHT_PX.heatBtn[0], DHT_PX.heatBtn[1]);
-    const whiteMat = this._std(0xece8dc, 0.42, 0.18);
-    const hb = this._makePushBtn(g, bx, by, 0.0072, 0.0075, whiteMat, null, { type: 'dht-heat' });
-    this.dhtBtns.heat = hb;
+    this.heatSw = this._makeHeatSwitch(g, bx, by);
+    this._swTarget = this.heatSw.xOff;
+    this._swX = this.heatSw.xOff;
 
     // 下排 4 个香蕉插座（两个热电偶 + 两个热敏电阻）
     const rings = [0x1c1e21, 0xb02525, 0x1c1e21, 0xb02525];
@@ -726,8 +726,13 @@ export class ThermistorBench {
     // 加热电流旋钮底环
     c.beginPath(); c.arc(DHT_PX.knob[0], DHT_PX.knob[1], 31, 0, Math.PI * 2);
     c.fillStyle = 'rgba(52,48,38,0.42)'; c.fill();
-    c.beginPath(); c.arc(DHT_PX.heatBtn[0], DHT_PX.heatBtn[1], 23, 0, Math.PI * 2);
-    c.fillStyle = 'rgba(52,48,38,0.38)'; c.fill();
+    // 加热开关（左右拨动式）的矩形底座凹槽：与三维底座 0.0264 × 0.0154 m（≈ 66 × 39 px）一致
+    roundRect(c, DHT_PX.heatBtn[0] - 35, DHT_PX.heatBtn[1] - 21, 70, 42, 9);
+    c.fillStyle = 'rgba(46,42,33,0.46)'; c.fill();
+    c.strokeStyle = 'rgba(196,190,166,0.40)'; c.lineWidth = 2; c.stroke();
+    // 槽线（拨钮左右滑轨）
+    roundRect(c, DHT_PX.heatBtn[0] - 23, DHT_PX.heatBtn[1] - 3, 46, 6, 3);
+    c.fillStyle = 'rgba(18,17,13,0.62)'; c.fill();
 
     // 分隔细线
     c.strokeStyle = 'rgba(70,62,46,0.22)'; c.lineWidth = 1.2;
@@ -779,9 +784,12 @@ export class ThermistorBench {
     drawDisplay(c, DHT_PX.pv[0], DHT_PX.pv[1], DHT_PX.pv[2], DHT_PX.pv[3], pv, {
       color: '#b8ff78', dim: 'rgba(56,82,26,0.46)', decPos: 3, glow: 15, slant: 0.11,
     });
-    const svShow = st.editing && !blinkOn ? '    ' : digits4(st.sv, 1);
-    drawDisplay(c, DHT_PX.sv[0], DHT_PX.sv[1], DHT_PX.sv[2], DHT_PX.sv[3], svShow, {
-      color: '#ff5146', dim: 'rgba(92,34,24,0.52)', decPos: 3, glow: 15, slant: 0.11,
+    // 设定值：进入设定时以「亮 ↔ 暗」两种亮度闪烁（数字始终画出，不会整组熄灭 → 任何时刻都能读出设定值）
+    const svDim = st.editing && !blinkOn;
+    drawDisplay(c, DHT_PX.sv[0], DHT_PX.sv[1], DHT_PX.sv[2], DHT_PX.sv[3], digits4(st.sv, 1), {
+      color: svDim ? '#b23a2e' : '#ff5146',
+      dim: svDim ? 'rgba(74,27,18,0.42)' : 'rgba(92,34,24,0.52)',
+      decPos: 3, glow: svDim ? 3 : 16, slant: 0.11,
     });
     const cur = digits4(st.current, 3);
     drawDisplay(c, DHT_PX.cur[0], DHT_PX.cur[1], DHT_PX.cur[2], DHT_PX.cur[3], cur, {
@@ -914,12 +922,14 @@ export class ThermistorBench {
     mk('sens', QJ_PX.sens[0], QJ_PX.sens[1], 39, 0.011, { type: 'qj-sens' }, SENS_ANG[1] * D2R - Math.PI / 2);
     mk('zero', QJ_PX.zero[0], QJ_PX.zero[1], 39, 0.010, { type: 'qj-zero' }, Math.PI * 0.5 - Math.PI / 2 + 0.4);
 
-    // B / G 按钮（银色圆帽，带字）
+    // B / G 按钮（银色圆帽，带字）：弹起时明显高出一截（帽高 6.8 mm、护圈 3.2 mm），
+    // 按下时下沉 4.8 mm —— 弹起 / 按下高度差接近一倍，俯视与斜视都看得出
     const silver = this._std(0xd4d7d6, 0.32, 0.55);
     for (const [key, px, py] of [['B', QJ_PX.B[0], QJ_PX.B[1]], ['G', QJ_PX.G[0], QJ_PX.G[1]]]) {
       const [lx, ly] = this._qjXY(px, py);
       const gt = this._glyphTex(key, { bg: '#d6d8d6', fg: '#232524', size: 42, mono: true });
-      const ret = this._makePushBtn(g, lx, ly, 0.0058, 0.0048, silver, gt, { type: 'qj-' + key.toLowerCase() });
+      const ret = this._makePushBtn(g, lx, ly, 0.0062, 0.0068, silver, gt,
+        { type: 'qj-' + key.toLowerCase() }, { baseZ: 0.0032, travel: 0.0048, ringH: 0.0034 });
       this.qjBtns[key] = ret;
     }
 
@@ -1114,16 +1124,72 @@ export class ThermistorBench {
     });
   }
 
-  /** 白色丝印圆帽按键（DHT ▲▼S / 开关、QJ B/G）。返回 { g, capG, baseZ, cap, pick } */
+  /**
+   * 加热开关：左右拨动开关（滑钮在水平长槽里左右滑动）。
+   * 左 = 开（xOn < 0）、右 = 关（xOff > 0）；返回 { g, knob, xOn, xOff }。
+   */
+  _makeHeatSwitch(parent, lx, ly) {
+    const g = new THREE.Group();
+    g.position.set(lx, ly, 0.0006);
+    parent.add(g);
+    const pick = { type: 'dht-heat' };
+    const bodyMat = this._std(0x2b2a26, 0.55, 0.25);
+    const faceMat = this._std(0x4a463c, 0.5, 0.3);
+    const knobMat = this._std(0xece8dc, 0.42, 0.18);
+    const ribMat = this._std(0xcfcabd, 0.5, 0.15);
+    const dark = this._std(0x0b0c0d, 0.85, 0.05);
+    // 底座（深色塑料座）
+    const baseW = 0.0264, baseH = 0.0154, baseD = 0.0040;
+    const base = this._box(baseW, baseH, baseD, bodyMat);
+    base.position.z = baseD / 2;
+    base.userData.pick = pick;
+    g.add(base);
+    this.pickables.push(base);
+    // 面板上的浅色凸台
+    const face = this._box(baseW - 0.0032, baseH - 0.0032, 0.0010, faceMat);
+    face.position.z = baseD + 0.0002;
+    g.add(face);
+    // 滑槽（黑色凹槽）
+    const slot = this._box(0.0188, 0.0030, 0.0010, dark);
+    slot.position.z = baseD + 0.0010;
+    g.add(slot);
+    // 拨钮（沿 x 滑动）
+    const knob = new THREE.Group();
+    knob.position.set(0.0074, 0, baseD + 0.0006);
+    g.add(knob);
+    const kW = 0.0096, kH = 0.0114, kD = 0.0058;
+    const kbody = this._box(kW, kH, kD, knobMat);
+    kbody.position.z = kD / 2;
+    kbody.userData.pick = pick;
+    knob.add(kbody);
+    this.pickables.push(kbody);
+    // 顶面防滑竖棱
+    for (const dx of [-0.0026, 0, 0.0026]) {
+      const rib = this._box(0.0012, kH - 0.0034, 0.0010, ribMat);
+      rib.position.set(dx, 0, kD + 0.0002);
+      rib.userData.pick = pick;
+      knob.add(rib);
+      this.pickables.push(rib);
+    }
+    // 拨钮上的红色位置标线
+    const mark = this._box(kW - 0.0024, 0.0014, 0.0005, this._std(0xb5352c, 0.5, 0.1));
+    mark.position.set(0, kH * 0.30, kD + 0.0006);
+    knob.add(mark);
+    return { g, knob, xOn: -0.0074, xOff: 0.0074 };
+  }
+
+  /** 白色丝印圆帽按键（DHT ▲▼S、QJ B/G）。返回 { g, capG, baseZ, travel, cap, pick } */
   _makePushBtn(parent, lx, ly, r, h, capMat, glyphTex, pick, opts = {}) {
     const g = new THREE.Group();
     g.position.set(lx, ly, 0.0008);
     parent.add(g);
-    const ring = this._cyl(r * 1.28, r * 1.34, 0.0022, this._std(0x25231f, 0.55, 0.25), 'z', 28);
-    ring.position.z = 0.0011;
+    const baseZ = opts.baseZ ?? 0.0020;      // 弹起时帽底离面板的高度
+    const travel = opts.travel ?? 0.0018;    // 按下时下沉量
+    const ringH = opts.ringH ?? 0.0022;      // 底座护圈高度
+    const ring = this._cyl(r * 1.28, r * 1.34, ringH, this._std(0x25231f, 0.55, 0.25), 'z', 28);
+    ring.position.z = ringH / 2;
     g.add(ring);
     const capG = new THREE.Group();
-    const baseZ = 0.0020;
     capG.position.z = baseZ;
     g.add(capG);
     const cap = this._cyl(r, r * 1.04, h, capMat, 'z', 28);
@@ -1142,7 +1208,7 @@ export class ThermistorBench {
       this.pickables.push(cap);
       if (glyph) { glyph.userData.pick = pick; this.pickables.push(glyph); }
     }
-    return { g, capG, cap, glyph, baseZ };
+    return { g, capG, cap, glyph, baseZ, travel };
   }
 
   /** 旋钮：底盘 + 银色帽 + 指针（默认指向上方，rotation.z 从 0 起算） */
@@ -1480,7 +1546,7 @@ export class ThermistorBench {
     this._rotTargets.sens = SENS_ANG[clamp(q.sensIdx, 0, 3)] * D2R - Math.PI / 2;
     for (const [key, on] of [['B', q.B], ['G', q.G]]) {
       const b = this.qjBtns[key];
-      if (b) b.capG.position.z = b.baseZ - (on ? 0.0022 : 0);
+      if (b) b.capG.position.z = b.baseZ - (on ? b.travel : 0);
     }
     const on = q.powerIdx > 0;
     this.ledMat.color.setHex(on ? 0xff3a2a : 0x431512);
@@ -1490,8 +1556,7 @@ export class ThermistorBench {
 
   _applyDht() {
     const d = this.state.dht;
-    const hb = this.dhtBtns.heat;
-    if (hb) hb.capG.position.z = hb.baseZ - (d.heatOn ? 0.0032 : 0);
+    if (this.heatSw) this._swTarget = d.heatOn ? this.heatSw.xOn : this.heatSw.xOff;
     if (this.measureWires) {
       this.measureWires.black.visible = !!this.state.wires.black;
       this.measureWires.red.visible = !!this.state.wires.red;
@@ -1581,11 +1646,16 @@ export class ThermistorBench {
     }
     // 旋钮缓动
     this._syncKnobRotations(Math.min(1, dt * 13));
+    // 加热开关拨钮：左右滑动到 开（左）/ 关（右）
+    if (this.heatSw) {
+      this._swX += (this._swTarget - this._swX) * Math.min(1, dt * 16);
+      this.heatSw.knob.position.x = this._swX;
+    }
     // 按键瞬按
     if (this._press) {
       const now = performance.now();
       const b = this.dhtBtns[this._press.key];
-      if (b) b.capG.position.z = b.baseZ - (now < this._press.until ? 0.0018 : 0);
+      if (b) b.capG.position.z = b.baseZ - (now < this._press.until ? (b.travel ?? 0.0018) : 0);
       if (now >= this._press.until) this._press = null;
     }
     // 检流计指针（平滑）
@@ -1596,8 +1666,10 @@ export class ThermistorBench {
     if (this.heatGlow) this.heatGlow.material.opacity = this._heat * 0.82;
     if (this.heatLight) this.heatLight.intensity = this._heat * (theme.name === 'light' ? 0.45 : 1.3);
     if (this.plateMat) this.plateMat.emissiveIntensity = this._heat * (theme.name === 'light' ? 0.05 : 0.09);
-    // DHT 数码管：编辑时设置值闪烁（周期 0.9 s）；_syncDhtPanel 内部按 key 去重
-    this._syncDhtPanel(Math.floor(this.time / 0.45) % 2 === 0);
+    // DHT 数码管：编辑时设定值以明暗闪烁（周期 0.9 s，按墙钟计时；数字始终显示）；
+    // _syncDhtPanel 内部按 key 去重
+    const blinkOn = Math.floor(performance.now() / 450) % 2 === 0;
+    this._syncDhtPanel(blinkOn);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   };

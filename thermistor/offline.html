@@ -1059,6 +1059,22 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .status-chip.is-warn .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
 .status-chip.is-off .dot { background: var(--txt-2); box-shadow: none; animation: none; }
 
+/* 加热开关：分段条琥珀色选中态（开 = 左、关 = 右） */
+.seg-meter.heat .seg.is-on {
+  border-color: rgba(255, 209, 102, 0.65); color: var(--amber);
+  background: rgba(255, 209, 102, 0.12);
+}
+[data-theme="light"] .seg-meter.heat .seg.is-on {
+  color: var(--amber); border-color: rgba(165, 105, 26, 0.6); background: rgba(165, 105, 26, 0.12);
+}
+/* 设定中：左栏设定值轻微呼吸闪烁（最低 0.5 不透明度，始终可读；三维数码窗同样改为明暗闪烁、不清空数字） */
+.disp-cell.is-editing b { animation: sv-breathe 0.9s ease-in-out infinite; }
+.disp-cell.is-editing { box-shadow: 0 0 0 1px rgba(255, 107, 138, 0.35); }
+@keyframes sv-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
 </style>
 </head>
 <body>
@@ -1120,11 +1136,15 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <button class="btn" data-key="set" title="进入 / 确认设定">S 设定</button>
           <button class="btn" data-key="up" title="设定值加 5 ℃">▲ 升高</button>
         </div>
-        <div class="key-row">
-          <button class="btn btn-toggle is-amber" data-key="heat">加热开关：关</button>
+        <div class="ctrl">
+          <label><span class="ctrl-name">加热开关（左「开」· 右「关」）</span><span class="ctrl-val" data-t="v-heat">关</span></label>
+          <div class="seg-meter heat" data-seg="heat" role="radiogroup" aria-label="加热开关">
+            <button type="button" class="seg" role="radio" aria-checked="false" data-heat="1">开</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-heat="0">关</button>
+          </div>
         </div>
         <div class="judge" data-judge="heat">…</div>
-        <p class="note">按 <b>S</b> 进入设定（设定窗闪烁），<b>▲ / ▼</b> 每次改 5 ℃，再按 <b>S</b> 确认（8 s 不操作自动返回）。到温后加热电流自动断开为 <b>0.000 A</b>。</p>
+        <p class="note">按 <b>S</b> 进入设定（设定值以明暗闪烁提示，数字始终显示），<b>▲ / ▼</b> 每次改 5 ℃，再按 <b>S</b> 确认（8 s 不操作自动返回）。加热开关是左右<b>拨动开关</b>：拨到左侧「开」、右侧「关」，默认关。到温后加热电流自动断开为 <b>0.000 A</b>。</p>
       </section>
 
       <!-- ② 电桥 -->
@@ -1142,31 +1162,31 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         </div>
 
         <div class="ctrl">
-          <label><span class="ctrl-name">比例臂</span><span class="ctrl-val" data-t="v-ratio">×10</span></label>
+          <label><span class="ctrl-name">比例臂</span><span class="ctrl-val" data-t="v-ratio">×1</span></label>
           <div class="seg-meter wrap" data-seg="ratio" role="radiogroup" aria-label="比例臂">
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="0">×10⁻³</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="1">×10⁻²</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="2">×10⁻¹</button>
-            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="3">×1</button>
-            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-ratio="4">×10</button>
+            <button type="button" class="seg is-on" role="radio" aria-checked="true" data-ratio="3">×1</button>
+            <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="4">×10</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="5">×10²</button>
             <button type="button" class="seg" role="radio" aria-checked="false" data-ratio="6">×10³</button>
           </div>
         </div>
 
         <div class="ctrl">
-          <label><span class="ctrl-name">比较臂（四位度盘）</span><span class="ctrl-val" data-t="v-n">1000</span></label>
+          <label><span class="ctrl-name">比较臂（四位度盘）</span><span class="ctrl-val" data-t="v-n">3600</span></label>
           <div class="dial-grid">
             <div class="dial">
               <span class="dial-tag">×1000</span>
               <button type="button" class="dial-btn" data-dial="0" data-ddir="1" title="千位 +1">▲</button>
-              <b class="dial-val" data-t="d0">1</b>
+              <b class="dial-val" data-t="d0">3</b>
               <button type="button" class="dial-btn" data-dial="0" data-ddir="-1" title="千位 −1">▼</button>
             </div>
             <div class="dial">
               <span class="dial-tag">×100</span>
               <button type="button" class="dial-btn" data-dial="1" data-ddir="1" title="百位 +1">▲</button>
-              <b class="dial-val" data-t="d1">0</b>
+              <b class="dial-val" data-t="d1">6</b>
               <button type="button" class="dial-btn" data-dial="1" data-ddir="-1" title="百位 −1">▼</button>
             </div>
             <div class="dial">
@@ -1309,10 +1329,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <h3>拟合结果 <span class="badge" data-t="fit-badge">数据不足</span></h3>
           <table class="dtable compact fit-table">
             <tbody>
-              <tr><td>材料常数 B（拟合 / 理论）</td><td class="mono"><b data-t="fit-B">—</b> / 3950 K</td></tr>
-              <tr><td>常数 A（拟合 / 理论）</td><td class="mono"><b data-t="fit-A">—</b> / 0.0176 Ω</td></tr>
+              <tr><td>材料常数 B（拟合 / 理论）</td><td class="mono"><b data-t="fit-B">—</b> / 4100 K</td></tr>
+              <tr><td>常数 A（拟合 / 理论）</td><td class="mono"><b data-t="fit-A">—</b> / 0.003412 Ω</td></tr>
               <tr><td>相关系数 R²</td><td class="mono"><b data-t="fit-r2">—</b></td></tr>
-              <tr><td>α(22 ℃)（拟合 / 理论）</td><td class="mono"><b data-t="fit-alpha">—</b> / −4.534 %/K</td></tr>
+              <tr><td>α(22 ℃)（拟合 / 理论）</td><td class="mono"><b data-t="fit-alpha">—</b> / −4.707 %/K</td></tr>
             </tbody>
           </table>
           <div class="result-box" style="margin-top:10px">
@@ -1363,7 +1383,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
             <div class="eq-row"><span class="eq-name">温度系数</span><span>α = (1/R<sub>T</sub>)·(dR<sub>T</sub>/dT) = −B / T²</span></div>
           </div>
           <p>
-            式中 T = t + 273.15 为热力学温度，A 为与材料及几何尺寸有关的常数，B 为材料常数（单位 K）。
+            本实验所用热敏电阻 R₂₅ = 3.2 kΩ、B = 4100 K：20 ℃ 时约 4.0 kΩ，100 ℃ 时降到约 0.20 kΩ，阻值变化约 20 倍。
+            式中 T = t + 273.15 为热力学温度，A 为与材料及几何尺寸有关的常数（≈ 0.003412 Ω），B 为材料常数（单位 K）。
             α 为电阻温度系数，单位 K⁻¹（常用 %/K 表示），负号表示阻值随温度升高而下降。
             只要测出 R<sub>T</sub>–T 数据，作 ln R<sub>T</sub> – 1/T 直线，即可由斜率和截距求出 B、A，进而算出给定温度下的 α。
           </p>
@@ -1381,7 +1402,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <p>
             本实验仪器的比例臂有 ×10⁻³、×10⁻²、×10⁻¹、×1、×10、×10²、×10³ 七档，比较臂为 ×1000、×100、×10、×1 四个度盘。
             读数 R<sub>x</sub> = 比例 × 比较臂。为使读数有 4 位有效数字，应选比例臂让比较臂落在 <b>1000 ~ 9999</b> 之间。
-            例如室温 22 ℃ 时 R<sub>T</sub> ≈ 11.44 kΩ，比例取 ×10、比较臂 1144，读数 11440 Ω。
+            例如室温 22 ℃ 时 R<sub>T</sub> ≈ 3.68 kΩ，比例取 ×1、比较臂 3680，读数 3680 Ω；
+            100 ℃ 时 R<sub>T</sub> ≈ 202 Ω，比例取 ×10⁻¹、比较臂 2017，读数 201.7 Ω。
           </p>
           <p>
             检流计灵敏度分 ×1、×2、×4、×8 档：灵敏度越低，同样的不平衡量引起指针偏转越小。
@@ -1394,7 +1416,8 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <h3>恒温加热与控温</h3>
           <p>
             恒温加热炉内装有热敏电阻和测温热电偶。热学实验仪显示炉温测量值与设定值，加热电流 0.50 A。
-            按 S 进入设定、用 ▲▼ 改变设定温度（步进 5 ℃），到达设定温度后加热电流自动断开（显示 0.000 A），
+            加热开关是一只左右<b>拨动开关</b>：拨到左侧「开」接通加热，拨到右侧「关」断开（默认在右侧「关」）。
+            按 S 进入设定、用 ▲▼ 改变设定温度（步进 5 ℃，设定中设定值以明暗闪烁提示），到达设定温度后加热电流自动断开（显示 0.000 A），
             温度在设定值附近保持稳定后即可测电阻。改变设定温度后炉温会重新加热，等稳定后再读数。
           </p>
         </section>
@@ -1402,7 +1425,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="card prose">
           <h3>实验步骤</h3>
           <p>1. 热敏电阻与电桥顶面右侧 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下、按同色接回）。不通电加热（炉温为室温），测室温下的 R<sub>T</sub>：按温度估阻选好比例臂、置比较臂，接通电源，先按 B 再按 G，调零后调比较臂使检流计指零，升高灵敏度复核后记录。</p>
-          <p>2. 按 S 设定 30.0 ℃，打开加热开关；到温（加热电流为 0.000 A）并稳定后，重复第 1 步测 R<sub>T</sub>。</p>
+          <p>2. 按 S 设定 30.0 ℃，把加热开关拨到左侧「开」；到温（加热电流为 0.000 A）并稳定后，重复第 1 步测 R<sub>T</sub>。</p>
           <p>3. 依次设定 35.0、40.0 … 100.0 ℃，每隔 5 ℃ 测一次，室温加 15 个温度点共 16 点（表 3-9）。</p>
           <p>4. 作 R<sub>T</sub>–t 曲线；作 ln R<sub>T</sub>–10³/T 直线，由斜率求 B、截距求 A；由 α = −B/T² 求室温 22 ℃ 时的温度系数。</p>
         </section>
@@ -1410,15 +1433,15 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <section class="card prose">
           <h3>注意事项</h3>
           <p>1. 加热电流取 0.50 A；温度到达设定值后仪器自动断开加热电流（显示 0.000 A），属正常现象。</p>
-          <p>2. 设定温度时按 S 后设定值闪烁，8 s 不操作自动返回；用 ▲▼ 调值，不要长时间按着不放。</p>
+          <p>2. 设定温度时按 S 后设定值明暗闪烁（数字仍可读），8 s 不操作自动返回；用 ▲▼ 调值，不要长时间按着不放。</p>
           <p>3. 测电阻时先按 B 再按 G；测完先断开 G 再断开 B；G 按钮应间歇使用（避免检流计线圈长时间通大电流）。</p>
           <p>4. 每次读数前先确认检流计调零、灵敏度足够（×8），且读数有 4 位有效数字（比较臂 1000~9999）。</p>
-          <p>5. 温度未稳定、加热电流仍为 0.500 A 时不要读数；实验结束后先关闭加热开关，让炉温冷却（也可开风扇加速），回到室温后再拆线。</p>
+          <p>5. 温度未稳定、加热电流仍为 0.500 A 时不要读数；实验结束后先把加热开关拨回右侧「关」，让炉温冷却（也可开风扇加速），回到室温后再拆线。</p>
         </section>
 
         <section class="card prose">
           <h3>思考题</h3>
-          <p>1. 室温时若比例臂误选 ×1，比较臂会怎样？还能读出 4 位有效数字吗？该选哪一档？</p>
+          <p>1. 高温（如 100 ℃、R<sub>T</sub> ≈ 202 Ω）时若比例臂误选 ×1，比较臂会怎样？还能读出 4 位有效数字吗？该选哪一档？</p>
           <p>2. 为什么在低灵敏度下找平衡、高灵敏度下复核读数？灵敏度 ×8 时指针仍在零位说明什么？</p>
           <p>3. 由 ln R<sub>T</sub>–1/T 直线的斜率求 B 时，横轴为什么用 1/T 而不是 t？若误用 t 作横轴，图线会是什么形状？</p>
           <p>4. NTC 热敏电阻的 α 是负的，且 |α| 随温度升高而减小（α = −B/T²），说明它在高温区测温灵敏度更高还是更低？</p>
@@ -1436,12 +1459,12 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     <h2>单臂电桥测负温度系数热敏电阻的温度特性研究</h2>
     <p class="sub">用 QJ24 直流电阻电桥测恒温加热炉中热敏电阻的阻值 R<sub>T</sub>：从室温到 100 ℃ 每 5 ℃ 测一点共 16 点，作 R<sub>T</sub>–t 曲线与 ln R<sub>T</sub>–1/T 直线，求材料常数 B、A 和室温温度系数 α。</p>
     <ol class="help-steps">
-      <li><b>控温</b><span>热敏电阻与电桥 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下 / 接回）。热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；打开加热开关。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
+      <li><b>控温</b><span>热敏电阻与电桥 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下 / 接回）。热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；把加热开关（左右拨动式，左开右关，默认关）拨到左侧「开」。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
       <li><b>电桥平衡</b><span>选电源与比例臂（读数 1000~9999 四位有效），按 B、按 G；调零，调比较臂使检流计指零；灵敏度由 ×1 逐级升到 ×8 复核，确认后记录读数。</span></li>
       <li><b>数据处理</b><span>16 点测完后到「曲线」页看 R<sub>T</sub>–t 与 ln R<sub>T</sub>–10³/T 拟合，读出 B、A、R² 与 α(22 ℃)。</span></li>
     </ol>
     <div class="help-foot">
-      <span class="note" style="margin:0 14px 0 0;border:none;padding:0">R₂₅ = 10 kΩ · B = 3950 K · 室温 22.0 ℃ · 加热电流 0.50 A · 测点 室温 + 30.0…100.0 ℃（16 点）</span>
+      <span class="note" style="margin:0 14px 0 0;border:none;padding:0">R₂₅ = 3.2 kΩ · B = 4100 K · 20 ℃ ≈ 4.0 kΩ、100 ℃ ≈ 0.20 kΩ · 室温 22.0 ℃ · 加热电流 0.50 A · 测点 室温 + 30.0…100.0 ℃（16 点）</span>
       <button class="btn btn-primary" data-help-close>开始实验</button>
     </div>
   </div>
@@ -57166,8 +57189,8 @@ var __m_core_thermistor = (function () {
  *   热惯性用一阶模型；首次逼近、恒温保持、回调 / 停热冷却用不同时间常数。
  */
 const INSTR = {
-  R25: 10000,              // 25 ℃ 标称阻值 / Ω
-  B: 3950,                 // 材料常数 / K
+  R25: 3200,               // 25 ℃ 标称阻值 / Ω（20 ℃ ≈ 4046 Ω、100 ℃ ≈ 202 Ω）
+  B: 4100,                 // 材料常数 / K
   T25: 298.15,
   ambient: 22.0,           // 室温 / ℃
   targets: [null, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100],
@@ -57843,7 +57866,7 @@ var __m_scene_bench = (function () {
  *
  *   · 木质台面
  *   · 左：热学实验仪 —— 奶白面板 + 双色四位显示（测量值绿 / 设置值红 / 加热电流红）、
- *         ▲▼S 三键、加热电流旋钮、开 / 关按钮；下排 热电偶 / 热敏电阻 接线柱 + 信号 / 风扇 / 加热电流 BNC
+ *         ▲▼S 三键、加热电流旋钮、左右拨动的加热开关（左开 / 右关，默认关）；下排 热电偶 / 热敏电阻 接线柱 + 信号 / 风扇 / 加热电流 BNC
  *   · 右：桌面卧式直流电阻电桥 —— 前低后高楔形灰壳，奶白面板在倾斜的顶面上（朝观察者倾斜约 13°）：
  *         检流计（表盘丝印 + 实体指针 + 玻璃）、比例旋钮、电源选择旋钮（断 / 3V / 9V / 15V）与电源指示灯、
  *         四级比较臂度盘（×1000 / ×100 / ×10 / ×1）、B / G 按钮、灵敏度 / 调零旋钮、右前 Rx 接线柱
@@ -58442,11 +58465,11 @@ class ThermistorBench {
     this.knobs.dhtKnob = hk;
     this._rotTargets.dhtKnob = -0.55;
 
-    // 开 / 关 按钮（白色，带自锁下沉）
+    // 加热电流开关：左右拨动开关（拨到左侧 = 开、右侧 = 关；默认停在右侧「关」）
     const [bx, by] = this._dhtXY(DHT_PX.heatBtn[0], DHT_PX.heatBtn[1]);
-    const whiteMat = this._std(0xece8dc, 0.42, 0.18);
-    const hb = this._makePushBtn(g, bx, by, 0.0072, 0.0075, whiteMat, null, { type: 'dht-heat' });
-    this.dhtBtns.heat = hb;
+    this.heatSw = this._makeHeatSwitch(g, bx, by);
+    this._swTarget = this.heatSw.xOff;
+    this._swX = this.heatSw.xOff;
 
     // 下排 4 个香蕉插座（两个热电偶 + 两个热敏电阻）
     const rings = [0x1c1e21, 0xb02525, 0x1c1e21, 0xb02525];
@@ -58564,8 +58587,13 @@ class ThermistorBench {
     // 加热电流旋钮底环
     c.beginPath(); c.arc(DHT_PX.knob[0], DHT_PX.knob[1], 31, 0, Math.PI * 2);
     c.fillStyle = 'rgba(52,48,38,0.42)'; c.fill();
-    c.beginPath(); c.arc(DHT_PX.heatBtn[0], DHT_PX.heatBtn[1], 23, 0, Math.PI * 2);
-    c.fillStyle = 'rgba(52,48,38,0.38)'; c.fill();
+    // 加热开关（左右拨动式）的矩形底座凹槽：与三维底座 0.0264 × 0.0154 m（≈ 66 × 39 px）一致
+    roundRect(c, DHT_PX.heatBtn[0] - 35, DHT_PX.heatBtn[1] - 21, 70, 42, 9);
+    c.fillStyle = 'rgba(46,42,33,0.46)'; c.fill();
+    c.strokeStyle = 'rgba(196,190,166,0.40)'; c.lineWidth = 2; c.stroke();
+    // 槽线（拨钮左右滑轨）
+    roundRect(c, DHT_PX.heatBtn[0] - 23, DHT_PX.heatBtn[1] - 3, 46, 6, 3);
+    c.fillStyle = 'rgba(18,17,13,0.62)'; c.fill();
 
     // 分隔细线
     c.strokeStyle = 'rgba(70,62,46,0.22)'; c.lineWidth = 1.2;
@@ -58617,9 +58645,12 @@ class ThermistorBench {
     drawDisplay(c, DHT_PX.pv[0], DHT_PX.pv[1], DHT_PX.pv[2], DHT_PX.pv[3], pv, {
       color: '#b8ff78', dim: 'rgba(56,82,26,0.46)', decPos: 3, glow: 15, slant: 0.11,
     });
-    const svShow = st.editing && !blinkOn ? '    ' : digits4(st.sv, 1);
-    drawDisplay(c, DHT_PX.sv[0], DHT_PX.sv[1], DHT_PX.sv[2], DHT_PX.sv[3], svShow, {
-      color: '#ff5146', dim: 'rgba(92,34,24,0.52)', decPos: 3, glow: 15, slant: 0.11,
+    // 设定值：进入设定时以「亮 ↔ 暗」两种亮度闪烁（数字始终画出，不会整组熄灭 → 任何时刻都能读出设定值）
+    const svDim = st.editing && !blinkOn;
+    drawDisplay(c, DHT_PX.sv[0], DHT_PX.sv[1], DHT_PX.sv[2], DHT_PX.sv[3], digits4(st.sv, 1), {
+      color: svDim ? '#b23a2e' : '#ff5146',
+      dim: svDim ? 'rgba(74,27,18,0.42)' : 'rgba(92,34,24,0.52)',
+      decPos: 3, glow: svDim ? 3 : 16, slant: 0.11,
     });
     const cur = digits4(st.current, 3);
     drawDisplay(c, DHT_PX.cur[0], DHT_PX.cur[1], DHT_PX.cur[2], DHT_PX.cur[3], cur, {
@@ -58752,12 +58783,14 @@ class ThermistorBench {
     mk('sens', QJ_PX.sens[0], QJ_PX.sens[1], 39, 0.011, { type: 'qj-sens' }, SENS_ANG[1] * D2R - Math.PI / 2);
     mk('zero', QJ_PX.zero[0], QJ_PX.zero[1], 39, 0.010, { type: 'qj-zero' }, Math.PI * 0.5 - Math.PI / 2 + 0.4);
 
-    // B / G 按钮（银色圆帽，带字）
+    // B / G 按钮（银色圆帽，带字）：弹起时明显高出一截（帽高 6.8 mm、护圈 3.2 mm），
+    // 按下时下沉 4.8 mm —— 弹起 / 按下高度差接近一倍，俯视与斜视都看得出
     const silver = this._std(0xd4d7d6, 0.32, 0.55);
     for (const [key, px, py] of [['B', QJ_PX.B[0], QJ_PX.B[1]], ['G', QJ_PX.G[0], QJ_PX.G[1]]]) {
       const [lx, ly] = this._qjXY(px, py);
       const gt = this._glyphTex(key, { bg: '#d6d8d6', fg: '#232524', size: 42, mono: true });
-      const ret = this._makePushBtn(g, lx, ly, 0.0058, 0.0048, silver, gt, { type: 'qj-' + key.toLowerCase() });
+      const ret = this._makePushBtn(g, lx, ly, 0.0062, 0.0068, silver, gt,
+        { type: 'qj-' + key.toLowerCase() }, { baseZ: 0.0032, travel: 0.0048, ringH: 0.0034 });
       this.qjBtns[key] = ret;
     }
 
@@ -58952,16 +58985,72 @@ class ThermistorBench {
     });
   }
 
-  /** 白色丝印圆帽按键（DHT ▲▼S / 开关、QJ B/G）。返回 { g, capG, baseZ, cap, pick } */
+  /**
+   * 加热开关：左右拨动开关（滑钮在水平长槽里左右滑动）。
+   * 左 = 开（xOn < 0）、右 = 关（xOff > 0）；返回 { g, knob, xOn, xOff }。
+   */
+  _makeHeatSwitch(parent, lx, ly) {
+    const g = new THREE.Group();
+    g.position.set(lx, ly, 0.0006);
+    parent.add(g);
+    const pick = { type: 'dht-heat' };
+    const bodyMat = this._std(0x2b2a26, 0.55, 0.25);
+    const faceMat = this._std(0x4a463c, 0.5, 0.3);
+    const knobMat = this._std(0xece8dc, 0.42, 0.18);
+    const ribMat = this._std(0xcfcabd, 0.5, 0.15);
+    const dark = this._std(0x0b0c0d, 0.85, 0.05);
+    // 底座（深色塑料座）
+    const baseW = 0.0264, baseH = 0.0154, baseD = 0.0040;
+    const base = this._box(baseW, baseH, baseD, bodyMat);
+    base.position.z = baseD / 2;
+    base.userData.pick = pick;
+    g.add(base);
+    this.pickables.push(base);
+    // 面板上的浅色凸台
+    const face = this._box(baseW - 0.0032, baseH - 0.0032, 0.0010, faceMat);
+    face.position.z = baseD + 0.0002;
+    g.add(face);
+    // 滑槽（黑色凹槽）
+    const slot = this._box(0.0188, 0.0030, 0.0010, dark);
+    slot.position.z = baseD + 0.0010;
+    g.add(slot);
+    // 拨钮（沿 x 滑动）
+    const knob = new THREE.Group();
+    knob.position.set(0.0074, 0, baseD + 0.0006);
+    g.add(knob);
+    const kW = 0.0096, kH = 0.0114, kD = 0.0058;
+    const kbody = this._box(kW, kH, kD, knobMat);
+    kbody.position.z = kD / 2;
+    kbody.userData.pick = pick;
+    knob.add(kbody);
+    this.pickables.push(kbody);
+    // 顶面防滑竖棱
+    for (const dx of [-0.0026, 0, 0.0026]) {
+      const rib = this._box(0.0012, kH - 0.0034, 0.0010, ribMat);
+      rib.position.set(dx, 0, kD + 0.0002);
+      rib.userData.pick = pick;
+      knob.add(rib);
+      this.pickables.push(rib);
+    }
+    // 拨钮上的红色位置标线
+    const mark = this._box(kW - 0.0024, 0.0014, 0.0005, this._std(0xb5352c, 0.5, 0.1));
+    mark.position.set(0, kH * 0.30, kD + 0.0006);
+    knob.add(mark);
+    return { g, knob, xOn: -0.0074, xOff: 0.0074 };
+  }
+
+  /** 白色丝印圆帽按键（DHT ▲▼S、QJ B/G）。返回 { g, capG, baseZ, travel, cap, pick } */
   _makePushBtn(parent, lx, ly, r, h, capMat, glyphTex, pick, opts = {}) {
     const g = new THREE.Group();
     g.position.set(lx, ly, 0.0008);
     parent.add(g);
-    const ring = this._cyl(r * 1.28, r * 1.34, 0.0022, this._std(0x25231f, 0.55, 0.25), 'z', 28);
-    ring.position.z = 0.0011;
+    const baseZ = opts.baseZ ?? 0.0020;      // 弹起时帽底离面板的高度
+    const travel = opts.travel ?? 0.0018;    // 按下时下沉量
+    const ringH = opts.ringH ?? 0.0022;      // 底座护圈高度
+    const ring = this._cyl(r * 1.28, r * 1.34, ringH, this._std(0x25231f, 0.55, 0.25), 'z', 28);
+    ring.position.z = ringH / 2;
     g.add(ring);
     const capG = new THREE.Group();
-    const baseZ = 0.0020;
     capG.position.z = baseZ;
     g.add(capG);
     const cap = this._cyl(r, r * 1.04, h, capMat, 'z', 28);
@@ -58980,7 +59069,7 @@ class ThermistorBench {
       this.pickables.push(cap);
       if (glyph) { glyph.userData.pick = pick; this.pickables.push(glyph); }
     }
-    return { g, capG, cap, glyph, baseZ };
+    return { g, capG, cap, glyph, baseZ, travel };
   }
 
   /** 旋钮：底盘 + 银色帽 + 指针（默认指向上方，rotation.z 从 0 起算） */
@@ -59318,7 +59407,7 @@ class ThermistorBench {
     this._rotTargets.sens = SENS_ANG[clamp(q.sensIdx, 0, 3)] * D2R - Math.PI / 2;
     for (const [key, on] of [['B', q.B], ['G', q.G]]) {
       const b = this.qjBtns[key];
-      if (b) b.capG.position.z = b.baseZ - (on ? 0.0022 : 0);
+      if (b) b.capG.position.z = b.baseZ - (on ? b.travel : 0);
     }
     const on = q.powerIdx > 0;
     this.ledMat.color.setHex(on ? 0xff3a2a : 0x431512);
@@ -59328,8 +59417,7 @@ class ThermistorBench {
 
   _applyDht() {
     const d = this.state.dht;
-    const hb = this.dhtBtns.heat;
-    if (hb) hb.capG.position.z = hb.baseZ - (d.heatOn ? 0.0032 : 0);
+    if (this.heatSw) this._swTarget = d.heatOn ? this.heatSw.xOn : this.heatSw.xOff;
     if (this.measureWires) {
       this.measureWires.black.visible = !!this.state.wires.black;
       this.measureWires.red.visible = !!this.state.wires.red;
@@ -59419,11 +59507,16 @@ class ThermistorBench {
     }
     // 旋钮缓动
     this._syncKnobRotations(Math.min(1, dt * 13));
+    // 加热开关拨钮：左右滑动到 开（左）/ 关（右）
+    if (this.heatSw) {
+      this._swX += (this._swTarget - this._swX) * Math.min(1, dt * 16);
+      this.heatSw.knob.position.x = this._swX;
+    }
     // 按键瞬按
     if (this._press) {
       const now = performance.now();
       const b = this.dhtBtns[this._press.key];
-      if (b) b.capG.position.z = b.baseZ - (now < this._press.until ? 0.0018 : 0);
+      if (b) b.capG.position.z = b.baseZ - (now < this._press.until ? (b.travel ?? 0.0018) : 0);
       if (now >= this._press.until) this._press = null;
     }
     // 检流计指针（平滑）
@@ -59434,8 +59527,10 @@ class ThermistorBench {
     if (this.heatGlow) this.heatGlow.material.opacity = this._heat * 0.82;
     if (this.heatLight) this.heatLight.intensity = this._heat * (theme.name === 'light' ? 0.45 : 1.3);
     if (this.plateMat) this.plateMat.emissiveIntensity = this._heat * (theme.name === 'light' ? 0.05 : 0.09);
-    // DHT 数码管：编辑时设置值闪烁（周期 0.9 s）；_syncDhtPanel 内部按 key 去重
-    this._syncDhtPanel(Math.floor(this.time / 0.45) % 2 === 0);
+    // DHT 数码管：编辑时设定值以明暗闪烁（周期 0.9 s，按墙钟计时；数字始终显示）；
+    // _syncDhtPanel 内部按 key 去重
+    const blinkOn = Math.floor(performance.now() / 450) % 2 === 0;
+    this._syncDhtPanel(blinkOn);
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   };
@@ -59883,6 +59978,8 @@ function setJudge(name, cls, html) {
 }
 
 const fmtR = (v) => (v >= 1000 ? v.toFixed(0) : v.toFixed(1));
+const A_TH = INSTR.R25 * Math.exp(-INSTR.B / INSTR.T25);   // 理论常数 A = R25·e^(−B/T25)
+const fmtA = (v) => v.toPrecision(4);
 const fmtSigned = (v, d = 3) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
 const fmtMinus = (s) => String(s).replace('-', '−');
 const mark = (ok) => (ok ? '<b>✓</b> ' : '<b>✗</b> ');
@@ -59896,7 +59993,7 @@ const state = {
   theta: INSTR.ambient,
   relayOn: false,
   wires: { black: true, red: true },
-  qj: { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 },
+  qj: { ratioIdx: 3, digits: [3, 6, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 },
   timeScale: 1,
   _stRaw: false,
   _stableSince: 0,
@@ -60040,6 +60137,12 @@ function pressKey(kind) {
     state.editAt = performance.now();
   }
   renderAll();
+}
+
+/** 加热开关（左右拨动式）：on = 拨到左侧「开」、false = 拨到右侧「关」 */
+function setHeat(on) {
+  if (state.heatOn === on) { renderAll(); return; }
+  toggleHeat();
 }
 
 function toggleHeat() {
@@ -60253,7 +60356,7 @@ function resetAll() {
     _stRaw: false, _stableSince: 0, _recSig: null, _rowSig: null, timeScale: 1,
   });
   state.wires = { black: true, red: true };
-  state.qj = { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 };
+  state.qj = { ratioIdx: 3, digits: [3, 6, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 };
   renderAll();
   flash('已复位：加热关闭、电桥回初始状态，引线保持接通、数据清空', 'off', 2800);
 }
@@ -60342,9 +60445,9 @@ function updateCharts() {
     Object.assign(chartRT.opts, { xMin: 20, xMax: 105, yMin: 0, yMax: niceMax(ymax * 1.06) });
     chartRT.setPoints(pts.map((p) => ({ x: p.t, y: p.R })));
     chartRT.setCurve((t) => rModel(t), 'amber', [5, 4]);
-    setT('rt-note', `${pts.length} 个测点（实线连点）· 虚线为 R_T = A·e^(B/T) 理论曲线（A = 0.0176 Ω，B = 3950 K）。温度越高阻值下降越快。`);
+    setT('rt-note', `${pts.length} 个测点（实线连点）· 虚线为 R_T = A·e^(B/T) 理论曲线（A = ${fmtA(A_TH)} Ω，B = ${INSTR.B} K）。温度越高阻值下降越快。`);
   } else {
-    Object.assign(chartRT.opts, { xMin: 20, xMax: 105, yMin: 0, yMax: 12000 });
+    Object.assign(chartRT.opts, { xMin: 20, xMax: 105, yMin: 0, yMax: 5000 });
     chartRT.setPoints([]);
     chartRT.setCurve(null);
     setT('rt-note', '还没有数据：记录测点后自动描点；虚线为 R_T = A·e^(B/T) 理论曲线。');
@@ -60368,7 +60471,7 @@ function updateCharts() {
       ? `${fit.n} 个测点 · 最小二乘直线 ln R_T = ln A + B/T（虚线）：斜率 × 1000 得 B = ${fit.B.toFixed(1)} K，R² = ${fit.r2.toFixed(6)}。`
       : `${pts.length} 个测点：至少 3 个点才作最小二乘直线拟合。`);
   } else {
-    Object.assign(chartLN.opts, { xMin: 2.6, xMax: 3.5, yMin: 6, yMax: 10 });
+    Object.assign(chartLN.opts, { xMin: 2.6, xMax: 3.5, yMin: 5, yMax: 8.8 });
     chartLN.setPoints([]);
     chartLN.setCurve(null);
     setT('lnr-note', '记录至少 3 个测点后自动作最小二乘直线，斜率 × 1000 即 B。');
@@ -60400,15 +60503,16 @@ function syncControls() {
   const br = bridgeNow();
   setT('v-n', br.nValid ? String(br.n) : `${br.n}（不足 4 位）`);
   setT('v-sens', INSTR.sens[q.sensIdx].label);
-  // B / G / 调零 / 加热 / S
-  const bBtn = $('[data-act="b"]'), gBtn = $('[data-act="g"]'), kBtn = $('[data-key="heat"]'), sBtn = $('[data-key="set"]');
+  // B / G / 加热开关（左开 / 右关）/ S
+  const bBtn = $('[data-act="b"]'), gBtn = $('[data-act="g"]'), sBtn = $('[data-key="set"]');
   if (bBtn) { bBtn.classList.toggle('is-on', q.B); bBtn.setAttribute('aria-pressed', q.B ? 'true' : 'false'); }
   if (gBtn) { gBtn.classList.toggle('is-on', q.G); gBtn.setAttribute('aria-pressed', q.G ? 'true' : 'false'); }
-  if (kBtn) {
-    kBtn.classList.toggle('is-on', state.heatOn);
-    kBtn.setAttribute('aria-pressed', state.heatOn ? 'true' : 'false');
-    kBtn.textContent = state.heatOn ? '加热开关：开' : '加热开关：关';
-  }
+  $$('[data-heat]').forEach((b) => {
+    const on = (b.dataset.heat === '1') === state.heatOn;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  setT('v-heat', state.heatOn ? '开' : '关');
   if (sBtn) sBtn.classList.toggle('is-editing', state.editing);
   const svCell = $('[data-sv-cell]');
   if (svCell) svCell.classList.toggle('is-editing', state.editing);
@@ -60648,6 +60752,7 @@ function bindControls() {
   $$('[data-sens]').forEach((b) => b.addEventListener('click', () => setSens(Number(b.dataset.sens))));
   $$('[data-dial]').forEach((b) => b.addEventListener('click', () => stepDigitAt(Number(b.dataset.dial), Number(b.dataset.ddir))));
 
+  $$('[data-heat]').forEach((b) => b.addEventListener('click', () => setHeat(b.dataset.heat === '1')));
   $$('[data-act="b"]').forEach((b) => b.addEventListener('click', toggleB));
   $$('[data-act="g"]').forEach((b) => b.addEventListener('click', toggleG));
   $$('[data-act="zero"]').forEach((b) => b.addEventListener('click', () => stepZero()));
@@ -60707,7 +60812,7 @@ window.__thm = {
   get state() { return state; },
   get recs() { return recs; },
   get bench() { return bench; },
-  pick: onPick, key: pressKey, toggleHeat, toggleWire, setPower, setRatio, setSens, stepDigit: stepDigitAt, stepZero,
+  pick: onPick, key: pressKey, toggleHeat, setHeat, toggleWire, setPower, setRatio, setSens, stepDigit: stepDigitAt, stepZero,
   toggleB, toggleG, estimate, record: () => doRecord(false), autoPoint, autoBatch, clearAll, resetAll,
   gotoExp, setTab, setView, applyTheme, live, checkRecord, pointIndex, bridgeNow, fitNow, renderAll, tick,
   INSTR, rModel, actualOf, INSTR_ALPHA_THEORY: -INSTR.B / (295.15 * 295.15) * 100,

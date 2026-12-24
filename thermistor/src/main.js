@@ -43,6 +43,8 @@ function setJudge(name, cls, html) {
 }
 
 const fmtR = (v) => (v >= 1000 ? v.toFixed(0) : v.toFixed(1));
+const A_TH = INSTR.R25 * Math.exp(-INSTR.B / INSTR.T25);   // 理论常数 A = R25·e^(−B/T25)
+const fmtA = (v) => v.toPrecision(4);
 const fmtSigned = (v, d = 3) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
 const fmtMinus = (s) => String(s).replace('-', '−');
 const mark = (ok) => (ok ? '<b>✓</b> ' : '<b>✗</b> ');
@@ -56,7 +58,7 @@ const state = {
   theta: INSTR.ambient,
   relayOn: false,
   wires: { black: true, red: true },
-  qj: { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 },
+  qj: { ratioIdx: 3, digits: [3, 6, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 },
   timeScale: 1,
   _stRaw: false,
   _stableSince: 0,
@@ -200,6 +202,12 @@ function pressKey(kind) {
     state.editAt = performance.now();
   }
   renderAll();
+}
+
+/** 加热开关（左右拨动式）：on = 拨到左侧「开」、false = 拨到右侧「关」 */
+function setHeat(on) {
+  if (state.heatOn === on) { renderAll(); return; }
+  toggleHeat();
 }
 
 function toggleHeat() {
@@ -413,7 +421,7 @@ function resetAll() {
     _stRaw: false, _stableSince: 0, _recSig: null, _rowSig: null, timeScale: 1,
   });
   state.wires = { black: true, red: true };
-  state.qj = { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 };
+  state.qj = { ratioIdx: 3, digits: [3, 6, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 };
   renderAll();
   flash('已复位：加热关闭、电桥回初始状态，引线保持接通、数据清空', 'off', 2800);
 }
@@ -502,9 +510,9 @@ function updateCharts() {
     Object.assign(chartRT.opts, { xMin: 20, xMax: 105, yMin: 0, yMax: niceMax(ymax * 1.06) });
     chartRT.setPoints(pts.map((p) => ({ x: p.t, y: p.R })));
     chartRT.setCurve((t) => rModel(t), 'amber', [5, 4]);
-    setT('rt-note', `${pts.length} 个测点（实线连点）· 虚线为 R_T = A·e^(B/T) 理论曲线（A = 0.0176 Ω，B = 3950 K）。温度越高阻值下降越快。`);
+    setT('rt-note', `${pts.length} 个测点（实线连点）· 虚线为 R_T = A·e^(B/T) 理论曲线（A = ${fmtA(A_TH)} Ω，B = ${INSTR.B} K）。温度越高阻值下降越快。`);
   } else {
-    Object.assign(chartRT.opts, { xMin: 20, xMax: 105, yMin: 0, yMax: 12000 });
+    Object.assign(chartRT.opts, { xMin: 20, xMax: 105, yMin: 0, yMax: 5000 });
     chartRT.setPoints([]);
     chartRT.setCurve(null);
     setT('rt-note', '还没有数据：记录测点后自动描点；虚线为 R_T = A·e^(B/T) 理论曲线。');
@@ -528,7 +536,7 @@ function updateCharts() {
       ? `${fit.n} 个测点 · 最小二乘直线 ln R_T = ln A + B/T（虚线）：斜率 × 1000 得 B = ${fit.B.toFixed(1)} K，R² = ${fit.r2.toFixed(6)}。`
       : `${pts.length} 个测点：至少 3 个点才作最小二乘直线拟合。`);
   } else {
-    Object.assign(chartLN.opts, { xMin: 2.6, xMax: 3.5, yMin: 6, yMax: 10 });
+    Object.assign(chartLN.opts, { xMin: 2.6, xMax: 3.5, yMin: 5, yMax: 8.8 });
     chartLN.setPoints([]);
     chartLN.setCurve(null);
     setT('lnr-note', '记录至少 3 个测点后自动作最小二乘直线，斜率 × 1000 即 B。');
@@ -560,15 +568,16 @@ function syncControls() {
   const br = bridgeNow();
   setT('v-n', br.nValid ? String(br.n) : `${br.n}（不足 4 位）`);
   setT('v-sens', INSTR.sens[q.sensIdx].label);
-  // B / G / 调零 / 加热 / S
-  const bBtn = $('[data-act="b"]'), gBtn = $('[data-act="g"]'), kBtn = $('[data-key="heat"]'), sBtn = $('[data-key="set"]');
+  // B / G / 加热开关（左开 / 右关）/ S
+  const bBtn = $('[data-act="b"]'), gBtn = $('[data-act="g"]'), sBtn = $('[data-key="set"]');
   if (bBtn) { bBtn.classList.toggle('is-on', q.B); bBtn.setAttribute('aria-pressed', q.B ? 'true' : 'false'); }
   if (gBtn) { gBtn.classList.toggle('is-on', q.G); gBtn.setAttribute('aria-pressed', q.G ? 'true' : 'false'); }
-  if (kBtn) {
-    kBtn.classList.toggle('is-on', state.heatOn);
-    kBtn.setAttribute('aria-pressed', state.heatOn ? 'true' : 'false');
-    kBtn.textContent = state.heatOn ? '加热开关：开' : '加热开关：关';
-  }
+  $$('[data-heat]').forEach((b) => {
+    const on = (b.dataset.heat === '1') === state.heatOn;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  setT('v-heat', state.heatOn ? '开' : '关');
   if (sBtn) sBtn.classList.toggle('is-editing', state.editing);
   const svCell = $('[data-sv-cell]');
   if (svCell) svCell.classList.toggle('is-editing', state.editing);
@@ -808,6 +817,7 @@ function bindControls() {
   $$('[data-sens]').forEach((b) => b.addEventListener('click', () => setSens(Number(b.dataset.sens))));
   $$('[data-dial]').forEach((b) => b.addEventListener('click', () => stepDigitAt(Number(b.dataset.dial), Number(b.dataset.ddir))));
 
+  $$('[data-heat]').forEach((b) => b.addEventListener('click', () => setHeat(b.dataset.heat === '1')));
   $$('[data-act="b"]').forEach((b) => b.addEventListener('click', toggleB));
   $$('[data-act="g"]').forEach((b) => b.addEventListener('click', toggleG));
   $$('[data-act="zero"]').forEach((b) => b.addEventListener('click', () => stepZero()));
@@ -867,7 +877,7 @@ window.__thm = {
   get state() { return state; },
   get recs() { return recs; },
   get bench() { return bench; },
-  pick: onPick, key: pressKey, toggleHeat, toggleWire, setPower, setRatio, setSens, stepDigit: stepDigitAt, stepZero,
+  pick: onPick, key: pressKey, toggleHeat, setHeat, toggleWire, setPower, setRatio, setSens, stepDigit: stepDigitAt, stepZero,
   toggleB, toggleG, estimate, record: () => doRecord(false), autoPoint, autoBatch, clearAll, resetAll,
   gotoExp, setTab, setView, applyTheme, live, checkRecord, pointIndex, bridgeNow, fitNow, renderAll, tick,
   INSTR, rModel, actualOf, INSTR_ALPHA_THEORY: -INSTR.B / (295.15 * 295.15) * 100,
