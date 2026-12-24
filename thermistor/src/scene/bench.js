@@ -7,9 +7,11 @@
  *   · 右：桌面卧式直流电阻电桥 —— 前低后高楔形灰壳，奶白面板在倾斜的顶面上（朝观察者倾斜约 13°）：
  *         检流计（表盘丝印 + 实体指针 + 玻璃）、比例旋钮、电源选择旋钮（断 / 3V / 9V / 15V）与电源指示灯、
  *         四级比较臂度盘（×1000 / ×100 / ×10 / ×1）、B / G 按钮、灵敏度 / 调零旋钮、右前 Rx 接线柱
+ *         （面板不画外接 / 内接切换与四角螺钉）
  *   · 后：恒温电阻炉（DHT-2A 外形）—— 黑色底座 + 铭牌、抛光炉体、白色炉顶板、
- *         镀铬立柱 + 横臂 + 夹具悬着测温探头组件（三层杆、红黑绞线、顶帽与插头）
- *   · 线缆：加热炉探头粗黑线拱回热学仪背后；3 根 BNC 短线连热学仪与炉座右侧；
+ *         镀铬立柱 + 横臂 + 夹具悬着测温探头组件（三层杆、红黑绞线、顶帽与压帽）；
+ *         三处 BNC 插座：炉顶压帽（信号）、夹具块前面（风扇）、炉座上表面（加热电流）
+ *   · 线缆：热学仪面板右端三只 BNC（信号 / 风扇 / 加热电流）各用一根黑线分别接到上述三处；
  *         热敏电阻 ⇄ Rx 两根测量线（红 / 黑，默认接好；可点接线柱或左栏按钮取下重接）
  *
  * 坐标：台面 y = 0；x 向右，z 朝观察者。面板画布坐标 px / py 与实体按键位置一一对应。
@@ -332,7 +334,6 @@ export class ThermistorBench {
     const steel = this._std(0x9ca6ae, 0.26, 0.9);
     const brushed = new THREE.MeshStandardMaterial({ map: brushedTexture(), color: 0xe6ebee, roughness: 0.3, metalness: 0.86 });
     const white = this._std(0xf0eee6, 0.5, 0.05);
-    const brass = this._std(0xb08a4a, 0.3, 0.88);
 
     // 底座 + 脚
     const base = this._box(FUR.baseW, 0.028, FUR.baseD, black);
@@ -464,6 +465,8 @@ export class ThermistorBench {
     for (const sx of [-0.022, 0.022]) {
       g.add(this._screw(FUR.x + sx, clampY + 0.0206, FUR.z + 0.002, steel, 'y', 0.0034, 0.0016));
     }
+    // 夹具块前面的风扇插座（蓝圈处）：轴朝 +z
+    this.bncOutFan = this._bncSocket(g, FUR.x, clampY, FUR.z + 0.024, 'z');
     // 夹具上方三根杆 + 顶帽
     for (const [sx, rr] of [[-0.024, 0.0040], [0.0, 0.0068], [0.024, 0.0040]]) {
       const rod = this._cyl(rr, rr, 0.050, chrome, 'y', 24);
@@ -490,20 +493,18 @@ export class ThermistorBench {
     capBot.position.set(FUR.x, capY, FUR.z);
     g.add(capBot);
     this.probeTopY = capY + 0.071;
+    // 炉顶压帽上的信号插座（红圈处）：压帽上方加耦合套 + 护套，信号线由顶端插入
+    const couple = this._cyl(0.0086, 0.0078, 0.010, steel, 'y', 6);
+    couple.position.set(FUR.x, this.probeTopY + 0.004, FUR.z);
+    g.add(couple);
+    const sigBoot = this._cyl(0.0052, 0.0070, 0.024, this._std(0x17191b, 0.5, 0.15), 'y', 20);
+    sigBoot.position.set(FUR.x, this.probeTopY + 0.008 + 0.012, FUR.z);
+    g.add(sigBoot);
+    this.bncOutSig = [FUR.x, this.probeTopY + 0.031, FUR.z];
 
-    // 炉座右侧接线盒 + 指示灯 + 拨动开关 + BNC 插座
-    const jbox = this._box(0.012, 0.064, 0.100, black);
-    jbox.position.set(0.162, 0.056, -0.115);
-    this._edges(jbox, 0x030405, 0.5);
-    g.add(jbox);
-    for (const [yy, zz] of [[0.043, -0.137], [0.056, -0.115], [0.069, -0.093]]) {
-      const bnc = this._cyl(0.0068, 0.0068, 0.018, steel, 'x', 18);
-      bnc.position.set(0.176, yy, zz);
-      g.add(bnc);
-      const ring = this._torus(0.0052, 0.0014, brass, 'x', 18);
-      ring.position.set(0.1855, yy, zz);
-      g.add(ring);
-    }
+    // 炉座上表面的加热电流插座（绿圈处）：轴朝 +y
+    this.bncOutHeat = this._bncSocket(g, 0.048, 0.034, -0.072, 'y');
+
     // 底座上的拨动开关与小指示灯（右前）
     const swBase = this._box(0.026, 0.010, 0.036, black);
     swBase.position.set(0.122, 0.039, -0.072);
@@ -623,7 +624,7 @@ export class ThermistorBench {
     const metal = this._std(0xb9c2c9, 0.28, 0.9);
     const dark = this._std(0x24282c, 0.5, 0.3);
     this.dhtBncTips = [];
-    DHT_PX.bnc.forEach(([px, py]) => {
+    DHT_PX.bnc.forEach(([px, py], i) => {
       const [lx, ly] = this._dhtXY(px, py);
       const hex = this._cyl(0.0092, 0.0092, 0.005, metal, 'z', 6);
       hex.position.set(lx, ly, 0.0025);
@@ -637,8 +638,9 @@ export class ThermistorBench {
       const plug = this._cyl(0.0058, 0.0052, 0.020, dark, 'z', 18);
       plug.position.set(lx, ly, 0.019);
       g.add(plug);
-      const boot = this._cyl(0.0052, 0.0034, 0.020, dark, 'z', 16);
-      boot.position.set(lx, ly, 0.037);
+      // 护套：靠插头端粗、出线端细（信号线较粗，出线口略大）
+      const boot = this._cyl([0.0052, 0.0042, 0.0042][i], 0.0058, 0.024, dark, 'z', 16);
+      boot.position.set(lx, ly, 0.035);
       g.add(boot);
       this.dhtBncTips.push([DHT.x + lx, DHT.cy + ly, DHT.pz + 0.047]);
     });
@@ -867,11 +869,6 @@ export class ThermistorBench {
     panel.receiveShadow = true;
     g.add(panel);
 
-    // 面板四角螺钉
-    for (const [sx, sy] of [[-0.166, -0.094], [0.166, -0.094], [-0.166, 0.094], [0.166, 0.094]]) {
-      g.add(this._screw(sx, sy, 0.0012, steel, 'z', 0.0034, 0.0022));
-    }
-
     // 检流计：表盘玻璃 + 指针
     const [mx, my] = this._qjXY(QJ_PX.meter[0] + QJ_PX.meter[2] / 2, QJ_PX.meter[1] + QJ_PX.meter[3] / 2);
     const mw = (QJ_PX.meter[2] - 12) * 0.00035, mh = (QJ_PX.meter[3] - 12) * 0.00035;
@@ -1024,16 +1021,6 @@ export class ThermistorBench {
     c.fillStyle = '#5b5d59'; c.fill(); c.strokeStyle = '#393b38'; c.lineWidth = 1.5; c.stroke();
     c.strokeStyle = '#d9d5c6'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(126, 194); c.lineTo(138, 188); c.stroke();
-
-    // 左侧外接柱与切换（装饰）
-    for (const yy of [56, 96]) {
-      const rg = c.createRadialGradient(24, yy, 2, 26, yy, 16);
-      rg.addColorStop(0, '#4a4c4b'); rg.addColorStop(0.55, '#1e2021'); rg.addColorStop(1, '#0d0e0f');
-      c.fillStyle = rg; c.beginPath(); c.arc(26, yy, 15, 0, Math.PI * 2); c.fill();
-    }
-    c.fillStyle = '#4d473c'; c.font = `600 13px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillText('外接', 18, 34); c.fillText('内接', 18, 172);
-    roundRect(c, 20, 142, 20, 11, 5); c.fillStyle = '#bcbfbc'; c.fill(); c.strokeStyle = '#777a76'; c.lineWidth = 1.2; c.stroke();
 
     // ── 比例臂旋钮
     const ratioLabels = ['×10⁻³', '×10⁻²', '×10⁻¹', '×1', '×10', '×10²', '×10³'];
@@ -1242,6 +1229,33 @@ export class ThermistorBench {
     return anchor;
   }
 
+  /** 面板安装 BNC 插座 + 预插好的插头 / 护套（与热学仪面板同一套尺寸）；局部 +z 为表面外法线，返回出线点世界坐标 */
+  _bncSocket(parent, x, y, z, axis = 'z', { tipR = 0.0040, bootR = 0.0058 } = {}) {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    if (axis === 'y') g.rotation.x = -Math.PI / 2;
+    else if (axis === 'x') g.rotation.y = Math.PI / 2;
+    parent.add(g);
+    const metal = this._std(0xb9c2c9, 0.28, 0.9);
+    const dark = this._std(0x24282c, 0.5, 0.3);
+    const hex = this._cyl(0.0092, 0.0092, 0.005, metal, 'z', 6);
+    hex.position.z = 0.0025;
+    g.add(hex);
+    const barrel = this._cyl(0.0062, 0.0062, 0.016, metal, 'z', 20);
+    barrel.position.z = 0.013;
+    g.add(barrel);
+    const nutb = this._cyl(0.0078, 0.0078, 0.008, metal, 'z', 12);
+    nutb.position.z = 0.025;
+    g.add(nutb);
+    const plug = this._cyl(0.0058, 0.0052, 0.020, dark, 'z', 18);
+    plug.position.z = 0.019;
+    g.add(plug);
+    const boot = this._cyl(tipR, bootR, 0.024, dark, 'z', 16);   // 靠插头一端粗、出线端细
+    boot.position.z = 0.035;
+    g.add(boot);
+    return new THREE.Vector3(0, 0, 0.047).applyQuaternion(g.quaternion).add(g.position).toArray();
+  }
+
   _glyphTex(ch, { bg = '#d8d6cf', fg = '#2b2b28', size = 38, mono = false } = {}) {
     const cv = document.createElement('canvas');
     cv.width = 96; cv.height = 96;
@@ -1263,40 +1277,102 @@ export class ThermistorBench {
 
   // ═══════════════════════════════════════════ 预置线缆
   _buildCables() {
+    // 热学仪面板右端三只 BNC（信号 / 风扇 / 加热电流）各一根黑线，分别接到炉上三处插座：
+    //   信号 → 炉顶压帽（红圈）；风扇 → 夹具块前面（蓝圈）；加热电流 → 炉座上表面（绿圈）
+    // 走线：出面板 → 垂落台面 → 沿台面前侧（两仪之间、测量线后方）横走 → 分流到各插座；全程不穿越机箱 / 炉体 / 立柱
     const rubber = 0x151719;
-    // 探头拱形粗线：从顶帽 → 上方 → 绕到热学仪背后
-    const tx = FUR.x, ty = this.probeTopY, tz = FUR.z;
-    const probePts = [
-      [tx, ty - 0.002, tz], [tx, ty + 0.032, tz], [tx, ty + 0.080, tz - 0.010],
-      [tx + 0.008, ty + 0.112, tz - 0.028], [tx - 0.032, ty + 0.132, tz - 0.052],
-      [tx - 0.110, ty + 0.130, tz - 0.078], [tx - 0.200, ty + 0.090, tz - 0.102],
-      [tx - 0.290, ty + 0.018, tz - 0.122], [tx - 0.378, ty - 0.078, tz - 0.140],
-      [tx - 0.438, ty - 0.185, tz - 0.118], [tx - 0.448, ty - 0.275, tz - 0.102],
-      [tx - 0.448, ty - 0.340, tz - 0.100],
-    ];
-    this._tube(probePts, 0.0050, rubber, { rough: 0.48, seg: 150 });
-    // 顶帽上的黑色护套（与粗线衔接）
-    const boot = this._cyl(0.0085, 0.0098, 0.030, this._std(0x17191b, 0.5, 0.15), 'y', 20);
-    boot.position.set(tx, ty - 0.004, tz);
-    this.furnaceGroup.add(boot);
+    const [sigA, fanA, heatA] = this.dhtBncTips;
+    const sigB = this.bncOutSig, fanB = this.bncOutFan, heatB = this.bncOutHeat;
+    const ys = 0.0038;   // 信号线半径 0.0044：中心略沉 0.6 mm 贴合台面
+    const yT = 0.0028;   // 风扇 / 加热电流线半径 0.0034
 
-    // 3 根 BNC 短线：热学仪面板 → 桌面绕行 → 炉座右侧接线盒
-    const ys = [0.043, 0.056, 0.069], zs = [-0.137, -0.115, -0.093];
-    this.dhtBncTips.forEach(([bx, by, bz], k) => {
-      const yk = ys[k], zk = zs[k];
-      const pts = [
-        [bx, by, bz], [bx, by - 0.010, bz + 0.014], [bx - 0.004, 0.032, bz + 0.024],
-        [bx - 0.020, 0.010, bz + 0.006], [bx + 0.006, 0.008, 0.205],
-        [-0.300, 0.008, 0.080], [-0.225, 0.008, 0.006], [-0.110, 0.008, 0.016],
-        [0.050, 0.008, 0.024], [0.150, 0.009, 0.006], [0.196, 0.017, zk + 0.040],
-        [0.210, 0.030, zk + 0.012], [0.204, yk, zk], [0.192, yk, zk], [0.182, yk, zk],
-      ];
-      this._tube(pts, 0.0038, rubber, { rough: 0.5, seg: 140 });
-      // 插头护套（朝 +x 插入炉座）
-      const boot2 = this._cyl(0.0052, 0.0040, 0.022, this._std(0x1a1c1e, 0.5, 0.15), 'x', 18);
-      boot2.position.set(0.192, yk, zk);
-      this.furnaceGroup.add(boot2);
-    });
+    // ── 信号：热学仪「信号」BNC → 炉顶探头压帽（从两仪之间绕到炉后左侧上行，再拱到炉顶上方垂插入座）
+    const sig = this._tube([
+      [sigA[0], sigA[1], sigA[2] - 0.003],
+      [sigA[0], sigA[1] - 0.006, sigA[2] + 0.015],
+      [sigA[0], sigA[1] - 0.030, sigA[2] + 0.024],
+      [sigA[0] - 0.002, 0.024, sigA[2] + 0.022],
+      [sigA[0] - 0.004, ys, sigA[2] + 0.013],
+      [-0.385, ys, 0.287],
+      [-0.340, ys, 0.286],
+      [-0.280, ys, 0.286],
+      [-0.220, ys, 0.286],
+      [-0.186, ys, 0.280],
+      [-0.166, ys, 0.256],
+      [-0.155, ys, 0.204],
+      [-0.151, ys, 0.110],
+      [-0.152, ys, -0.010],
+      [-0.155, ys, -0.110],
+      [-0.160, 0.016, -0.185],
+      [-0.169, 0.090, -0.213],
+      [-0.172, 0.205, -0.221],
+      [-0.170, 0.325, -0.219],
+      [-0.165, 0.428, -0.211],
+      [-0.149, 0.496, -0.203],
+      [-0.107, 0.541, -0.196],
+      [-0.053, 0.556, -0.191],
+      [0.008, 0.557, -0.190],
+      [0.040, 0.550, -0.190],
+      [0.053, 0.538, -0.190],
+      [sigB[0], sigB[1] + 0.008, sigB[2]],
+      [sigB[0], sigB[1] - 0.002, sigB[2]],
+    ], 0.0044, rubber, { rough: 0.48, seg: 200 });
+
+    // ── 风扇：热学仪「风扇」BNC → 两仪之间垂直上行 → 夹具块前面的风扇插座
+    const fan = this._tube([
+      [fanA[0], fanA[1], fanA[2] - 0.003],
+      [fanA[0] + 0.001, fanA[1] - 0.006, fanA[2] + 0.014],
+      [fanA[0] + 0.003, fanA[1] - 0.026, fanA[2] + 0.028],
+      [fanA[0] + 0.008, 0.024, fanA[2] + 0.030],
+      [fanA[0] + 0.016, 0.008, fanA[2] + 0.028],
+      [fanA[0] + 0.026, yT, 0.306],
+      [-0.290, yT, 0.3055],
+      [-0.200, yT, 0.305],
+      [-0.100, yT, 0.305],
+      [-0.010, yT, 0.304],
+      [0.014, yT, 0.300],
+      [0.026, 0.005, 0.286],
+      [0.031, 0.014, 0.258],
+      [0.033, 0.030, 0.220],
+      [0.033, 0.055, 0.175],
+      [0.033, 0.085, 0.130],
+      [0.034, 0.120, 0.085],
+      [0.036, 0.160, 0.045],
+      [0.039, 0.205, 0.010],
+      [0.043, 0.250, -0.022],
+      [0.047, 0.290, -0.056],
+      [0.051, 0.315, -0.086],
+      [0.054, 0.328, -0.106],
+      [fanB[0], fanB[1], fanB[2] + 0.003],
+    ], 0.0034, rubber, { rough: 0.5, seg: 190 });
+
+    // ── 加热电流：热学仪「加热电流」BNC → 台面前侧 → 翻上炉座前面、拱过绿圈插座上方垂插
+    const heat = this._tube([
+      [heatA[0], heatA[1], heatA[2] - 0.003],
+      [heatA[0] + 0.001, heatA[1] - 0.006, heatA[2] + 0.014],
+      [heatA[0] + 0.004, heatA[1] - 0.026, heatA[2] + 0.030],
+      [heatA[0] + 0.012, 0.024, heatA[2] + 0.044],
+      [heatA[0] + 0.022, 0.008, heatA[2] + 0.046],
+      [heatA[0] + 0.040, yT, 0.324],
+      [-0.240, yT, 0.324],
+      [-0.160, yT, 0.3235],
+      [-0.070, yT, 0.3235],
+      [0.020, yT, 0.322],
+      [0.048, 0.005, 0.310],
+      [0.064, 0.013, 0.280],
+      [0.071, 0.026, 0.240],
+      [0.074, 0.048, 0.196],
+      [0.074, 0.075, 0.152],
+      [0.069, 0.103, 0.108],
+      [0.061, 0.126, 0.062],
+      [0.053, 0.140, 0.014],
+      [0.049, 0.137, -0.036],
+      [0.048, 0.122, -0.060],
+      [0.048, 0.104, -0.070],
+      [0.048, 0.090, -0.072],
+      [heatB[0], heatB[1] + 0.002, heatB[2]],
+    ], 0.0034, rubber, { rough: 0.5, seg: 190 });
+    this.powerCables = { sig, fan, heat };
   }
 
   _buildMeasureWires() {
@@ -1315,8 +1391,8 @@ export class ThermistorBench {
         [a.x, a.y - 0.004, a.z + 0.018],
         [a.x - 0.001, a.y - 0.030, a.z + 0.042],
         [a.x + 0.002, 0.022, a.z + 0.068],
-        [a.x + 0.012, yT + 0.003, 0.306 + zT],
-        [a.x + 0.064, yT, 0.332 + zT],
+        [a.x + 0.016, yT + 0.002, 0.330 + zT],
+        [a.x + 0.060, yT, 0.334 + zT],
         [-0.260, yT, 0.352 + zT],
         [-0.040, yT, 0.366 + zT],
         [0.190, yT, 0.372 + zT],
