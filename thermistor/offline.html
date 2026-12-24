@@ -1105,20 +1105,11 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     </div>
     <div class="panel-body">
 
-      <!-- ① 接线 -->
-      <section class="ctrl-group is-done" data-grp="wire">
-        <div class="group-title"><span class="gstep">①</span>接线 · 热敏电阻 → Rx</div>
-        <div class="btn-row">
-          <button class="btn btn-toggle is-on" data-wire="black" aria-pressed="true">已接黑线</button>
-          <button class="btn btn-toggle is-on" data-wire="red" aria-pressed="true">已接红线</button>
-        </div>
-        <div class="judge" data-judge="wire">…</div>
-        <p class="note">热学实验仪下排<b>热敏电阻</b>黑、红接线柱与电桥顶面的 <b>Rx</b> 黑、红接线柱之间已用两根引线连好；点引线柱或上方按钮可取下 / 重新接上（未接全时检流计支路无电流，指针停在零位是假象）。</p>
-      </section>
+      <p class="note" style="margin-top:0">热敏电阻与电桥 <b>R<sub>x</sub></b> 之间的红、黑两根引线已默认接好；点三维接线柱仍可取下线 / 再接回（未接全时检流计支路无电流，指针停在零位是假象）。</p>
 
-      <!-- ② 控温 -->
+      <!-- ① 控温 -->
       <section class="ctrl-group" data-grp="heat">
-        <div class="group-title"><span class="gstep">②</span>控温 · 热学实验仪</div>
+        <div class="group-title"><span class="gstep">①</span>控温 · 热学实验仪</div>
         <div class="disp-strip">
           <div class="disp-cell pv"><span>测量值 / ℃</span><b data-t="pv">22.0</b></div>
           <div class="disp-cell sv" data-sv-cell><span>设定值 / ℃</span><b data-t="sv">30.0</b></div>
@@ -1136,9 +1127,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <p class="note">按 <b>S</b> 进入设定（设定窗闪烁），<b>▲ / ▼</b> 每次改 5 ℃，再按 <b>S</b> 确认（8 s 不操作自动返回）。到温后加热电流自动断开为 <b>0.000 A</b>。</p>
       </section>
 
-      <!-- ③ 电桥 -->
+      <!-- ② 电桥 -->
       <section class="ctrl-group" data-grp="bridge">
-        <div class="group-title"><span class="gstep">③</span>电桥 · QJ24 直流电阻电桥</div>
+        <div class="group-title"><span class="gstep">②</span>电桥 · QJ24 直流电阻电桥</div>
 
         <div class="ctrl">
           <label><span class="ctrl-name">电源选择</span><span class="ctrl-val" data-t="v-power">断</span></label>
@@ -1216,9 +1207,9 @@ canvas.chart { display: block; width: 100%; height: 100%; }
         <p class="note">先按 <b>B</b> 后按 <b>G</b>，断开时先 <b>G</b> 后 <b>B</b>；先在 <b>×1</b> 档粗调，接近平衡后逐级升到 <b>×8</b> 再细调。</p>
       </section>
 
-      <!-- ④ 记录与数据处理 -->
+      <!-- ③ 记录与数据处理 -->
       <section class="ctrl-group" data-grp="record">
-        <div class="group-title"><span class="gstep">④</span>记录与数据处理</div>
+        <div class="group-title"><span class="gstep">③</span>记录与数据处理</div>
         <div class="btn-row">
           <button class="btn btn-primary" data-act="record">记录读数</button>
           <button class="btn" data-act="autopoint" title="自动完成当前设定点（演示 / 补测）">自动测本点</button>
@@ -1410,11 +1401,10 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 
         <section class="card prose">
           <h3>实验步骤</h3>
-          <p>1. 热学实验仪下排「热敏电阻」的红、黑接线柱与电桥顶面右侧的 Rx 红、黑接线柱之间已用红、黑两根引线连好（取下后按同色接回）。</p>
-          <p>2. 不通电加热（炉温为室温），测室温下的 R<sub>T</sub>：按温度估阻选好比例臂、置比较臂，接通电源，先按 B 再按 G，调零后调比较臂使检流计指零，升高灵敏度复核后记录。</p>
-          <p>3. 按 S 设定 30.0 ℃，打开加热开关；到温（加热电流为 0.000 A）并稳定后，重复第 2 步测 R<sub>T</sub>。</p>
-          <p>4. 依次设定 35.0、40.0 … 100.0 ℃，每隔 5 ℃ 测一次，室温加 15 个温度点共 16 点（表 3-9）。</p>
-          <p>5. 作 R<sub>T</sub>–t 曲线；作 ln R<sub>T</sub>–10³/T 直线，由斜率求 B、截距求 A；由 α = −B/T² 求室温 22 ℃ 时的温度系数。</p>
+          <p>1. 热敏电阻与电桥顶面右侧 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下、按同色接回）。不通电加热（炉温为室温），测室温下的 R<sub>T</sub>：按温度估阻选好比例臂、置比较臂，接通电源，先按 B 再按 G，调零后调比较臂使检流计指零，升高灵敏度复核后记录。</p>
+          <p>2. 按 S 设定 30.0 ℃，打开加热开关；到温（加热电流为 0.000 A）并稳定后，重复第 1 步测 R<sub>T</sub>。</p>
+          <p>3. 依次设定 35.0、40.0 … 100.0 ℃，每隔 5 ℃ 测一次，室温加 15 个温度点共 16 点（表 3-9）。</p>
+          <p>4. 作 R<sub>T</sub>–t 曲线；作 ln R<sub>T</sub>–10³/T 直线，由斜率求 B、截距求 A；由 α = −B/T² 求室温 22 ℃ 时的温度系数。</p>
         </section>
 
         <section class="card prose">
@@ -1446,8 +1436,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
     <h2>单臂电桥测负温度系数热敏电阻的温度特性研究</h2>
     <p class="sub">用 QJ24 直流电阻电桥测恒温加热炉中热敏电阻的阻值 R<sub>T</sub>：从室温到 100 ℃ 每 5 ℃ 测一点共 16 点，作 R<sub>T</sub>–t 曲线与 ln R<sub>T</sub>–1/T 直线，求材料常数 B、A 和室温温度系数 α。</p>
     <ol class="help-steps">
-      <li><b>接线</b><span>热学实验仪「热敏电阻」红、黑接线柱已用两根引线接到电桥顶面 Rx 红、黑接线柱（点三维接线柱或左栏按钮可取下 / 重接）。</span></li>
-      <li><b>控温</b><span>热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；打开加热开关。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
+      <li><b>控温</b><span>热敏电阻与电桥 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下 / 接回）。热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；打开加热开关。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
       <li><b>电桥平衡</b><span>选电源与比例臂（读数 1000~9999 四位有效），按 B、按 G；调零，调比较臂使检流计指零；灵敏度由 ×1 逐级升到 ×8 复核，确认后记录读数。</span></li>
       <li><b>数据处理</b><span>16 点测完后到「曲线」页看 R<sub>T</sub>–t 与 ln R<sub>T</sub>–10³/T 拟合，读出 B、A、R² 与 α(22 ℃)。</span></li>
     </ol>
@@ -59858,12 +59847,12 @@ var __m_main = (function () {
  * 三维实验台 scene/bench.js（热学实验仪 + 电阻电桥 + 恒温加热炉 / 测试架）
  *
  * 流程：
- *   ① 接线：热敏电阻的红、黑引线接到电桥 Rx 红、黑柱
- *   ② 控温：热学实验仪设定温度（S → ▲▼ → S）、开加热；到温后电流自动断开 0.000 A
- *   ③ 电桥：选电源 / 比例臂，按温度估阻置位比较臂；按 B、按 G；调零；由 ×1 逐级升到 ×8
+ *   ① 控温：热学实验仪设定温度（S → ▲▼ → S）、开加热；到温后电流自动断开 0.000 A
+ *   ② 电桥：选电源 / 比例臂，按温度估阻置位比较臂；按 B、按 G；由 ×1 逐级升到 ×8
  *           调比较臂使检流计指零 → 记录（R = 比例 × 比较臂）
- *   ④ 16 点（室温 + 30.0…100.0 ℃ 每 5 ℃ 一点）→ 作 R_T–t 曲线、ln R_T–10³/T 直线，
+ *   ③ 16 点（室温 + 30.0…100.0 ℃ 每 5 ℃ 一点）→ 作 R_T–t 曲线、ln R_T–10³/T 直线，
  *      拟合 B、A 与室温温度系数 α = −B/T²
+ *   （热敏电阻与电桥 Rx 的红 / 黑引线默认已接好；调零默认居中。点三维接线柱仍可取下 / 接回）
  */
 const { INSTR, rModel, actualOf, isStable, stepThermal, bridgeState, meterNull,
   estimateDials, targetIndex, nextMissing, labelOf, digitsOf, stepDigit, fitNTC, clamp, } = __m_core_thermistor;
@@ -59907,7 +59896,7 @@ const state = {
   theta: INSTR.ambient,
   relayOn: false,
   wires: { black: true, red: true },
-  qj: { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 0 },
+  qj: { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 },
   timeScale: 1,
   _stRaw: false,
   _stableSince: 0,
@@ -60017,7 +60006,7 @@ function flash(msg, kind = 'ok', ms = 2200) {
   }
 }
 
-// ═══════════════════════════════════════════ 操作：接线 / 控温
+// ═══════════════════════════════════════════ 操作：引线（仅 3D 柱可取下/接回） / 控温
 function toggleWire(color) {
   state.wires[color] = !state.wires[color];
   const zh = color === 'red' ? '红' : '黑';
@@ -60264,7 +60253,7 @@ function resetAll() {
     _stRaw: false, _stableSince: 0, _recSig: null, _rowSig: null, timeScale: 1,
   });
   state.wires = { black: true, red: true };
-  state.qj = { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 0 };
+  state.qj = { ratioIdx: 4, digits: [1, 0, 0, 0], powerIdx: 0, B: false, G: false, sensIdx: 0, zeroIdx: 4 };
   renderAll();
   flash('已复位：加热关闭、电桥回初始状态，引线保持接通、数据清空', 'off', 2800);
 }
@@ -60388,13 +60377,6 @@ function updateCharts() {
 
 function syncControls() {
   const q = state.qj;
-  // 引线按钮
-  $$('[data-wire]').forEach((b) => {
-    const on = !!state.wires[b.dataset.wire];
-    b.classList.toggle('is-on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.textContent = (on ? '已接' : '接') + (b.dataset.wire === 'red' ? '红线' : '黑线');
-  });
   // 电源 / 比例 / 灵敏度
   $$('[data-power]').forEach((b) => {
     const on = Number(b.dataset.power) === q.powerIdx;
@@ -60433,7 +60415,6 @@ function syncControls() {
   // 步骤完成标记
   $$('.ctrl-group').forEach((g) => {
     const k = g.dataset.grp;
-    if (k === 'wire') g.classList.toggle('is-done', wiredNow());
     if (k === 'record') g.classList.toggle('is-done', countDone() >= 16);
   });
 }
@@ -60462,14 +60443,7 @@ function renderLive(L = live()) {
   setT('tbl-badge', `${done} / 16`);
 
   // ── 判据条
-  // ① 接线
-  setJudge('wire',
-    wired ? 'ok' : 'bad',
-    wired
-      ? '红、黑两根引线已接好：热敏电阻接入电桥 Rx'
-      : `引线未接全：${[!state.wires.black && '黑线', !state.wires.red && '红线'].filter(Boolean).join('、')}未接`);
-
-  // ② 控温
+  // ① 控温
   const tgt = state.heatOn ? targetIndex(state.setT) : 0;
   let hCls = '', hHtml = '';
   if (state.editing) {
@@ -60493,10 +60467,10 @@ function renderLive(L = live()) {
   }
   setJudge('heat', hCls, hHtml);
 
-  // ③ 电桥
+  // ② 电桥
   const q = state.qj;
   if (!wired) {
-    setJudge('bridge', 'warn', '尚未接好引线：检流计支路无电流，指针停在零位是假象，不算平衡');
+    setJudge('bridge', 'warn', '尚未接好引线：检流计支路无电流，指针停在零位是假象，不算平衡（点三维接线柱可接回）');
   } else if (q.powerIdx === 0) {
     setJudge('bridge', 'warn', `电源选择在「断」：拨到 3 V / 9 V / 15 V，再按 B、按 G · 比例 ${INSTR.ratios[q.ratioIdx].label} × ${br.n}`);
   } else if (!q.B) {
@@ -60504,8 +60478,13 @@ function renderLive(L = live()) {
   } else if (!q.G) {
     setJudge('bridge', 'warn', `B 已按下：再按 G 按钮接通检流计 · 当前 R_s = ${fmtR(br.Rset)} Ω`);
   } else {
+    // 指针偏右 ⇒ 总偏转为正 ⇒ 比较臂偏小，增大比较臂可使指针回中（反之亦然）；已在指零带内直接写「指零」
+    const nullNow = br.nulled && Math.abs(br.raw) <= INSTR.meterNull + 1e-9;
+    const dirHint = nullNow ? '（指零）'
+      : br.raw > 0 ? '（偏右 → 增大比较臂使指针回中）'
+        : br.raw < 0 ? '（偏左 → 减小比较臂使指针回中）' : '';
     setJudge('bridge', br.nulled && br.zeroOk ? 'ok' : '',
-      `R_s = ${fmtR(br.Rset)} Ω（${INSTR.ratios[q.ratioIdx].label} × ${br.nValid ? br.n : '—'}）· 灵敏度 ${INSTR.sens[q.sensIdx].label} · 指针偏转 ${fmtSigned(br.raw)}`);
+      `R_s = ${fmtR(br.Rset)} Ω（${INSTR.ratios[q.ratioIdx].label} × ${br.nValid ? br.n : '—'}）· 灵敏度 ${INSTR.sens[q.sensIdx].label} · 指针偏转 ${fmtSigned(br.raw)}${dirHint}`);
   }
 
   if (!(wired && q.powerIdx > 0 && q.B && q.G)) {
@@ -60517,14 +60496,14 @@ function renderLive(L = live()) {
       `${mark(c4)}灵敏度 ×8（当前 ${INSTR.sens[q.sensIdx].label}）· ${mark(c1)}读数 4 位有效（比较臂 ${br.n}）`);
   }
 
-  // ④ 记录
+  // ③ 记录
   const doneAll = done >= 16;
   if (doneAll) {
     setJudge('rec', 'ok', '16 个测点已全部记录：到「曲线」页查看 R_T–t 曲线与 ln R_T–10³/T 拟合，读出 B、A 与 α');
   } else {
     const at = idx >= 0 ? recs[idx] : null;
     if (at && idx >= 0) {
-      setJudge('rec', 'ok', `本测点已记录（t = ${at.t.toFixed(1)} ℃，R = ${fmtR(at.R)} Ω）：用 ② 改设定温度测下一点 · ${nextLabel(idx)}`);
+      setJudge('rec', 'ok', `本测点已记录（t = ${at.t.toFixed(1)} ℃，R = ${fmtR(at.R)} Ω）：用 ① 改设定温度测下一点 · ${nextLabel(idx)}`);
     } else {
       const chk = checkRecord(L);
       if (chk.ok) setJudge('rec', 'ok', `可以记录：t = ${pv.toFixed(1)} ℃ · R = ${fmtR(br.Rset)} Ω（${INSTR.ratios[q.ratioIdx].label} × ${br.n}）→ 点「记录读数」`);
@@ -60639,9 +60618,9 @@ function setView(name) {
 }
 
 function gotoExp(exp) {
-  if (exp === 'prep') { setView('controller'); setTab('data'); scrollLeftTo('wire'); }
+  if (exp === 'prep') { setView('controller'); setTab('data'); scrollLeftTo('heat'); }
   else if (exp === 'bridge') { setView('bridge'); setTab('data'); scrollLeftTo('bridge'); }
-  else if (exp === 'overview') { setView('iso'); setTab('data'); scrollLeftTo('wire'); }
+  else if (exp === 'overview') { setView('iso'); setTab('data'); scrollLeftTo('heat'); }
 }
 
 // ════════════════════════ 主题
@@ -60659,7 +60638,6 @@ function applyTheme(name) {
 
 // ════════════════════════ 绑定
 function bindControls() {
-  $$('[data-wire]').forEach((b) => b.addEventListener('click', () => toggleWire(b.dataset.wire)));
   $$('[data-key]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.key;
     if (k === 'heat') toggleHeat();
