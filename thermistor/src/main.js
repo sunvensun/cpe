@@ -739,7 +739,7 @@ function loop(now) {
   tick(dtWall, now);
 }
 
-// ════════════════════════ 页签 / 视角 / 流程导航
+// ════════════════════════ 页签 / 视角
 function setTab(name) {
   $$('[data-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === name));
   $$('[data-pane]').forEach((p) => p.classList.toggle('is-active', p.dataset.pane === name));
@@ -755,10 +755,6 @@ function syncFoldText() {
     const box = b.closest('.tp-inset');
     b.textContent = box?.classList.contains('is-folded') ? '▸' : '▾';
   });
-}
-
-function setNav(key) {
-  $$('.exp-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === key));
 }
 
 function scrollLeftTo(grp) {
@@ -782,15 +778,9 @@ function setView(name) {
         : name === 'furnace' ? '恒温加热炉 · 炉顶测试架与热敏电阻引线'
           : '立体 · 热学实验仪 + 电阻电桥 + 恒温加热炉';
   }
-  if (name === 'controller') setNav('prep');
-  else if (name === 'bridge') setNav('bridge');
-  else if (name === 'iso') setNav('overview');
-}
-
-function gotoExp(exp) {
-  if (exp === 'prep') { setView('controller'); setTab('data'); scrollLeftTo('heat'); }
-  else if (exp === 'bridge') { setView('bridge'); setTab('data'); scrollLeftTo('bridge'); }
-  else if (exp === 'overview') { setView('iso'); setTab('data'); scrollLeftTo('heat'); }
+  // 视角即取景：切到哪台仪器，左栏就停到对应的一组控件（「立体」不挪动左栏）
+  if (name === 'controller' || name === 'furnace') scrollLeftTo('heat');
+  else if (name === 'bridge') scrollLeftTo('bridge');
 }
 
 // ════════════════════════ 主题
@@ -830,7 +820,6 @@ function bindControls() {
   $$('[data-act="clear"]').forEach((b) => b.addEventListener('click', clearAll));
 
   $$('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
-  $$('.exp-btn').forEach((b) => b.addEventListener('click', () => gotoExp(b.dataset.exp)));
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $$('[data-fold]').forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -867,7 +856,6 @@ function boot() {
   bench.onPick = (ev) => { onPick(ev); };
   applyTheme(savedTheme());
   setView('iso');
-  setNav('prep');
   setTab('data');
   renderAll();
   if (!location.search.includes('skipintro')) setTimeout(() => helpApi.open(), 260);
@@ -881,7 +869,7 @@ window.__thm = {
   get bench() { return bench; },
   pick: onPick, key: pressKey, toggleHeat, setHeat, toggleWire, setPower, setRatio, setSens, stepDigit: stepDigitAt, stepZero,
   toggleB, toggleG, estimate, record: () => doRecord(false), autoPoint, autoBatch, clearAll, resetAll,
-  gotoExp, setTab, setView, applyTheme, live, checkRecord, pointIndex, bridgeNow, fitNow, renderAll, tick,
+  setTab, setView, applyTheme, live, checkRecord, pointIndex, bridgeNow, fitNow, renderAll, tick,
   INSTR, rModel, actualOf, INSTR_ALPHA_THEORY: -INSTR.B / (295.15 * 295.15),
 };
 

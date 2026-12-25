@@ -94,45 +94,6 @@ body::before {
   letter-spacing: 0.3px; white-space: nowrap; margin-top: 1px;
 }
 
-/* 实验切换（分段控件） */
-.exp-switch {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg-0);
-  margin-left: 6px;
-}
-
-.exp-btn {
-  font-family: var(--font-ui);
-  font-size: 12px;
-  padding: 7px 14px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--txt-2);
-  cursor: pointer;
-  transition: all 0.16s;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.exp-btn:hover { color: var(--txt-1); background: var(--bg-2); }
-.exp-btn.is-active {
-  color: var(--cyan);
-  background: linear-gradient(180deg, rgba(53,214,255,0.18), rgba(53,214,255,0.07));
-  box-shadow: inset 0 0 0 1px var(--cyan-dim), 0 0 14px var(--cyan-glow);
-  font-weight: 600;
-}
-.exp-btn .num {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  opacity: 0.75;
-}
-
 .topbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
 .status-chip {
@@ -625,7 +586,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 /* ═══════════════════════════ 响应式 ═══════════════════════════ */
 @media (max-width: 1500px) {
   :root { --panel-w-l: 268px; --panel-w-r: 330px; }
-  .exp-btn { padding: 7px 10px; font-size: 11px; }
 }
 @media (max-width: 1280px) {
   .brand-text p { display: none; }
@@ -642,7 +602,6 @@ canvas.chart { display: block; width: 100%; height: 100%; }
   .hud-strip { flex-wrap: wrap; }
   .hud-item { flex: 1 1 33%; border-top: 1px solid var(--line-soft); }
   .topbar { height: auto; flex-wrap: wrap; padding: 10px 14px; }
-  .exp-switch { order: 3; margin-left: 0; width: 100%; overflow-x: auto; }
 }
 
 /* ══════════════════════════════════════════════════════════════
