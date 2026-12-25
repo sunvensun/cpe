@@ -13,7 +13,7 @@
  *
  * 控温（DHT-2 型热学实验仪）：
  *   加热电流 0.50 A；到达设定温度后自动断开（显示 0.000 A）。
- *   热惯性用一阶模型；首次逼近、恒温保持、回调 / 停热冷却用不同时间常数。
+ *   热惯性用一阶模型；升温、恒温保持、停热 / 回调冷却用不同时间常数（升温 τ = 2.8 s，停热冷却 τ = 50 s）。
  */
 export const INSTR = {
   R25: 3200,               // 25 ℃ 标称阻值 / Ω（20 ℃ ≈ 4046 Ω、100 ℃ ≈ 202 Ω）
@@ -22,9 +22,9 @@ export const INSTR = {
   ambient: 22.0,           // 室温 / ℃
   targets: [null, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100],
   current: 0.500,          // 加热电流 / A
-  tauHeat: 0.90,           // 升温时间常数 / s
+  tauHeat: 2.80,           // 升温时间常数 / s（22→100 ℃ 约 21 s，比初版慢约 3 倍）
   tauHold: 150000,         // 恒温保持时的慢冷却 / s（保温极好：恒温窗口内读数不漂）
-  tauCool: 3.8,            // 停热 / 回调时的冷却 / s
+  tauCool: 50.0,           // 停热 / 回调时的冷却 / s（非常慢：100→22 ℃ 约 4 min）
   stableTol: 0.06,         // 判定恒温的偏差 / ℃（覆盖继电器回差带 target−0.04 ~ target+0.06）
   stableTime: 0.8,         // 连续稳定时间 / s
   balSteps: 0.5,           // 平衡判据：|误差 + 调零偏置| ≤ 0.5 个末位步长
@@ -105,7 +105,9 @@ export function stepThermal(th, { setT, heatOn }, dt) {
       th.on = true;                            // 低于回差重新接通
       th.theta += (target + 0.05 - th.theta) * (1 - Math.exp(-dt / INSTR.tauHeat));
     } else {
-      const tau = th.theta > target + 0.25 ? INSTR.tauCool : INSTR.tauHold;
+      // 高于目标 0.02 ℃ 以上（下调设定温度 / 明显过冲）按慢速自然冷却；
+      // 刚断电 / 进入目标带后转为保温慢漂（避免 tauCool 冷却过快冲过回差带导致继电器抖动）
+      const tau = th.theta > target + 0.02 ? INSTR.tauCool : INSTR.tauHold;
       th.theta += (INSTR.ambient - th.theta) * (1 - Math.exp(-dt / tau));
     }
   }

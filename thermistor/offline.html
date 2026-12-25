@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>单臂电桥测负温度系数热敏电阻的温度特性研究 · 虚拟仿真实验</title>
+<title>负温度系数热敏电阻的温度特性研究 · 虚拟仿真实验</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141c'/%3E%3Crect x='11' y='13' width='10' height='6' rx='1' fill='none' stroke='%2335d6ff' stroke-width='1.6'/%3E%3Cpath d='M14 14.5l-2 3M19 6v6.5M19 20v6' stroke='%2353ffc4' stroke-width='1.6'/%3E%3Ccircle cx='19' cy='9' r='1.5' fill='%23ffd166'/%3E%3C/svg%3E" />
 <style>
 /* ══════════════════════════════════════════════════════════════
@@ -92,9 +92,11 @@ body::before {
   flex: 0 0 auto;
 }
 
+.brand-text { min-width: 0; }
 .brand-text h1 {
   font-size: 14.5px; font-weight: 650;
   letter-spacing: 0.4px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
 }
 .brand-text p {
   font-size: 10px; color: var(--txt-2);
@@ -152,7 +154,9 @@ body::before {
   font-family: var(--font-mono);
   letter-spacing: 0.4px;
   white-space: nowrap;
+  max-width: 280px;
 }
+.status-chip [data-status-text] { overflow: hidden; text-overflow: ellipsis; }
 .status-chip .dot {
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--mint);
@@ -984,7 +988,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dial-tag { font-family: var(--font-mono); font-size: 8.5px; color: var(--txt-2); }
 .dial-val {
   font-family: var(--font-mono); font-size: 17px; font-weight: 700;
-  color: var(--txt-0); line-height: 1.1;
+  color: var(--amber); line-height: 1.1;
 }
 .dial-btn {
   width: 100%; padding: 1px 0; font-size: 9px; line-height: 1.35;
@@ -1090,15 +1094,15 @@ canvas.chart { display: block; width: 100%; height: 100%; }
       </svg>
     </div>
     <div class="brand-text">
-      <h1>单臂电桥测负温度系数热敏电阻的温度特性研究</h1>
+      <h1>负温度系数热敏电阻的温度特性研究</h1>
       <p>NTC Thermistor · QJ24 直流电阻电桥 · 恒温加热炉 · 虚拟仿真实验</p>
     </div>
   </div>
 
   <nav class="exp-switch" data-exp-switch>
-    <button class="exp-btn" data-exp="prep"><span class="num">01</span>热学仪 · 控温</button>
+    <button class="exp-btn is-active" data-exp="prep"><span class="num">01</span>热学仪 · 控温</button>
     <button class="exp-btn" data-exp="bridge"><span class="num">02</span>电桥 · 调平衡</button>
-    <button class="exp-btn is-active" data-exp="overview"><span class="num">03</span>总览与数据</button>
+    <button class="exp-btn" data-exp="overview"><span class="num">03</span>总览与数据</button>
   </nav>
 
   <div class="topbar-right">
@@ -1332,12 +1336,12 @@ canvas.chart { display: block; width: 100%; height: 100%; }
               <tr><td>材料常数 B（拟合 / 理论）</td><td class="mono"><b data-t="fit-B">—</b> / 4100 K</td></tr>
               <tr><td>常数 A（拟合 / 理论）</td><td class="mono"><b data-t="fit-A">—</b> / 0.003412 Ω</td></tr>
               <tr><td>相关系数 R²</td><td class="mono"><b data-t="fit-r2">—</b></td></tr>
-              <tr><td>α(22 ℃)（拟合 / 理论）</td><td class="mono"><b data-t="fit-alpha">—</b> / −4.707 %/K</td></tr>
+              <tr><td>α(22 ℃)（拟合 / 理论）· K⁻¹</td><td class="mono"><b data-t="fit-alpha">—</b> / −0.04707</td></tr>
             </tbody>
           </table>
           <div class="result-box" style="margin-top:10px">
             <span class="rb-label">22 ℃ 时的电阻温度系数 α = (1/R)(dR/dT) = −B/T²</span>
-            <span class="rb-value"><span data-t="fit-alpha-big">—</span><small>%/K</small></span>
+            <span class="rb-value"><span data-t="fit-alpha-big">—</span><small>K⁻¹</small></span>
             <span class="rb-sub" data-t="fit-alpha-sub">至少记录 3 个测点后给出拟合</span>
           </div>
           <p class="mnote">
@@ -1385,7 +1389,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
           <p>
             本实验所用热敏电阻 R₂₅ = 3.2 kΩ、B = 4100 K：20 ℃ 时约 4.0 kΩ，100 ℃ 时降到约 0.20 kΩ，阻值变化约 20 倍。
             式中 T = t + 273.15 为热力学温度，A 为与材料及几何尺寸有关的常数（≈ 0.003412 Ω），B 为材料常数（单位 K）。
-            α 为电阻温度系数，单位 K⁻¹（常用 %/K 表示），负号表示阻值随温度升高而下降。
+            α 为电阻温度系数，单位 K⁻¹，直接用小数表示（如 −0.04707 K⁻¹），负号表示阻值随温度升高而下降。
             只要测出 R<sub>T</sub>–T 数据，作 ln R<sub>T</sub> – 1/T 直线，即可由斜率和截距求出 B、A，进而算出给定温度下的 α。
           </p>
         </section>
@@ -1456,7 +1460,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 <div class="help-overlay" data-help hidden>
   <div class="help-card">
     <div class="help-eyebrow">实验 · 单臂电桥 · NTC 热敏电阻</div>
-    <h2>单臂电桥测负温度系数热敏电阻的温度特性研究</h2>
+    <h2>负温度系数热敏电阻的温度特性研究</h2>
     <p class="sub">用 QJ24 直流电阻电桥测恒温加热炉中热敏电阻的阻值 R<sub>T</sub>：从室温到 100 ℃ 每 5 ℃ 测一点共 16 点，作 R<sub>T</sub>–t 曲线与 ln R<sub>T</sub>–1/T 直线，求材料常数 B、A 和室温温度系数 α。</p>
     <ol class="help-steps">
       <li><b>控温</b><span>热敏电阻与电桥 Rx 之间的红、黑引线默认已接好（点三维接线柱可取下 / 接回）。热学实验仪：按 S 进入设定，▲ / ▼ 每步 5 ℃，再按 S 确认；把加热开关（左右拨动式，左开右关，默认关）拨到左侧「开」。到温后电流自动断开为 0.000 A，稳定后再测。</span></li>
@@ -57186,7 +57190,7 @@ var __m_core_thermistor = (function () {
  *
  * 控温（DHT-2 型热学实验仪）：
  *   加热电流 0.50 A；到达设定温度后自动断开（显示 0.000 A）。
- *   热惯性用一阶模型；首次逼近、恒温保持、回调 / 停热冷却用不同时间常数。
+ *   热惯性用一阶模型；升温、恒温保持、停热 / 回调冷却用不同时间常数（升温 τ = 2.8 s，停热冷却 τ = 50 s）。
  */
 const INSTR = {
   R25: 3200,               // 25 ℃ 标称阻值 / Ω（20 ℃ ≈ 4046 Ω、100 ℃ ≈ 202 Ω）
@@ -57195,9 +57199,9 @@ const INSTR = {
   ambient: 22.0,           // 室温 / ℃
   targets: [null, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100],
   current: 0.500,          // 加热电流 / A
-  tauHeat: 0.90,           // 升温时间常数 / s
+  tauHeat: 2.80,           // 升温时间常数 / s（22→100 ℃ 约 21 s，比初版慢约 3 倍）
   tauHold: 150000,         // 恒温保持时的慢冷却 / s（保温极好：恒温窗口内读数不漂）
-  tauCool: 3.8,            // 停热 / 回调时的冷却 / s
+  tauCool: 50.0,           // 停热 / 回调时的冷却 / s（非常慢：100→22 ℃ 约 4 min）
   stableTol: 0.06,         // 判定恒温的偏差 / ℃（覆盖继电器回差带 target−0.04 ~ target+0.06）
   stableTime: 0.8,         // 连续稳定时间 / s
   balSteps: 0.5,           // 平衡判据：|误差 + 调零偏置| ≤ 0.5 个末位步长
@@ -57278,7 +57282,9 @@ function stepThermal(th, { setT, heatOn }, dt) {
       th.on = true;                            // 低于回差重新接通
       th.theta += (target + 0.05 - th.theta) * (1 - Math.exp(-dt / INSTR.tauHeat));
     } else {
-      const tau = th.theta > target + 0.25 ? INSTR.tauCool : INSTR.tauHold;
+      // 高于目标 0.02 ℃ 以上（下调设定温度 / 明显过冲）按慢速自然冷却；
+      // 刚断电 / 进入目标带后转为保温慢漂（避免 tauCool 冷却过快冲过回差带导致继电器抖动）
+      const tau = th.theta > target + 0.02 ? INSTR.tauCool : INSTR.tauHold;
       th.theta += (INSTR.ambient - th.theta) * (1 - Math.exp(-dt / tau));
     }
   }
@@ -59936,7 +59942,7 @@ return { MiniChart: MiniChart, linearFit: linearFit };
 var __m_main = (function () {
 'use strict';
 /**
- * 单臂电桥测负温度系数热敏电阻的温度特性研究 —— 主控制器
+ * 负温度系数热敏电阻的温度特性研究 —— 主控制器
  *
  * 物理引擎 core/thermistor.js（NTC 阻温模型 + 恒温加热炉一阶热模型 + QJ24 单臂电桥）
  * 三维实验台 scene/bench.js（热学实验仪 + 电阻电桥 + 恒温加热炉 / 测试架）
@@ -60043,7 +60049,8 @@ function live() {
   const pv = Math.round(state.theta * 10) / 10;
   const stableRaw = isStable({ theta: state.theta, on: state.relayOn }, { setT: state.setT, heatOn: state.heatOn });
   const stableReady = stableRaw && (!state.heatOn
-    || (state._stableSince > 0 && now - state._stableSince >= INSTR.stableTime * 1000));
+    || (state._stableSince !== 0 && now - state._stableSince >= INSTR.stableTime * 1000));
+  // 注：autoMeasure 用 performance.now() − 5000 作时间戳，页面刚打开时可能为负；> 0 会误判为未稳定
   return { now, idx, wired, br, cur, pv, stableRaw, stableReady };
 }
 
@@ -60418,8 +60425,8 @@ function renderFit() {
     setT('fit-B', fit.B.toFixed(1));
     setT('fit-A', fit.A.toFixed(4));
     setT('fit-r2', fit.r2.toFixed(6));
-    setT('fit-alpha', fmtMinus(fit.alphaPct.toFixed(3)));
-    setT('fit-alpha-big', fmtMinus(fit.alphaPct.toFixed(3)));
+    setT('fit-alpha', fmtMinus(fit.alphaK.toFixed(5)));
+    setT('fit-alpha-big', fmtMinus(fit.alphaK.toFixed(5)));
     setT('fit-alpha-sub', `B = ${fit.B.toFixed(1)} K · A = ${fit.A.toFixed(4)} Ω · R² = ${fit.r2.toFixed(6)} · 室温 ${fit.roomT.toFixed(1)} ℃`);
   } else {
     setT('fit-B', '—'); setT('fit-A', '—'); setT('fit-r2', '—'); setT('fit-alpha', '—'); setT('fit-alpha-big', '—');
@@ -60801,6 +60808,7 @@ function boot() {
   bench.onPick = (ev) => { onPick(ev); };
   applyTheme(savedTheme());
   setView('iso');
+  setNav('prep');
   setTab('data');
   renderAll();
   if (!location.search.includes('skipintro')) setTimeout(() => helpApi.open(), 260);
@@ -60815,7 +60823,7 @@ window.__thm = {
   pick: onPick, key: pressKey, toggleHeat, setHeat, toggleWire, setPower, setRatio, setSens, stepDigit: stepDigitAt, stepZero,
   toggleB, toggleG, estimate, record: () => doRecord(false), autoPoint, autoBatch, clearAll, resetAll,
   gotoExp, setTab, setView, applyTheme, live, checkRecord, pointIndex, bridgeNow, fitNow, renderAll, tick,
-  INSTR, rModel, actualOf, INSTR_ALPHA_THEORY: -INSTR.B / (295.15 * 295.15) * 100,
+  INSTR, rModel, actualOf, INSTR_ALPHA_THEORY: -INSTR.B / (295.15 * 295.15),
 };
 
 boot();

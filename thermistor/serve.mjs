@@ -47,6 +47,6 @@ http.createServer((req, res) => {
     res.end(data);
   });
 }).listen(port, () => {
-  console.log(`\n  单臂电桥测负温度系数热敏电阻的温度特性研究 · 虚拟仿真实验`);
+  console.log(`\n  负温度系数热敏电阻的温度特性研究 · 虚拟仿真实验`);
   console.log(`  ➜  http://127.0.0.1:${port}\n`);
 });

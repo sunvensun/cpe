@@ -1,5 +1,5 @@
 /**
- * 单臂电桥测负温度系数热敏电阻的温度特性研究 —— 主控制器
+ * 负温度系数热敏电阻的温度特性研究 —— 主控制器
  *
  * 物理引擎 core/thermistor.js（NTC 阻温模型 + 恒温加热炉一阶热模型 + QJ24 单臂电桥）
  * 三维实验台 scene/bench.js（热学实验仪 + 电阻电桥 + 恒温加热炉 / 测试架）
@@ -108,7 +108,8 @@ function live() {
   const pv = Math.round(state.theta * 10) / 10;
   const stableRaw = isStable({ theta: state.theta, on: state.relayOn }, { setT: state.setT, heatOn: state.heatOn });
   const stableReady = stableRaw && (!state.heatOn
-    || (state._stableSince > 0 && now - state._stableSince >= INSTR.stableTime * 1000));
+    || (state._stableSince !== 0 && now - state._stableSince >= INSTR.stableTime * 1000));
+  // 注：autoMeasure 用 performance.now() − 5000 作时间戳，页面刚打开时可能为负；> 0 会误判为未稳定
   return { now, idx, wired, br, cur, pv, stableRaw, stableReady };
 }
 
@@ -483,8 +484,8 @@ function renderFit() {
     setT('fit-B', fit.B.toFixed(1));
     setT('fit-A', fit.A.toFixed(4));
     setT('fit-r2', fit.r2.toFixed(6));
-    setT('fit-alpha', fmtMinus(fit.alphaPct.toFixed(3)));
-    setT('fit-alpha-big', fmtMinus(fit.alphaPct.toFixed(3)));
+    setT('fit-alpha', fmtMinus(fit.alphaK.toFixed(5)));
+    setT('fit-alpha-big', fmtMinus(fit.alphaK.toFixed(5)));
     setT('fit-alpha-sub', `B = ${fit.B.toFixed(1)} K · A = ${fit.A.toFixed(4)} Ω · R² = ${fit.r2.toFixed(6)} · 室温 ${fit.roomT.toFixed(1)} ℃`);
   } else {
     setT('fit-B', '—'); setT('fit-A', '—'); setT('fit-r2', '—'); setT('fit-alpha', '—'); setT('fit-alpha-big', '—');
@@ -866,6 +867,7 @@ function boot() {
   bench.onPick = (ev) => { onPick(ev); };
   applyTheme(savedTheme());
   setView('iso');
+  setNav('prep');
   setTab('data');
   renderAll();
   if (!location.search.includes('skipintro')) setTimeout(() => helpApi.open(), 260);
@@ -880,7 +882,7 @@ window.__thm = {
   pick: onPick, key: pressKey, toggleHeat, setHeat, toggleWire, setPower, setRatio, setSens, stepDigit: stepDigitAt, stepZero,
   toggleB, toggleG, estimate, record: () => doRecord(false), autoPoint, autoBatch, clearAll, resetAll,
   gotoExp, setTab, setView, applyTheme, live, checkRecord, pointIndex, bridgeNow, fitNow, renderAll, tick,
-  INSTR, rModel, actualOf, INSTR_ALPHA_THEORY: -INSTR.B / (295.15 * 295.15) * 100,
+  INSTR, rModel, actualOf, INSTR_ALPHA_THEORY: -INSTR.B / (295.15 * 295.15),
 };
 
 boot();

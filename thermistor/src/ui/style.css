@@ -83,9 +83,11 @@ body::before {
   flex: 0 0 auto;
 }
 
+.brand-text { min-width: 0; }
 .brand-text h1 {
   font-size: 14.5px; font-weight: 650;
   letter-spacing: 0.4px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
 }
 .brand-text p {
   font-size: 10px; color: var(--txt-2);
@@ -143,7 +145,9 @@ body::before {
   font-family: var(--font-mono);
   letter-spacing: 0.4px;
   white-space: nowrap;
+  max-width: 280px;
 }
+.status-chip [data-status-text] { overflow: hidden; text-overflow: ellipsis; }
 .status-chip .dot {
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--mint);
@@ -975,7 +979,7 @@ canvas.chart { display: block; width: 100%; height: 100%; }
 .dial-tag { font-family: var(--font-mono); font-size: 8.5px; color: var(--txt-2); }
 .dial-val {
   font-family: var(--font-mono); font-size: 17px; font-weight: 700;
-  color: var(--txt-0); line-height: 1.1;
+  color: var(--amber); line-height: 1.1;
 }
 .dial-btn {
   width: 100%; padding: 1px 0; font-size: 9px; line-height: 1.35;
